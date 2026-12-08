@@ -1,0 +1,193 @@
+# roster-builder
+
+An offseason acquisition board for an MLB club. It ranks hitters the club could acquire by projected value against contract cost, and flags the ones the club's player development staff could make better.
+
+## Language
+
+### Club and stakeholders
+
+**Club**:
+The MLB organization the board is prepared for; currently the Washington Nationals. Every other MLB organization is a team.
+_Avoid_: client, org, franchise
+
+**Club profile**:
+The facts about the club's situation that shape the board: payroll room, positional needs and competitive window.
+_Avoid_: config, settings
+
+**Positional need**:
+A position the club profile marks as one the club wants to upgrade.
+_Avoid_: hole, gap
+
+**AGM**:
+The assistant general manager: the decision-maker who uses the board to reach a shortlist.
+_Avoid_: GM, user
+
+**Pro Scouting Director**:
+The daily user who builds and annotates the list of targets.
+_Avoid_: scout, user
+
+**Hitting Coordinator**:
+The player development stakeholder who owns the development focus areas.
+_Avoid_: hitting coach, PD
+
+### Players and the board
+
+**Hitter**:
+A non-pitcher evaluated on the board. Pitchers are out of scope.
+_Avoid_: batter, position player
+
+**Pool**:
+The curated set of about 60–80 hitters who meet the pool rules. Each either has a contract on file or is a free agent.
+_Avoid_: target pool, universe, candidates
+
+**Pool rules**:
+The written criteria for the pool: at least 250 PA in 2026, not on the club, and either filling a positional need or carrying an upside flag.
+
+**Target**:
+A hitter in the pool.
+_Avoid_: candidate, prospect
+
+**Board**:
+The ranked view of the pool, which can be widened to all hitters. Hitters outside the pool show no surplus value.
+_Avoid_: dashboard, leaderboard, table
+
+**Shortlist**:
+The roughly 20 targets the AGM narrows the board down to.
+_Avoid_: watchlist, short list
+
+**Comparison**:
+Two to four hitters shown side by side, with their trends.
+_Avoid_: compare view, head-to-head
+
+**Trend**:
+A hitter's last five seasons followed by the projection.
+
+**Five-minute test**:
+The product's success measure: the AGM goes from all hitters to a shortlist to a comparison in under five minutes.
+
+### Contracts and value
+
+**Contract**:
+What a target is owed for each remaining season, including options and each season's contract status, with a cited source.
+_Avoid_: deal
+
+**Contract status**:
+How a season's salary is set: pre-arbitration, arbitration year 1–3, guaranteed, or option year.
+
+**Free agent**:
+A hitter with no contract for 2027. A free agent has a break-even salary instead of surplus value.
+_Avoid_: FA, unsigned player
+
+**Break-even salary**:
+The highest yearly salary at which a free agent's surplus value is zero over the assumed contract length.
+_Avoid_: max offer, fair salary, projected contract
+
+**Sourced salary**:
+A salary taken from a cited public report.
+_Avoid_: actual salary
+
+**Estimated salary**:
+A salary derived by rule: the league minimum for pre-arbitration seasons, and 40, 60 or 80% of market value for arbitration years 1, 2 and 3.
+_Avoid_: projected salary
+
+**Option rule**:
+The assumption for whether an option is exercised: a club option when market value exceeds the option price, a player option when the option salary exceeds market value.
+
+**Market value**:
+What a season of projected WAR is worth at that season's assumed dollars per WAR.
+_Avoid_: worth, fair value
+
+**Surplus value**:
+Market value minus salary, summed over the valuation horizon.
+_Avoid_: value (alone), excess value, trade value
+
+**Valuation horizon**:
+The seasons that surplus value covers: through the end of the contract, at most six. For a free agent, the assumed contract length.
+_Avoid_: control window
+
+**Assumptions**:
+The adjustable inputs that depend on the next CBA: minimum salary, dollars per WAR, salary inflation, arbitration percentages and discount rate, plus the assumed contract length for free agents. They default to 2026 values.
+_Avoid_: settings, parameters
+
+### Projections
+
+**Marcel**:
+The projection method published by Tom Tango, used exactly as published.
+_Avoid_: the model, projection system
+
+**Projection**:
+Marcel's forecast of a hitter's 2027 season. Later seasons repeat Marcel's age adjustment with playing time held constant.
+_Avoid_: forecast, prediction
+
+**Reliability**:
+Marcel's own measure of how much a projection rests on the hitter's history rather than the league average. Low reliability is badged.
+_Avoid_: confidence
+
+**Projected WAR (approx.)**:
+Our approximation of wins above replacement for a projected season, built from batting runs, fielding and baserunning run value, a positional adjustment and replacement level. Always labeled approximate.
+_Avoid_: WAR (alone), fWAR, bWAR
+
+**Backtest**:
+Projecting a past season from the seasons before it and scoring the result against what happened.
+
+**Baseline**:
+A deliberately simple projection that Marcel must beat in the backtest.
+
+### Development
+
+**Upside flag**:
+A rule-based marker that a hitter's underlying metrics run ahead of their results, shown with the facts that triggered it.
+_Avoid_: upside signal, upside score, breakout, sleeper
+
+**Development focus area**:
+One of two or three specific, cited parts of a target's game that the club's player development staff could improve.
+_Avoid_: weakness, development plan
+
+### The Brief
+
+**Brief**:
+The Acquisition & Development Brief: a one-page summary of one target, written by an LLM, in which every number cites a fact.
+_Avoid_: report, one-pager, summary, scouting report
+
+**Fact**:
+A single value from the snapshot, with an ID, that a Brief may cite.
+_Avoid_: data point, stat
+
+**Claim**:
+A statement in a Brief, together with the facts it cites.
+
+**Citation check**:
+The check that every number in a Brief matches a fact it cites.
+_Avoid_: validation, guardrail
+
+**Blocked Brief**:
+A Brief that failed the citation check after one retry. It is never shown.
+
+### Data
+
+**Snapshot**:
+The derived dataset the board serves, built from the sources at one point in time.
+_Avoid_: dataset, database, dump
+
+**Provenance manifest**:
+The record that accompanies a snapshot: which source files it was built from, by which version of the pipeline, when, and which players couldn't be matched.
+_Avoid_: metadata
+
+**Refresh**:
+Rebuilding the snapshot from updated sources, reviewed as a change before it ships.
+_Avoid_: update, reload, sync
+
+**Overlap check**:
+A comparison of Lahman and Savant counting stats for seasons both sources cover. A refresh fails if they disagree beyond a tolerance.
+
+**Unmatched player**:
+A player whose IDs can't be linked across sources. Listed in the provenance manifest, never dropped silently.
+
+### Feedback
+
+**Persona review**:
+Feedback from an LLM playing one of the three stakeholders. Always labeled as simulated.
+_Avoid_: user test
+
+**Real feedback**:
+Feedback from an actual person. Always labeled as real.
