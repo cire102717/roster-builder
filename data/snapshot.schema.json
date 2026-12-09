@@ -7,6 +7,10 @@
           "title": "Lahman Id",
           "type": "string"
         },
+        "mlbam_id": {
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
         "name": {
           "title": "Name",
           "type": "string"
@@ -21,6 +25,7 @@
       },
       "required": [
         "lahman_id",
+        "mlbam_id",
         "name",
         "seasons"
       ],
@@ -135,10 +140,15 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 1,
-      "default": 1,
+      "const": 2,
+      "default": 2,
       "title": "Schema Version",
       "type": "integer"
+    },
+    "built_at": {
+      "format": "date-time",
+      "title": "Built At",
+      "type": "string"
     },
     "season": {
       "title": "Season",
@@ -154,6 +164,7 @@
   },
   "required": [
     "schema_version",
+    "built_at",
     "season",
     "hitters"
   ],
