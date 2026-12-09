@@ -47,6 +47,12 @@ gh api --method PUT "repos/$repo/actions/permissions/fork-pr-contributor-approva
   -f approval_policy=all_external_contributors
 echo "Fork PRs need approval before their workflows run."
 
+# GitHub flags dependencies with known vulnerabilities, and Renovate reads the alerts to
+# open fix PRs without waiting for the schedule. This turns on alerts only: Dependabot
+# opens no PRs.
+gh api --method PUT "repos/$repo/vulnerability-alerts"
+echo "Dependabot alerts are on."
+
 echo
 echo "Rules now in force on main:"
 gh api "repos/$repo/rules/branches/main" --jq '.[] | "  - \(.type)"'
