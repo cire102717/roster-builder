@@ -32,3 +32,9 @@ td {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+footer {
+  margin: 2rem;
+  font-size: 0.875rem;
+  color: #555;
+}
