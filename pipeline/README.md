@@ -1,6 +1,6 @@
 # Pipeline
 
-Builds the snapshot the app serves from the raw source files. Raw files are downloaded by hand and never committed (ADR-0001). The snapshot and its JSON Schema are committed (ADR-0005).
+Builds the snapshot the app serves from the raw source files. Raw files are downloaded by hand (ADR-0001) and never committed. Only the derived snapshot and its JSON Schema are committed (ADR-0005).
 
 ## Rebuilding the snapshot
 
@@ -18,10 +18,11 @@ This writes `data/snapshot.json` and `data/snapshot.schema.json` at the repo roo
 
 - **Season:** the latest season in the Lahman files.
 - **Stints:** a hitter who played for more than one team gets one combined season line.
-- **Hitters only:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games that season, across all teams. Two-way players and position players who pitched in a blowout stay in.
+- **Hitters only:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games that season, across all teams. Two-way players and hitters who pitched in a blowout stay in. A player with no Appearances row that season is kept as a hitter; the 2025 release has a few, one with 591 PA.
 - **Plate appearances:** players with no plate appearances, such as pure pinch runners, are left out. PA is AB + BB + HBP + SH + SF.
 - **Order:** hitters are listed by Lahman ID so data PRs show clean diffs.
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
+- **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
 
 ## Tests
 

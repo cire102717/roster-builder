@@ -5,7 +5,17 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 
-class SeasonLine(BaseModel):
+class SnapshotModel(BaseModel):
+    model_config = ConfigDict(
+        # Only derived fields ship (ADR-0005), so an unknown key is an error, and the
+        # generated schema says so with additionalProperties: false.
+        extra="forbid",
+        # The schema describes the written snapshot, so fields with defaults are required.
+        json_schema_serialization_defaults_required=True,
+    )
+
+
+class SeasonLine(SnapshotModel):
     season: int
     g: int
     pa: int
@@ -27,16 +37,13 @@ class SeasonLine(BaseModel):
     gidp: int
 
 
-class Hitter(BaseModel):
+class Hitter(SnapshotModel):
     lahman_id: str
     name: str
     seasons: list[SeasonLine]
 
 
-class Snapshot(BaseModel):
-    # The schema describes the written snapshot, so fields with defaults are required.
-    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
-
+class Snapshot(SnapshotModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
     schema_version: Literal[1] = 1

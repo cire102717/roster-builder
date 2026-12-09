@@ -1,9 +1,9 @@
 """Seam 1: sample source files in, snapshot out."""
 
-import copy
 import json
 from pathlib import Path
 
+import pytest
 from jsonschema import Draft202012Validator
 from roster_pipeline import build
 
@@ -13,6 +13,32 @@ from lahman_sources import LahmanSources
 def build_snapshot(sources: LahmanSources, out_dir: Path) -> dict:
     build(sources.write(), out_dir)
     return json.loads((out_dir / "snapshot.json").read_text())
+
+
+def written_schema(out_dir: Path) -> Draft202012Validator:
+    return Draft202012Validator(json.loads((out_dir / "snapshot.schema.json").read_text()))
+
+
+def seasons_by_hitter(snapshot: dict) -> list[tuple[str, list[int]]]:
+    return [(h["lahman_id"], [s["season"] for s in h["seasons"]])
+            for h in snapshot["hitters"]]
+
+
+def one_hitter_sources(root: Path, *, byte_order_mark: bool = False) -> LahmanSources:
+    return (
+        LahmanSources(root, byte_order_mark=byte_order_mark)
+        .person("tester01", "Alex", "Tester")
+        .batting("tester01", 2025, G=150, AB=540, BB=61)
+        .appearance("tester01", 2025, G_all=150)
+    )
+
+
+@pytest.fixture
+def one_hitter_build(tmp_path) -> tuple[dict, Draft202012Validator]:
+    """A built one-hitter snapshot and the schema written beside it."""
+    out_dir = tmp_path / "out"
+    snapshot = build_snapshot(one_hitter_sources(tmp_path / "raw"), out_dir)
+    return snapshot, written_schema(out_dir)
 
 
 def test_a_hitters_2025_line_appears_with_name_counting_stats_and_pa(tmp_path):
@@ -77,8 +103,7 @@ def test_only_the_latest_season_in_the_sources_is_included(tmp_path):
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert [(h["lahman_id"], [s["season"] for s in h["seasons"]])
-            for h in snapshot["hitters"]] == [("steady01", [2025])]
+    assert seasons_by_hitter(snapshot) == [("steady01", [2025])]
 
 
 def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
@@ -94,8 +119,7 @@ def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert [(h["lahman_id"], [s["season"] for s in h["seasons"]])
-            for h in snapshot["hitters"]] == [("longtime01", [2025])]
+    assert seasons_by_hitter(snapshot) == [("longtime01", [2025])]
 
 
 def test_pitchers_are_excluded_when_at_least_half_their_games_are_pitched(tmp_path):
@@ -120,6 +144,19 @@ def test_pitchers_are_excluded_when_at_least_half_their_games_are_pitched(tmp_pa
     ]
 
 
+def test_a_player_with_no_appearances_row_is_kept_as_a_hitter(tmp_path):
+    # Real 2025 data has batters with no Appearances row, one with 591 PA.
+    sources = (
+        LahmanSources(tmp_path / "raw")
+        .person("noapps01", "Nora", "Appless")
+        .batting("noapps01", 2025, G=130, AB=480, BB=50)
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["noapps01"]
+
+
 def test_players_without_a_plate_appearance_are_excluded(tmp_path):
     sources = (
         LahmanSources(tmp_path / "raw")
@@ -137,12 +174,7 @@ def test_players_without_a_plate_appearance_are_excluded(tmp_path):
 
 
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
-    sources = (
-        LahmanSources(tmp_path / "raw", byte_order_mark=True)
-        .person("tester01", "Alex", "Tester")
-        .batting("tester01", 2025, G=150, AB=540, BB=61)
-        .appearance("tester01", 2025, G_all=150)
-    )
+    sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
@@ -151,19 +183,22 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
     ]
 
 
-def test_the_snapshot_records_its_schema_version_and_season(tmp_path):
+def test_the_snapshot_records_its_schema_version(one_hitter_build):
+    snapshot, _ = one_hitter_build
+
+    assert snapshot["schema_version"] == 1
+
+
+def test_the_snapshot_records_the_season_it_covers(tmp_path):
     sources = (
-        LahmanSources(tmp_path / "raw")
-        .person("tester01", "Alex", "Tester")
+        one_hitter_sources(tmp_path / "raw")
         .batting("tester01", 2024, G=140, AB=500, BB=50)
-        .batting("tester01", 2025, G=150, AB=540, BB=61)
         .appearance("tester01", 2024, G_all=140)
-        .appearance("tester01", 2025, G_all=150)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert (snapshot["schema_version"], snapshot["season"]) == (1, 2025)
+    assert snapshot["season"] == 2025
 
 
 def test_hitters_are_listed_by_lahman_id_whatever_order_the_sources_use(tmp_path):
@@ -178,35 +213,35 @@ def test_hitters_are_listed_by_lahman_id_whatever_order_the_sources_use(tmp_path
     assert [h["lahman_id"] for h in snapshot["hitters"]] == ["alpha01", "mid01", "zeta01"]
 
 
-def test_the_written_schema_accepts_the_snapshot_and_rejects_a_corrupted_one(tmp_path):
-    sources = (
-        LahmanSources(tmp_path / "raw")
-        .person("tester01", "Alex", "Tester")
-        .batting("tester01", 2025, G=150, AB=540, BB=61)
-        .appearance("tester01", 2025, G_all=150)
-    )
-    snapshot = build_snapshot(sources, tmp_path / "out")
-    schema = json.loads((tmp_path / "out" / "snapshot.schema.json").read_text())
-    corrupted = copy.deepcopy(snapshot)
-    corrupted["hitters"][0]["seasons"][0]["pa"] = "601"
+def test_the_written_schema_accepts_the_snapshot(one_hitter_build):
+    snapshot, schema = one_hitter_build
 
-    validator = Draft202012Validator(schema)
-
-    assert (validator.is_valid(snapshot), validator.is_valid(corrupted)) == (True, False)
+    assert schema.is_valid(snapshot)
 
 
-def test_the_schema_rejects_a_snapshot_of_another_version_or_with_no_version(tmp_path):
-    sources = (
-        LahmanSources(tmp_path / "raw")
-        .person("tester01", "Alex", "Tester")
-        .batting("tester01", 2025, G=150, AB=540, BB=61)
-        .appearance("tester01", 2025, G_all=150)
-    )
-    snapshot = build_snapshot(sources, tmp_path / "out")
-    schema = json.loads((tmp_path / "out" / "snapshot.schema.json").read_text())
-    next_version = {**snapshot, "schema_version": 2}
+def test_the_written_schema_rejects_a_mistyped_stat(one_hitter_build):
+    snapshot, schema = one_hitter_build
+    snapshot["hitters"][0]["seasons"][0]["pa"] = "601"
+
+    assert not schema.is_valid(snapshot)
+
+
+def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
+    # Only derived fields ship (ADR-0005), so a stray raw column must fail the contract.
+    snapshot, schema = one_hitter_build
+    snapshot["hitters"][0]["birthCity"] = "Denver"
+
+    assert not schema.is_valid(snapshot)
+
+
+def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
+    snapshot, schema = one_hitter_build
+
+    assert not schema.is_valid({**snapshot, "schema_version": 2})
+
+
+def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):
+    snapshot, schema = one_hitter_build
     unversioned = {k: v for k, v in snapshot.items() if k != "schema_version"}
 
-    validator = Draft202012Validator(schema)
-
-    assert (validator.is_valid(next_version), validator.is_valid(unversioned)) == (False, False)
+    assert not schema.is_valid(unversioned)

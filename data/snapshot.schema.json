@@ -1,6 +1,7 @@
 {
   "$defs": {
     "Hitter": {
+      "additionalProperties": false,
       "properties": {
         "lahman_id": {
           "title": "Lahman Id",
@@ -27,6 +28,7 @@
       "type": "object"
     },
     "SeasonLine": {
+      "additionalProperties": false,
       "properties": {
         "season": {
           "title": "Season",
@@ -130,6 +132,7 @@
       "type": "object"
     }
   },
+  "additionalProperties": false,
   "properties": {
     "schema_version": {
       "const": 1,
