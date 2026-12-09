@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from roster_pipeline import build
 
-from source_files import SourceFiles
+from source_files import SourceFiles, rewrite_csv
 
 
 # The clock and the pipeline's git commit are system edges, so tests fix them.
@@ -31,8 +32,9 @@ def written_schema(out_dir: Path) -> Draft202012Validator:
     return Draft202012Validator(json.loads((out_dir / "snapshot.schema.json").read_text()))
 
 
-def seasons_by_hitter(snapshot: dict) -> list[tuple[str, list[int]]]:
-    return [(h["lahman_id"], [s["season"] for s in h["seasons"]])
+def seasons_by_hitter(snapshot: dict) -> list[tuple[int, str | None, list[int]]]:
+    """Each hitter's MLBAM ID, Lahman ID and the seasons they have lines for."""
+    return [(h["mlbam_id"], h["lahman_id"], [s["season"] for s in h["seasons"]])
             for h in snapshot["hitters"]]
 
 
@@ -42,6 +44,7 @@ def one_hitter_sources(root: Path, *, byte_order_mark: bool = False) -> SourceFi
         .person("tester01", "Alex", "Tester")
         .batting("tester01", 2025, G=150, AB=540, BB=61)
         .appearance("tester01", 2025, G_all=150)
+        .savant_batting("tester01", 2026, G=145, AB=520, BB=58)
     )
 
 
@@ -53,7 +56,7 @@ def one_hitter_build(tmp_path) -> tuple[dict, Draft202012Validator]:
     return snapshot, written_schema(out_dir)
 
 
-def test_a_hitters_2025_line_appears_with_name_counting_stats_and_pa(tmp_path):
+def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savant(tmp_path):
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("tester01", "Alex", "Tester", mlbam_id=700123)
@@ -61,36 +64,28 @@ def test_a_hitters_2025_line_appears_with_name_counting_stats_and_pa(tmp_path):
                  HR=24, RBI=83, SB=9, CS=3, BB=61, SO=118, IBB=4, HBP=7, SH=1, SF=5,
                  GIDP=12)
         .appearance("tester01", 2025, G_all=150)
+        .savant_batting("tester01", 2026, G=148, AB=552, R=91, H=160, doubles=29, triples=3,
+                        HR=27, RBI=90, SB=12, CS=4, BB=66, SO=121, IBB=6, HBP=5, SH=0, SF=6,
+                        GIDP=10)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
+    assert snapshot["season"] == 2026
     assert snapshot["hitters"] == [
         {
-            "lahman_id": "tester01",
             "mlbam_id": 700123,
+            "lahman_id": "tester01",
             "name": "Alex Tester",
             "seasons": [
                 {"season": 2025, "g": 150, "pa": 614, "ab": 540, "r": 88, "h": 151,
                  "doubles": 31, "triples": 2, "hr": 24, "rbi": 83, "sb": 9, "cs": 3,
                  "bb": 61, "so": 118, "ibb": 4, "hbp": 7, "sh": 1, "sf": 5, "gidp": 12},
+                {"season": 2026, "g": 148, "pa": 629, "ab": 552, "r": 91, "h": 160,
+                 "doubles": 29, "triples": 3, "hr": 27, "rbi": 90, "sb": 12, "cs": 4,
+                 "bb": 66, "so": 121, "ibb": 6, "hbp": 5, "sh": 0, "sf": 6, "gidp": 10},
             ],
         }
-    ]
-
-
-def test_a_hitter_carries_their_mlbam_id_from_the_chadwick_register(tmp_path):
-    sources = (
-        SourceFiles(tmp_path / "raw")
-        .person("tester01", "Alex", "Tester", mlbam_id=700123)
-        .batting("tester01", 2025, G=150, AB=540, BB=61)
-        .appearance("tester01", 2025, G_all=150)
-    )
-
-    snapshot = build_snapshot(sources, tmp_path / "out")
-
-    assert [(h["lahman_id"], h["mlbam_id"]) for h in snapshot["hitters"]] == [
-        ("tester01", 700123),
     ]
 
 
@@ -102,24 +97,37 @@ def test_a_hitter_whose_lahman_id_is_not_their_baseball_reference_id_is_still_li
         .person("acunalu01", "Luisangel", "Acuna", bbref_id="acunajo01", mlbam_id=700456)
         .batting("acunalu01", 2025, G=95, AB=300, BB=20)
         .appearance("acunalu01", 2025, G_all=95)
+        .savant_batting("acunalu01", 2026, G=80, AB=250, BB=15)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert [(h["lahman_id"], h["mlbam_id"]) for h in snapshot["hitters"]] == [
-        ("acunalu01", 700456),
+    assert seasons_by_hitter(snapshot) == [(700456, "acunalu01", [2025, 2026])]
+
+
+def test_a_newcomer_lahman_does_not_have_yet_appears_with_their_register_name(tmp_path):
+    # 97 of the real 2026 batters debuted after Lahman's 2025 release.
+    sources = (
+        SourceFiles(tmp_path / "raw")
+        .newcomer("Rio", "Rookie", mlbam_id=800123)
+        .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15)
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    assert [(h["mlbam_id"], h["lahman_id"], h["name"]) for h in snapshot["hitters"]] == [
+        (800123, None, "Rio Rookie"),
     ]
+    assert seasons_by_hitter(snapshot) == [(800123, None, [2026])]
 
 
-def test_a_hitter_missing_from_the_register_is_left_out_and_listed_as_unmatched(tmp_path):
+def test_a_2026_batter_missing_from_the_register_is_left_out_and_listed_as_unmatched(tmp_path):
+    # Without the register there's no telling whether Lahman has their history.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("linked01", "Lee", "Linked")
-        .person("ghost01", "Gus", "Ghost", registered=False)
-        .batting("linked01", 2025, G=140, AB=500, BB=50)
-        .batting("ghost01", 2025, G=120, AB=430, BB=35)
-        .appearance("linked01", 2025, G_all=140)
-        .appearance("ghost01", 2025, G_all=120)
+        .savant_batting("linked01", 2026, G=140, AB=500, BB=50)
+        .savant_batting(800999, 2026, name="Ghost, Gus", G=120, AB=430, BB=35)
     )
     out_dir = tmp_path / "out"
 
@@ -127,49 +135,24 @@ def test_a_hitter_missing_from_the_register_is_left_out_and_listed_as_unmatched(
 
     assert [h["lahman_id"] for h in snapshot["hitters"]] == ["linked01"]
     assert written_manifest(out_dir)["unmatched"] == [
-        {"lahman_id": "ghost01", "name": "Gus Ghost", "reason": "not_in_register"},
+        {"mlbam_id": 800999, "name": "Gus Ghost", "reason": "not_in_register"},
     ]
 
 
-def test_a_hitter_with_no_mlbam_id_in_the_register_is_left_out_and_listed_as_unmatched(
-        tmp_path):
-    sources = (
-        SourceFiles(tmp_path / "raw")
-        .person("linked01", "Lee", "Linked")
-        .person("nomlbam01", "Nia", "Nomlbam", mlbam_id=None)
-        .batting("linked01", 2025, G=140, AB=500, BB=50)
-        .batting("nomlbam01", 2025, G=110, AB=400, BB=30)
-        .appearance("linked01", 2025, G_all=140)
-        .appearance("nomlbam01", 2025, G_all=110)
-    )
-    out_dir = tmp_path / "out"
-
-    snapshot = build_snapshot(sources, out_dir)
-
-    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["linked01"]
-    assert written_manifest(out_dir)["unmatched"] == [
-        {"lahman_id": "nomlbam01", "name": "Nia Nomlbam", "reason": "no_mlbam_id"},
-    ]
-
-
-def test_a_hitter_with_no_baseball_reference_id_is_not_linked_to_someone_else(tmp_path):
+def test_a_newcomer_with_no_baseball_reference_id_is_not_linked_to_someone_else(tmp_path):
     # 1,275 people in Lahman's 2025 release have no bbrefID, and the register lists
-    # thousands of minor leaguers with none either. A blank ID is never a match.
+    # thousands of people with none either. A blank ID is never a match.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("blank01", "Bo", "Blank", bbref_id="", registered=False)
-        .minor_leaguer("Mo", "Minors", mlbam_id=800001)
-        .batting("blank01", 2025, G=100, AB=350, BB=30)
-        .appearance("blank01", 2025, G_all=100)
+        .batting("blank01", 2025, G=3, AB=5)
+        .newcomer("Mo", "Minors", mlbam_id=800001, bbref_id="")
+        .savant_batting(800001, 2026, G=40, AB=120, BB=10)
     )
-    out_dir = tmp_path / "out"
 
-    snapshot = build_snapshot(sources, out_dir)
+    snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert snapshot["hitters"] == []
-    assert written_manifest(out_dir)["unmatched"] == [
-        {"lahman_id": "blank01", "name": "Bo Blank", "reason": "no_bbref_id"},
-    ]
+    assert seasons_by_hitter(snapshot) == [(800001, None, [2026])]
 
 
 def test_a_batter_with_no_people_row_stops_the_build(tmp_path):
@@ -186,6 +169,17 @@ def test_a_batter_with_no_people_row_stops_the_build(tmp_path):
         build_snapshot(sources, tmp_path / "out")
 
 
+def test_the_build_stops_once_lahman_publishes_the_season_savant_fills(tmp_path):
+    # Switching 2026 to Lahman is a refresh with a comparison report, never a plain rebuild.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .batting("tester01", 2026, G=140, AB=500, BB=50)
+    )
+
+    with pytest.raises(ValueError, match="lahman/Batting.csv now has 2026, the season Savant fills"):
+        build_snapshot(sources, tmp_path / "out")
+
+
 def test_a_build_without_the_chadwick_register_stops(tmp_path):
     # Otherwise every hitter would be unmatched and the snapshot would be empty.
     raw = one_hitter_sources(tmp_path / "raw").write()
@@ -194,6 +188,198 @@ def test_a_build_without_the_chadwick_register_stops(tmp_path):
 
     with pytest.raises(FileNotFoundError, match="chadwick/people-"):
         build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_missing_savant_file_stops_the_build_and_is_named(tmp_path):
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    (raw / "savant" / "fielding-run-value-2025.csv").unlink()
+
+    with pytest.raises(ValueError, match="savant/fielding-run-value-2025.csv is missing"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+@pytest.mark.parametrize("file_name, column", [
+    ("batting-2026.csv", "b_sac_fly"),
+    ("fielding-run-value-2024.csv", "total_runs"),
+    ("baserunning-run-value-2025.csv", "runner_runs_tot"),
+])
+def test_a_savant_file_missing_a_column_stops_the_build_and_is_named(tmp_path, file_name,
+                                                                      column):
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    rewrite_csv(raw / "savant" / file_name,
+                lambda header, rows: ([c for c in header if c != column], rows))
+
+    with pytest.raises(ValueError, match=f"savant/{file_name} is missing columns: {column}"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_savant_file_with_a_column_the_wizard_did_not_ask_for_stops_the_build(tmp_path):
+    # A different column selection is a different download, even if nothing is missing.
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    rewrite_csv(raw / "savant" / "batting-2025.csv",
+                lambda header, rows: ([*header, "xwoba"], rows))
+
+    with pytest.raises(ValueError, match="savant/batting-2025.csv has columns the wizard "
+                                         "didn't ask for: xwoba"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_batting_file_from_another_season_stops_the_build_and_is_named(tmp_path):
+    # As if the 2026 download had been saved under 2025's name.
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    savant = raw / "savant"
+    shutil.copy(savant / "batting-2026.csv", savant / "batting-2025.csv")
+
+    with pytest.raises(ValueError, match="savant/batting-2025.csv is for 2026, not 2025"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_baserunning_file_from_another_season_stops_the_build_and_is_named(tmp_path):
+    # The first real download saved the page's default, 2026, under every season's name.
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    savant = raw / "savant"
+    shutil.copy(savant / "baserunning-run-value-2026.csv",
+                savant / "baserunning-run-value-2024.csv")
+
+    with pytest.raises(ValueError,
+                       match="savant/baserunning-run-value-2024.csv is for 2026, not 2024"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_path):
+    # Fielding Run Value files have no season column, so a file's season is judged by
+    # who's in it: no other season may have more of its players among its batters.
+    sources = (
+        SourceFiles(tmp_path / "raw")
+        .person("early01", "Ed", "Early")
+        .batting("early01", 2024, G=100, AB=350, BB=30)
+        .person("always01", "Al", "Always")
+        .batting("always01", 2024, G=140, AB=500, BB=50)
+        .batting("always01", 2025, G=140, AB=500, BB=50)
+        .savant_batting("always01", 2026, G=140, AB=500, BB=50)
+        .newcomer("Nu", "Comer", mlbam_id=800001)
+        .savant_batting(800001, 2026, G=60, AB=200, BB=15)
+    )
+    raw = sources.write()
+    savant = raw / "savant"
+    shutil.copy(savant / "fielding-run-value-2026.csv", savant / "fielding-run-value-2024.csv")
+
+    with pytest.raises(ValueError, match="savant/fielding-run-value-2024.csv has more 2026 "
+                                         "batters than 2024 ones"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_every_problem_with_the_savant_files_is_reported_at_once(tmp_path):
+    # So one more run of the wizard fixes them all.
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    savant = raw / "savant"
+    (savant / "batting-2024.csv").unlink()
+    shutil.copy(savant / "baserunning-run-value-2026.csv",
+                savant / "baserunning-run-value-2025.csv")
+
+    with pytest.raises(ValueError) as stopped:
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+    assert "savant/batting-2024.csv is missing" in str(stopped.value)
+    assert "savant/baserunning-run-value-2025.csv is for 2026, not 2025" in str(stopped.value)
+
+
+def test_lahman_and_savant_disagreeing_by_more_than_one_stops_the_build(tmp_path):
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .batting("tester01", 2024, G=140, AB=500, HR=20, BB=50, SO=100)
+        .savant_batting("tester01", 2024, G=140, AB=500, HR=22, BB=50, SO=100)
+    )
+
+    with pytest.raises(ValueError, match=r"2024 Alex Tester \(MLBAM 600001\): HR is 20 in "
+                                         r"Lahman, 22 in Savant"):
+        build_snapshot(sources, tmp_path / "out")
+
+
+def test_a_lahman_batter_with_10_pa_missing_from_savant_stops_the_build(tmp_path):
+    # Savant lists everyone with 10 PA or more, so a missing batter means the wrong
+    # minimum, as when the first real download kept Savant's default of qualified.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("bench01", "Ben", "Bench")
+        .batting("bench01", 2025, G=20, AB=9, BB=1)
+    )
+    raw = sources.write()
+    rewrite_csv(raw / "savant" / "batting-2025.csv",
+                lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
+
+    with pytest.raises(ValueError, match=r"2025 Ben Bench \(MLBAM 600002\): in Lahman with "
+                                         r"10 PA, but not in Savant"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_savant_batter_missing_from_lahman_stops_the_build(tmp_path):
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .savant_batting(800500, 2025, name="Extra, Ed", G=15, AB=40, BB=4)
+    )
+
+    with pytest.raises(ValueError, match=r"2025 Ed Extra \(MLBAM 800500\): in Savant, but not "
+                                         r"in Lahman"):
+        build_snapshot(sources, tmp_path / "out")
+
+
+def test_lahman_wins_where_the_sources_differ_within_the_tolerance(tmp_path):
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .savant_batting("tester01", 2025, G=150, AB=540, BB=60)
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    [hitter] = snapshot["hitters"]
+    assert [(s["season"], s["pa"], s["bb"]) for s in hitter["seasons"]] == [
+        (2025, 601, 61), (2026, 578, 58),
+    ]
+
+
+def test_the_manifest_records_the_overlap_check(tmp_path):
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("other01", "Ola", "Other", mlbam_id=700777)
+        .batting("other01", 2024, G=100, AB=350, BB=30, SO=80)
+        .batting("other01", 2025, G=110, AB=380, BB=33, SO=90)
+        .savant_batting("other01", 2025, G=110, AB=380, BB=33, SO=91)
+    )
+    out_dir = tmp_path / "out"
+
+    build_snapshot(sources, out_dir)
+
+    assert written_manifest(out_dir)["overlap_check"] == {
+        "tolerance": 1,
+        "seasons": [
+            {"season": 2024, "players_compared": 1, "differences": []},
+            {"season": 2025, "players_compared": 2, "differences": [
+                {"mlbam_id": 700777, "name": "Ola Other", "stat": "so", "lahman": 90,
+                 "savant": 91},
+            ]},
+        ],
+    }
+
+
+def test_pa_leaves_out_catchers_interference_which_only_savant_counts(tmp_path):
+    # Lahman's PA is AB + BB + HBP + SH + SF. Savant's own PA adds catcher's interference.
+    sources = (
+        SourceFiles(tmp_path / "raw")
+        .person("tester01", "Alex", "Tester")
+        .batting("tester01", 2025, G=150, AB=540, BB=61, HBP=3, SH=1, SF=4)
+        .savant_batting("tester01", 2025, G=150, AB=540, BB=61, HBP=3, SH=1, SF=4, CI=2)
+        .savant_batting("tester01", 2026, G=148, AB=500, BB=50, HBP=5, SH=1, SF=4, CI=1)
+    )
+    out_dir = tmp_path / "out"
+
+    snapshot = build_snapshot(sources, out_dir)
+
+    [hitter] = snapshot["hitters"]
+    assert [(s["season"], s["pa"]) for s in hitter["seasons"]] == [(2025, 609), (2026, 560)]
+    assert [s["differences"] for s in written_manifest(out_dir)["overlap_check"]["seasons"]] == [
+        [], [],
+    ]
 
 
 def test_a_hitter_traded_mid_season_gets_one_combined_line(tmp_path):
@@ -206,34 +392,38 @@ def test_a_hitter_traded_mid_season_gets_one_combined_line(tmp_path):
                  SO=50, HBP=1, SH=1, SF=2)
         .appearance("mover01", 2025, team="WAS", G_all=80)
         .appearance("mover01", 2025, team="SEA", G_all=60)
+        .savant_batting("mover01", 2026, G=150, AB=550, BB=50)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     [hitter] = snapshot["hitters"]
-    assert hitter["seasons"] == [
-        {"season": 2025, "g": 140, "pa": 579, "ab": 520, "r": 0, "h": 140, "doubles": 0,
-         "triples": 0, "hr": 21, "rbi": 0, "sb": 0, "cs": 0, "bb": 50, "so": 120,
-         "ibb": 0, "hbp": 3, "sh": 1, "sf": 5, "gidp": 0},
-    ]
+    assert hitter["seasons"][0] == {
+        "season": 2025, "g": 140, "pa": 579, "ab": 520, "r": 0, "h": 140, "doubles": 0,
+        "triples": 0, "hr": 21, "rbi": 0, "sb": 0, "cs": 0, "bb": 50, "so": 120, "ibb": 0,
+        "hbp": 3, "sh": 1, "sf": 5, "gidp": 0,
+    }
 
 
-def test_only_the_latest_season_in_the_sources_is_included(tmp_path):
+def test_the_snapshot_covers_2024_to_2026_for_hitters_with_a_2026_line(tmp_path):
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("steady01", "Pat", "Steady")
         .person("retired01", "Lou", "Retired")
+        .batting("steady01", 2023, G=130, AB=480, BB=40)
         .batting("steady01", 2024, G=140, AB=500, BB=40)
         .batting("steady01", 2025, G=145, AB=510, BB=45)
-        .batting("retired01", 2024, G=120, AB=430, BB=35)
+        .batting("retired01", 2025, G=120, AB=430, BB=35)
+        .appearance("steady01", 2023, G_all=130)
         .appearance("steady01", 2024, G_all=140)
         .appearance("steady01", 2025, G_all=145)
-        .appearance("retired01", 2024, G_all=120)
+        .appearance("retired01", 2025, G_all=120)
+        .savant_batting("steady01", 2026, G=150, AB=520, BB=50)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert seasons_by_hitter(snapshot) == [("steady01", [2025])]
+    assert seasons_by_hitter(snapshot) == [(600001, "steady01", [2024, 2025, 2026])]
 
 
 def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
@@ -245,14 +435,18 @@ def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
         .batting("longtime01", 2025, G=120, AB=420, BB=40)
         .appearance("longtime01", 1948, G_all=150)
         .appearance("longtime01", 2025, G_all=120)
+        .savant_batting("longtime01", 2026, G=100, AB=350, BB=30)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert seasons_by_hitter(snapshot) == [("longtime01", [2025])]
+    assert seasons_by_hitter(snapshot) == [(600001, "longtime01", [2025, 2026])]
 
 
-def test_pitchers_are_excluded_when_at_least_half_their_games_are_pitched(tmp_path):
+def test_pitchers_are_excluded_when_at_least_half_their_games_in_their_latest_lahman_season_are_pitched(
+        tmp_path):
+    # Lahman has no 2026 appearances yet, so a 2026 batter is judged on the latest
+    # season Lahman has for them.
     sources = SourceFiles(tmp_path / "raw")
     for player_id, appearances in {
         "pitcher01": [{"G_all": 60, "G_p": 60}],
@@ -266,11 +460,17 @@ def test_pitchers_are_excluded_when_at_least_half_their_games_are_pitched(tmp_pa
         sources.batting(player_id, 2025, G=10, AB=20, BB=2)
         for games in appearances:
             sources.appearance(player_id, 2025, **games)
+        sources.savant_batting(player_id, 2026, G=12, AB=25, BB=3)
+    # Pitched in 2024, but played the field in 2025.
+    sources.person("newbat01", "Test", "newbat01")
+    sources.appearance("newbat01", 2024, G_all=50, G_p=50)
+    sources.appearance("newbat01", 2025, G_all=80, G_p=0)
+    sources.savant_batting("newbat01", 2026, G=90, AB=300, BB=25)
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert sorted(h["lahman_id"] for h in snapshot["hitters"]) == [
-        "convert01", "mopup01", "twoway01",
+        "convert01", "mopup01", "newbat01", "twoway01",
     ]
 
 
@@ -280,6 +480,7 @@ def test_a_player_with_no_appearances_row_is_kept_as_a_hitter(tmp_path):
         SourceFiles(tmp_path / "raw")
         .person("noapps01", "Nora", "Appless")
         .batting("noapps01", 2025, G=130, AB=480, BB=50)
+        .savant_batting("noapps01", 2026, G=120, AB=450, BB=45)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
@@ -287,7 +488,8 @@ def test_a_player_with_no_appearances_row_is_kept_as_a_hitter(tmp_path):
     assert [h["lahman_id"] for h in snapshot["hitters"]] == ["noapps01"]
 
 
-def test_players_without_a_plate_appearance_are_excluded(tmp_path):
+def test_a_lahman_season_without_a_plate_appearance_is_left_out(tmp_path):
+    # Pure pinch runners have Batting rows with no PA. Savant lists no one under 10 PA.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("runner01", "Speedy", "Runner")
@@ -296,11 +498,16 @@ def test_players_without_a_plate_appearance_are_excluded(tmp_path):
         .batting("walk01", 2025, G=1, BB=1)
         .appearance("runner01", 2025, G_all=6, G_pr=6)
         .appearance("walk01", 2025, G_all=1, G_ph=1)
+        .savant_batting("runner01", 2026, G=40, AB=90, BB=8)
+        .savant_batting("walk01", 2026, G=30, AB=70, BB=9)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["walk01"]
+    assert seasons_by_hitter(snapshot) == [
+        (600001, "runner01", [2026]),
+        (600002, "walk01", [2025, 2026]),
+    ]
 
 
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
@@ -316,7 +523,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 2
+    assert snapshot["schema_version"] == 3
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -326,28 +533,21 @@ def test_the_snapshot_records_when_it_was_built(tmp_path):
     assert snapshot["built_at"] == "2026-11-30T08:15:00Z"
 
 
-def test_the_snapshot_records_the_season_it_covers(tmp_path):
-    sources = (
-        one_hitter_sources(tmp_path / "raw")
-        .batting("tester01", 2024, G=140, AB=500, BB=50)
-        .appearance("tester01", 2024, G_all=140)
-    )
+def test_the_snapshot_records_the_season_savant_fills_as_its_season(tmp_path):
+    snapshot = build_snapshot(one_hitter_sources(tmp_path / "raw"), tmp_path / "out")
 
-    snapshot = build_snapshot(sources, tmp_path / "out")
-
-    assert snapshot["season"] == 2025
+    assert snapshot["season"] == 2026
 
 
-def test_hitters_are_listed_by_lahman_id_whatever_order_the_sources_use(tmp_path):
+def test_hitters_are_listed_by_mlbam_id_whatever_order_the_sources_use(tmp_path):
     sources = SourceFiles(tmp_path / "raw")
-    for player_id in ["zeta01", "alpha01", "mid01"]:
-        sources.person(player_id, "Test", player_id)
-        sources.batting(player_id, 2025, G=100, AB=350, BB=30)
-        sources.appearance(player_id, 2025, G_all=100)
+    for player_id, mlbam_id in [("alpha01", 700300), ("zeta01", 700100), ("mid01", 700200)]:
+        sources.person(player_id, "Test", player_id, mlbam_id=mlbam_id)
+        sources.savant_batting(player_id, 2026, G=100, AB=350, BB=30)
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["alpha01", "mid01", "zeta01"]
+    assert [h["mlbam_id"] for h in snapshot["hitters"]] == [700100, 700200, 700300]
 
 
 def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(tmp_path):
@@ -360,6 +560,8 @@ def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(t
     (raw / "lahman" / "Pitching.csv").write_text("playerID,yearID\n")
     register_files = sorted(f"chadwick/{p.name}" for p in (raw / "chadwick").iterdir())
     assert len(register_files) > 1, "the sample should span several register files"
+    savant_files = sorted(f"savant/{p.name}" for p in (raw / "savant").iterdir())
+    assert len(savant_files) == 9, "three exports for each of three seasons"
     out_dir = tmp_path / "out"
 
     build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
@@ -367,6 +569,7 @@ def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(t
     checksums = written_manifest(out_dir)["source_sha256"]
     assert list(checksums) == [
         *register_files, "lahman/Appearances.csv", "lahman/Batting.csv", "lahman/People.csv",
+        *savant_files,
     ]
     for name, checksum in checksums.items():
         assert checksum == hashlib.sha256((raw / name).read_bytes()).hexdigest(), name
@@ -383,7 +586,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 2,
+        "snapshot_schema_version": 3,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -412,7 +615,7 @@ def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
 def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
     snapshot, schema = one_hitter_build
 
-    assert not schema.is_valid({**snapshot, "schema_version": 1})
+    assert not schema.is_valid({**snapshot, "schema_version": 2})
 
 
 def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):

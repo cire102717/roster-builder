@@ -2,6 +2,10 @@
 
 **Live site:** https://roster-builder-six.vercel.app
 
+## Data
+
+The board's snapshot is built from the Lahman Baseball Database, the Chadwick register and Baseball Savant's leaderboard exports. [`pipeline/README.md`](pipeline/README.md) covers downloading the Savant files with the `scripts/download-savant.sh` wizard and rebuilding the snapshot.
+
 ## Deployment
 
 The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers connecting it with the `scripts/connect-vercel.sh` wizard, and the smoke tests that check every deployment.

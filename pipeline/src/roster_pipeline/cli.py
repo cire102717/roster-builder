@@ -17,7 +17,7 @@ def main() -> None:
                     "from the raw source files.",
     )
     parser.add_argument("--sources", type=Path, default=REPO_ROOT / "data" / "raw",
-                        help="directory holding lahman/ and chadwick/ (default: data/raw)")
+                        help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
                         help="where to write the snapshot, schema and manifest (default: data)")
     args = parser.parse_args()
@@ -26,6 +26,10 @@ def main() -> None:
                      pipeline_sha=pipeline_sha)
     print(f"Wrote snapshot.json, snapshot.schema.json and manifest.json to {args.out}")
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
+    check = manifest.overlap_check
+    for season in check.seasons:
+        print(f"Overlap check, {season.season}: {season.players_compared} players compared, "
+              f"{len(season.differences)} differences within the tolerance of {check.tolerance}")
     if pipeline_sha.endswith("-dirty"):
         print("pipeline/ has uncommitted changes, so CI will reject this snapshot. "
               "Commit them and build again.")
