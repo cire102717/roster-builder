@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "Hitter": {
+      "additionalProperties": false,
+      "properties": {
+        "lahman_id": {
+          "title": "Lahman Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "seasons": {
+          "items": {
+            "$ref": "#/$defs/SeasonLine"
+          },
+          "title": "Seasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "lahman_id",
+        "name",
+        "seasons"
+      ],
+      "title": "Hitter",
+      "type": "object"
+    },
+    "SeasonLine": {
+      "additionalProperties": false,
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "g": {
+          "title": "G",
+          "type": "integer"
+        },
+        "pa": {
+          "title": "Pa",
+          "type": "integer"
+        },
+        "ab": {
+          "title": "Ab",
+          "type": "integer"
+        },
+        "r": {
+          "title": "R",
+          "type": "integer"
+        },
+        "h": {
+          "title": "H",
+          "type": "integer"
+        },
+        "doubles": {
+          "title": "Doubles",
+          "type": "integer"
+        },
+        "triples": {
+          "title": "Triples",
+          "type": "integer"
+        },
+        "hr": {
+          "title": "Hr",
+          "type": "integer"
+        },
+        "rbi": {
+          "title": "Rbi",
+          "type": "integer"
+        },
+        "sb": {
+          "title": "Sb",
+          "type": "integer"
+        },
+        "cs": {
+          "title": "Cs",
+          "type": "integer"
+        },
+        "bb": {
+          "title": "Bb",
+          "type": "integer"
+        },
+        "so": {
+          "title": "So",
+          "type": "integer"
+        },
+        "ibb": {
+          "title": "Ibb",
+          "type": "integer"
+        },
+        "hbp": {
+          "title": "Hbp",
+          "type": "integer"
+        },
+        "sh": {
+          "title": "Sh",
+          "type": "integer"
+        },
+        "sf": {
+          "title": "Sf",
+          "type": "integer"
+        },
+        "gidp": {
+          "title": "Gidp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "season",
+        "g",
+        "pa",
+        "ab",
+        "r",
+        "h",
+        "doubles",
+        "triples",
+        "hr",
+        "rbi",
+        "sb",
+        "cs",
+        "bb",
+        "so",
+        "ibb",
+        "hbp",
+        "sh",
+        "sf",
+        "gidp"
+      ],
+      "title": "SeasonLine",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "hitters": {
+      "items": {
+        "$ref": "#/$defs/Hitter"
+      },
+      "title": "Hitters",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "season",
+    "hitters"
+  ],
+  "title": "Snapshot",
+  "type": "object"
+}

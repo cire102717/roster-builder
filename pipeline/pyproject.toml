@@ -1,0 +1,25 @@
+[project]
+name = "roster-pipeline"
+version = "0.1.0"
+description = "Builds the roster-builder snapshot from licensed baseball data sources."
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+build-snapshot = "roster_pipeline.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.10.4,<0.11.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

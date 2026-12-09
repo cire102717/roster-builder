@@ -6,5 +6,13 @@
 # Claude Code local settings
 .claude/settings.local.json
 
+# Raw source files: downloaded by hand, never committed (ADR-0001, ADR-0005)
+data/raw/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
 # OS
 .DS_Store
