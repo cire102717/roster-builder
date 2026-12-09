@@ -14,5 +14,10 @@ data/raw/
 __pycache__/
 .pytest_cache/
 
+# Node
+node_modules/
+app/dist/
+app/.tanstack/
+
 # OS
 .DS_Store
