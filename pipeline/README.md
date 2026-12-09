@@ -26,6 +26,10 @@ If the schema changed, regenerate the app's types from `app/` with `pnpm gen:typ
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
 
+## Dependencies
+
+Dependencies are pinned to exact versions, and `uv add` pins new ones the same way. `exclude-newer` in `pyproject.toml` stops uv resolving any release less than three days old, including a transitive one. The cutoff is recorded in `uv.lock` when it's resolved, so the lockfile stays valid as time passes.
+
 ## Tests
 
 ```

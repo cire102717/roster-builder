@@ -13,6 +13,13 @@ pnpm dev
 
 The board is at http://localhost:3000.
 
+## Dependencies
+
+Dependencies are pinned to exact versions, and `pnpm add` pins new ones the same way. `pnpm-workspace.yaml` holds the supply-chain settings:
+
+- **`minimumReleaseAge`:** pnpm won't install a release less than three days old, including a transitive one. If an install fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, that's why. Wait, or choose an older version. Add a version to `minimumReleaseAgeExclude` only if it's already been vetted, and remove it once it's three days old.
+- **`strictDepBuilds`:** the install fails if a dependency wants to run a build script. To allow one, run `pnpm approve-builds` and commit the result.
+
 ## Snapshot types
 
 `src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types. They're generated from `data/snapshot.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes the schema, regenerate them:
@@ -34,6 +41,20 @@ pnpm test
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
+
+## Bundle scan
+
+CI's Bundle scan job runs `scripts/scan-bundle.sh` over the built client bundle, inside the gitleaks image pinned in `.github/workflows/ci.yml`. The script plants a freshly generated fake key in a copy of the bundle, and fails unless gitleaks finds it. Only then does it scan the real bundle, and it fails on any credential it finds there.
+
+To run it yourself, with Docker running, from this directory:
+
+```
+pnpm build
+image=$(grep -o 'ghcr.io/gitleaks/gitleaks:[^[:space:]]*' ../.github/workflows/ci.yml)
+docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.sh app/.output/public
+```
+
+The scan covers what CI builds. Vercel builds again with its own environment variables, and Vite inlines any `VITE_`-prefixed variable that client code reads. So never give a secret a `VITE_` name in Vercel.
 
 ## Deployment
 

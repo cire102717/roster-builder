@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Keep the app's dependencies exact. engines stays a range: Vercel reads it to choose the Node major.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Keep the pipeline's dependencies exact. The build backend stays a range (see the uv rule).",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.dependencies", "dependency-groups"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "One PR for Action SHAs and the gitleaks image digest.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "One PR for the app's non-major updates. Majors get a PR each.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "app (non-major)"
+    },
+    {
+      "description": "One PR for the pipeline's non-major updates. Majors get a PR each.",
+      "matchManagers": ["pep621"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "pipeline (non-major)"
+    },
+    {
+      "description": "uv in CI and the uv_build range move together, so uv keeps using its built-in build backend.",
+      "matchPackageNames": ["astral-sh/uv", "uv-build"],
+      "groupName": "uv"
+    }
+  ]
+}

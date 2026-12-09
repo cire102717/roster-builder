@@ -6,12 +6,13 @@ name: Smoke
 on:
   deployment_status:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   smoke:
     name: Smoke tests
+    permissions:
+      contents: read
     # Only Vercel's reports, and only once the deployment has finished. A failed
     # deployment fails this check instead of skipping it.
     if: >-
