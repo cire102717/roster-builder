@@ -40,7 +40,7 @@ function Board() {
           {snapshot.hitters.map((hitter) => {
             const line = hitter.seasons.find((s) => s.season === snapshot.season)
             return (
-              <tr key={hitter.lahman_id}>
+              <tr key={hitter.mlbam_id}>
                 <th scope="row">{hitter.name}</th>
                 {COLUMNS.map(([label, field]) => (
                   <td key={label}>{line?.[field]}</td>

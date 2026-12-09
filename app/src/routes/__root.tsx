@@ -21,8 +21,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 /**
- * Every page, with how current the data is and the credits the Lahman and Chadwick
- * licenses require (#19 adds the full sources page).
+ * Every page, with how current the data is and the credits its sources require (#19
+ * adds the full sources page).
  */
 function RootLayout() {
   const { snapshot } = Route.useRouteContext()
@@ -41,6 +41,10 @@ function RootLayout() {
           Player IDs from the{' '}
           <a href="https://github.com/chadwickbureau/register">Chadwick Baseball Bureau Persons Register</a>, used under{' '}
           <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-BY 1.0</a>.
+        </p>
+        <p>
+          {snapshot.season} stats from <a href="https://baseballsavant.mlb.com/">Baseball Savant</a>, ©{' '}
+          {snapshot.season} MLB Advanced Media, L.P.
         </p>
       </footer>
     </>

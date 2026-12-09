@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-09T17:49:24Z",
-  "pipeline_sha": "12416a1b2597d080916f3740be38bfacd0cbfdaf",
-  "snapshot_schema_version": 2,
+  "built_at": "2026-12-09T19:55:47Z",
+  "pipeline_sha": "f11dc097db73ba51245ad19047abc8200e178ded",
+  "snapshot_schema_version": 3,
   "source_sha256": {
     "chadwick/people-0.csv": "e8836c40889a5ed598c38768ea89a3bee48cce1ce60f9b65f6e5c3faae8fce96",
     "chadwick/people-1.csv": "0980bde52cc8250de13b4494306f3bfc03f8c31c9c9ec932a51ee85b7f54232d",
@@ -21,7 +21,116 @@
     "chadwick/people-f.csv": "e83fbf90393a94c66ac6969db70bb40fcb50b5fa423b20b87149e3953c860803",
     "lahman/Appearances.csv": "4aa1883276a86b9b8ceaa08b3d030044d187766fb758fc973ec12d3a24f6fe08",
     "lahman/Batting.csv": "007551e2fe3072aff396a8573de61dceabe14dbf8de20038c8b60e2abe16978f",
-    "lahman/People.csv": "9ee97110fc88b2c4ad72684577d696875035049e74a45cb93238458df8563c58"
+    "lahman/People.csv": "9ee97110fc88b2c4ad72684577d696875035049e74a45cb93238458df8563c58",
+    "savant/baserunning-run-value-2024.csv": "fc732f1ba1d888722ad274b3d9b4fc06ea5b3edfde438ef36ec086660a5639ee",
+    "savant/baserunning-run-value-2025.csv": "e6d3550b777e94267ade9dff27d611f8f10d4524518ffb7bb360f50776e083cf",
+    "savant/baserunning-run-value-2026.csv": "34dcea364eed7fd68b2c6b610ce108fa146a108c45186316613edc63ad3a9cc3",
+    "savant/batting-2024.csv": "aada428a38e311f15b0ff228a705ccc19a2178a4eb03b9b7d41c000cd8d0030f",
+    "savant/batting-2025.csv": "4d45dd9917d216a929cadc6245b94362e2fc1dac1fe0662788d02e03f399f2d3",
+    "savant/batting-2026.csv": "194d2308a932245baa7cf4f33c3e7ee2149731f5202aa70d7b9c2b367ad8d3b0",
+    "savant/fielding-run-value-2024.csv": "8bd50c198177cd9b6ec04d0bb955ad0e26259fcd97df1b41037208ee00df28a0",
+    "savant/fielding-run-value-2025.csv": "f3c7581ad013abf5f52d69fe01ecaf7530a95babfa729c02aca8a09e5d5b81d0",
+    "savant/fielding-run-value-2026.csv": "14fee186a42ed786ec4a971ad1802202befae8fe3b567c8b210dbc6fc3f4e64a"
   },
-  "unmatched": []
+  "unmatched": [],
+  "overlap_check": {
+    "tolerance": 1,
+    "seasons": [
+      {
+        "season": 2024,
+        "players_compared": 617,
+        "differences": []
+      },
+      {
+        "season": 2025,
+        "players_compared": 632,
+        "differences": [
+          {
+            "mlbam_id": 553869,
+            "name": "Elias Diaz",
+            "stat": "pa",
+            "lahman": 283,
+            "savant": 282
+          },
+          {
+            "mlbam_id": 553869,
+            "name": "Elias Diaz",
+            "stat": "so",
+            "lahman": 74,
+            "savant": 73
+          },
+          {
+            "mlbam_id": 595879,
+            "name": "Javier Baez",
+            "stat": "pa",
+            "lahman": 436,
+            "savant": 435
+          },
+          {
+            "mlbam_id": 595879,
+            "name": "Javier Baez",
+            "stat": "so",
+            "lahman": 109,
+            "savant": 108
+          },
+          {
+            "mlbam_id": 666023,
+            "name": "Freddy Fermin",
+            "stat": "pa",
+            "lahman": 347,
+            "savant": 348
+          },
+          {
+            "mlbam_id": 666023,
+            "name": "Freddy Fermin",
+            "stat": "so",
+            "lahman": 65,
+            "savant": 66
+          },
+          {
+            "mlbam_id": 669127,
+            "name": "Shea Langeliers",
+            "stat": "pa",
+            "lahman": 523,
+            "savant": 522
+          },
+          {
+            "mlbam_id": 669127,
+            "name": "Shea Langeliers",
+            "stat": "so",
+            "lahman": 103,
+            "savant": 102
+          },
+          {
+            "mlbam_id": 669722,
+            "name": "Logan Davidson",
+            "stat": "pa",
+            "lahman": 47,
+            "savant": 48
+          },
+          {
+            "mlbam_id": 669722,
+            "name": "Logan Davidson",
+            "stat": "so",
+            "lahman": 22,
+            "savant": 23
+          },
+          {
+            "mlbam_id": 700242,
+            "name": "Trey Sweeney",
+            "stat": "pa",
+            "lahman": 326,
+            "savant": 327
+          },
+          {
+            "mlbam_id": 700242,
+            "name": "Trey Sweeney",
+            "stat": "so",
+            "lahman": 92,
+            "savant": 93
+          }
+        ]
+      }
+    ]
+  }
 }

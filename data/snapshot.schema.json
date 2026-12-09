@@ -3,13 +3,20 @@
     "Hitter": {
       "additionalProperties": false,
       "properties": {
-        "lahman_id": {
-          "title": "Lahman Id",
-          "type": "string"
-        },
         "mlbam_id": {
           "title": "Mlbam Id",
           "type": "integer"
+        },
+        "lahman_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lahman Id"
         },
         "name": {
           "title": "Name",
@@ -24,8 +31,8 @@
         }
       },
       "required": [
-        "lahman_id",
         "mlbam_id",
+        "lahman_id",
         "name",
         "seasons"
       ],
@@ -140,8 +147,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 2,
-      "default": 2,
+      "const": 3,
+      "default": 3,
       "title": "Schema Version",
       "type": "integer"
     },

@@ -6,63 +6,89 @@ import { expect, test } from 'vitest'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 
-// Two hitters' real 2025 lines, as the pipeline writes them.
+// Three hitters' real lines as the pipeline writes them: 2025 from Lahman, 2026 from
+// Savant. Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 2,
+  schema_version: 3,
   built_at: '2026-12-09T17:30:05Z',
-  season: 2025,
+  season: 2026,
   hitters: [
     {
-      lahman_id: 'abramcj01',
-      mlbam_id: 682928,
-      name: 'CJ Abrams',
+      mlbam_id: 660710,
+      lahman_id: null,
+      name: 'Rodolfo Durán',
       seasons: [
-        { season: 2025, g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
-          rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5 },
+        { season: 2026, g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
+          rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3 },
       ],
     },
     {
-      lahman_id: 'abreuwi02',
       mlbam_id: 677800,
+      lahman_id: 'abreuwi02',
       name: 'Wilyer Abreu',
       seasons: [
         { season: 2025, g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8 },
+        { season: 2026, g: 157, pa: 679, ab: 597, r: 81, h: 148, doubles: 38, triples: 4, hr: 24,
+          rbi: 76, sb: 8, cs: 4, bb: 71, so: 141, ibb: 3, hbp: 3, sh: 1, sf: 7, gidp: 9 },
+      ],
+    },
+    {
+      mlbam_id: 682928,
+      lahman_id: 'abramcj01',
+      name: 'CJ Abrams',
+      seasons: [
+        { season: 2025, g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
+          rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5 },
+        { season: 2026, g: 152, pa: 654, ab: 579, r: 93, h: 151, doubles: 30, triples: 4, hr: 33,
+          rbi: 106, sb: 34, cs: 6, bb: 57, so: 158, ibb: 4, hbp: 12, sh: 0, sf: 6, gidp: 9 },
       ],
     },
   ],
 }
 
-// The same two hitters as the board shows them.
-const ABRAMS_2025 = { Hitter: 'CJ Abrams', G: '144', PA: '635', AB: '580', R: '92', H: '149',
-  '2B': '35', '3B': '5', HR: '19', RBI: '60', SB: '31', CS: '3', BB: '37', SO: '125' }
-const ABREU_2025 = { Hitter: 'Wilyer Abreu', G: '115', PA: '417', AB: '373', R: '53', H: '92',
-  '2B': '17', '3B': '0', HR: '22', RBI: '69', SB: '6', CS: '3', BB: '40', SO: '101' }
+// The same three hitters as the board shows them.
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', G: '38', PA: '91', AB: '82', R: '8', H: '12',
+  '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', G: '157', PA: '679', AB: '597', R: '81', H: '148',
+  '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', G: '152', PA: '654', AB: '579', R: '93', H: '151',
+  '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
-test('the board lists every hitter in the snapshot with their 2025 line', async () => {
+test('the board lists every hitter in the snapshot with their 2026 line', async () => {
   const board = await openBoard(SAMPLE)
 
-  expect(rowsOf(board)).toEqual([ABRAMS_2025, ABREU_2025])
+  expect(rowsOf(board)).toEqual([DURAN_2026, ABREU_2026, ABRAMS_2026])
 })
 
-test('a hitter with several seasons shows their 2025 line', async () => {
-  const abrams = SAMPLE.hitters[0]!
-  const earlier = { season: 2024, g: 10, pa: 40, ab: 36, r: 4, h: 9, doubles: 2, triples: 0, hr: 1,
-    rbi: 3, sb: 2, cs: 0, bb: 3, so: 8, ibb: 0, hbp: 1, sh: 0, sf: 0, gidp: 1 }
+test('a hitter with Lahman seasons too shows their 2026 line', async () => {
+  const board = await openBoard({ ...SAMPLE, hitters: [SAMPLE.hitters[2]!] })
 
-  const board = await openBoard({
-    ...SAMPLE,
-    hitters: [{ ...abrams, seasons: [earlier, ...abrams.seasons] }],
-  })
+  expect(rowsOf(board)).toEqual([ABRAMS_2026])
+})
 
-  expect(rowsOf(board)).toEqual([ABRAMS_2025])
+test('the board credits Baseball Savant for the 2026 lines', async () => {
+  await openBoard(SAMPLE)
+
+  // Savant's data is MLB Advanced Media's.
+  const credit = screen.getByRole('contentinfo')
+  expect(credit.textContent).toContain('2026 stats from Baseball Savant, © 2026 MLB Advanced Media, L.P.')
+  expect(within(credit).getByRole('link', { name: 'Baseball Savant' }).getAttribute('href'))
+    .toBe('https://baseballsavant.mlb.com/')
+})
+
+test("the Savant credit follows the snapshot's season", async () => {
+  await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
+
+  expect(screen.getByRole('contentinfo').textContent)
+    .toContain('2027 stats from Baseball Savant, © 2027 MLB Advanced Media, L.P.')
 })
 
 test('the board says when its data was built and which schema version it uses', async () => {
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v2')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v3')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

@@ -1,6 +1,7 @@
 """The shapes of the snapshot and its provenance manifest. These models are the
 single source of truth for both."""
 
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
@@ -39,10 +40,18 @@ class SeasonLine(StrictModel):
     sf: int
     gidp: int
 
+    @classmethod
+    def from_counts(cls, season: int, counts: Mapping[str, int]) -> "SeasonLine":
+        """A line from its other stats, by field, with PA worked out the same way for
+        every source: AB + BB + HBP + SH + SF."""
+        pa = counts["ab"] + counts["bb"] + counts["hbp"] + counts["sh"] + counts["sf"]
+        return cls(season=season, pa=pa, **counts)
+
 
 class Hitter(StrictModel):
-    lahman_id: str
     mlbam_id: int
+    # None for a hitter Lahman hasn't published a season for yet.
+    lahman_id: str | None
     name: str
     seasons: list[SeasonLine]
 
@@ -50,23 +59,52 @@ class Hitter(StrictModel):
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[2] = 2
+    schema_version: Literal[3] = 3
     built_at: AwareDatetime
     season: int
     hitters: list[Hitter]
 
 
-# Why a hitter couldn't be linked: Lahman has no Baseball-Reference ID for them, the
-# register doesn't have their Baseball-Reference ID, or it has them with no MLBAM ID.
-UnmatchedReason = Literal["no_bbref_id", "not_in_register", "no_mlbam_id"]
+# Why a 2026 player couldn't be linked: the register has no one with their MLBAM ID.
+UnmatchedReason = Literal["not_in_register"]
 
 
 class UnmatchedPlayer(StrictModel):
-    """A hitter whose IDs couldn't be linked across sources, so the snapshot leaves them out."""
+    """A 2026 player whose IDs couldn't be linked across sources, so the snapshot leaves
+    them out."""
 
-    lahman_id: str
+    mlbam_id: int
     name: str
     reason: UnmatchedReason
+
+
+# The stats the overlap check compares.
+OverlapStat = Literal["pa", "hr", "bb", "so"]
+
+
+class OverlapDifference(StrictModel):
+    """A stat on which Lahman and Savant differ for a player, within the tolerance."""
+
+    mlbam_id: int
+    name: str
+    stat: OverlapStat
+    lahman: int
+    savant: int
+
+
+class OverlapSeason(StrictModel):
+    season: int
+    # Players in both sources, whose stats were compared.
+    players_compared: int
+    differences: list[OverlapDifference]
+
+
+class OverlapCheck(StrictModel):
+    """The overlap check's results. A difference beyond the tolerance stops the build,
+    so only those within it are recorded."""
+
+    tolerance: int
+    seasons: list[OverlapSeason]
 
 
 class Manifest(StrictModel):
@@ -80,6 +118,7 @@ class Manifest(StrictModel):
     # The SHA-256 of every source file the build read, by path under the sources directory.
     source_sha256: dict[str, str]
     unmatched: list[UnmatchedPlayer]
+    overlap_check: OverlapCheck
 
 
 def snapshot_schema() -> dict:

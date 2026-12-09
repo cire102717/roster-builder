@@ -7,32 +7,67 @@ Builds the snapshot the app serves from the raw source files, with the provenanc
 1. Download the **Comma-delimited version** of the Lahman Baseball Database from [SABR](https://sabr.org/lahman-database/).
 2. Unzip it and put the CSV files directly in `data/raw/lahman/`.
 3. Download the [Chadwick register](https://github.com/chadwickbureau/register) (**Code → Download ZIP**). Put the 16 `data/people-*.csv` files from it directly in `data/raw/chadwick/`. The register's other files aren't used.
-4. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it.
-5. From this directory, run:
+4. Download the Baseball Savant files with the wizard. Run it in a terminal window, because it waits for you at every step:
+
+   ```
+   ./scripts/download-savant.sh
+   ```
+
+   For each file, it opens the leaderboard with every filter set. You check the page and choose Savant's own **Download CSV**, and the wizard moves the file from your Downloads folder to `data/raw/savant/`. Nothing about the download is automated, because MLB's terms forbid automated scripts (ADR-0001). Set `SAVANT_DOWNLOADS` if your browser saves files somewhere other than `~/Downloads`.
+5. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it.
+6. From this directory, run:
 
    ```
    uv run build-snapshot
    ```
 
-This writes `data/snapshot.json`, `data/snapshot.schema.json` and `data/manifest.json` at the repo root, and says how many players are unmatched.
+This writes `data/snapshot.json`, `data/snapshot.schema.json` and `data/manifest.json` at the repo root. It also reports how many players are unmatched and what the overlap check found.
 
 If the schema changed, regenerate the app's types from `app/` with `pnpm gen:types`. The app's tests fail until you do.
 
+## The Savant files
+
+The wizard downloads three exports for each of 2024, 2025 and 2026:
+
+| File | Leaderboard | Filters |
+| --- | --- | --- |
+| `batting-<season>.csv` | Custom leaderboard | Batters, minimum 10 PA, with the columns the pipeline reads |
+| `fielding-run-value-<season>.csv` | Fielding Run Value | Regular season, fielders at all positions, the lowest minimums |
+| `baserunning-run-value-<season>.csv` | Baserunning Run Value | Regular season, runners, minimum 1 opportunity |
+
+Fielding and baserunning aren't used yet; Projected WAR (approx.) will use them.
+
+The build stops if any file isn't the download the wizard asked for, and names every file that's wrong and the problem, so one more run of the wizard can fix them all:
+
+- **Missing:** the file isn't in `data/raw/savant/`.
+- **Columns:** the file's columns must be exactly the ones `src/roster_pipeline/savant.py` lists, which are Savant's own headers. A missing column, or one the wizard didn't ask for, means a different download.
+- **Season:** a batting file's `year` must be its season, and so must a baserunning file's `start_year` and `end_year`. Fielding files have no season column, so each one is judged by its players: no other season's batting file may list more of them. In the real files, about 95% of a season's fielders batted that season, against at most 80% for either other season.
+
 ## Rules
 
-- **Season:** the latest season in the Lahman files.
-- **Stints:** a hitter who played for more than one team gets one combined season line.
-- **Hitters only:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games that season, across all teams. Two-way players and hitters who pitched in a blowout stay in. A player with no Appearances row that season is kept as a hitter; the 2025 release has a few, one with 591 PA.
-- **Plate appearances:** players with no plate appearances, such as pure pinch runners, are left out. PA is AB + BB + HBP + SH + SF.
-- **Identity:** each hitter is linked to their MLBAM ID through the Chadwick register, by the `bbrefID` in Lahman's People file. Lahman's own `playerID` can't be used: for nine of the 2025 hitters it isn't their Baseball-Reference ID.
-- **Unmatched players:** a hitter who can't be linked is left out of the snapshot and listed in the manifest with the reason. Nobody is dropped silently. The reasons are:
-  - `no_bbref_id`: Lahman has no `bbrefID` for them (1,275 people in the 2025 release, none of them 2025 hitters).
-  - `not_in_register`: the register doesn't have their `bbrefID`.
-  - `no_mlbam_id`: the register has them, but with no MLBAM ID.
-- **Missing sources stop the build:** so does a batter with no People row, since there'd be no name or ID to list them by.
-- **Order:** hitters are listed by Lahman ID so data PRs show clean diffs.
+- **Seasons:** the snapshot covers 2024–26. Lahman wins for every season it covers, 2024 and 2025. Savant fills 2026, which Lahman hasn't published, and that's the snapshot's `season`.
+- **Hitters:** everyone in Savant's 2026 batting file, with any 2024–25 Lahman lines they have. Savant lists players with at least 10 PA, the lowest minimum it offers, so hitters with fewer in 2026 aren't on the board. A Lahman season with no plate appearances, such as a pure pinch runner's, is left out.
+- **Pitchers:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games, across all teams, in the latest season Lahman has for them. Two-way players and hitters who pitched in a blowout stay in. So do players Lahman doesn't have yet and players with no Appearances row; the 2025 release has a few, one with 591 PA. Lahman leaves games blank in some early seasons, and a blank counts as none. Nobody in the 2026 batting file is a pitcher by this rule.
+- **Stints:** a hitter who played for more than one team gets one combined Lahman line. Savant's lines are already combined.
+- **Plate appearances:** PA is AB + BB + HBP + SH + SF in both sources. Savant's own PA also counts catcher's interference, which Lahman doesn't.
+- **Games:** a 2026 line's G is Savant's games, which can be a few lower than Lahman's for the same season. Lahman also counts games a player only fielded or pinch-ran.
+- **Identity:** each player in the 2026 batting file is linked by their MLBAM ID through the Chadwick register to the Baseball-Reference ID, and from there to Lahman's People file through its `bbrefID`. Lahman's own `playerID` can't be used: for nine of the 2025 hitters it isn't their Baseball-Reference ID. A blank Baseball-Reference ID never matches.
+- **Hitters Lahman doesn't have yet:** a player in the 2026 batting file whom the register has, but Lahman doesn't, debuted after Lahman's latest release. They have no `lahman_id`, and their name comes from the register. There are 97 in 2026, and the register shows every one of them debuting that year.
+- **Unmatched players:** a player in the 2026 batting file whose MLBAM ID isn't in the register is left out of the snapshot and listed in the manifest with the reason `not_in_register`. Nobody is dropped silently.
+- **Missing sources stop the build:** so does a 2024–25 Lahman batting line with no People row, since there'd be no name or ID to link them by.
+- **Order:** hitters are listed by MLBAM ID so data PRs show clean diffs.
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
+
+## The overlap check
+
+Every build compares Lahman and Savant for 2024 and 2025, the seasons both cover. That's what makes it safe to fill 2026 from Savant. For each player it compares PA, HR, BB and SO, and the build stops if any of them differ by more than **1**. It also stops for a player in only one source: a Savant player Lahman doesn't have, or a Lahman player with 11 or more PA that Savant doesn't list. Savant lists everyone with 10 or more, but within the tolerance it could count a Lahman player's 10 as 9. A Lahman player missing from Savant usually means a download with the wrong minimum. A Lahman player with 11 or more PA whom the register can't give an MLBAM ID stops the build too, because their line can't be compared. The error lists every player, the stat and both values.
+
+The tolerance comes from the real files. For 2024 the two sources agree exactly on all 617 players. For 2025, 12 stats differ by exactly 1 across 632 players, which is what scoring changes made after the season look like. Differences within the tolerance are recorded in the manifest; Lahman's values are the ones used.
+
+### Switching 2026 to Lahman
+
+When SABR publishes Lahman's 2026 season, the build stops: `lahman/Batting.csv now has 2026, the season Savant fills`. A plain rebuild can never switch a season's source. The switch is a refresh of its own, with a comparison report, reviewed as a `data:` PR. It needs a change the pipeline doesn't have yet: the snapshot's season comes from the Savant season, so Savant can't yet fill no season. #34 tracks it. Until then, keep building from Lahman's 2025 release.
 
 ## Provenance manifest
 
@@ -42,7 +77,8 @@ If the schema changed, regenerate the app's types from `app/` with `pnpm gen:typ
 - `pipeline_sha`: the git commit the pipeline ran from, with `-dirty` added if `pipeline/` had uncommitted changes.
 - `snapshot_schema_version`: the snapshot's `schema_version`.
 - `source_sha256`: a SHA-256 for every source file the build read, by its path under `data/raw/`.
-- `unmatched`: the hitters left out because they couldn't be linked, each with one of the reasons above.
+- `unmatched`: the players in the 2026 batting file left out because they couldn't be linked, each with its reason.
+- `overlap_check`: the tolerance and, for each season compared, how many players were in both sources and every difference within the tolerance.
 
 The app doesn't read the manifest, so none of it ships to browsers.
 
@@ -56,11 +92,13 @@ Dependencies are pinned to exact versions, and `uv add` pins new ones the same w
 uv run pytest
 ```
 
-- `tests/test_build.py` drives the pipeline seam with small Lahman and Chadwick files written by `tests/source_files.py`.
+- `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code.
 
 ## Data license
 
-The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/). Because the snapshot is derived from it, the snapshot carries the same license.
+The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/). The snapshot's 2024–25 lines are derived from it, so they carry the same license.
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
+
+The 2026 lines come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them, and the project is non-commercial. #19 marks which fields derive from MLBAM data.
