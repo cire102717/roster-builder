@@ -55,6 +55,18 @@ test('a hitter with several seasons shows their 2025 line', async () => {
   expect(rowsOf(board)).toEqual([ABRAMS_2025])
 })
 
+test('the board credits the Lahman Baseball Database under its license', async () => {
+  await openBoard(SAMPLE)
+
+  // The terms in Lahman's own readme: copyright SABR, CC BY-SA 3.0 Unported.
+  const credit = screen.getByRole('contentinfo')
+  expect(credit.textContent).toContain('© 1996–2025 SABR')
+  expect(within(credit).getByRole('link', { name: 'Lahman Baseball Database' }).getAttribute('href'))
+    .toBe('https://sabr.org/lahman-database/')
+  expect(within(credit).getByRole('link', { name: 'CC BY-SA 3.0' }).getAttribute('href'))
+    .toBe('https://creativecommons.org/licenses/by-sa/3.0/')
+})
+
 /** Renders the app at the board's URL and returns the board, named for its season. */
 function openBoard(snapshot: Snapshot) {
   const history = createMemoryHistory({ initialEntries: ['/'] })

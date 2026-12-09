@@ -19,5 +19,14 @@ node_modules/
 app/dist/
 app/.tanstack/
 
+# Build output: Nitro's Node server, and Vercel's build output and project link
+app/.output/
+.vercel/
+
+# Playwright results
+app/test-results/
+app/playwright-report/
+app/blob-report/
+
 # OS
 .DS_Store
