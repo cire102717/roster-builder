@@ -1,0 +1,12 @@
+// @vitest-environment node
+/** Seam 2: the snapshot's TypeScript types and the committed JSON Schema. */
+
+import { readFile } from 'node:fs/promises'
+import { expect, test } from 'vitest'
+import { generateSnapshotTypes, TYPES_PATH } from '../scripts/snapshot-types.ts'
+
+test('the committed snapshot types match what the schema generates', async () => {
+  const committed = await readFile(TYPES_PATH, 'utf8')
+
+  expect(committed, 'Regenerate them with `pnpm gen:types`').toBe(await generateSnapshotTypes())
+})
