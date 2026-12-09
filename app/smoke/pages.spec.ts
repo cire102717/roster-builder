@@ -20,6 +20,6 @@ for (const { path, heading } of PAGES) {
 test('the board lists hitters', async ({ page }) => {
   await page.goto('/')
 
-  const board = page.getByRole('table', { name: /^Hitters, \d{4} season$/ })
+  const board = page.getByRole('table', { name: /^Hitters, \d{4} projection$/ })
   await expect(board.getByRole('rowheader').first()).toBeVisible()
 })

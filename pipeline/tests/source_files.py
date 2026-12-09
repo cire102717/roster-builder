@@ -8,7 +8,8 @@ register's `people-*.csv` files, and the Savant exports the wizard downloads
 
 Every person is in the register by default, under their Lahman ID as their
 Baseball-Reference ID and with an MLBAM ID of their own, so a test only spells
-out the identity details it's about.
+out the identity details it's about. Everyone is born in 1998 unless a test says
+otherwise, so they're 29 in 2027, the age at which Marcel's age adjustment is none.
 
 Savant covers 2024–26, as the wizard downloads it. Its 2024 and 2025 batting lines
 copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
@@ -74,6 +75,7 @@ SAVANT_SEASONS = (2024, 2025, 2026)
 # Seasons Lahman has published, which Savant's lines copy by default.
 COPIED_SEASONS = (2024, 2025)
 SAVANT_MINIMUM_PA = 10
+BIRTH_YEAR = 1998
 
 # Savant's batting column for each stat a test can set, by its Lahman name. CI,
 # catcher's interference, is Savant's alone: Lahman doesn't count it.
@@ -109,21 +111,25 @@ class SourceFiles:
         self._savant_batting: dict[tuple[str | int, int], dict] = {}
 
     def person(self, player_id: str, first: str, last: str, *, bbref_id: str | None = None,
-               mlbam_id: int | None | _Auto = AUTO, registered: bool = True) -> "SourceFiles":
+               mlbam_id: int | None | _Auto = AUTO, registered: bool = True,
+               birth_year: int | str = BIRTH_YEAR) -> "SourceFiles":
         """A Lahman person, and their register row unless `registered=False`.
 
         `bbref_id` defaults to the Lahman ID. `mlbam_id=None` leaves the register
         row's MLBAM ID blank, as it is for players who never reached MLB.
+        `birth_year=""` leaves it blank.
         """
         bbref_id = player_id if bbref_id is None else bbref_id
         self._people.append({"playerID": player_id, "nameFirst": first, "nameLast": last,
-                             "bbrefID": bbref_id})
+                             "bbrefID": bbref_id, "birthYear": birth_year})
         if registered:
-            self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id)
+            self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id,
+                             birth_year=birth_year)
         return self
 
     def not_in_lahman(self, first: str, last: str, *, mlbam_id: int,
-                      bbref_id: str | None = None) -> "SourceFiles":
+                      bbref_id: str | None = None,
+                      birth_year: int | str = BIRTH_YEAR) -> "SourceFiles":
         """A register row for someone Lahman doesn't have yet, such as a 2026 debut.
 
         Their Baseball-Reference ID is made up from their name unless given;
@@ -131,12 +137,13 @@ class SourceFiles:
         """
         if bbref_id is None:
             bbref_id = f"{last[:5]}{first[:2]}01".lower()
-        self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id)
+        self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id,
+                         birth_year=birth_year)
         return self
 
     def minor_leaguer(self, first: str, last: str, *, mlbam_id: int) -> "SourceFiles":
         """A register row with no Baseball-Reference ID, as for most minor leaguers."""
-        self._registered(first, last, bbref_id="", mlbam_id=mlbam_id)
+        self._registered(first, last, bbref_id="", mlbam_id=mlbam_id, birth_year=BIRTH_YEAR)
         return self
 
     def batting(self, player_id: str, year: int, *, stint: int = 1, team: str = "WAS",
@@ -178,11 +185,12 @@ class SourceFiles:
         return self.root
 
     def _registered(self, first: str, last: str, *, bbref_id: str,
-                    mlbam_id: int | None | _Auto) -> None:
+                    mlbam_id: int | None | _Auto, birth_year: int | str) -> None:
         if mlbam_id is AUTO:
             mlbam_id = 600001 + len(self._register)
         self._register.append({"key_bbref": bbref_id, "key_mlbam": mlbam_id or "",
-                               "name_first": first, "name_last": last})
+                               "name_first": first, "name_last": last,
+                               "birth_year": birth_year})
 
     def _write_register(self) -> None:
         """Splits the register by the first hex digit of each person's key, as Chadwick does."""

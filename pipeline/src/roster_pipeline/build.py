@@ -5,14 +5,16 @@ import hashlib
 import io
 import json
 from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import overlap, savant
+from roster_pipeline import marcel, overlap, savant
 from roster_pipeline.models import (
     Hitter,
     Manifest,
     OverlapCheck,
+    Projection,
     SeasonLine,
     Snapshot,
     UnmatchedPlayer,
@@ -23,6 +25,9 @@ from roster_pipeline.models import (
 # covers it and the seasons before it that Lahman has published.
 SAVANT_SEASON = 2026
 LAHMAN_SEASONS = (2024, 2025)
+# Projected seasons: the valuation horizon is at most six.
+FIRST_PROJECTED = SAVANT_SEASON + 1
+LAST_PROJECTED = SAVANT_SEASON + 6
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -41,10 +46,13 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     identities = _Identities(sources.read("lahman/People.csv"),
                              sources.read_all("chadwick/people-*.csv"))
     lahman_lines = _lahman_lines(sources.read("lahman/Batting.csv"), identities)
-    pitchers = _pitchers(sources.read("lahman/Appearances.csv"))
+    appearances = sources.read("lahman/Appearances.csv")
+    pitching_seasons = _pitching_seasons(appearances)
+    pitchers = _pitchers(appearances, pitching_seasons)
     exports = savant.load(sources.read_table, (*LAHMAN_SEASONS, SAVANT_SEASON))
     overlap_check = _overlap_check(lahman_lines, exports, identities)
-    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers)
+    league = _league(lahman_lines, exports, pitching_seasons)
+    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers, league)
     snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, hitters=hitters)
     manifest = Manifest(
         built_at=built_at,
@@ -152,9 +160,33 @@ def _overlap_check(lahman_lines: LahmanLines, exports: savant.SavantExports,
     return OverlapCheck(tolerance=overlap.TOLERANCE, seasons=seasons)
 
 
+def _league(lahman_lines: LahmanLines, exports: savant.SavantExports,
+            pitching_seasons: set[tuple[str, int]]) -> dict[int, SeasonLine]:
+    """Each season's league totals, for Marcel's league average.
+
+    Lahman's seasons leave out that season's pitchers, as Marcel does. Savant's season
+    is everyone in its batting file: Lahman has no appearances for it yet, and with the
+    universal DH, pitchers hardly bat.
+    """
+    league = {season: _total(season, [line for player_id, line in lines.items()
+                                      if (player_id, season) not in pitching_seasons])
+              for season, lines in lahman_lines.items()}
+    league[SAVANT_SEASON] = _total(SAVANT_SEASON,
+                                   exports.batting_lines(SAVANT_SEASON).values())
+    return league
+
+
+def _total(season: int, lines: Iterable[SeasonLine]) -> SeasonLine:
+    totals: Counter[str] = Counter()
+    for line in lines:
+        totals.update(line.model_dump(exclude={"season", "pa"}))
+    return SeasonLine.from_counts(season, {field: totals[field]
+                                           for field in _LAHMAN_COLUMN_BY_FIELD})
+
+
 def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
-             identities: _Identities,
-             pitchers: set[str]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
+             identities: _Identities, pitchers: set[str],
+             league: dict[int, SeasonLine]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
     """The hitters, and the unmatched players for the manifest, in MLBAM ID order.
 
     Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
@@ -163,6 +195,7 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
     names = exports.player_names(SAVANT_SEASON)
     hitters: list[Hitter] = []
     unmatched: list[UnmatchedPlayer] = []
+    no_birth_year: list[str] = []
     for mlbam_id, line in sorted(exports.batting_lines(SAVANT_SEASON).items()):
         registered = identities.registered(mlbam_id)
         if registered is None:
@@ -172,20 +205,35 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
         person = identities.lahman_person(registered)
         if person is None:
             # Lahman hasn't published a season for them yet.
-            hitters.append(Hitter(
-                mlbam_id=mlbam_id, lahman_id=None,
-                name=f"{registered['name_first']} {registered['name_last']}",
-                seasons=[line],
-            ))
+            lahman_id = None
+            name = f"{registered['name_first']} {registered['name_last']}"
+            seasons = [line]
+            birth_year = registered["birth_year"]
+        else:
+            lahman_id = person["playerID"]
+            if lahman_id in pitchers:
+                continue
+            name = _name(person)
+            seasons = [*(lines[lahman_id] for lines in lahman_lines.values()
+                         if lahman_id in lines and lines[lahman_id].pa > 0), line]
+            birth_year = person["birthYear"]
+        if not birth_year:
+            no_birth_year.append(f"{name} (MLBAM {mlbam_id})")
             continue
-        player_id = person["playerID"]
-        if player_id in pitchers:
-            continue
-        earlier = [lines[player_id] for lines in lahman_lines.values()
-                   if player_id in lines and lines[player_id].pa > 0]
-        hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=player_id, name=_name(person),
-                              seasons=[*earlier, line]))
+        hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
+                              seasons=seasons,
+                              projection=_projection(seasons, league, int(birth_year))))
+    if no_birth_year:
+        raise ValueError("lahman/People.csv or the Chadwick register has no birth year for "
+                         "these hitters, so Marcel can't age them: "
+                         + ", ".join(no_birth_year))
     return hitters, unmatched
+
+
+def _projection(seasons: list[SeasonLine], league: dict[int, SeasonLine],
+                birth_year: int) -> Projection:
+    return marcel.project(seasons, league, birth_year=birth_year, first=FIRST_PROJECTED,
+                          last=LAST_PROJECTED)
 
 
 def _name(person: dict[str, str]) -> str:
@@ -231,25 +279,31 @@ class _SourceReader:
         return dict(sorted(self._sha256.items()))
 
 
-def _pitchers(appearances: Rows) -> set[str]:
-    """Players whose games pitched are at least half their games, all teams combined, in
-    the latest season Lahman has for them.
+def _pitching_seasons(appearances: Rows) -> set[tuple[str, int]]:
+    """Each (player, season) in which the player's games pitched were at least half their
+    games, all teams combined. A position player who pitched in a blowout isn't one.
 
-    Two-way players, hitters who pitched in a blowout, and players with no Appearances
-    row stay hitters. Lahman leaves some early seasons' games blank, and a blank counts
-    as none.
+    Lahman leaves some early seasons' games blank, and a blank counts as none.
+    """
+    games: Counter[tuple[str, int]] = Counter()
+    games_pitched: Counter[tuple[str, int]] = Counter()
+    for row in appearances:
+        key = (row["playerID"], int(row["yearID"]))
+        games[key] += int(row["G_all"] or 0)
+        games_pitched[key] += int(row["G_p"] or 0)
+    return {key for key, total in games.items() if total and 2 * games_pitched[key] >= total}
+
+
+def _pitchers(appearances: Rows, pitching_seasons: set[tuple[str, int]]) -> set[str]:
+    """Players who pitched, by that rule, in the latest season Lahman has for them.
+
+    Two-way players and players with no Appearances row stay hitters.
     """
     latest: dict[str, int] = {}
     for row in appearances:
         latest[row["playerID"]] = max(latest.get(row["playerID"], 0), int(row["yearID"]))
-    games: Counter[str] = Counter()
-    games_pitched: Counter[str] = Counter()
-    for row in appearances:
-        if int(row["yearID"]) == latest[row["playerID"]]:
-            games[row["playerID"]] += int(row["G_all"] or 0)
-            games_pitched[row["playerID"]] += int(row["G_p"] or 0)
-    return {player_id for player_id, total in games.items()
-            if total and 2 * games_pitched[player_id] >= total}
+    return {player_id for player_id, season in latest.items()
+            if (player_id, season) in pitching_seasons}
 
 
 def _season_lines(batting: Rows, season: int) -> dict[str, SeasonLine]:

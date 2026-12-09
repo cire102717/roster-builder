@@ -28,15 +28,147 @@
           },
           "title": "Seasons",
           "type": "array"
+        },
+        "projection": {
+          "$ref": "#/$defs/Projection"
         }
       },
       "required": [
         "mlbam_id",
         "lahman_id",
         "name",
-        "seasons"
+        "seasons",
+        "projection"
       ],
       "title": "Hitter",
+      "type": "object"
+    },
+    "ProjectedSeason": {
+      "additionalProperties": false,
+      "description": "One season of a projection. Stats are to two decimals, except AB, which is worked\nout from the rounded PA, BB, HBP, SH and SF, as in Tango's forecasts, so a line\nrounded for display adds up.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "age": {
+          "title": "Age",
+          "type": "integer"
+        },
+        "pa": {
+          "title": "Pa",
+          "type": "number"
+        },
+        "ab": {
+          "title": "Ab",
+          "type": "number"
+        },
+        "r": {
+          "title": "R",
+          "type": "number"
+        },
+        "h": {
+          "title": "H",
+          "type": "number"
+        },
+        "doubles": {
+          "title": "Doubles",
+          "type": "number"
+        },
+        "triples": {
+          "title": "Triples",
+          "type": "number"
+        },
+        "hr": {
+          "title": "Hr",
+          "type": "number"
+        },
+        "rbi": {
+          "title": "Rbi",
+          "type": "number"
+        },
+        "sb": {
+          "title": "Sb",
+          "type": "number"
+        },
+        "cs": {
+          "title": "Cs",
+          "type": "number"
+        },
+        "bb": {
+          "title": "Bb",
+          "type": "number"
+        },
+        "so": {
+          "title": "So",
+          "type": "number"
+        },
+        "ibb": {
+          "title": "Ibb",
+          "type": "number"
+        },
+        "hbp": {
+          "title": "Hbp",
+          "type": "number"
+        },
+        "sh": {
+          "title": "Sh",
+          "type": "number"
+        },
+        "sf": {
+          "title": "Sf",
+          "type": "number"
+        },
+        "gidp": {
+          "title": "Gidp",
+          "type": "number"
+        }
+      },
+      "required": [
+        "season",
+        "age",
+        "pa",
+        "ab",
+        "r",
+        "h",
+        "doubles",
+        "triples",
+        "hr",
+        "rbi",
+        "sb",
+        "cs",
+        "bb",
+        "so",
+        "ibb",
+        "hbp",
+        "sh",
+        "sf",
+        "gidp"
+      ],
+      "title": "ProjectedSeason",
+      "type": "object"
+    },
+    "Projection": {
+      "additionalProperties": false,
+      "description": "Marcel's projection of a hitter, with its reliability: how much of it rests on\nthe hitter's own history rather than the league average, from 0 to 1.",
+      "properties": {
+        "reliability": {
+          "title": "Reliability",
+          "type": "number"
+        },
+        "seasons": {
+          "items": {
+            "$ref": "#/$defs/ProjectedSeason"
+          },
+          "title": "Seasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reliability",
+        "seasons"
+      ],
+      "title": "Projection",
       "type": "object"
     },
     "SeasonLine": {
@@ -147,8 +279,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 3,
-      "default": 3,
+      "const": 4,
+      "default": 4,
       "title": "Schema Version",
       "type": "integer"
     },
