@@ -1,6 +1,7 @@
 """The shapes of the snapshot and its provenance manifest. These models are the
 single source of truth for both."""
 
+from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
@@ -39,10 +40,17 @@ class SeasonLine(StrictModel):
     sf: int
     gidp: int
 
+    @classmethod
+    def from_counts(cls, season: int, counts: Mapping[str, int]) -> "SeasonLine":
+        """A line from its other stats, by field, with PA worked out the same way for
+        every source: AB + BB + HBP + SH + SF."""
+        pa = counts["ab"] + counts["bb"] + counts["hbp"] + counts["sh"] + counts["sf"]
+        return cls(season=season, pa=pa, **counts)
+
 
 class Hitter(StrictModel):
     mlbam_id: int
-    # None for a newcomer Lahman hasn't published a season for yet.
+    # None for a hitter Lahman hasn't published a season for yet.
     lahman_id: str | None
     name: str
     seasons: list[SeasonLine]
@@ -57,12 +65,12 @@ class Snapshot(StrictModel):
     hitters: list[Hitter]
 
 
-# Why a 2026 batter couldn't be linked: the register has no one with their MLBAM ID.
+# Why a 2026 player couldn't be linked: the register has no one with their MLBAM ID.
 UnmatchedReason = Literal["not_in_register"]
 
 
 class UnmatchedPlayer(StrictModel):
-    """A 2026 batter whose IDs couldn't be linked across sources, so the snapshot leaves
+    """A 2026 player whose IDs couldn't be linked across sources, so the snapshot leaves
     them out."""
 
     mlbam_id: int
@@ -70,12 +78,16 @@ class UnmatchedPlayer(StrictModel):
     reason: UnmatchedReason
 
 
+# The stats the overlap check compares.
+OverlapStat = Literal["pa", "hr", "bb", "so"]
+
+
 class OverlapDifference(StrictModel):
     """A stat on which Lahman and Savant differ for a player, within the tolerance."""
 
     mlbam_id: int
     name: str
-    stat: Literal["pa", "hr", "bb", "so"]
+    stat: OverlapStat
     lahman: int
     savant: int
 

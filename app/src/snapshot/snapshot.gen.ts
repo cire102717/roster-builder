@@ -4,14 +4,14 @@
  */
 
 export interface Snapshot {
-  schema_version: 2;
+  schema_version: 3;
   built_at: string;
   season: number;
   hitters: Hitter[];
 }
 export interface Hitter {
-  lahman_id: string;
   mlbam_id: number;
+  lahman_id: string | null;
   name: string;
   seasons: SeasonLine[];
 }

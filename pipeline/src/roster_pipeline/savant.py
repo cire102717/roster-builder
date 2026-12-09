@@ -1,11 +1,10 @@
 """The Baseball Savant exports, as `scripts/download-savant.sh` downloads them, and the
 checks that each file is the one the wizard asked for."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-# The seasons the wizard downloads every export for.
-SAVANT_SEASONS = (2024, 2025, 2026)
+from roster_pipeline.models import SeasonLine
 
 # Each export's columns, exactly as Savant writes them. A file with any other columns
 # isn't the download the wizard asked for.
@@ -39,6 +38,15 @@ _SEASON_COLUMNS = {
     "baserunning-run-value": ("start_year", "end_year"),
 }
 
+# The batting column for each season line field. PA is worked out instead.
+_COLUMN_BY_FIELD = {
+    "g": "b_game", "ab": "ab", "r": "r_run", "h": "hit", "doubles": "double",
+    "triples": "triple", "hr": "home_run", "rbi": "b_rbi", "sb": "r_total_stolen_base",
+    "cs": "r_total_caught_stealing", "bb": "walk", "so": "strikeout",
+    "ibb": "b_intent_walk", "hbp": "b_hit_by_pitch", "sh": "b_sac_bunt", "sf": "b_sac_fly",
+    "gidp": "b_gnd_into_dp",
+}
+
 Rows = list[dict[str, str]]
 
 
@@ -50,10 +58,30 @@ class SavantExports:
     fielding_run_value: dict[int, Rows]
     baserunning_run_value: dict[int, Rows]
 
+    def batting_lines(self, season: int) -> dict[int, SeasonLine]:
+        """The season's batting lines, by MLBAM ID.
 
-def load(read_table: Callable[[str], tuple[list[str], Rows]]) -> SavantExports:
-    """Reads every export the wizard downloads, through `read_table`, which takes a path
-    under the sources directory and returns the file's header and rows.
+        PA is counted as it is for Lahman, so it leaves out catcher's interference,
+        which Savant's own PA includes.
+        """
+        return {
+            int(row["player_id"]): SeasonLine.from_counts(
+                season, {field: int(row[column]) for field, column in _COLUMN_BY_FIELD.items()}
+            )
+            for row in self.batting[season]
+        }
+
+    def player_names(self, season: int) -> dict[int, str]:
+        """The name of everyone in the season's batting file, by MLBAM ID."""
+        return {int(row["player_id"]): _first_last(row["last_name, first_name"])
+                for row in self.batting[season]}
+
+
+def load(read_table: Callable[[str], tuple[list[str], Rows]],
+         seasons: Sequence[int]) -> SavantExports:
+    """Reads every export for each of `seasons`, as the wizard downloads them, through
+    `read_table`, which takes a path under the sources directory and returns the
+    file's header and rows.
 
     Every problem found is reported in one error, so one more run of the wizard can
     fix them all.
@@ -61,25 +89,27 @@ def load(read_table: Callable[[str], tuple[list[str], Rows]]) -> SavantExports:
     rows: dict[str, dict[int, Rows]] = {export: {} for export in COLUMNS}
     problems: list[str] = []
     for export, columns in COLUMNS.items():
-        for season in SAVANT_SEASONS:
+        for season in seasons:
             name = f"savant/{export}-{season}.csv"
             try:
                 header, rows[export][season] = read_table(name)
             except FileNotFoundError:
                 problems.append(f"{name} is missing.")
                 continue
-            if missing := columns - set(header):
+            missing = columns - set(header)
+            unexpected = set(header) - columns
+            if missing:
                 problems.append(f"{name} is missing columns: {', '.join(sorted(missing))}.")
-                continue
-            if unexpected := set(header) - columns:
+            if unexpected:
                 problems.append(f"{name} has columns the wizard didn't ask for: "
                                 f"{', '.join(sorted(unexpected))}.")
+            if missing or unexpected:
                 continue
             if season_columns := _SEASON_COLUMNS.get(export):
                 found = {int(row[column]) for row in rows[export][season]
                          for column in season_columns}
                 if found - {season}:
-                    problems.append(f"{name} is for {_seasons(found)}, not {season}.")
+                    problems.append(f"{name} is for {_season_list(found)}, not {season}.")
     if not problems:
         problems += _fielding_season_problems(rows["fielding-run-value"], rows["batting"])
     if problems:
@@ -94,26 +124,32 @@ def load(read_table: Callable[[str], tuple[list[str], Rows]]) -> SavantExports:
     )
 
 
-def _seasons(seasons: set[int]) -> str:
+def _season_list(seasons: set[int]) -> str:
     return ", ".join(str(season) for season in sorted(seasons))
+
+
+def _first_last(last_first: str) -> str:
+    """Savant's "Last, First" as "First Last"."""
+    last, _, first = last_first.partition(", ")
+    return f"{first} {last}" if first else last
 
 
 def _fielding_season_problems(fielding: dict[int, Rows], batting: dict[int, Rows]) -> list[str]:
     """Fielding Run Value files have no season column, so each file's season is judged by
-    its players: no other season may have more of them among its batters.
+    its players: no other season's batting file may list more of them.
 
     In real files, about 95% of a season's fielders batted that season, and at most 80%
     batted in either of the others.
     """
-    batters = {season: {int(row["player_id"]) for row in rows}
-               for season, rows in batting.items()}
+    batted_in = {season: {int(row["player_id"]) for row in rows}
+                 for season, rows in batting.items()}
     problems = []
     for season, rows in fielding.items():
         fielders = {int(row["id"]) for row in rows}
-        batted = {other: len(fielders & batters[other]) for other in batters}
+        batted = {other: len(fielders & batted_in[other]) for other in batted_in}
         likeliest = max(batted, key=lambda other: (batted[other], other == season))
         if likeliest != season:
-            problems.append(f"savant/fielding-run-value-{season}.csv has more {likeliest} "
-                            f"batters than {season} ones, so it looks like the {likeliest} "
-                            "file.")
+            problems.append(f"savant/fielding-run-value-{season}.csv has more players who "
+                            f"batted in {likeliest} than in {season}, so it looks like the "
+                            f"{likeliest} file.")
     return problems

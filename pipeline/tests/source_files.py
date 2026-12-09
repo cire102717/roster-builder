@@ -11,9 +11,10 @@ Baseball-Reference ID and with an MLBAM ID of their own, so a test only spells
 out the identity details it's about.
 
 Savant covers 2024–26, as the wizard downloads it. Its 2024 and 2025 batting lines
-copy Lahman's for every linked batter with at least 10 PA, Savant's minimum, so the
+copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
 overlap check passes unless a test gives a player a Savant line of their own. Each
-season's fielding and baserunning files list that season's Savant batters.
+season's fielding and baserunning files list everyone in that season's Savant batting
+file.
 """
 
 import csv
@@ -121,9 +122,9 @@ class SourceFiles:
             self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id)
         return self
 
-    def newcomer(self, first: str, last: str, *, mlbam_id: int,
-                 bbref_id: str | None = None) -> "SourceFiles":
-        """A register row for someone Lahman doesn't have yet, such as a 2026 rookie.
+    def not_in_lahman(self, first: str, last: str, *, mlbam_id: int,
+                      bbref_id: str | None = None) -> "SourceFiles":
+        """A register row for someone Lahman doesn't have yet, such as a 2026 debut.
 
         Their Baseball-Reference ID is made up from their name unless given;
         `bbref_id=""` leaves it blank.
@@ -215,7 +216,7 @@ class SourceFiles:
 
     def _savant_lines(self, year: int) -> list[dict]:
         """The season's Savant batting rows: the lines tests spelled out, and in seasons
-        Lahman covers, a copy of every other linked Lahman batter with 10 or more PA."""
+        Lahman covers, a copy of every other linked Lahman player with 10 or more PA."""
         lines = {player: stats for (player, season), stats in self._savant_batting.items()
                  if season == year}
         if year in COPIED_SEASONS:

@@ -43,8 +43,8 @@ function RootLayout() {
           <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-BY 1.0</a>.
         </p>
         <p>
-          2026 stats from <a href="https://baseballsavant.mlb.com/">Baseball Savant</a>, © 2026 MLB Advanced Media,
-          L.P.
+          {snapshot.season} stats from <a href="https://baseballsavant.mlb.com/">Baseball Savant</a>, ©{' '}
+          {snapshot.season} MLB Advanced Media, L.P.
         </p>
       </footer>
     </>

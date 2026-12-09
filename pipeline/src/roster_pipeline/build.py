@@ -19,11 +19,14 @@ from roster_pipeline.models import (
     snapshot_schema,
 )
 
-
 # The season Savant fills, because Lahman hasn't published it yet. The snapshot
 # covers it and the seasons before it that Lahman has published.
 SAVANT_SEASON = 2026
 LAHMAN_SEASONS = (2024, 2025)
+
+Rows = list[dict[str, str]]
+# Each season's Lahman lines, by Lahman ID.
+LahmanLines = dict[int, dict[str, SeasonLine]]
 
 
 def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
@@ -35,14 +38,63 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     which the manifest records. The caller supplies them so the build stays repeatable.
     """
     sources = _SourceReader(sources_dir)
-    people = {row["playerID"]: row for row in sources.read("lahman/People.csv")}
-    people_by_bbref = {row["bbrefID"]: row for row in people.values() if row["bbrefID"]}
-    register = sources.read_all("chadwick/people-*.csv")
-    register_by_mlbam = {int(row["key_mlbam"]): row for row in register if row["key_mlbam"]}
-    # Most register rows have no Baseball-Reference ID, so blanks are left out rather
-    # than all landing on one key.
-    register_by_bbref = {row["key_bbref"]: row for row in register if row["key_bbref"]}
-    batting = sources.read("lahman/Batting.csv")
+    identities = _Identities(sources.read("lahman/People.csv"),
+                             sources.read_all("chadwick/people-*.csv"))
+    lahman_lines = _lahman_lines(sources.read("lahman/Batting.csv"), identities)
+    pitchers = _pitchers(sources.read("lahman/Appearances.csv"))
+    exports = savant.load(sources.read_table, (*LAHMAN_SEASONS, SAVANT_SEASON))
+    overlap_check = _overlap_check(lahman_lines, exports, identities)
+    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers)
+    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, hitters=hitters)
+    manifest = Manifest(
+        built_at=built_at,
+        pipeline_sha=pipeline_sha,
+        snapshot_schema_version=snapshot.schema_version,
+        source_sha256=sources.sha256(),
+        unmatched=unmatched,
+        overlap_check=overlap_check,
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "snapshot.json").write_text(snapshot.model_dump_json(indent=2) + "\n")
+    (out_dir / "snapshot.schema.json").write_text(
+        json.dumps(snapshot_schema(), indent=2) + "\n"
+    )
+    (out_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2) + "\n")
+    return manifest
+
+
+class _Identities:
+    """Links players across Lahman's People file and the Chadwick register, through
+    Baseball-Reference IDs: Lahman's own playerID isn't always one. A blank ID never
+    matches."""
+
+    def __init__(self, people: Rows, register: Rows):
+        self.people = {row["playerID"]: row for row in people}
+        self._people_by_bbref = {row["bbrefID"]: row for row in people if row["bbrefID"]}
+        self._register_by_mlbam = {int(row["key_mlbam"]): row for row in register
+                                   if row["key_mlbam"]}
+        # Most register rows have no Baseball-Reference ID, so blanks are left out rather
+        # than all landing on one key.
+        self._register_by_bbref = {row["key_bbref"]: row for row in register
+                                   if row["key_bbref"]}
+
+    def mlbam_id(self, player_id: str) -> int | None:
+        """The MLBAM ID the register gives the Lahman player, if it links them."""
+        registered = self._register_by_bbref.get(self.people[player_id]["bbrefID"])
+        return int(registered["key_mlbam"]) if registered and registered["key_mlbam"] else None
+
+    def registered(self, mlbam_id: int) -> dict[str, str] | None:
+        """The register's row for the MLBAM ID, if it has one."""
+        return self._register_by_mlbam.get(mlbam_id)
+
+    def lahman_person(self, registered: dict[str, str]) -> dict[str, str] | None:
+        """Lahman's People row for the register's person, if Lahman has them."""
+        return self._people_by_bbref.get(registered["key_bbref"])
+
+
+def _lahman_lines(batting: Rows, identities: _Identities) -> LahmanLines:
+    """Each Lahman season's lines. Every player with a plate appearance must have a
+    People row, since there'd be no name or ID to link them by."""
     if any(int(row["yearID"]) == SAVANT_SEASON for row in batting):
         # Lahman wins for every season it covers, so switching would change the season's
         # lines. That's a refresh with a comparison report, never a plain rebuild.
@@ -52,35 +104,44 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
             "pipeline/README.md."
         )
     # Only these seasons' rows are parsed, so blanks in early seasons can't matter.
-    lahman_lines = {
+    lines = {
         season: _season_lines([row for row in batting if int(row["yearID"]) == season], season)
         for season in LAHMAN_SEASONS
     }
-    nameless = sorted({player_id for lines in lahman_lines.values()
-                       for player_id, line in lines.items()
-                       if line.pa > 0 and player_id not in people})
+    nameless = sorted({player_id for season_lines in lines.values()
+                       for player_id, line in season_lines.items()
+                       if line.pa > 0 and player_id not in identities.people})
     if nameless:
-        raise ValueError("lahman/Batting.csv has batters with no row in "
+        raise ValueError("lahman/Batting.csv has players with no row in "
                          f"lahman/People.csv: {', '.join(nameless)}")
-    pitchers = _pitchers(sources.read("lahman/Appearances.csv"))
-    savant_exports = savant.load(sources.read_table)
+    return lines
+
+
+def _overlap_check(lahman_lines: LahmanLines, exports: savant.SavantExports,
+                   identities: _Identities) -> OverlapCheck:
+    """The overlap check for every season both sources cover. Any mismatch stops the
+    build, and the error lists them all."""
     mismatches = []
-    overlap_seasons = []
+    seasons = []
     for season in LAHMAN_SEASONS:
         lahman_by_mlbam: dict[int, SeasonLine] = {}
-        names: dict[int, str] = {}
+        # Lahman's names win over Savant's.
+        names = exports.player_names(season)
         for player_id, line in lahman_lines[season].items():
-            person = people[player_id]
-            registered = register_by_bbref.get(person["bbrefID"]) if person["bbrefID"] else None
-            if line.pa > 0 and registered and registered["key_mlbam"]:
-                lahman_by_mlbam[int(registered["key_mlbam"])] = line
-                names[int(registered["key_mlbam"])] = f"{person['nameFirst']} {person['nameLast']}"
-        season_batting = savant_exports.batting[season]
-        for row in season_batting:
-            names.setdefault(int(row["player_id"]), _first_last(row["last_name, first_name"]))
+            if line.pa == 0:
+                continue
+            person = identities.people[player_id]
+            mlbam_id = identities.mlbam_id(player_id)
+            if mlbam_id is not None:
+                lahman_by_mlbam[mlbam_id] = line
+                names[mlbam_id] = _name(person)
+            elif line.pa >= overlap.MUST_BE_IN_SAVANT_PA:
+                mismatches.append(f"{season} {_name(person)} (Lahman {player_id}): in Lahman "
+                                  f"with {line.pa} PA, but the register has no MLBAM ID for "
+                                  "them.")
         result, season_mismatches = overlap.compare(season, lahman_by_mlbam,
-                                                    _savant_lines(season_batting), names)
-        overlap_seasons.append(result)
+                                                    exports.batting_lines(season), names)
+        seasons.append(result)
         mismatches += season_mismatches
     if mismatches:
         raise ValueError(
@@ -88,23 +149,29 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
             f"{overlap.TOLERANCE} for these players.\n"
             + "\n".join(f"  {mismatch}" for mismatch in mismatches)
         )
-    savant_batting = savant_exports.batting[SAVANT_SEASON]
-    savant_lines = _savant_lines(savant_batting)
-    savant_names = {int(row["player_id"]): _first_last(row["last_name, first_name"])
-                    for row in savant_batting}
-    # Every 2026 batter goes into the snapshot or, if they can't be linked, the
-    # manifest's unmatched list. Nobody is dropped silently.
+    return OverlapCheck(tolerance=overlap.TOLERANCE, seasons=seasons)
+
+
+def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
+             identities: _Identities,
+             pitchers: set[str]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
+    """The hitters, and the unmatched players for the manifest, in MLBAM ID order.
+
+    Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
+    left out by rule, or an unmatched player. Nobody is dropped silently.
+    """
+    names = exports.player_names(SAVANT_SEASON)
     hitters: list[Hitter] = []
     unmatched: list[UnmatchedPlayer] = []
-    for mlbam_id, line in sorted(savant_lines.items()):
-        registered = register_by_mlbam.get(mlbam_id)
+    for mlbam_id, line in sorted(exports.batting_lines(SAVANT_SEASON).items()):
+        registered = identities.registered(mlbam_id)
         if registered is None:
-            unmatched.append(UnmatchedPlayer(mlbam_id=mlbam_id, name=savant_names[mlbam_id],
+            unmatched.append(UnmatchedPlayer(mlbam_id=mlbam_id, name=names[mlbam_id],
                                              reason="not_in_register"))
             continue
-        person = people_by_bbref.get(registered["key_bbref"])
+        person = identities.lahman_person(registered)
         if person is None:
-            # A newcomer: Lahman hasn't published a season for them yet.
+            # Lahman hasn't published a season for them yet.
             hitters.append(Hitter(
                 mlbam_id=mlbam_id, lahman_id=None,
                 name=f"{registered['name_first']} {registered['name_last']}",
@@ -116,25 +183,14 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
             continue
         earlier = [lines[player_id] for lines in lahman_lines.values()
                    if player_id in lines and lines[player_id].pa > 0]
-        hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=player_id,
-                              name=f"{person['nameFirst']} {person['nameLast']}",
+        hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=player_id, name=_name(person),
                               seasons=[*earlier, line]))
-    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, hitters=hitters)
-    manifest = Manifest(
-        built_at=built_at,
-        pipeline_sha=pipeline_sha,
-        snapshot_schema_version=snapshot.schema_version,
-        source_sha256=sources.sha256(),
-        unmatched=unmatched,
-        overlap_check=OverlapCheck(tolerance=overlap.TOLERANCE, seasons=overlap_seasons),
-    )
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "snapshot.json").write_text(snapshot.model_dump_json(indent=2) + "\n")
-    (out_dir / "snapshot.schema.json").write_text(
-        json.dumps(snapshot_schema(), indent=2) + "\n"
-    )
-    (out_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2) + "\n")
-    return manifest
+    return hitters, unmatched
+
+
+def _name(person: dict[str, str]) -> str:
+    """A Lahman person's name, as "First Last"."""
+    return f"{person['nameFirst']} {person['nameLast']}"
 
 
 class _SourceReader:
@@ -175,35 +231,28 @@ class _SourceReader:
         return dict(sorted(self._sha256.items()))
 
 
-def _first_last(last_first: str) -> str:
-    """Savant's "Last, First" as "First Last"."""
-    last, _, first = last_first.partition(", ")
-    return f"{first} {last}" if first else last
-
-
-def _pitchers(appearances: list[dict[str, str]]) -> set[str]:
+def _pitchers(appearances: Rows) -> set[str]:
     """Players whose games pitched are at least half their games, all teams combined, in
-    the latest of the Lahman seasons the snapshot covers that has them.
+    the latest season Lahman has for them.
 
     Two-way players, hitters who pitched in a blowout, and players with no Appearances
-    row in those seasons stay hitters.
+    row stay hitters. Lahman leaves some early seasons' games blank, and a blank counts
+    as none.
     """
-    games: Counter[tuple[str, int]] = Counter()
-    games_pitched: Counter[tuple[str, int]] = Counter()
     latest: dict[str, int] = {}
     for row in appearances:
-        season = int(row["yearID"])
-        if season in LAHMAN_SEASONS:
-            key = (row["playerID"], season)
-            games[key] += int(row["G_all"])
-            games_pitched[key] += int(row["G_p"])
-            latest[row["playerID"]] = max(latest.get(row["playerID"], season), season)
-    return {player_id for player_id, season in latest.items()
-            if games[player_id, season]
-            and 2 * games_pitched[player_id, season] >= games[player_id, season]}
+        latest[row["playerID"]] = max(latest.get(row["playerID"], 0), int(row["yearID"]))
+    games: Counter[str] = Counter()
+    games_pitched: Counter[str] = Counter()
+    for row in appearances:
+        if int(row["yearID"]) == latest[row["playerID"]]:
+            games[row["playerID"]] += int(row["G_all"] or 0)
+            games_pitched[row["playerID"]] += int(row["G_p"] or 0)
+    return {player_id for player_id, total in games.items()
+            if total and 2 * games_pitched[player_id] >= total}
 
 
-def _season_lines(batting: list[dict[str, str]], season: int) -> dict[str, SeasonLine]:
+def _season_lines(batting: Rows, season: int) -> dict[str, SeasonLine]:
     """One line per player for the season, adding up stints with different teams."""
     totals_by_player: dict[str, Counter[str]] = {}
     for row in batting:
@@ -211,39 +260,12 @@ def _season_lines(batting: list[dict[str, str]], season: int) -> dict[str, Seaso
         for field, column in _LAHMAN_COLUMN_BY_FIELD.items():
             totals[field] += int(row[column])
     return {
-        player_id: SeasonLine(
-            season=season,
-            pa=totals["ab"] + totals["bb"] + totals["hbp"] + totals["sh"] + totals["sf"],
-            **{field: totals[field] for field in _LAHMAN_COLUMN_BY_FIELD},
+        player_id: SeasonLine.from_counts(
+            season, {field: totals[field] for field in _LAHMAN_COLUMN_BY_FIELD}
         )
         for player_id, totals in totals_by_player.items()
     }
 
-
-def _savant_lines(batting: list[dict[str, str]]) -> dict[int, SeasonLine]:
-    """Each Savant batting row as a season line, by MLBAM ID.
-
-    PA is counted as it is for Lahman, so it leaves out catcher's interference,
-    which Savant's own PA includes.
-    """
-    lines = {}
-    for row in batting:
-        stats = {field: int(row[column]) for field, column in _SAVANT_COLUMN_BY_FIELD.items()}
-        lines[int(row["player_id"])] = SeasonLine(
-            season=int(row["year"]),
-            pa=stats["ab"] + stats["bb"] + stats["hbp"] + stats["sh"] + stats["sf"],
-            **stats,
-        )
-    return lines
-
-
-_SAVANT_COLUMN_BY_FIELD = {
-    "g": "b_game", "ab": "ab", "r": "r_run", "h": "hit", "doubles": "double",
-    "triples": "triple", "hr": "home_run", "rbi": "b_rbi", "sb": "r_total_stolen_base",
-    "cs": "r_total_caught_stealing", "bb": "walk", "so": "strikeout",
-    "ibb": "b_intent_walk", "hbp": "b_hit_by_pitch", "sh": "b_sac_bunt", "sf": "b_sac_fly",
-    "gidp": "b_gnd_into_dp",
-}
 
 _LAHMAN_COLUMN_BY_FIELD = {
     "g": "G", "ab": "AB", "r": "R", "h": "H", "doubles": "2B", "triples": "3B",

@@ -105,11 +105,11 @@ def test_a_hitter_whose_lahman_id_is_not_their_baseball_reference_id_is_still_li
     assert seasons_by_hitter(snapshot) == [(700456, "acunalu01", [2025, 2026])]
 
 
-def test_a_newcomer_lahman_does_not_have_yet_appears_with_their_register_name(tmp_path):
-    # 97 of the real 2026 batters debuted after Lahman's 2025 release.
+def test_a_hitter_lahman_does_not_have_yet_appears_with_their_register_name(tmp_path):
+    # 97 players in the real 2026 batting file debuted after Lahman's 2025 release.
     sources = (
         SourceFiles(tmp_path / "raw")
-        .newcomer("Rio", "Rookie", mlbam_id=800123)
+        .not_in_lahman("Rio", "Rookie", mlbam_id=800123)
         .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15)
     )
 
@@ -139,14 +139,14 @@ def test_a_2026_batter_missing_from_the_register_is_left_out_and_listed_as_unmat
     ]
 
 
-def test_a_newcomer_with_no_baseball_reference_id_is_not_linked_to_someone_else(tmp_path):
+def test_a_hitter_with_no_baseball_reference_id_is_not_linked_to_someone_else(tmp_path):
     # 1,275 people in Lahman's 2025 release have no bbrefID, and the register lists
     # thousands of people with none either. A blank ID is never a match.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("blank01", "Bo", "Blank", bbref_id="", registered=False)
         .batting("blank01", 2025, G=3, AB=5)
-        .newcomer("Mo", "Minors", mlbam_id=800001, bbref_id="")
+        .not_in_lahman("Mo", "Minors", mlbam_id=800001, bbref_id="")
         .savant_batting(800001, 2026, G=40, AB=120, BB=10)
     )
 
@@ -176,7 +176,8 @@ def test_the_build_stops_once_lahman_publishes_the_season_savant_fills(tmp_path)
         .batting("tester01", 2026, G=140, AB=500, BB=50)
     )
 
-    with pytest.raises(ValueError, match="lahman/Batting.csv now has 2026, the season Savant fills"):
+    with pytest.raises(ValueError,
+                       match="lahman/Batting.csv now has 2026, the season Savant fills"):
         build_snapshot(sources, tmp_path / "out")
 
 
@@ -224,6 +225,18 @@ def test_a_savant_file_with_a_column_the_wizard_did_not_ask_for_stops_the_build(
         build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
+def test_a_renamed_savant_column_is_reported_as_both_missing_and_unexpected(tmp_path):
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    rewrite_csv(raw / "savant" / "batting-2026.csv",
+                lambda header, rows: (["bb" if c == "walk" else c for c in header], rows))
+
+    with pytest.raises(ValueError) as stopped:
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+    assert "savant/batting-2026.csv is missing columns: walk" in str(stopped.value)
+    assert "savant/batting-2026.csv has columns the wizard didn't ask for: bb" in str(stopped.value)
+
+
 def test_a_batting_file_from_another_season_stops_the_build_and_is_named(tmp_path):
     # As if the 2026 download had been saved under 2025's name.
     raw = one_hitter_sources(tmp_path / "raw").write()
@@ -248,7 +261,7 @@ def test_a_baserunning_file_from_another_season_stops_the_build_and_is_named(tmp
 
 def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_path):
     # Fielding Run Value files have no season column, so a file's season is judged by
-    # who's in it: no other season may have more of its players among its batters.
+    # who's in it: no other season's batting file may list more of its players.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("early01", "Ed", "Early")
@@ -257,15 +270,15 @@ def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_pa
         .batting("always01", 2024, G=140, AB=500, BB=50)
         .batting("always01", 2025, G=140, AB=500, BB=50)
         .savant_batting("always01", 2026, G=140, AB=500, BB=50)
-        .newcomer("Nu", "Comer", mlbam_id=800001)
+        .not_in_lahman("Nu", "Comer", mlbam_id=800001)
         .savant_batting(800001, 2026, G=60, AB=200, BB=15)
     )
     raw = sources.write()
     savant = raw / "savant"
     shutil.copy(savant / "fielding-run-value-2026.csv", savant / "fielding-run-value-2024.csv")
 
-    with pytest.raises(ValueError, match="savant/fielding-run-value-2024.csv has more 2026 "
-                                         "batters than 2024 ones"):
+    with pytest.raises(ValueError, match="savant/fielding-run-value-2024.csv has more players "
+                                         "who batted in 2026 than in 2024"):
         build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
@@ -296,9 +309,25 @@ def test_lahman_and_savant_disagreeing_by_more_than_one_stops_the_build(tmp_path
         build_snapshot(sources, tmp_path / "out")
 
 
-def test_a_lahman_batter_with_10_pa_missing_from_savant_stops_the_build(tmp_path):
-    # Savant lists everyone with 10 PA or more, so a missing batter means the wrong
+def test_a_lahman_player_with_11_pa_missing_from_savant_stops_the_build(tmp_path):
+    # Savant lists everyone with 10 PA or more, so a missing player means the wrong
     # minimum, as when the first real download kept Savant's default of qualified.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("bench01", "Ben", "Bench")
+        .batting("bench01", 2025, G=20, AB=10, BB=1)
+    )
+    raw = sources.write()
+    rewrite_csv(raw / "savant" / "batting-2025.csv",
+                lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
+
+    with pytest.raises(ValueError, match=r"2025 Ben Bench \(MLBAM 600002\): in Lahman with "
+                                         r"11 PA, but not in Savant"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
+    # Within the tolerance, Savant may count 9 PA, under its minimum of 10.
     sources = (
         one_hitter_sources(tmp_path / "raw")
         .person("bench01", "Ben", "Bench")
@@ -308,9 +337,22 @@ def test_a_lahman_batter_with_10_pa_missing_from_savant_stops_the_build(tmp_path
     rewrite_csv(raw / "savant" / "batting-2025.csv",
                 lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
 
-    with pytest.raises(ValueError, match=r"2025 Ben Bench \(MLBAM 600002\): in Lahman with "
-                                         r"10 PA, but not in Savant"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    manifest = build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+    assert [s.players_compared for s in manifest.overlap_check.seasons] == [0, 1]
+
+
+def test_a_lahman_player_the_register_cannot_link_stops_the_build(tmp_path):
+    # With no MLBAM ID, their line can't be compared with Savant's.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("unknown01", "Una", "Known", registered=False)
+        .batting("unknown01", 2025, G=40, AB=100, BB=10)
+    )
+
+    with pytest.raises(ValueError, match=r"2025 Una Known \(Lahman unknown01\): in Lahman with "
+                                         r"110 PA, but the register has no MLBAM ID for them"):
+        build_snapshot(sources, tmp_path / "out")
 
 
 def test_a_savant_batter_missing_from_lahman_stops_the_build(tmp_path):
@@ -443,10 +485,23 @@ def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
     assert seasons_by_hitter(snapshot) == [(600001, "longtime01", [2025, 2026])]
 
 
+def test_blank_games_in_a_long_retired_players_last_season_do_not_stop_the_build(tmp_path):
+    # Lahman's Appearances leaves games blank in places, as late as 1925.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("oldtimer01", "Old", "Timer")
+        .appearance("oldtimer01", 1925, G_all="", G_p="")
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["tester01"]
+
+
 def test_pitchers_are_excluded_when_at_least_half_their_games_in_their_latest_lahman_season_are_pitched(
         tmp_path):
-    # Lahman has no 2026 appearances yet, so a 2026 batter is judged on the latest
-    # season Lahman has for them.
+    # Lahman has no 2026 appearances yet, so a player in the 2026 batting file is judged
+    # on the latest season Lahman has for them.
     sources = SourceFiles(tmp_path / "raw")
     for player_id, appearances in {
         "pitcher01": [{"G_all": 60, "G_p": 60}],
@@ -474,8 +529,22 @@ def test_pitchers_are_excluded_when_at_least_half_their_games_in_their_latest_la
     ]
 
 
+def test_a_pitcher_whose_latest_lahman_season_is_before_2024_is_excluded(tmp_path):
+    # Back in 2026 after missing 2024 and 2025, as after surgery.
+    sources = (
+        one_hitter_sources(tmp_path / "raw")
+        .person("returner01", "Ray", "Turner")
+        .appearance("returner01", 2023, G_all=50, G_p=50)
+        .savant_batting("returner01", 2026, G=11, AB=12, BB=1)
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    assert [h["lahman_id"] for h in snapshot["hitters"]] == ["tester01"]
+
+
 def test_a_player_with_no_appearances_row_is_kept_as_a_hitter(tmp_path):
-    # Real 2025 data has batters with no Appearances row, one with 591 PA.
+    # Real 2025 data has players with Batting rows but no Appearances row, one with 591 PA.
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("noapps01", "Nora", "Appless")

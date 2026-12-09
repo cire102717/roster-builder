@@ -77,6 +77,13 @@ test('the board credits Baseball Savant for the 2026 lines', async () => {
     .toBe('https://baseballsavant.mlb.com/')
 })
 
+test("the Savant credit follows the snapshot's season", async () => {
+  await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
+
+  expect(screen.getByRole('contentinfo').textContent)
+    .toContain('2027 stats from Baseball Savant, © 2027 MLB Advanced Media, L.P.')
+})
+
 test('the board says when its data was built and which schema version it uses', async () => {
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
