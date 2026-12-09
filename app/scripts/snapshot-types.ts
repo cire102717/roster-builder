@@ -1,9 +1,10 @@
 /** Generates the snapshot's TypeScript types from the JSON Schema the pipeline commits. */
 
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { compile, type JSONSchema } from 'json-schema-to-typescript'
 
-export const SCHEMA_PATH = resolve(import.meta.dirname, '../../data/snapshot.schema.json')
+const SCHEMA_PATH = resolve(import.meta.dirname, '../../data/snapshot.schema.json')
 export const TYPES_PATH = resolve(import.meta.dirname, '../src/snapshot/snapshot.gen.ts')
 
 const BANNER = `/**
@@ -16,7 +17,9 @@ type Schema = JSONSchema & {
   $defs?: Record<string, Schema>
 }
 
-export function generateSnapshotTypes(schema: Schema): Promise<string> {
+/** The snapshot's TypeScript types, generated from the committed schema. */
+export async function generateSnapshotTypes(): Promise<string> {
+  const schema: Schema = JSON.parse(await readFile(SCHEMA_PATH, 'utf8'))
   return compile(withoutFieldTitles(schema), 'Snapshot', { bannerComment: BANNER })
 }
 

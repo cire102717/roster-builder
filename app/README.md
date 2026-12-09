@@ -1,10 +1,10 @@
 # App
 
-The board, a TanStack Start app that serves the committed snapshot (ADR-0005).
+The TanStack Start app that serves the board from the committed snapshot (ADR-0005).
 
 ## Running it locally
 
-You need Node 26 and pnpm 10. Run `corepack enable` once to get the pnpm version pinned in `package.json`. Then, from this directory:
+You need the Node version in `.node-version` and pnpm. If you don't have pnpm, install it with `npm install -g pnpm`; it switches itself to the version pinned in `package.json`. Then, from this directory:
 
 ```
 pnpm install

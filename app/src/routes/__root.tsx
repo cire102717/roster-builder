@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Snapshot } from '../snapshot/snapshot.gen.ts'
 import appCss from '../styles.css?url'
 
-export interface RouterContext {
+interface RouterContext {
   snapshot: Snapshot
 }
 
