@@ -2,4 +2,4 @@
 
 ## Deployment
 
-The site runs on Vercel. To connect a fresh copy of the repo to Vercel, run `scripts/connect-vercel.sh` from the repo root. [`app/README.md`](app/README.md#deployment) covers the setup and the smoke tests.
+The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers connecting it with the `scripts/connect-vercel.sh` wizard, and the smoke tests that check every deployment.

@@ -1,7 +1,13 @@
 import { expect, PAGES, test } from './deployment.ts'
 
-// Values the spec's v1 security section asks for. HSTS is Vercel's own default, so
-// only its presence and a meaningful max-age are checked.
+// The values vercel.json sets, written out again so that changing one fails here.
+// HSTS is Vercel's own default, so only a meaningful max-age is checked.
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+}
 const ONE_YEAR_IN_SECONDS = 31_536_000
 
 for (const { path } of PAGES) {
@@ -10,15 +16,10 @@ for (const { path } of PAGES) {
     expect(response.status()).toBe(200)
     const headers = response.headers()
 
-    expect(headers['x-content-type-options']).toBe('nosniff')
-    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
-    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
-    for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb']) {
-      expect(headers['permissions-policy']).toContain(`${feature}=()`)
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(headers[name], name).toBe(value)
     }
-
-    const hsts = headers['strict-transport-security']
-    expect(hsts).toMatch(/max-age=\d+/)
-    expect(Number(/max-age=(\d+)/.exec(hsts ?? '')?.[1])).toBeGreaterThanOrEqual(ONE_YEAR_IN_SECONDS)
+    const maxAge = /max-age=(\d+)/.exec(headers['strict-transport-security'] ?? '')?.[1]
+    expect(Number(maxAge), 'strict-transport-security max-age').toBeGreaterThanOrEqual(ONE_YEAR_IN_SECONDS)
   })
 }

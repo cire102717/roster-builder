@@ -43,14 +43,23 @@ Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check that every page in `PAGES` (`smoke/deployment.ts`) loads without errors, and that each one serves the security headers. Add each new route to `PAGES`.
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check three things:
 
-In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports a deployment as ready, for previews and production alike. The results show up as the **Smoke tests** check on the PR. To reach private previews, requests to the deployment carry Vercel's automation bypass secret, which is stored only as the `VERCEL_AUTOMATION_BYPASS_SECRET` Actions secret. Requests to any other origin go without it, and the runner records no traces, videos or reports, so no copy of the secret is kept.
+- Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
+- Every page serves the security headers.
+- A preview turns away visitors who don't have a Vercel login.
 
-To run them yourself, first install the browser once (`pnpm exec playwright install chromium`):
+In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
+
+To reach private previews, requests to the deployment carry Vercel's automation bypass secret. It's stored only as the `VERCEL_AUTOMATION_BYPASS_SECRET` Actions secret, and the workflow sends it only to `vercel.app` URLs. Requests to any other origin go without it, including where a redirect leads. The runner records no traces, videos or reports, so no copy of the secret is kept.
+
+The workflow runs the code of the deployed commit, with the secret. Vercel's Git Fork Protection keeps a fork's pull request from deploying until you approve it. Before you approve one, review its workflow, Playwright config and lockfile changes as well as its app code.
+
+To run them yourself, install the browser once (`pnpm exec playwright install chromium`). Then read the secret without echoing it, so it stays out of your shell history and off disk, and point the tests at a deployment:
 
 ```
-BASE_URL=https://<deployment-url> pnpm smoke
+read -rs VERCEL_AUTOMATION_BYPASS_SECRET && export VERCEL_AUTOMATION_BYPASS_SECRET
+BASE_URL=https://<deployment-url> DEPLOYMENT_ENVIRONMENT=Preview pnpm smoke
 ```
 
-A private preview also needs `VERCEL_AUTOMATION_BYPASS_SECRET` in the environment. Copy it from the project's Deployment Protection settings in Vercel, and don't save it to a file.
+The secret is in the project's Deployment Protection settings in Vercel. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT`; the privacy test then skips.

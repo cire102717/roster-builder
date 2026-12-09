@@ -190,6 +190,9 @@ finish() {
 
 TOTAL_STAGES=6
 
+# Nothing is saved on this machine, so there are no earlier values to offer.
+ENV_FILE=/dev/null
+
 # gh secret set picks the repo from the clone, so run from the repo root.
 cd "$(git rev-parse --show-toplevel)"
 
@@ -206,6 +209,8 @@ say "The site runs on Vercel's free Hobby plan. Sign in with your GitHub account
 say "or create a Hobby account with it if you don't have one."
 open_url "https://vercel.com/login"
 step "Choose Continue with GitHub and finish signing in."
+note "This wizard saves nothing on this machine. If you stop partway, run it again;"
+note "the steps you've finished only take a moment to confirm."
 pause "Press Enter once you're on the Vercel dashboard."
 
 stage "Import the repository"
@@ -226,7 +231,7 @@ say "The board reads data/snapshot.json from outside app/, so the build needs th
 step "In the project, open Settings, then Build and Deployment."
 step "In the Root Directory section, check that it's app and that including files"
 step "outside the root directory in the build step is turned on. Save if you changed it."
-note "Leave the Node.js version alone: app/package.json pins Node 26."
+note "Leave the Node.js version alone: the engines field in app/package.json selects Node 26."
 pause "Press Enter when the settings are right."
 
 stage "Keep previews private"
@@ -256,6 +261,8 @@ say "Vercel's fork protection stops a pull request from a fork from deploying un
 say "you approve it, so it's what keeps the secret away from code you haven't read."
 step "In the project, open Settings, then Git."
 step "Make sure Git Fork Protection is turned on."
+note "Before you approve a fork's deploy, review its workflow, Playwright config and"
+note "lockfile changes too: the smoke run uses the fork's own copies of them."
 pause "Press Enter once it's on."
 
 finish

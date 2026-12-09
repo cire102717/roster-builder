@@ -1,7 +1,7 @@
 name: Smoke
 
 # Vercel's GitHub integration reports each deployment's status to GitHub. When a
-# preview or production deployment is ready, run the Playwright smoke tests (seam 6)
+# preview or production deployment finishes, run the Playwright smoke tests (seam 6)
 # against it. The check lands on the deployed commit, so it shows on the PR.
 on:
   deployment_status:
@@ -12,13 +12,41 @@ permissions:
 jobs:
   smoke:
     name: Smoke tests
-    if: github.event.deployment_status.state == 'success'
+    # Only Vercel's reports, and only once the deployment has finished. A failed
+    # deployment fails this check instead of skipping it.
+    if: >-
+      github.event.deployment_status.creator.login == 'vercel[bot]' &&
+      contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: app
+    # Event values reach the scripts through env, never interpolated into them.
+    env:
+      BASE_URL: ${{ github.event.deployment_status.environment_url }}
+      DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
+      DEPLOYMENT_STATE: ${{ github.event.deployment_status.state }}
     steps:
+      - name: Check the deployment
+        working-directory: .
+        run: |
+          if [[ "$DEPLOYMENT_STATE" != success ]]; then
+            echo "::error::Vercel reports the deployment as $DEPLOYMENT_STATE."
+            exit 1
+          fi
+          # The bypass secret only ever goes to a Vercel deployment URL.
+          if [[ ! "$BASE_URL" =~ ^https://[a-z0-9-]+\.vercel\.app/?$ ]]; then
+            echo "::error::The deployment URL isn't a vercel.app URL, so it won't get the bypass secret."
+            exit 1
+          fi
+          # The privacy test runs only on previews, so an unrecognized environment
+          # must not silently skip it.
+          shopt -s nocasematch
+          if [[ ! "$DEPLOYMENT_ENVIRONMENT" =~ preview|production ]]; then
+            echo "::error::Vercel reported an environment that is neither a preview nor production."
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -35,6 +63,4 @@ jobs:
       - name: Smoke-test the deployment
         run: pnpm smoke
         env:
-          # Passed through env, never interpolated into the script.
-          BASE_URL: ${{ github.event.deployment_status.environment_url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
