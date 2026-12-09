@@ -67,11 +67,7 @@ The tolerance comes from the real files. For 2024 the two sources agree exactly 
 
 ### Switching 2026 to Lahman
 
-When SABR publishes Lahman's 2026 season, the build stops: `lahman/Batting.csv now has 2026, the season Savant fills`. A plain rebuild can never switch a season's source. The switch is a refresh of its own, reviewed as a `data:` PR:
-
-1. Move the seasons forward: Lahman covers 2026, and Savant fills the next season. They're set in `src/roster_pipeline/build.py`, and the wizard's in `scripts/download-savant.sh`.
-2. Rebuild. The overlap check now compares 2026 too, and its results in the manifest are the comparison report: every 2026 stat on which the two sources differ.
-3. Add the comparison to the changelog entry for the refresh.
+When SABR publishes Lahman's 2026 season, the build stops: `lahman/Batting.csv now has 2026, the season Savant fills`. A plain rebuild can never switch a season's source. The switch is a refresh of its own, with a comparison report, reviewed as a `data:` PR. It needs a change the pipeline doesn't have yet: the snapshot's season comes from the Savant season, so Savant can't yet fill no season. #34 tracks it. Until then, keep building from Lahman's 2025 release.
 
 ## Provenance manifest
 
