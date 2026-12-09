@@ -14,6 +14,8 @@ Builds the snapshot the app serves from the raw source files. Raw files are down
 
 This writes `data/snapshot.json` and `data/snapshot.schema.json` at the repo root.
 
+If the schema changed, regenerate the app's types from `app/` with `pnpm gen:types`. The app's tests fail until you do.
+
 ## Rules
 
 - **Season:** the latest season in the Lahman files.

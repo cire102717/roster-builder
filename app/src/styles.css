@@ -1,0 +1,34 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  margin: 2rem;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-block: 0.5rem;
+}
+
+th,
+td {
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid #ddd;
+}
+
+th[scope='row'] {
+  text-align: left;
+  font-weight: normal;
+}
+
+td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
