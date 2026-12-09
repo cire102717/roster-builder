@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Builds the roster-builder snapshot from licensed baseball data sources."
 requires-python = ">=3.13"
 dependencies = [
-    "pydantic>=2.14.4",
+    "pydantic==2.14.4",
 ]
 
 [project.scripts]
@@ -16,9 +16,17 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "jsonschema>=4.26.0",
-    "pytest>=9.2.0",
+    "jsonschema==4.26.0",
+    "pytest==9.2.0",
 ]
+
+[tool.uv]
+# Hold every new release back three days, transitive dependencies included. Most
+# malicious releases are caught and pulled within that time. Renovate waits the same
+# three days before it proposes an update (renovate.json).
+exclude-newer = "3 days"
+# `uv add` writes an exact version, so a new dependency is pinned like the rest.
+add-bounds = "exact"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

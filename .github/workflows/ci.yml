@@ -5,13 +5,17 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+# Each job asks for the least it needs.
+permissions: {}
 
+# Every job's name is a required check in .github/rulesets/main.json. Rename a job
+# there too, or PRs wait for a check that never arrives.
 jobs:
   pipeline:
     name: Pipeline tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: pipeline
@@ -20,6 +24,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.4"
       - name: Install from the lockfile
         run: uv sync --locked
       - name: Pipeline and snapshot contract tests
@@ -28,6 +34,8 @@ jobs:
   app:
     name: App tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: app
@@ -47,3 +55,56 @@ jobs:
         run: pnpm typecheck
       - name: Board and snapshot types contract tests
         run: pnpm test
+
+  bundle:
+    name: Bundle scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.node-version
+      - name: Install from the lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Build the client bundle
+        run: pnpm build
+      # The next two steps run in the gitleaks image, from the repo root, because
+      # defaults.run doesn't apply to them. app/README.md#bundle-scan explains the scan.
+      - name: Test the scan
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          entrypoint: bash
+          args: app/scripts/scan-bundle.test.sh app/.output/public
+      - name: Scan the client bundle for credentials
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          entrypoint: bash
+          args: app/scripts/scan-bundle.sh app/.output/public
+
+  workflows:
+    name: Workflow audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # zizmor checks the workflows for over-broad permissions, unpinned actions,
+      # script injection and other known mistakes. Findings fail the job and show
+      # as annotations on the PR. The action's SHA pins zizmor too: it installs the
+      # version locked, with wheel hashes, in its own tree (1.33.1 at v0.9.2).
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true

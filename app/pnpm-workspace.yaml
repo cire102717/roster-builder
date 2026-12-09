@@ -1,0 +1,17 @@
+# pnpm settings for the app. There's one package, so no `packages` list.
+
+# Hold every new release back three days, transitive dependencies included. Most
+# malicious releases are caught and pulled within that time. Renovate waits the same
+# three days before it proposes an update (renovate.json).
+minimumReleaseAge: 4320 # minutes
+minimumReleaseAgeExclude:
+  # Already locked and tested before this setting existed. It turns three days old
+  # on 2026-12-11, after which this entry does nothing and can go.
+  - vite@8.4.2
+
+# Fail the install if a dependency wants to run a build script nobody has approved,
+# rather than skipping it with a warning that's easy to miss.
+strictDepBuilds: true
+
+# `pnpm add` writes an exact version, so a new dependency is pinned like the rest.
+savePrefix: ''

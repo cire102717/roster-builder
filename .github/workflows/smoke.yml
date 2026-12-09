@@ -6,12 +6,14 @@ name: Smoke
 on:
   deployment_status:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   smoke:
+    # A required check in .github/rulesets/main.json: rename it there too.
     name: Smoke tests
+    permissions:
+      contents: read
     # Only Vercel's reports, and only once the deployment has finished. A failed
     # deployment fails this check instead of skipping it.
     if: >-
