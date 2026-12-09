@@ -17,7 +17,7 @@ The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers conn
   - one for uv and its build backend together
   - one for each major update
 
-  It also updates both lockfiles weekly, and nothing merges without review. Its Dependency Dashboard issue lists what's pending. Renovate runs as the [Mend Renovate app](https://github.com/apps/renovate), installed for this repo only.
+  It also updates both lockfiles weekly, and nothing merges without review. Its Dependency Dashboard issue lists what's pending. Renovate runs as the [Mend Renovate app](https://github.com/apps/renovate), installed for this repo only, in Interactive mode. The app first held its PRs for approval on the dashboard, so `renovate.json` turns approval off (`dependencyDashboardApproval: false`). PRs open on schedule, and each still needs passing checks and a merge.
 - **Builds can't run arbitrary dependency scripts.** pnpm fails the install if a dependency wants to run a build script that hasn't been approved.
 - **CI checks the workflows and the bundle.** Workflow audit runs [zizmor](https://docs.zizmor.sh) over the workflows. Every job's token is read-only. Bundle scan runs [gitleaks](https://github.com/gitleaks/gitleaks) over the built client bundle and fails on any key in a format it recognises. A canary check stops a broken scanner from passing as a clean bundle (see [`app/README.md`](app/README.md#bundle-scan)).
 - **`main` only changes through a PR.** It can't be force-pushed or deleted, and PRs merge with a merge commit, once these checks pass on an up-to-date branch:
