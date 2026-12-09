@@ -8,11 +8,13 @@ import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 
 // Two hitters' real 2025 lines, as the pipeline writes them.
 const SAMPLE: Snapshot = {
-  schema_version: 1,
+  schema_version: 2,
+  built_at: '2026-12-09T17:30:05Z',
   season: 2025,
   hitters: [
     {
       lahman_id: 'abramcj01',
+      mlbam_id: 682928,
       name: 'CJ Abrams',
       seasons: [
         { season: 2025, g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
@@ -21,6 +23,7 @@ const SAMPLE: Snapshot = {
     },
     {
       lahman_id: 'abreuwi02',
+      mlbam_id: 677800,
       name: 'Wilyer Abreu',
       seasons: [
         { season: 2025, g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
@@ -55,6 +58,13 @@ test('a hitter with several seasons shows their 2025 line', async () => {
   expect(rowsOf(board)).toEqual([ABRAMS_2025])
 })
 
+test('the board says when its data was built and which schema version it uses', async () => {
+  // Late evening of November 30 in Washington, but already December 1 in UTC.
+  await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
+
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v2')
+})
+
 test('the board credits the Lahman Baseball Database under its license', async () => {
   await openBoard(SAMPLE)
 
@@ -65,6 +75,17 @@ test('the board credits the Lahman Baseball Database under its license', async (
     .toBe('https://sabr.org/lahman-database/')
   expect(within(credit).getByRole('link', { name: 'CC BY-SA 3.0' }).getAttribute('href'))
     .toBe('https://creativecommons.org/licenses/by-sa/3.0/')
+})
+
+test('the board credits the Chadwick register under its license', async () => {
+  await openBoard(SAMPLE)
+
+  // The terms in the register's own readme: the Open Data Commons Attribution License.
+  const credit = screen.getByRole('contentinfo')
+  expect(within(credit).getByRole('link', { name: 'Chadwick Baseball Bureau Persons Register' }).getAttribute('href'))
+    .toBe('https://github.com/chadwickbureau/register')
+  expect(within(credit).getByRole('link', { name: 'ODC-BY 1.0' }).getAttribute('href'))
+    .toBe('https://opendatacommons.org/licenses/by/1-0/')
 })
 
 /** Renders the app at the board's URL and returns the board, named for its season. */
