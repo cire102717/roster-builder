@@ -2,9 +2,13 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:best-practices"],
   "schedule": ["before 6am on monday"],
-  "dependencyDashboardApproval": false,
   "minimumReleaseAge": "3 days",
   "packageRules": [
+    {
+      "description": "Open PRs without dashboard approval. The Mend app adds a rule that holds every package for approval. A top-level setting can't override a rule, but this rule can, because Renovate applies it after the app's.",
+      "matchPackageNames": ["*"],
+      "dependencyDashboardApproval": false
+    },
     {
       "description": "Keep the app's dependencies exact. engines stays a range: Vercel reads it to choose the Node major.",
       "matchManagers": ["npm"],
