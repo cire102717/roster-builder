@@ -2,9 +2,18 @@
 #
 # Applies the GitHub settings that guard main and the workflows (issue #6). Safe to
 # re-run: each setting is replaced, not added to, and the ruleset is updated in place
-# if it exists. Needs gh, logged in as an admin of the repo.
+# if it exists. Needs jq, and gh logged in as an admin of the repo.
 
 set -euo pipefail
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "This script reads the ruleset with jq. Install jq first." >&2
+  exit 1
+fi
+if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
+  echo "This script changes repo settings with gh. Install gh and run 'gh auth login' first." >&2
+  exit 1
+fi
 
 cd "$(git rev-parse --show-toplevel)"
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)

@@ -44,13 +44,19 @@ pnpm test
 
 ## Bundle scan
 
-CI's Bundle scan job runs `scripts/scan-bundle.sh` over the built client bundle, inside the gitleaks image pinned in `.github/workflows/ci.yml`. The script plants a freshly generated fake key in a copy of the bundle, and fails unless gitleaks finds it. Only then does it scan the real bundle, and it fails on any credential it finds there.
+CI's Bundle scan job runs `scripts/scan-bundle.sh` over the built client bundle, inside the gitleaks image pinned in `.github/workflows/ci.yml`. The script works in two stages:
 
-To run it yourself, with Docker running, from this directory:
+1. **The canary.** It plants a freshly generated fake key in a copy of the bundle, and fails unless gitleaks finds it. A broken scanner fails here rather than passing as a clean bundle.
+2. **The real scan.** It scans the real bundle, and fails on any key in a format gitleaks recognises.
+
+Nothing can excuse a finding. Only gitleaks' built-in rules apply, so the scan ignores gitleaks config set in the environment, and fails if the bundle contains a `.gitleaks.toml` or `.gitleaksignore`. It also ignores any `.gitleaksignore` in the working directory, and `gitleaks:allow` comments. A minified bundle puts whole modules on one line, so a single comment could excuse every key on it.
+
+`scripts/scan-bundle.test.sh` tests the script against copies of the built bundle. It covers a clean bundle, a bundle with a key, a broken scanner, and each way a finding could be excused. CI runs it before the scan. To run both yourself, with Docker running, from this directory:
 
 ```
 pnpm build
-image=$(grep -o 'ghcr.io/gitleaks/gitleaks:[^[:space:]]*' ../.github/workflows/ci.yml)
+image=$(grep -o -m1 'ghcr.io/gitleaks/gitleaks:[^[:space:]]*' ../.github/workflows/ci.yml)
+docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.test.sh app/.output/public
 docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.sh app/.output/public
 ```
 

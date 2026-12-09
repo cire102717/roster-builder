@@ -10,6 +10,7 @@ permissions: {}
 
 jobs:
   smoke:
+    # A required check in .github/rulesets/main.json: rename it there too.
     name: Smoke tests
     permissions:
       contents: read

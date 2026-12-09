@@ -8,6 +8,8 @@ on:
 # Each job asks for the least it needs.
 permissions: {}
 
+# Every job's name is a required check in .github/rulesets/main.json. Rename a job
+# there too, or PRs wait for a check that never arrives.
 jobs:
   pipeline:
     name: Pipeline tests
@@ -76,8 +78,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the client bundle
         run: pnpm build
-      # The script first checks that the scan catches a planted fake key, then scans
-      # the bundle that browsers get.
+      # The next two steps run in the gitleaks image, from the repo root, because
+      # defaults.run doesn't apply to them. app/README.md#bundle-scan explains the scan.
+      - name: Test the scan
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          entrypoint: bash
+          args: app/scripts/scan-bundle.test.sh app/.output/public
       - name: Scan the client bundle for credentials
         uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         with:
