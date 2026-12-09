@@ -11,15 +11,18 @@
     "build": "vite build",
     "typecheck": "tsc",
     "test": "vitest run",
-    "gen:types": "node scripts/generate-snapshot-types.ts"
+    "gen:types": "node scripts/generate-snapshot-types.ts",
+    "smoke": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "nitro": "3.0.261103-rc",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
