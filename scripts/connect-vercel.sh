@@ -193,6 +193,13 @@ TOTAL_STAGES=6
 # Nothing is saved on this machine, so there are no earlier values to offer.
 ENV_FILE=/dev/null
 
+# Every stage waits for you, so the wizard needs a keyboard. Without one (Claude
+# Code's ! prompt, a pipe, CI) each prompt would read an empty answer at once.
+if [[ ! -t 0 ]]; then
+  warn "Run this in a terminal window: it waits for your input at every stage."
+  exit 1
+fi
+
 # gh secret set picks the repo from the clone, so run from the repo root.
 cd "$(git rev-parse --show-toplevel)"
 
@@ -247,9 +254,15 @@ say "It's stored only as a GitHub Actions secret, never in the repo or on disk."
 step "On the same Deployment Protection page, find Protection Bypass for Automation."
 step "Add a secret (leave the optional note empty), then copy its value."
 ask_secret VERCEL_AUTOMATION_BYPASS_SECRET "Paste the bypass secret (input is hidden):"
+attempts=1
 while [[ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]]; do
+  if (( attempts >= 3 )); then
+    warn "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
+    exit 1
+  fi
   warn "Nothing was pasted."
   ask_secret VERCEL_AUTOMATION_BYPASS_SECRET "Paste the bypass secret (input is hidden):"
+  attempts=$((attempts + 1))
 done
 set_secret VERCEL_AUTOMATION_BYPASS_SECRET "$VERCEL_AUTOMATION_BYPASS_SECRET"
 unset VERCEL_AUTOMATION_BYPASS_SECRET
