@@ -110,7 +110,7 @@ export interface ProjectedSeason {
 export interface Backtest {
   season: number;
   min_pa: number;
-  hitters: number;
+  hitters_scored: number;
   left_out: BacktestLeftOut;
   marcel: number;
   marcel_as_published: number;

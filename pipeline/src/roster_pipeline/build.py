@@ -5,7 +5,7 @@ import hashlib
 import io
 import json
 from collections import Counter
-from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -28,10 +28,11 @@ from roster_pipeline.models import (
 # covers it and the seasons before it that Lahman has published.
 SAVANT_SEASON = 2026
 LAHMAN_SEASONS = (2024, 2025)
-# The backtest projects the Savant season from the three seasons before it, so the build
-# also reads Lahman's 2023, which the snapshot doesn't cover.
-HISTORY_SEASONS = (2023, *LAHMAN_SEASONS)
 SNAPSHOT_SEASONS = (*LAHMAN_SEASONS, SAVANT_SEASON)
+# The backtest projects the Savant season from the seasons before it, so the build also
+# reads Lahman's 2023, which the snapshot doesn't cover.
+HISTORY_SEASONS = tuple(backtest.seasons_before(SAVANT_SEASON))
+BACKTEST_LAST = HISTORY_SEASONS[-1]
 # Projected seasons: the valuation horizon is at most six.
 FIRST_PROJECTED = SAVANT_SEASON + 1
 LAST_PROJECTED = SAVANT_SEASON + 6
@@ -42,9 +43,9 @@ LahmanLines = dict[int, dict[str, SeasonLine]]
 
 
 def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
-          pipeline_sha: str) -> Manifest:
+          pipeline_sha: str) -> tuple[Snapshot, Manifest]:
     """Builds the snapshot, its schema and the provenance manifest into `out_dir`, and
-    returns the manifest.
+    returns the snapshot and the manifest.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.
@@ -60,21 +61,22 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     overlap_check = _overlap_check(lahman_lines, exports, identities)
     league = _league(lahman_lines, exports, pitching_seasons)
     # A season nobody batted in has no league to derive weights from, and no lines to weigh.
-    contexts = [linear_weights.league_context(total)
-                for season, total in sorted(league.items())
-                if total.pa and season in SNAPSHOT_SEASONS]
+    contexts = [linear_weights.league_context(league[season])
+                for season in SNAPSHOT_SEASONS if league[season].pa]
     weights = {context.season: context.weights for context in contexts}
-    hitters, unmatched, subjects = _hitters(lahman_lines, exports, identities, pitchers,
-                                            league, weights)
-    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, league=contexts,
-                        hitters=hitters,
-                        backtest=backtest.run(
-                            subjects, season=SAVANT_SEASON,
-                            # 2025 plays the part 2026 plays on the board.
-                            league={**league, SAVANT_SEASON - 1: _total(
-                                SAVANT_SEASON - 1,
-                                exports.batting_lines(SAVANT_SEASON - 1).values())},
-                            published_league=league, weights=weights))
+    linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
+    snapshot = Snapshot(
+        built_at=built_at, season=SAVANT_SEASON, league=contexts,
+        hitters=[_hitter(hitter, league, weights) for hitter in linked],
+        backtest=backtest.run(
+            [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
+             for hitter in linked],
+            season=SAVANT_SEASON,
+            # The season before plays the part the Savant season plays on the board, so
+            # its league is everyone in Savant's batting file for it too.
+            league={**league, BACKTEST_LAST: _savant_league(exports, BACKTEST_LAST)},
+            published_league=league, weights=weights),
+    )
     manifest = Manifest(
         built_at=built_at,
         pipeline_sha=pipeline_sha,
@@ -89,7 +91,7 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
         json.dumps(snapshot_schema(), indent=2) + "\n"
     )
     (out_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2) + "\n")
-    return manifest
+    return snapshot, manifest
 
 
 class _Identities:
@@ -189,40 +191,42 @@ def _league(lahman_lines: LahmanLines, exports: savant.SavantExports,
     is everyone in its batting file: Lahman has no appearances for it yet, and with the
     universal DH, pitchers hardly bat.
     """
-    league = {season: _total(season, [line for player_id, line in lines.items()
-                                      if (player_id, season) not in pitching_seasons])
+    league = {season: SeasonLine.added(season, [
+                  line for player_id, line in lines.items()
+                  if (player_id, season) not in pitching_seasons])
               for season, lines in lahman_lines.items()}
-    league[SAVANT_SEASON] = _total(SAVANT_SEASON,
-                                   exports.batting_lines(SAVANT_SEASON).values())
+    league[SAVANT_SEASON] = _savant_league(exports, SAVANT_SEASON)
     return league
 
 
-def _total(season: int, lines: Iterable[SeasonLine]) -> SeasonLine:
-    """The lines summed into one, for a league total."""
-    totals: Counter[str] = Counter()
-    for line in lines:
-        totals.update(line.model_dump(exclude={"season", "pa"}))
-    return SeasonLine.from_counts(season, {field: totals[field]
-                                           for field in _LAHMAN_COLUMN_BY_FIELD})
+def _savant_league(exports: savant.SavantExports, season: int) -> SeasonLine:
+    """The season's league totals from everyone in Savant's batting file for it."""
+    return SeasonLine.added(season, exports.batting_lines(season).values())
 
 
-def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
-             identities: _Identities, pitchers: set[str], league: dict[int, SeasonLine],
-             weights: dict[int, WobaWeights]
-             ) -> tuple[list[Hitter], list[UnmatchedPlayer], list[backtest.Subject]]:
-    """The hitters, the unmatched players for the manifest, in MLBAM ID order, and the
-    hitters as the backtest sees them.
+@dataclass(frozen=True)
+class _LinkedHitter:
+    """A hitter in Savant's batting file for the season it fills, linked to their Lahman
+    lines, with every season's line the build reads, by season."""
+
+    mlbam_id: int
+    lahman_id: str | None
+    name: str
+    birth_year: int
+    lines: dict[int, SeasonLine]
+
+
+def _linked_hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
+                    identities: _Identities, pitchers: set[str]
+                    ) -> tuple[list[_LinkedHitter], list[UnmatchedPlayer]]:
+    """The hitters and the unmatched players for the manifest, in MLBAM ID order.
 
     Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
     left out by rule, or an unmatched player. Nobody is dropped silently.
-
-    `league` holds each season's league totals, for Marcel, and `weights` each season's
-    wOBA weights.
     """
     names = exports.player_names(SAVANT_SEASON)
-    hitters: list[Hitter] = []
+    hitters: list[_LinkedHitter] = []
     unmatched: list[UnmatchedPlayer] = []
-    subjects: list[backtest.Subject] = []
     no_birth_year: list[str] = []
     for mlbam_id, line in sorted(exports.batting_lines(SAVANT_SEASON).items()):
         registered = identities.registered(mlbam_id)
@@ -248,27 +252,38 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
         if not birth_year:
             no_birth_year.append(f"{name} (MLBAM {mlbam_id})")
             continue
-        subjects.append(backtest.Subject(lines={season.season: season for season in seasons},
-                                         birth_year=int(birth_year)))
-        projection = marcel.project(seasons, league, birth_year=int(birth_year),
-                                    first=FIRST_PROJECTED, last=LAST_PROJECTED)
-        hitters.append(Hitter(
-            mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
-            seasons=[HitterSeason(**season.model_dump(),
-                                  woba=linear_weights.woba(season, weights[season.season]))
-                     for season in seasons if season.season in SNAPSHOT_SEASONS],
-            # Marcel restates every projection against the latest season's league.
-            projection=Projection(
-                reliability=projection.reliability,
-                seasons=[ProjectedSeason(**line.model_dump(),
-                                         woba=linear_weights.woba(line, weights[SAVANT_SEASON]))
-                         for line in projection.seasons]),
-        ))
+        hitters.append(_LinkedHitter(mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
+                                     birth_year=int(birth_year),
+                                     lines={season.season: season for season in seasons}))
     if no_birth_year:
         raise ValueError("lahman/People.csv or the Chadwick register has no birth year for "
                          "these hitters, so Marcel can't age them: "
                          + ", ".join(no_birth_year))
-    return hitters, unmatched, subjects
+    return hitters, unmatched
+
+
+def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
+            weights: dict[int, WobaWeights]) -> Hitter:
+    """The hitter as the snapshot holds them: the seasons it covers, and their projection.
+
+    `league` holds each season's league totals, for Marcel, and `weights` each season's
+    wOBA weights.
+    """
+    projection = marcel.project(list(linked.lines.values()), league,
+                                birth_year=linked.birth_year,
+                                first=FIRST_PROJECTED, last=LAST_PROJECTED)
+    return Hitter(
+        mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
+        seasons=[HitterSeason(**line.model_dump(),
+                              woba=linear_weights.woba(line, weights[season]))
+                 for season, line in linked.lines.items() if season in SNAPSHOT_SEASONS],
+        # Marcel restates every projection against the latest season's league.
+        projection=Projection(
+            reliability=projection.reliability,
+            seasons=[ProjectedSeason(**line.model_dump(),
+                                     woba=linear_weights.woba(line, weights[SAVANT_SEASON]))
+                     for line in projection.seasons]),
+    )
 
 
 def _name(person: dict[str, str]) -> str:

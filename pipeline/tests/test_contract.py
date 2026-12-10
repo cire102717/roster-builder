@@ -71,21 +71,21 @@ def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baseline
         (sources.person(player_id, "Test", player_id)
          .batting(player_id, 2025, **stats)
          .savant_batting(player_id, 2026, **stats))
-    build(sources.write(), tmp_path / "out", built_at=datetime(2026, 12, 10, tzinfo=UTC),
-          pipeline_sha="0" * 40)
-    backtest = Snapshot.model_validate_json(
-        (tmp_path / "out" / "snapshot.json").read_text()).backtest
+    snapshot, _ = build(sources.write(), tmp_path / "out",
+                        built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
 
-    assert (backtest.last_season_repeated, backtest.three_season_average) == (0, 0)
-    marcel = f"{backtest.marcel:.4f}".removeprefix("0")
-    assert gate(backtest) == [
-        f"Marcel's error, {marcel}, isn't lower than 2025 repeated's, .0000.",
-        f"Marcel's error, {marcel}, isn't lower than the 2023–25 average's, .0000.",
+    assert (snapshot.backtest.last_season_repeated,
+            snapshot.backtest.three_season_average) == (0, 0)
+    # Marcel's error is whatever it comes to: the gate names both baselines it lost to.
+    failures = [re.fullmatch(r"Marcel's error, \.0\d{3}, isn't lower than (.+)'s, \.0000\.",
+                             failure) for failure in gate(snapshot.backtest)]
+    assert [failure and failure[1] for failure in failures] == [
+        "2025 repeated", "the 2023–25 average",
     ]
 
 
 def test_the_gate_trips_when_marcel_only_ties_a_baseline():
-    tied = Backtest(season=2026, min_pa=250, hitters=292,
+    tied = Backtest(season=2026, min_pa=250, hitters_scored=292,
                     left_out=BacktestLeftOut(no_seasons_before=23, no_last_season=2),
                     marcel=0.0296, marcel_as_published=0.0296, last_season_repeated=0.0296,
                     three_season_average=0.0424)

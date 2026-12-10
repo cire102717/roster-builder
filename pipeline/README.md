@@ -121,7 +121,7 @@ On the real files, 292 hitters are scored. Left out are 23 with no season in 202
 ### Limits
 
 - **One season.** The backtest scores 2026 alone, and one season's luck moves every method's error.
-- **Short 2025 seasons count.** 2025 repeated counts every 2025 season however few its PA, and short seasons are where repeating one does worst: 13 of the 292 had fewer than 50. Requiring 100 PA in 2025 leaves 267 hitters, and Marcel still wins, .0295 against .0383 for 2025 repeated and .0347 for the 2023–25 average. That was measured once while building #12; the build doesn't compute it.
+- **Short 2025 seasons count.** 2025 repeated counts every 2025 season however few its PA, and short seasons are where repeating one does worst. The sample has no minimum for 2025, because Marcel's whole answer to a short season is regression, and a minimum would hide it.
 - **2028–32 aren't backtested.** Marcel projects one season, so there's nothing to compare them against.
 
 ## Linear weights and wOBA

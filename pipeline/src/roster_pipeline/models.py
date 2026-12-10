@@ -1,7 +1,7 @@
 """The shapes of the snapshot and its provenance manifest. These models are the
 single source of truth for both."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
@@ -50,6 +50,16 @@ class SeasonLine(StrictModel):
         every source: AB + BB + HBP + SH + SF."""
         pa = counts["ab"] + counts["bb"] + counts["hbp"] + counts["sh"] + counts["sf"]
         return cls(season=season, pa=pa, **counts)
+
+    @classmethod
+    def added(cls, season: int, lines: Iterable["SeasonLine"]) -> "SeasonLine":
+        """The lines added together into one, labelled `season`: a league's totals, or a
+        hitter's seasons combined."""
+        lines = list(lines)
+        return cls.from_counts(season, {
+            field: sum(getattr(line, field) for line in lines)
+            for field in cls.model_fields if field not in ("season", "pa")
+        })
 
 
 class HitterSeason(SeasonLine):
@@ -151,8 +161,7 @@ class Backtest(StrictModel):
 
     season: int
     min_pa: int
-    # The hitters scored.
-    hitters: int
+    hitters_scored: int
     left_out: BacktestLeftOut
     # Marcel as the board's projections use it: the last season's league comes from
     # everyone in Savant's batting file for it, as the latest season's does on the board.

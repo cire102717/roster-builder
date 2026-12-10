@@ -12,8 +12,8 @@
           "title": "Min Pa",
           "type": "integer"
         },
-        "hitters": {
-          "title": "Hitters",
+        "hitters_scored": {
+          "title": "Hitters Scored",
           "type": "integer"
         },
         "left_out": {
@@ -39,7 +39,7 @@
       "required": [
         "season",
         "min_pa",
-        "hitters",
+        "hitters_scored",
         "left_out",
         "marcel",
         "marcel_as_published",

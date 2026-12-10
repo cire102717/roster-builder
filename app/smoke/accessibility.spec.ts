@@ -24,8 +24,12 @@ for (const path of ACCESSIBLE_PAGES) {
 
   test(`${path} can be used entirely by keyboard`, async ({ page }) => {
     await page.goto(path)
+    // Everything Tab can reach: a tabindex of -1 takes an element out of the order.
     const controls = await page
-      .locator('a[href], button, input, select, textarea, [tabindex]')
+      .locator(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+          'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )
       .evaluateAll((elements) => elements.map((element) => element.outerHTML))
 
     // Tab visits every control in the order the page reads, each with a visible focus

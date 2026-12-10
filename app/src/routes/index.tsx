@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { baseballDecimal } from '../format.ts'
 import { LOW_RELIABILITY } from '../marcel.ts'
 import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 
@@ -127,8 +128,15 @@ function seasonColumns(season: number): Column[] {
 /** The wOBA of each hitter's `line`, shown as baseball writes it: .345. */
 function wobaColumn(line: (hitter: Hitter) => { woba: number } | undefined): Column {
   const woba = (hitter: Hitter) => line(hitter)?.woba
-  // The snapshot stores wOBA to three decimals, so this only pads and drops the zero.
-  return { label: 'wOBA', value: woba, cell: (hitter) => woba(hitter)?.toFixed(3).replace(/^0\./, '.') }
+  return {
+    label: 'wOBA',
+    value: woba,
+    // The snapshot stores wOBA to three decimals, so this only pads and drops the zero.
+    cell: (hitter) => {
+      const value = woba(hitter)
+      return value === undefined ? undefined : baseballDecimal(value, 3)
+    },
+  }
 }
 
 function reliability(hitter: Hitter): ReactNode {

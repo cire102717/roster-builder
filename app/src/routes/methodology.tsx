@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { baseballDecimal } from '../format.ts'
 import { LOW_RELIABILITY } from '../marcel.ts'
 import type { Backtest } from '../snapshot/snapshot.gen.ts'
 
@@ -21,8 +22,9 @@ function Methodology() {
         <h2 id="marcel">How Marcel projects a hitter</h2>
         <p>
           Every projection on the board is Marcel, the method Tom Tango published in{' '}
-          <a href="https://tangotiger.net/archives/stud0346.shtml">The 2004 Marcels</a>, used exactly as he
-          published it. It's deliberately simple, so every step can be explained in a sentence and checked by hand:
+          <a href="https://tangotiger.net/archives/stud0346.shtml">The 2004 Marcels</a>. It's used as he
+          published it, with the two departures set out under Limits below. It's deliberately simple, so every
+          step can be explained in a sentence and checked by hand:
         </p>
         <ol>
           <li>
@@ -79,7 +81,20 @@ function Methodology() {
             to league average, whatever their minor-league record.
           </li>
           <li>Playing time is a formula, not a depth chart. It can't know who'll start.</li>
-          {backtest && <BacktestLimits season={snapshot.season} backtest={backtest} />}
+          {backtest && <BacktestLimits backtest={backtest} />}
+          <li>
+            Marcel as published leaves each season's pitchers out of its league average. Lahman hasn't published{' '}
+            {snapshot.season} yet, so there's no telling who pitched, and {snapshot.season}'s league is everyone in
+            Savant's batting file instead.
+            {backtest && (
+              <>
+                {' '}
+                The backtest treats {backtest.season - 1} the same way. With {backtest.season - 1}'s league from
+                Lahman, as published, Marcel's error would be {wobaError(backtest.marcel_as_published)} rather than{' '}
+                {wobaError(backtest.marcel)}.
+              </>
+            )}
+          </li>
           <li>
             {seasonRange(projected + 1, projected + 5)} aren't Marcel, which projects one season, so they can't be
             backtested.
@@ -111,7 +126,7 @@ function BacktestResults({ backtest }: { backtest: Backtest }) {
         typical projection was. Lower is better.
       </p>
       <p>
-        It scores the {backtest.hitters} hitters with at least {backtest.min_pa} PA in {season} whom every method
+        It scores the {backtest.hitters_scored} hitters with at least {backtest.min_pa} PA in {season} whom every method
         can project, each weighted by their {season} PA. Left out, though they had at least {backtest.min_pa} PA:{' '}
         {leftOut.no_seasons_before} with no season in {history}, and {leftOut.no_last_season} with none in{' '}
         {season - 1}.
@@ -149,8 +164,8 @@ function BacktestResults({ backtest }: { backtest: Backtest }) {
   )
 }
 
-/** What the backtest can't show, and the board's departure from Marcel as published. */
-function BacktestLimits({ season, backtest }: { season: number; backtest: Backtest }) {
+/** What the backtest can't show. */
+function BacktestLimits({ backtest }: { backtest: Backtest }) {
   const last = backtest.season - 1
   return (
     <>
@@ -160,12 +175,6 @@ function BacktestLimits({ season, backtest }: { season: number; backtest: Backte
       <li>
         {last} repeated counts every {last} season however few its PA, and short seasons are where repeating one
         does worst.
-      </li>
-      <li>
-        Marcel as published leaves each season's pitchers out of its league average. Lahman hasn't published{' '}
-        {season} yet, so there's no telling who pitched, and {season}'s league is everyone in Savant's batting file
-        instead. The backtest treats {last} the same way. With {last}'s league from Lahman, as published, Marcel's
-        error would be {wobaError(backtest.marcel_as_published)} rather than {wobaError(backtest.marcel)}.
       </li>
     </>
   )
@@ -178,5 +187,5 @@ function seasonRange(first: number, last: number): string {
 
 /** An error in wOBA, to four decimals and written as wOBA is: .0296. */
 function wobaError(error: number): string {
-  return error.toFixed(4).replace(/^0\./, '.')
+  return baseballDecimal(error, 4)
 }

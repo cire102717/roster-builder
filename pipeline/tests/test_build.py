@@ -343,7 +343,7 @@ def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
     rewrite_csv(raw / "savant" / "batting-2025.csv",
                 lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
 
-    manifest = build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    _, manifest = build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     # The rest of the league is compared in both seasons, and Alex Tester in 2025.
     assert [s.players_compared for s in manifest.overlap_check.seasons] == [1, 2]
@@ -786,7 +786,7 @@ def test_the_backtest_scores_2025_repeated_against_2026_weighting_each_hitter_by
     # .294. Weighted by their 2026 PA, 540 and 473, the RMSE is
     # sqrt((540 x .017^2 + 473 x 0^2) / 1013) = .0124.
     backtest = snapshot["backtest"]
-    assert (backtest["season"], backtest["min_pa"], backtest["hitters"]) == (2026, 250, 2)
+    assert (backtest["season"], backtest["min_pa"], backtest["hitters_scored"]) == (2026, 250, 2)
     assert backtest["last_season_repeated"] == 0.0124
 
 
@@ -813,18 +813,24 @@ def test_the_backtests_marcel_takes_2025s_league_from_savant_as_the_boards_takes
     # pitchers included, because Lahman has no 2026 appearances yet. So the backtest's
     # Marcel takes 2025's league, and its weights, from Savant's 2025 file. Marcel as
     # published takes 2025's league from Lahman, without that season's pitchers.
-    sources = (
-        sample_league(tmp_path / "raw")
-        .person("pitcher01", "Hurler", "Pitcher")
-        .batting("pitcher01", 2025, G=30, AB=60, H=5, SO=30)
-        .appearance("pitcher01", 2025, G_all=30, G_p=30)
-    )
+    def backtest_with_a_2025_batter(root: Path, **games: int) -> dict:
+        """The backtest, with a player who batted in 2025 and played `games`."""
+        sources = (
+            sample_league(root / "raw")
+            .person("hurler01", "Hal", "Hurler")
+            .batting("hurler01", 2025, G=30, AB=60, H=5, SO=30)
+            .appearance("hurler01", 2025, G_all=30, **games)
+        )
+        return build_snapshot(sources, root / "out")["backtest"]
 
-    backtest = build_snapshot(sources, tmp_path / "out")["backtest"]
+    pitched = backtest_with_a_2025_batter(tmp_path / "pitched", G_p=30)
+    batted = backtest_with_a_2025_batter(tmp_path / "batted", G_p=0)
 
-    # Without the pitcher, 2025's league is the one worked out above.
-    assert backtest["marcel_as_published"] == 0.012
-    assert backtest["marcel"] != 0.012
+    # Without him, 2025's league is the one worked out above.
+    assert pitched["marcel_as_published"] == 0.012
+    # Savant's file counts him whether he pitched or not, so the board's Marcel is what
+    # Marcel as published would be if he hadn't.
+    assert pitched["marcel"] == batted["marcel_as_published"] != 0.012
 
 
 def test_the_backtest_scores_the_2023_to_2025_lines_added_together(tmp_path):
@@ -875,7 +881,7 @@ def test_the_backtest_scores_hitters_with_250_pa_in_2026_whom_every_method_can_p
 
     # Sam Slugger, Pat Slapper and Eddie Edge, with exactly 250. Shorty Short's 249
     # aren't enough to be in the sample at all.
-    assert backtest["hitters"] == 3
+    assert backtest["hitters_scored"] == 3
     # Cal Comeback last played in 2022, and Rio Rookie debuted in 2026. Ray Returner
     # missed 2025.
     assert backtest["left_out"] == {"no_seasons_before": 2, "no_last_season": 1}

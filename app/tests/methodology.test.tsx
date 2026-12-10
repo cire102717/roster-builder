@@ -1,10 +1,9 @@
 /** Seam 4: the methodology page, rendered whole from a sample snapshot. */
 
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { renderRoute, rowsOf } from './routes.tsx'
 
 // A backtest as the pipeline writes it. The methodology page doesn't show hitters or the
 // league context, so they're left out.
@@ -17,7 +16,7 @@ const SAMPLE: Snapshot = {
   backtest: {
     season: 2026,
     min_pa: 250,
-    hitters: 280,
+    hitters_scored: 280,
     left_out: { no_seasons_before: 20, no_last_season: 3 },
     marcel: 0.0301,
     marcel_as_published: 0.0299,
@@ -72,14 +71,14 @@ test('the methodology page says so when the backtest scored no hitters', async (
   await openMethodology({ ...SAMPLE, backtest: null })
 
   expect(screen.queryByRole('table')).toBeNull()
-  expect(screen.getByRole('main').textContent).toContain(
-    "The backtest scored no hitters, so Marcel hasn't been tested.",
-  )
+  const page = screen.getByRole('main').textContent
+  expect(page).toContain("The backtest scored no hitters, so Marcel hasn't been tested.")
+  // The departure from Marcel as published is the board's, so it's stated all the same.
+  expect(page).toContain("2026's league is everyone in Savant's batting file instead.")
 })
 
 test('the site navigation leads from the board to the methodology page and back', async () => {
-  const history = createMemoryHistory({ initialEntries: ['/'] })
-  render(<RouterProvider router={createAppRouter({ snapshot: SAMPLE, history })} />)
+  renderRoute('/', SAMPLE)
   const navigation = await screen.findByRole('navigation', { name: 'Site' })
   expect(within(navigation).getByRole('link', { name: 'Board' }).getAttribute('aria-current')).toBe('page')
 
@@ -94,19 +93,8 @@ test('the site navigation leads from the board to the methodology page and back'
   await screen.findByRole('heading', { level: 1, name: 'Acquisition board' })
 })
 
-/** Renders the app at the methodology page's URL. */
+/** Renders the app at the methodology page's URL, and waits for the page. */
 function openMethodology(snapshot: Snapshot) {
-  const history = createMemoryHistory({ initialEntries: ['/methodology'] })
-  render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
+  renderRoute('/methodology', snapshot)
   return screen.findByRole('heading', { level: 1, name: 'Methodology' })
-}
-
-/** Each body row of a table, keyed by column header, as the reader sees it. */
-function rowsOf(table: HTMLElement) {
-  const [header, ...rows] = within(table).getAllByRole('row')
-  const columns = within(header!).getAllByRole('columnheader').map((cell) => cell.textContent)
-  return rows.map((row) => {
-    const cells = [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')]
-    return Object.fromEntries(cells.map((cell, i) => [columns[i], cell.textContent]))
-  })
 }

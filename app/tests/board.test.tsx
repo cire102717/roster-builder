@@ -1,10 +1,9 @@
 /** Seam 4: the board route, rendered whole from a sample snapshot. */
 
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { renderRoute, rowsOf } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA. The projections' later
@@ -213,17 +212,6 @@ test('the board credits the Chadwick register under its license', async () => {
 
 /** Renders the app at the board's URL and returns the board, named for the season it projects. */
 function openBoard(snapshot: Snapshot) {
-  const history = createMemoryHistory({ initialEntries: ['/'] })
-  render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
+  renderRoute('/', snapshot)
   return screen.findByRole('table', { name: `Hitters, ${snapshot.season + 1} projection` })
-}
-
-/** Each body row of a table, keyed by column header, as the reader sees it. */
-function rowsOf(table: HTMLElement) {
-  const [header, ...rows] = within(table).getAllByRole('row')
-  const columns = within(header!).getAllByRole('columnheader').map((cell) => cell.textContent)
-  return rows.map((row) => {
-    const cells = [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')]
-    return Object.fromEntries(cells.map((cell, i) => [columns[i], cell.textContent]))
-  })
 }
