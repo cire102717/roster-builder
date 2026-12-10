@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseballDecimal } from '../format.ts'
-import { LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
+import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import type { Backtest, LeagueContext, WarInputs } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/methodology')({
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/methodology')({
 function Methodology() {
   const { snapshot } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
-  const projected = snapshot.season + 1
+  const projected = firstProjectedSeason(snapshot.season)
   const { backtest, war_inputs: warInputs } = snapshot
   const latestLeague = snapshot.league.find((league) => league.season === snapshot.season)
   return (

@@ -44,6 +44,13 @@ export function rowsOf(table: HTMLElement) {
   })
 }
 
+/** Each row of a table that has no column headers, as its row header and cells' text. */
+export function cellsOf(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .map((row) => [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')].map((cell) => cell.textContent))
+}
+
 /** Every mention of WAR in `text` that doesn't say it's approximate (ADR-0003), with the
  * words around it, so a failure shows where it is. */
 export function unqualifiedWar(text: string): string[] {

@@ -32,8 +32,8 @@ pnpm gen:types
 
 One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined. In v1 the profile holds the club's name and three colors:
 
-- `primary`: the frame's background, behind the header and footer.
-- `on_primary`: text and focus rings on the frame.
+- `primary`: the frame's background, behind the header and footer, and the board's row for the hitter on the player card.
+- `on_primary`: text and focus rings on the frame and on that row.
 - `accent`: the stripe under the header, and focus rings on the page.
 
 Each color is `#RRGGBB`. The club is named in text only, never with a logo. To serve another club, change the profile. `pnpm test` then checks that every color in use still meets WCAG AA with the new colors.
@@ -112,7 +112,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
 - A preview turns away visitors who don't have a Vercel login.
-- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. So far that's the methodology and design pages; the board joins them with #17. The design page shows every color pair in use, so axe measures each one as the browser renders it.
+- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 
