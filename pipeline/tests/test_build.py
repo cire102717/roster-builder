@@ -76,8 +76,9 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The projection and wOBA have tests of their own.
-    assert [{**without(h, "projection"), "seasons": [without(s, "woba") for s in h["seasons"]]}
+    # The position, projection and wOBA have tests of their own.
+    assert [{**without(without(h, "position"), "projection"),
+             "seasons": [without(s, "woba") for s in h["seasons"]]}
             for h in snapshot["hitters"]] == [
         {
             "mlbam_id": 700123,
@@ -285,6 +286,21 @@ def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_pa
 
     with pytest.raises(ValueError, match="savant/fielding-run-value-2024.csv has more players "
                                          "who batted in 2026 than in 2024"):
+        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+
+
+def test_a_2026_fielding_file_without_catchers_stops_the_build(tmp_path):
+    # As if the download had been filtered to other positions. There's always one catcher
+    # on the field, so the league's innings are its catchers' outs, and runs per win
+    # can't be worked out without them.
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    rewrite_csv(raw / "savant" / "fielding-run-value-2026.csv",
+                lambda header, rows: (header, [r for r in rows if r["outs_2"] == "0"]))
+
+    with pytest.raises(ValueError, match=r"savant/fielding-run-value-2026\.csv has no outs "
+                                         r"at catcher, so the league's innings can't be "
+                                         r"counted for Projected WAR \(approx\.\)\. Download "
+                                         r"it again with scripts/download-savant\.sh"):
         build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
@@ -590,11 +606,13 @@ def test_a_lahman_season_without_a_plate_appearance_is_left_out(tmp_path):
 
 
 def projection_sources(root: Path) -> SourceFiles:
-    """Two 2026 hitters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB."""
+    """Two 2026 hitters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB.
+    Alex Tester caught every inning of his 150 games."""
     return (
         SourceFiles(root, rest_of_league=False)
         .person("tester01", "Alex", "Tester")
         .savant_batting("tester01", 2026, G=150, AB=500, H=150, HR=30, BB=100)
+        .fielding("tester01", 2026, {"C": 150 * 27})
         .person("other01", "Otto", "Other")
         .savant_batting("other01", 2026, G=150, AB=500, H=100, HR=10, BB=100)
     )
@@ -686,7 +704,11 @@ def test_a_hitter_with_no_birth_year_stops_the_build(tmp_path):
 
 def sample_league(root: Path) -> SourceFiles:
     """Two hitters who make up the whole league in 2025 and in 2026. Each season's totals
-    make Base Runs come out in round numbers. Nobody batted in 2024."""
+    make Base Runs come out in round numbers. Nobody batted in 2024.
+
+    In 2026, Sam Slugger caught 756 outs' worth, the league's only catcher, so its innings
+    come out round too. That's 28 games' worth in his 142, so he's a DH. Pat Slapper played
+    shortstop, 3240 outs' worth in his 138 games."""
     return (
         SourceFiles(root, rest_of_league=False)
         .person("slugger01", "Sam", "Slugger")
@@ -694,11 +716,13 @@ def sample_league(root: Path) -> SourceFiles:
                  RBI=85, SB=3, CS=1, BB=68, SO=130, IBB=4, HBP=6, SF=5, GIDP=11)
         .savant_batting("slugger01", 2026, G=142, AB=480, R=62, H=125, doubles=28, triples=2,
                         HR=18, RBI=70, SB=4, CS=1, BB=50, SO=120, IBB=4, HBP=6, SF=4, GIDP=10)
+        .fielding("slugger01", 2026, {"C": 756})
         .person("slapper01", "Pat", "Slapper")
         .batting("slapper01", 2025, G=135, AB=435, R=56, H=107, doubles=18, triples=5, HR=8,
                  RBI=40, SB=17, CS=3, BB=35, SO=75, HBP=4, SH=2, SF=2, GIDP=5)
         .savant_batting("slapper01", 2026, G=138, AB=439, R=50, H=114, doubles=20, triples=5,
                         HR=4, RBI=38, SB=16, CS=3, BB=25, SO=70, HBP=4, SH=3, SF=2, GIDP=6)
+        .fielding("slapper01", 2026, {"SS": 3240})
     )
 
 
@@ -887,6 +911,109 @@ def test_the_backtest_scores_hitters_with_250_pa_in_2026_whom_every_method_can_p
     assert backtest["left_out"] == {"no_seasons_before": 2, "no_last_season": 1}
 
 
+def position_in_2026(root: Path, *, games: int = 150, outs: dict[str, int] | None = None,
+                     pitched: int = 0) -> str:
+    """The position of a hitter who played `games` in 2026, with `outs` at each position
+    in Savant's fielding file, or no row in it at all."""
+    sources = (SourceFiles(root / "raw")
+               .person("fielder01", "Field", "Er")
+               .savant_batting("fielder01", 2026, G=games, AB=500, BB=50))
+    if outs is None:
+        sources.never_fielded("fielder01", 2026)
+    else:
+        sources.fielding("fielder01", 2026, outs, pitched=pitched)
+    [hitter] = build_snapshot(sources, root / "out")["hitters"]
+    return hitter["position"]
+
+
+def test_a_hitters_position_is_where_they_got_the_most_outs_in_the_field_in_2026(tmp_path):
+    assert position_in_2026(tmp_path, outs={"2B": 600, "SS": 3000, "3B": 200}) == "SS"
+
+
+def test_a_hitter_whose_outs_in_the_field_come_to_under_half_their_games_is_a_dh(tmp_path):
+    # Savant has no DH games, so time at DH is the games a hitter didn't spend in the
+    # field. A game in the field is 27 outs, so 150 games' half is 75 x 27 = 2025 outs,
+    # wherever they were got.
+    assert position_in_2026(tmp_path / "half", games=150,
+                            outs={"1B": 1500, "LF": 525}) == "1B"
+    assert position_in_2026(tmp_path / "under", games=150,
+                            outs={"1B": 1500, "LF": 524}) == "DH"
+
+
+def test_a_hitter_missing_from_the_fielding_file_is_a_dh(tmp_path):
+    # Savant leaves out hitters who never took the field: in 2026, Ohtani, Ozuna and
+    # Yandy Díaz among those with 250 PA.
+    assert position_in_2026(tmp_path, outs=None) == "DH"
+
+
+def test_outs_a_hitter_got_while_pitching_are_not_time_in_the_field(tmp_path):
+    # Savant's outs_total counts them, as it does for a position player who pitched in a
+    # blowout, so only the outs at each position count.
+    assert position_in_2026(tmp_path, games=150, outs={"1B": 1500}, pitched=600) == "DH"
+
+
+def test_a_tie_between_positions_goes_to_the_one_first_in_the_scorers_order(tmp_path):
+    # C, 1B, 2B, 3B, SS, LF, CF, RF: the scorer's numbers 2 to 9.
+    assert position_in_2026(tmp_path, outs={"RF": 2000, "2B": 2000, "LF": 2000}) == "2B"
+
+
+def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positional_adjustments(
+        tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # 2026's league scored 112 runs. There's always one catcher on the field, so its
+    # innings are its catchers' outs over 3: Sam Slugger's 756, so 252. That's
+    # 9 x 112 / 252 = 4.0 runs per nine innings, and Tango's runs per win are
+    # 1.5 x 4.0 + 3 = 9.0. The standard positional adjustments are per full season of
+    # 1458 innings, 162 games of 9. In it, one of the 9 lineup spots gets
+    # 1458 x 1013 PA / 252 innings / 9 = 651.2 PA.
+    assert snapshot["war_inputs"] == {
+        "runs_per_nine_innings": 4.0,
+        "runs_per_win": 9.0,
+        "full_season_pa": 651.2,
+        "replacement_runs_per_600_pa": 20,
+        "positional_adjustments": [
+            {"position": "C", "runs": 12.5}, {"position": "1B", "runs": -12.5},
+            {"position": "2B", "runs": 2.5}, {"position": "3B", "runs": 2.5},
+            {"position": "SS", "runs": 7.5}, {"position": "LF", "runs": -7.5},
+            {"position": "CF", "runs": 2.5}, {"position": "RF", "runs": -7.5},
+            {"position": "DH", "runs": -17.5},
+        ],
+    }
+
+
+def test_projected_war_adds_batting_positional_and_replacement_runs_and_converts_them_to_wins(
+        tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # Every projected season is weighed against 2026's league, as its wOBA is: league wOBA
+    # .318, wOBA scale 1.258, 9.0 runs per win and a 651.2 PA full season, worked out above.
+    # Sam Slugger is a DH, and his PA are 524.9 every season.
+    # Batting runs are his wOBA's runs above the league's: (wOBA - .318) / 1.258 times the
+    # PA wOBA counts, AB + BB - IBB + SF + HBP. 2027: (.333 - .318) / 1.258 x
+    # (469 + 46.43 - 3.53 + 3.84 + 5.7) = .015 / 1.258 x 521.44 = 6.2. As he ages, his wOBA
+    # falls: .332 over 521.28 in 2028 makes 5.8, then .331 over 520.96 makes 5.4, .328 over
+    # 520.51 makes 4.1, .324 over 520.88 makes 2.5, and 2032's .318 makes 0.
+    # Positional runs: DH's -17.5 a full season, x 524.9 / 651.2 = -14.1.
+    # Replacement runs: 20 per 600 PA, x 524.9 / 600 = 17.5.
+    # WAR: 2027's 6.2 - 14.1 + 17.5 = 9.6 runs, / 9.0 = 1.1 wins. Then 9.2, 8.8, 7.5, 5.9
+    # and 3.4 runs make 1.0, 1.0, 0.8, 0.7 and 0.4.
+    # Pat Slapper is a shortstop, with 484.3 PA. 2027: (.301 - .318) / 1.258 x 481.03 = -6.5
+    # batting runs, 7.5 x 484.3 / 651.2 = 5.6 positional runs and 20 x 484.3 / 600 = 16.1
+    # replacement runs: 15.2 runs, / 9.0 = 1.7 wins.
+    slugger, slapper = snapshot["hitters"]
+    war = ("batting_runs", "positional_runs", "replacement_runs", "war")
+    assert [(s["season"], *(s[k] for k in war)) for s in slugger["projection"]["seasons"]] == [
+        (2027, 6.2, -14.1, 17.5, 1.1),
+        (2028, 5.8, -14.1, 17.5, 1.0),
+        (2029, 5.4, -14.1, 17.5, 1.0),
+        (2030, 4.1, -14.1, 17.5, 0.8),
+        (2031, 2.5, -14.1, 17.5, 0.7),
+        (2032, 0, -14.1, 17.5, 0.4),
+    ]
+    assert tuple(slapper["projection"]["seasons"][0][k] for k in war) == (-6.5, 5.6, 16.1, 1.7)
+
+
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
     sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
@@ -900,7 +1027,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 6
+    assert snapshot["schema_version"] == 7
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -963,7 +1090,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 6,
+        "snapshot_schema_version": 7,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -992,7 +1119,7 @@ def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
 def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
     snapshot, schema = one_hitter_build
 
-    assert not schema.is_valid({**snapshot, "schema_version": 5})
+    assert not schema.is_valid({**snapshot, "schema_version": 6})
 
 
 def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):

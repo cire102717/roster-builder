@@ -9,17 +9,20 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import backtest, linear_weights, marcel, overlap, savant
+from roster_pipeline import backtest, linear_weights, marcel, overlap, savant, war
 from roster_pipeline.models import (
     Hitter,
     HitterSeason,
+    LeagueContext,
     Manifest,
     OverlapCheck,
+    Position,
     ProjectedSeason,
     Projection,
     SeasonLine,
     Snapshot,
     UnmatchedPlayer,
+    WarInputs,
     WobaWeights,
     snapshot_schema,
 )
@@ -64,10 +67,13 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     contexts = [linear_weights.league_context(league[season])
                 for season in SNAPSHOT_SEASONS if league[season].pa]
     weights = {context.season: context.weights for context in contexts}
+    latest = _latest_season(league[SAVANT_SEASON],
+                            {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON, league=contexts,
-        hitters=[_hitter(hitter, league, weights) for hitter in linked],
+        war_inputs=latest.war_inputs,
+        hitters=[_hitter(hitter, league, weights, latest) for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
              for hitter in linked],
@@ -262,9 +268,37 @@ def _linked_hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
     return hitters, unmatched
 
 
+@dataclass(frozen=True)
+class _LatestSeason:
+    """What the latest season gives every hitter: the league context their projection is
+    restated against, what Projected WAR (approx.) is worked out with, and every
+    fielder's outs at each position, by MLBAM ID, for their position."""
+
+    context: LeagueContext
+    war_inputs: WarInputs
+    fielding_outs: dict[int, dict[Position, int]]
+
+
+def _latest_season(totals: SeasonLine, context: LeagueContext,
+                   exports: savant.SavantExports) -> _LatestSeason:
+    """The latest season, from its league totals and context and Savant's files for it."""
+    fielding_outs = exports.fielding_outs(SAVANT_SEASON)
+    catchers_outs = sum(outs["C"] for outs in fielding_outs.values())
+    if not catchers_outs:
+        raise ValueError(
+            f"savant/fielding-run-value-{SAVANT_SEASON}.csv has no outs at catcher, so the "
+            "league's innings can't be counted for Projected WAR (approx.). Download it "
+            "again with scripts/download-savant.sh, for fielders at all positions."
+        )
+    return _LatestSeason(context=context,
+                         war_inputs=war.inputs(totals, catchers_outs=catchers_outs),
+                         fielding_outs=fielding_outs)
+
+
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
-            weights: dict[int, WobaWeights]) -> Hitter:
-    """The hitter as the snapshot holds them: the seasons it covers, and their projection.
+            weights: dict[int, WobaWeights], latest: _LatestSeason) -> Hitter:
+    """The hitter as the snapshot holds them: their position, the seasons it covers, and
+    their projection.
 
     `league` holds each season's league totals, for Marcel, and `weights` each season's
     wOBA weights.
@@ -272,16 +306,23 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
     projection = marcel.project(list(linked.lines.values()), league,
                                 birth_year=linked.birth_year,
                                 first=FIRST_PROJECTED, last=LAST_PROJECTED)
+    # A hitter who never took the field has no row in the fielding file.
+    position = war.primary_position(latest.fielding_outs.get(linked.mlbam_id, {}),
+                                    linked.lines[SAVANT_SEASON].g)
     return Hitter(
         mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
+        position=position,
         seasons=[HitterSeason(**line.model_dump(),
                               woba=linear_weights.woba(line, weights[season]))
                  for season, line in linked.lines.items() if season in SNAPSHOT_SEASONS],
         # Marcel restates every projection against the latest season's league.
         projection=Projection(
             reliability=projection.reliability,
-            seasons=[ProjectedSeason(**line.model_dump(),
-                                     woba=linear_weights.woba(line, weights[SAVANT_SEASON]))
+            seasons=[ProjectedSeason(
+                         **line.model_dump(),
+                         woba=linear_weights.woba(line, latest.context.weights),
+                         **war.projected(line, position, latest.context,
+                                         latest.war_inputs)._asdict())
                      for line in projection.seasons]),
     )
 

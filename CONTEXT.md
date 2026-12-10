@@ -127,6 +127,18 @@ _Avoid_: confidence
 Our approximation of wins above replacement for a projected season, built from batting runs, fielding and baserunning run value, a positional adjustment and replacement level. Always labeled approximate.
 _Avoid_: WAR (alone), fWAR, bWAR
 
+**Primary position**:
+The position a hitter played most in the latest season, by outs in the field. A hitter whose time in the field comes to under half their games is a DH.
+
+**Positional adjustment**:
+The runs a full season at a position is worth against the average position, scaled to a hitter's projected PA. The standard values are used.
+
+**Replacement level**:
+What a player a club can always find for the minimum salary would produce: 20 runs below average for every 600 PA.
+
+**Runs per win**:
+How many runs make one win in a season's run environment, by Tango's formula.
+
 **League context**:
 A season's league totals and run environment, with the linear weights derived from them.
 

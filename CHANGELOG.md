@@ -30,3 +30,13 @@ Each season's linear weights are derived from its league with Base Runs, as set 
 - **Measured effect:** for 2025, where both can be built, weights from Savant's file are within 0.001 of Lahman's, and the wOBA scale is the same to three decimals.
 - **In the backtest (#12):** 2025 plays 2026's part, so Marcel's projected 2026 wOBA uses weights from Savant's 2025 file in the same way, though Lahman covers 2025. Its effect on the backtest is part of the before and after in the Marcel entry above.
 - **Ends:** when 2026 switches to Lahman (#34).
+
+## Projected WAR (approx.) (#13)
+
+Projected WAR (approx.) is worked out as set out in [`pipeline/README.md`](pipeline/README.md#projected-war-approx): batting, position and replacement level for now, with fielding and baserunning to come in #14. There is one departure from ADR-0003.
+
+### 2026's runs per win come from Savant's files
+
+- **What changed:** ADR-0003 has each season's run environment come from Lahman. Lahman hasn't published 2026, so runs per win come from Savant, and so do the PA in a full season, which the positional adjustments are scaled by. Runs and PA are everyone in Savant's 2026 batting file, as for the weights. Innings are the catchers' outs in Savant's 2026 fielding file, over 3.
+- **Measured effect:** for 2025, where both can be built, runs per win are 9.77 either way: Savant's files give 4.511 runs per nine innings, against 4.516 from Lahman's. A full season is 686.8 PA against 687.6, because Savant's batting file leaves out players with fewer than 10 PA. Savant's catchers' outs equal Lahman's IPouts exactly, in 2024 and in 2025.
+- **Ends:** when 2026 switches to Lahman (#34).

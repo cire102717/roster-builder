@@ -19,6 +19,10 @@ class StrictModel(BaseModel):
     )
 
 
+# A hitter's position, in the scorer's order, with DH last.
+Position = Literal["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"]
+
+
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
 # the snapshot holds it, with its wOBA.
 
@@ -95,10 +99,18 @@ class ProjectedLine(StrictModel):
 
 
 class ProjectedSeason(ProjectedLine):
-    """One season of a projection, with its wOBA by the latest season's weights: Marcel
-    restates every projection against the latest season's league."""
+    """One season of a projection, with its wOBA and Projected WAR (approx.), both against
+    the latest season's league: Marcel restates every projection against it."""
 
     woba: float
+    # The runs Projected WAR (approx.) adds up, each to one decimal: runs above average
+    # from batting, the positional adjustment for the season's PA, and the runs a
+    # replacement player would fall below average in them.
+    batting_runs: float
+    positional_runs: float
+    replacement_runs: float
+    # Those runs over the runs per win, to one decimal.
+    war: float
 
 
 class Projection(StrictModel):
@@ -114,6 +126,8 @@ class Hitter(StrictModel):
     # None for a hitter Lahman hasn't published a season for yet.
     lahman_id: str | None
     name: str
+    # Their primary position in the latest season.
+    position: Position
     seasons: list[HitterSeason]
     projection: Projection
 
@@ -176,14 +190,38 @@ class Backtest(StrictModel):
     three_season_average: float
 
 
+class PositionalAdjustment(StrictModel):
+    """The standard positional adjustment for a position: the runs a full season there is
+    worth against the average position."""
+
+    position: Position
+    runs: float
+
+
+class WarInputs(StrictModel):
+    """What every hitter's Projected WAR (approx.) is worked out with: the latest season's
+    run environment, the replacement level and the standard positional adjustments."""
+
+    # The latest season's runs per nine innings, to three decimals.
+    runs_per_nine_innings: float
+    # Tango's runs per win: 1.5 x runs per nine innings + 3, to two decimals.
+    runs_per_win: float
+    # The PA one lineup spot gets in a full season of 1458 innings, the season the
+    # positional adjustments are for, in the latest season's league. To one decimal.
+    full_season_pa: float
+    replacement_runs_per_600_pa: float
+    positional_adjustments: list[PositionalAdjustment]
+
+
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[6] = 6
+    schema_version: Literal[7] = 7
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
     league: list[LeagueContext]
+    war_inputs: WarInputs
     hitters: list[Hitter]
     # None when no hitter could be scored, which fails CI's backtest gate.
     backtest: Backtest | None

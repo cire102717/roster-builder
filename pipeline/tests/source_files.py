@@ -15,11 +15,12 @@ Savant covers 2024–26, as the wizard downloads it. Its 2024 and 2025 batting l
 copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
 overlap check passes unless a test gives a player a Savant line of their own. Each
 season's fielding and baserunning files list everyone in that season's Savant batting
-file.
+file, with no outs in the field unless a test gives them some.
 
 Each season also has the rest of the league, so that Base Runs can be fitted to a
-real league: MLB's 2025 totals, without pitchers. They're one Lahman player's 2024
-and 2025 lines, copied to Savant, and a second player's 2026 Savant line. The second
+real league: MLB's 2025 totals, without pitchers, and its 2025 outs in the field, all at catcher.
+They're one Lahman player's 2024 and 2025 lines, copied to Savant, and a second player's
+2026 Savant line. The second
 pitched in his latest Lahman season, so he isn't a hitter, but he counts toward 2026's
 league like everyone in Savant's file. Neither is in the snapshot. Tests that need to
 know every line in the league turn them off with `rest_of_league=False`.
@@ -89,6 +90,15 @@ REST_OF_LEAGUE = {
     "RBI": 20739, "SB": 3440, "CS": 989, "BB": 15379, "SO": 40640, "IBB": 556, "HBP": 1928,
     "SH": 560, "SF": 1307, "GIDP": 3122,
 }
+# MLB's 2025 outs in the field, Lahman's IPouts, which the rest of the league's catchers
+# got. Savant's catchers' outs add up to the same.
+REST_OF_LEAGUE_CATCHERS_OUTS = 129225
+
+# The fielding file's outs column for each position, by the scorer's number for it.
+_OUTS_COLUMN_BY_POSITION = {
+    "C": "outs_2", "1B": "outs_3", "2B": "outs_4", "3B": "outs_5", "SS": "outs_6",
+    "LF": "outs_7", "CF": "outs_8", "RF": "outs_9",
+}
 
 # Savant's batting column for each stat a test can set, by its Lahman name. CI,
 # catcher's interference, is Savant's alone: Lahman doesn't count it.
@@ -125,6 +135,8 @@ class SourceFiles:
         self._register: list[dict] = []
         # Savant batting lines a test spelled out, by (player, season).
         self._savant_batting: dict[tuple[str | int, int], dict] = {}
+        # Fielding rows a test spelled out, by (player, season): None for no row at all.
+        self._fielding: dict[tuple[str | int, int], dict | None] = {}
 
     def person(self, player_id: str, first: str, last: str, *, bbref_id: str | None = None,
                mlbam_id: int | None | _Auto = AUTO, registered: bool = True,
@@ -189,6 +201,23 @@ class SourceFiles:
         self._savant_batting[(player, year)] = {"name": name, **stats}
         return self
 
+    def fielding(self, player: str | int, year: int, outs: dict[str, int], *,
+                 pitched: int = 0) -> "SourceFiles":
+        """The player's Fielding Run Value row: their outs at each position, by its
+        abbreviation, such as {"SS": 3000}. `pitched` is outs they got while pitching,
+        which Savant counts in outs_total but at no position."""
+        self._fielding[(player, year)] = {
+            "outs_total": sum(outs.values()) + pitched,
+            **{_OUTS_COLUMN_BY_POSITION[position]: n for position, n in outs.items()},
+        }
+        return self
+
+    def never_fielded(self, player: str | int, year: int) -> "SourceFiles":
+        """Leaves the player out of the season's fielding file, as Savant does for a
+        hitter who never took the field."""
+        self._fielding[(player, year)] = None
+        return self
+
     def write(self) -> Path:
         if self._rest_of_league and not self._rest_of_league_added:
             self._add_rest_of_league()
@@ -209,9 +238,11 @@ class SourceFiles:
         self.person("league01", "Rest of", "League", mlbam_id=599001)
         for year in COPIED_SEASONS:
             self.batting("league01", year, **REST_OF_LEAGUE)
+            self.fielding("league01", year, {"C": REST_OF_LEAGUE_CATCHERS_OUTS})
         self.person("league02", "Rest of", "League", mlbam_id=599002)
         self.appearance("league02", 2025, G_all=60, G_p=60)
         self.savant_batting("league02", 2026, **REST_OF_LEAGUE)
+        self.fielding("league02", 2026, {"C": REST_OF_LEAGUE_CATCHERS_OUTS})
 
     def _registered(self, first: str, last: str, *, bbref_id: str,
                     mlbam_id: int | None | _Auto, birth_year: int | str) -> None:
@@ -240,9 +271,7 @@ class SourceFiles:
             self._write(savant / f"batting-{year}.csv", SAVANT_BATTING_COLUMNS, batting,
                         default=0, byte_order_mark=True)
             self._write(savant / f"fielding-run-value-{year}.csv", FIELDING_RUN_VALUE_COLUMNS,
-                        [{"name": row["last_name, first_name"], "id": row["player_id"]}
-                         for row in batting],
-                        default=0, byte_order_mark=True)
+                        self._fielding_rows(year, batting), default=0, byte_order_mark=True)
             self._write(savant / f"baserunning-run-value-{year}.csv",
                         BASERUNNING_RUN_VALUE_COLUMNS,
                         [{"player_id": row["player_id"],
@@ -250,6 +279,21 @@ class SourceFiles:
                           "start_year": year, "end_year": year}
                          for row in batting],
                         default=0, byte_order_mark=True)
+
+    def _fielding_rows(self, year: int, batting: list[dict]) -> list[dict]:
+        """The season's fielding rows: one for everyone in its batting file, with no outs
+        unless a test spelled them out."""
+        spelled_out = {player if isinstance(player, int) else self._mlbam_id(player): row
+                       for (player, season), row in self._fielding.items() if season == year}
+        if stray := set(spelled_out) - {line["player_id"] for line in batting}:
+            raise ValueError(f"Fielding rows for players with no {year} batting line: {stray}")
+        rows = []
+        for line in batting:
+            row = spelled_out.get(line["player_id"], {})
+            if row is not None:
+                rows.append({"name": line["last_name, first_name"], "id": line["player_id"],
+                             **row})
+        return rows
 
     def _savant_lines(self, year: int) -> list[dict]:
         """The season's Savant batting rows: the lines tests spelled out, and in seasons

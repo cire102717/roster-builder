@@ -36,14 +36,20 @@ interface Sort {
   direction: 'descending' | 'ascending'
 }
 
+// Always labeled approximate (ADR-0003): it's our own, not FanGraphs' or Baseball-Reference's.
+const WAR_LABEL = 'Projected WAR (approx.)'
+
 function Board() {
   const { snapshot } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projectedSeason = snapshot.season + 1
   const [view, setView] = useState<View>('projection')
-  const [sort, setSort] = useState<Sort | null>(null)
+  const [sort, setSort] = useState<Sort | null>({ label: WAR_LABEL, direction: 'descending' })
   const columns = view === 'projection' ? projectionColumns(projectedSeason) : seasonColumns(snapshot.season)
-  const hitters = [...snapshot.hitters]
+  // The board's ranking is by first projected season's Projected WAR (approx.), highest first, in
+  // either view. A sort by one of the view's columns goes over it.
+  const war = (hitter: Hitter) => projectedLine(hitter, projectedSeason)?.war ?? Number.NEGATIVE_INFINITY
+  const hitters = [...snapshot.hitters].sort((a, b) => war(b) - war(a))
   // A sort on a column the other view also has carries over to it.
   const sortColumn = sort && columns.find((column) => column.label === sort.label)
   if (sort && sortColumn) {
@@ -78,6 +84,7 @@ function Board() {
         <thead>
           <tr>
             <th scope="col">Hitter</th>
+            <th scope="col">Position</th>
             {columns.map(({ label }) => (
               <th scope="col" key={label} aria-sort={sort?.label === label ? sort.direction : undefined}>
                 <button type="button" onClick={() => sortBy(label)}>
@@ -91,6 +98,7 @@ function Board() {
           {hitters.map((hitter) => (
             <tr key={hitter.mlbam_id}>
               <th scope="row">{hitter.name}</th>
+              <td>{hitter.position}</td>
               {columns.map((column) => (
                 <td key={column.label}>{column.cell ? column.cell(hitter) : whole(column.value(hitter))}</td>
               ))}
@@ -102,15 +110,22 @@ function Board() {
   )
 }
 
-/** Each hitter's projection for `season`, with its age, reliability and wOBA. */
+/** Each hitter's projection for `season`, with its Projected WAR (approx.), age, reliability and wOBA. */
 function projectionColumns(season: number): Column[] {
-  const line = (hitter: Hitter) => hitter.projection.seasons.find((s) => s.season === season)
+  const line = (hitter: Hitter) => projectedLine(hitter, season)
+  const war = (hitter: Hitter) => line(hitter)?.war
   return [
+    // The snapshot stores it to one decimal, so this only pads: 2.0.
+    { label: WAR_LABEL, value: war, cell: (hitter) => war(hitter)?.toFixed(1) },
     { label: 'Age', value: (hitter) => line(hitter)?.age },
     { label: 'Reliability', value: (hitter) => hitter.projection.reliability, cell: reliability },
     ...STATS.map(([label, field]): Column => ({ label, value: (hitter) => line(hitter)?.[field] })),
     wobaColumn(line),
   ]
+}
+
+function projectedLine(hitter: Hitter, season: number): ProjectedSeason | undefined {
+  return hitter.projection.seasons.find((s) => s.season === season)
 }
 
 /** Each hitter's line for `season`, as it happened, with its wOBA. */
