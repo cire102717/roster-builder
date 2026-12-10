@@ -79,3 +79,26 @@ th[aria-sort='ascending'] button::after {
   color: #713f12;
   font-size: 0.75rem;
 }
+
+header nav {
+  display: flex;
+  gap: 1.5rem;
+  margin: 1rem 2rem 0;
+}
+
+/* aria-current tells assistive technology; the weight is for sighted users. */
+header nav a[aria-current='page'] {
+  font-weight: 600;
+}
+
+/* Prose stays at a readable line length; tables keep their own width. */
+main > p,
+main section > p,
+main section > ol,
+main section > ul {
+  max-width: 70ch;
+}
+
+main li + li {
+  margin-top: 0.5rem;
+}

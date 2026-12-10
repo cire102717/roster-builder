@@ -45,7 +45,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 
 ## Rules
 
-- **Seasons:** the snapshot covers 2024–26. Lahman wins for every season it covers, 2024 and 2025. Savant fills 2026, which Lahman hasn't published, and that's the snapshot's `season`.
+- **Seasons:** the snapshot covers 2024–26. Lahman wins for every season it covers, 2024 and 2025. Savant fills 2026, which Lahman hasn't published, and that's the snapshot's `season`. The backtest also reads Lahman's 2023, which the snapshot doesn't cover.
 - **Hitters:** everyone in Savant's 2026 batting file, with any 2024–25 Lahman lines they have. Savant lists players with at least 10 PA, the lowest minimum it offers, so hitters with fewer in 2026 aren't on the board. A Lahman season with no plate appearances, such as a pure pinch runner's, is left out.
 - **Pitchers:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games, across all teams, in the latest season Lahman has for them. Two-way players and hitters who pitched in a blowout stay in. So do players Lahman doesn't have yet and players with no Appearances row; the 2025 release has a few, one with 591 PA. Lahman leaves games blank in some early seasons, and a blank counts as none. Nobody in the 2026 batting file is a pitcher by this rule.
 - **Stints:** a hitter who played for more than one team gets one combined Lahman line. Savant's lines are already combined.
@@ -95,7 +95,34 @@ ADR-0004 makes any departure deliberate, with an entry in [`CHANGELOG.md`](../CH
 - **2026's league is everyone in Savant's batting file.** Lahman has no 2026 appearances yet to tell pitchers apart, and with the universal DH, pitchers hardly bat. Savant only lists players with 10 PA or more. For 2025, where both can be built, the Savant file's league rates are within 0.2% of Lahman's on every stat except SH, which is 0.78% lower.
 - **2028–32 aren't Marcel, which projects one season.** Each later season multiplies the previous season's rates by the age factor for its age, with PA held at 2027's.
 
-The backtest (#12) will measure Marcel against its baselines.
+The backtest measures each departure it can: see [the backtest](#the-backtest).
+
+## The backtest
+
+Every build projects 2026 from 2023–25 with Marcel and scores the projections against what happened in 2026 (ADR-0004). Two baselines, deliberately simple projections, are scored the same way, and CI fails if Marcel's error isn't lower than both. The snapshot's `backtest` holds the results, so CI can check them without the raw files, and every refresh's `data:` PR shows any change.
+
+- **Sample:** every hitter in the snapshot with at least 250 PA in 2026, the pool rules' minimum, whom every method can project. That takes a season in 2025, which one baseline repeats. Hitters with 250 PA who are left out are counted by reason: no season in 2023–25, such as 2026's rookies, or seasons in 2023–24 but none in 2025.
+- **Marcel:** each hitter's 2023–25 Lahman lines, projected exactly as the board projects 2027, with 2025 playing 2026's part. So 2025's league, for Marcel and for the weights, is everyone in Savant's 2025 batting file, as 2026's is on the board. The snapshot also records Marcel as published, with 2025's league from Lahman without that season's pitchers, as the "before" for that departure in [`CHANGELOG.md`](../CHANGELOG.md). Only the first is gated.
+- **2025 repeated:** each hitter's 2025 line.
+- **The 2023–25 average:** each hitter's 2023–25 lines added together. Every season counts the same, with no regression or aging, so each counts by its PA.
+- **wOBA:** every projection's wOBA uses 2025's weights, because Marcel restates projections against the latest season's league. Marcel's use Savant's 2025 league, as above, and the baselines' use the snapshot's 2025 weights, from Lahman. Actual 2026 wOBA uses 2026's weights. Every wOBA is to three decimals, as the snapshot stores them.
+- **Error:** the RMSE of projected wOBA against actual, each hitter weighted by their 2026 PA, to four decimals.
+- **The gate:** `tests/test_contract.py` checks the committed snapshot. Marcel's error must be lower than each baseline's, so a tie fails, and so does a snapshot with no backtest. A doctored sample, in which every hitter's 2026 line repeats their 2025 line, proves the gate trips. `build-snapshot` prints the results and says when CI will reject them.
+
+On the real files, 292 hitters are scored. Left out are 23 with no season in 2023–25, 22 of them 2026 debuts, and 2 with none in 2025.
+
+| Projection | Error |
+| --- | --- |
+| Marcel | .0296 |
+| Marcel as published | .0296 |
+| 2025 repeated | .0477 |
+| 2023–25 average | .0424 |
+
+### Limits
+
+- **One season.** The backtest scores 2026 alone, and one season's luck moves every method's error.
+- **Short 2025 seasons count.** 2025 repeated counts every 2025 season however few its PA, and short seasons are where repeating one does worst: 13 of the 292 had fewer than 50. Requiring 100 PA in 2025 leaves 267 hitters, and Marcel still wins, .0295 against .0383 for 2025 repeated and .0347 for the 2023–25 average. That was measured once while building #12; the build doesn't compute it.
+- **2028–32 aren't backtested.** Marcel projects one season, so there's nothing to compare them against.
 
 ## Linear weights and wOBA
 
@@ -159,7 +186,7 @@ uv run pytest
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
-- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code.
+- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license
 

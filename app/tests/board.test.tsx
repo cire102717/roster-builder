@@ -8,10 +8,11 @@ import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA. The projections' later
-// seasons are left out, and so is the league context, which the board doesn't show.
+// seasons are left out, and so are the league context and the backtest, which the board
+// doesn't show.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 5,
+  schema_version: 6,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -72,6 +73,7 @@ const SAMPLE: Snapshot = {
       },
     },
   ],
+  backtest: null,
 }
 
 // The same three hitters' 2027 projections as the board shows them: counts as whole
@@ -183,7 +185,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v5')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v6')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

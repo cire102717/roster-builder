@@ -133,15 +133,51 @@ class LeagueContext(StrictModel):
     weights: WobaWeights
 
 
+class BacktestLeftOut(StrictModel):
+    """How many hitters with enough PA the backtest leaves out, because a method can't
+    project them."""
+
+    # No season in the three before the backtest's, such as a rookie's.
+    no_seasons_before: int
+    # Seasons before it, but not the last one, which a baseline repeats.
+    no_last_season: int
+
+
+class Backtest(StrictModel):
+    """Marcel's backtest: `season` projected from the three seasons before it and scored
+    against what happened, for the hitters with at least `min_pa` PA in it. Each error is
+    the RMSE of projected wOBA against actual wOBA, weighted by PA in `season`, to four
+    decimals."""
+
+    season: int
+    min_pa: int
+    # The hitters scored.
+    hitters: int
+    left_out: BacktestLeftOut
+    # Marcel as the board's projections use it: the last season's league comes from
+    # everyone in Savant's batting file for it, as the latest season's does on the board.
+    marcel: float
+    # Marcel as published: every season's league leaves out that season's pitchers. It's
+    # the "before" for that departure in CHANGELOG.md, and isn't gated.
+    marcel_as_published: float
+    # The baseline that repeats each hitter's last season before `season`.
+    last_season_repeated: float
+    # The baseline that adds each hitter's lines from the three seasons before `season`
+    # together: the unweighted average, with no regression or aging.
+    three_season_average: float
+
+
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[5] = 5
+    schema_version: Literal[6] = 6
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
     league: list[LeagueContext]
     hitters: list[Hitter]
+    # None when no hitter could be scored, which fails CI's backtest gate.
+    backtest: Backtest | None
 
 
 # Why a 2026 player couldn't be linked: the register has no one with their MLBAM ID.

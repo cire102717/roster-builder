@@ -1,5 +1,74 @@
 {
   "$defs": {
+    "Backtest": {
+      "additionalProperties": false,
+      "description": "Marcel's backtest: `season` projected from the three seasons before it and scored\nagainst what happened, for the hitters with at least `min_pa` PA in it. Each error is\nthe RMSE of projected wOBA against actual wOBA, weighted by PA in `season`, to four\ndecimals.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "min_pa": {
+          "title": "Min Pa",
+          "type": "integer"
+        },
+        "hitters": {
+          "title": "Hitters",
+          "type": "integer"
+        },
+        "left_out": {
+          "$ref": "#/$defs/BacktestLeftOut"
+        },
+        "marcel": {
+          "title": "Marcel",
+          "type": "number"
+        },
+        "marcel_as_published": {
+          "title": "Marcel As Published",
+          "type": "number"
+        },
+        "last_season_repeated": {
+          "title": "Last Season Repeated",
+          "type": "number"
+        },
+        "three_season_average": {
+          "title": "Three Season Average",
+          "type": "number"
+        }
+      },
+      "required": [
+        "season",
+        "min_pa",
+        "hitters",
+        "left_out",
+        "marcel",
+        "marcel_as_published",
+        "last_season_repeated",
+        "three_season_average"
+      ],
+      "title": "Backtest",
+      "type": "object"
+    },
+    "BacktestLeftOut": {
+      "additionalProperties": false,
+      "description": "How many hitters with enough PA the backtest leaves out, because a method can't\nproject them.",
+      "properties": {
+        "no_seasons_before": {
+          "title": "No Seasons Before",
+          "type": "integer"
+        },
+        "no_last_season": {
+          "title": "No Last Season",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "no_seasons_before",
+        "no_last_season"
+      ],
+      "title": "BacktestLeftOut",
+      "type": "object"
+    },
     "Hitter": {
       "additionalProperties": false,
       "properties": {
@@ -364,8 +433,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 5,
-      "default": 5,
+      "const": 6,
+      "default": 6,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -391,6 +460,16 @@
       },
       "title": "Hitters",
       "type": "array"
+    },
+    "backtest": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Backtest"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [
@@ -398,7 +477,8 @@
     "built_at",
     "season",
     "league",
-    "hitters"
+    "hitters",
+    "backtest"
   ],
   "title": "Snapshot",
   "type": "object"

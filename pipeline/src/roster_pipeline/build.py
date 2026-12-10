@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import linear_weights, marcel, overlap, savant
+from roster_pipeline import backtest, linear_weights, marcel, overlap, savant
 from roster_pipeline.models import (
     Hitter,
     HitterSeason,
@@ -28,6 +28,10 @@ from roster_pipeline.models import (
 # covers it and the seasons before it that Lahman has published.
 SAVANT_SEASON = 2026
 LAHMAN_SEASONS = (2024, 2025)
+# The backtest projects the Savant season from the three seasons before it, so the build
+# also reads Lahman's 2023, which the snapshot doesn't cover.
+HISTORY_SEASONS = (2023, *LAHMAN_SEASONS)
+SNAPSHOT_SEASONS = (*LAHMAN_SEASONS, SAVANT_SEASON)
 # Projected seasons: the valuation horizon is at most six.
 FIRST_PROJECTED = SAVANT_SEASON + 1
 LAST_PROJECTED = SAVANT_SEASON + 6
@@ -52,16 +56,25 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     appearances = sources.read("lahman/Appearances.csv")
     pitching_seasons = _pitching_seasons(appearances)
     pitchers = _pitchers(appearances, pitching_seasons)
-    exports = savant.load(sources.read_table, (*LAHMAN_SEASONS, SAVANT_SEASON))
+    exports = savant.load(sources.read_table, SNAPSHOT_SEASONS)
     overlap_check = _overlap_check(lahman_lines, exports, identities)
     league = _league(lahman_lines, exports, pitching_seasons)
     # A season nobody batted in has no league to derive weights from, and no lines to weigh.
     contexts = [linear_weights.league_context(total)
-                for _, total in sorted(league.items()) if total.pa]
-    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers, league,
-                                  {context.season: context.weights for context in contexts})
+                for season, total in sorted(league.items())
+                if total.pa and season in SNAPSHOT_SEASONS]
+    weights = {context.season: context.weights for context in contexts}
+    hitters, unmatched, subjects = _hitters(lahman_lines, exports, identities, pitchers,
+                                            league, weights)
     snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, league=contexts,
-                        hitters=hitters)
+                        hitters=hitters,
+                        backtest=backtest.run(
+                            subjects, season=SAVANT_SEASON,
+                            # 2025 plays the part 2026 plays on the board.
+                            league={**league, SAVANT_SEASON - 1: _total(
+                                SAVANT_SEASON - 1,
+                                exports.batting_lines(SAVANT_SEASON - 1).values())},
+                            published_league=league, weights=weights))
     manifest = Manifest(
         built_at=built_at,
         pipeline_sha=pipeline_sha,
@@ -122,7 +135,7 @@ def _lahman_lines(batting: Rows, identities: _Identities) -> LahmanLines:
     # Only these seasons' rows are parsed, so blanks in early seasons can't matter.
     lines = {
         season: _season_lines([row for row in batting if int(row["yearID"]) == season], season)
-        for season in LAHMAN_SEASONS
+        for season in HISTORY_SEASONS
     }
     nameless = sorted({player_id for season_lines in lines.values()
                        for player_id, line in season_lines.items()
@@ -195,8 +208,10 @@ def _total(season: int, lines: Iterable[SeasonLine]) -> SeasonLine:
 
 def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
              identities: _Identities, pitchers: set[str], league: dict[int, SeasonLine],
-             weights: dict[int, WobaWeights]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
-    """The hitters, and the unmatched players for the manifest, in MLBAM ID order.
+             weights: dict[int, WobaWeights]
+             ) -> tuple[list[Hitter], list[UnmatchedPlayer], list[backtest.Subject]]:
+    """The hitters, the unmatched players for the manifest, in MLBAM ID order, and the
+    hitters as the backtest sees them.
 
     Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
     left out by rule, or an unmatched player. Nobody is dropped silently.
@@ -207,6 +222,7 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
     names = exports.player_names(SAVANT_SEASON)
     hitters: list[Hitter] = []
     unmatched: list[UnmatchedPlayer] = []
+    subjects: list[backtest.Subject] = []
     no_birth_year: list[str] = []
     for mlbam_id, line in sorted(exports.batting_lines(SAVANT_SEASON).items()):
         registered = identities.registered(mlbam_id)
@@ -232,13 +248,15 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
         if not birth_year:
             no_birth_year.append(f"{name} (MLBAM {mlbam_id})")
             continue
+        subjects.append(backtest.Subject(lines={season.season: season for season in seasons},
+                                         birth_year=int(birth_year)))
         projection = marcel.project(seasons, league, birth_year=int(birth_year),
                                     first=FIRST_PROJECTED, last=LAST_PROJECTED)
         hitters.append(Hitter(
             mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
             seasons=[HitterSeason(**season.model_dump(),
                                   woba=linear_weights.woba(season, weights[season.season]))
-                     for season in seasons],
+                     for season in seasons if season.season in SNAPSHOT_SEASONS],
             # Marcel restates every projection against the latest season's league.
             projection=Projection(
                 reliability=projection.reliability,
@@ -250,7 +268,7 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
         raise ValueError("lahman/People.csv or the Chadwick register has no birth year for "
                          "these hitters, so Marcel can't age them: "
                          + ", ".join(no_birth_year))
-    return hitters, unmatched
+    return hitters, unmatched, subjects
 
 
 def _name(person: dict[str, str]) -> str:

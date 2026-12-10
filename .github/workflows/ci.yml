@@ -28,7 +28,9 @@ jobs:
           version: "0.10.4"
       - name: Install from the lockfile
         run: uv sync --locked
-      - name: Pipeline and snapshot contract tests
+      # Includes the backtest gate: the committed backtest must show Marcel beating
+      # both baselines (ADR-0004).
+      - name: Pipeline, snapshot contract and backtest gate tests
         run: uv run pytest
 
   app:

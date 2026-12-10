@@ -1,11 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { LOW_RELIABILITY } from '../marcel.ts'
 import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/')({ component: Board })
-
-// Marcel's reliability below this, about one full season of PA, is badged as low.
-const LOW_RELIABILITY = 0.7
 
 // The counts a projection and a season line both have. A season line also has G.
 const STATS = [

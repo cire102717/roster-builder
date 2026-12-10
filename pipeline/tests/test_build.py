@@ -473,7 +473,9 @@ def test_the_snapshot_covers_2024_to_2026_for_hitters_with_a_2026_line(tmp_path)
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
+    # The backtest reads 2023 too, but the snapshot doesn't cover it.
     assert seasons_by_hitter(snapshot) == [(600001, "steady01", [2024, 2025, 2026])]
+    assert [league["season"] for league in snapshot["league"]] == [2024, 2025, 2026]
 
 
 def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
@@ -775,6 +777,110 @@ def test_every_projected_season_has_its_woba_by_the_latest_seasons_weights(tmp_p
     ]
 
 
+def test_the_backtest_scores_2025_repeated_against_2026_weighting_each_hitter_by_2026_pa(
+        tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # Each hitter's 2025 wOBA by 2025's weights, against their 2026 wOBA by 2026's, as
+    # worked out above: Sam Slugger's .356 against .339, and Pat Slapper's .294 against
+    # .294. Weighted by their 2026 PA, 540 and 473, the RMSE is
+    # sqrt((540 x .017^2 + 473 x 0^2) / 1013) = .0124.
+    backtest = snapshot["backtest"]
+    assert (backtest["season"], backtest["min_pa"], backtest["hitters"]) == (2026, 250, 2)
+    assert backtest["last_season_repeated"] == 0.0124
+
+
+def test_the_backtest_projects_2026_with_marcel_from_the_seasons_before_it(tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # Each hitter's only season before 2026 is 2025, weighted 5, against 2025's league:
+    # 1027 PA, 225 H (139 1B, 44 2B, 6 3B, 36 HR), 103 BB (4 intentional), 10 HBP, 2 SH
+    # and 7 SF. Both are 28 in 2026, so every rate gains 0.6%.
+    # Sam Slugger, 549 PA: PA 0.5 x 549 + 200 = 474.5. HR (5 x 28 + 1200 x 36/1027)
+    # / (2745 + 1200) x 1.006 x 474.5 = 22.03; likewise 103.2 H, 21.95 2B, 1.45 3B,
+    # 55.7 BB (2.99 intentional), 5.04 HBP, 0.28 SH and 4.01 SF, so 474 - 56 - 5 - 4
+    # = 409 AB. By 2025's weights, his wOBA is 164.666 / 470.76 = .350.
+    # Pat Slapper, 478 PA: PA 439, with 98.16 H, 17.4 2B, 3.94 3B, 10.1 HR, 36.33 BB
+    # (0.57 intentional), 3.9 HBP, 1.52 SH, 2.24 SF and 395 AB: 134.117 / 436.9 = .307.
+    # Against their 2026 wOBAs, .339 and .294, weighted by their 2026 PA, 540 and 473:
+    # sqrt((540 x .011^2 + 473 x .013^2) / 1013) = .0120.
+    assert snapshot["backtest"]["marcel"] == 0.012
+
+
+def test_the_backtests_marcel_takes_2025s_league_from_savant_as_the_boards_takes_2026s(
+        tmp_path):
+    # The board's projections take 2026's league from everyone in Savant's batting file,
+    # pitchers included, because Lahman has no 2026 appearances yet. So the backtest's
+    # Marcel takes 2025's league, and its weights, from Savant's 2025 file. Marcel as
+    # published takes 2025's league from Lahman, without that season's pitchers.
+    sources = (
+        sample_league(tmp_path / "raw")
+        .person("pitcher01", "Hurler", "Pitcher")
+        .batting("pitcher01", 2025, G=30, AB=60, H=5, SO=30)
+        .appearance("pitcher01", 2025, G_all=30, G_p=30)
+    )
+
+    backtest = build_snapshot(sources, tmp_path / "out")["backtest"]
+
+    # Without the pitcher, 2025's league is the one worked out above.
+    assert backtest["marcel_as_published"] == 0.012
+    assert backtest["marcel"] != 0.012
+
+
+def test_the_backtest_scores_the_2023_to_2025_lines_added_together(tmp_path):
+    # The unweighted 2023-25 average: every season counts the same, with no regression
+    # or aging, so each season counts by its PA.
+    sources = (
+        sample_league(tmp_path / "raw")
+        .batting("slugger01", 2023, G=20, R=1, AB=40, H=2, SO=20)
+        .batting("slugger01", 2024, G=150, AB=500, R=80, H=130, doubles=25, triples=2, HR=30,
+                 BB=60, IBB=5, HBP=5, SF=5, SO=140)
+    )
+
+    backtest = build_snapshot(sources, tmp_path / "out")["backtest"]
+
+    # Sam Slugger's 2023-25 lines, 40 + 570 + 549 PA, add up to 1010 AB, 250 H (138 1B,
+    # 51 2B, 3 3B, 58 HR), 128 BB (9 intentional), 11 HBP and 10 SF. By 2025's weights:
+    # (138 x .877 + 51 x 1.215 + 3 x 1.554 + 58 x 2.006 + 119 x .708 + 11 x .708)
+    # / (1010 + 119 + 10 + 11) = 396.041 / 1150 = .344, against .339 in 2026. Averaging
+    # his three wOBAs instead would give his 40 PA in 2023, at .044, a third of the say.
+    # Pat Slapper's only season is 2025's .294, against .294. Weighted by 2026 PA:
+    # sqrt(540 x .005^2 / 1013) = .0037.
+    assert backtest["three_season_average"] == 0.0037
+
+
+def test_the_backtest_scores_hitters_with_250_pa_in_2026_whom_every_method_can_project(
+        tmp_path):
+    # 250 PA is the pool rules' minimum. Every method needs a season from 2023-25, and
+    # 2025 repeated needs 2025's, so hitters without them are left out and counted.
+    sources = (
+        sample_league(tmp_path / "raw")
+        .person("edge01", "Eddie", "Edge")
+        .batting("edge01", 2025, G=90, AB=300)
+        .savant_batting("edge01", 2026, G=80, AB=250)
+        .person("short01", "Shorty", "Short")
+        .batting("short01", 2025, G=90, AB=300)
+        .savant_batting("short01", 2026, G=80, AB=249)
+        .person("returner01", "Ray", "Returner")
+        .batting("returner01", 2024, G=120, AB=400, R=50, H=100, HR=10, BB=40)
+        .savant_batting("returner01", 2026, G=90, AB=300)
+        .person("comeback01", "Cal", "Comeback")
+        .batting("comeback01", 2022, G=120, AB=400)
+        .savant_batting("comeback01", 2026, G=90, AB=300)
+        .not_in_lahman("Rio", "Rookie", mlbam_id=800123)
+        .savant_batting(800123, 2026, G=90, AB=300)
+    )
+
+    backtest = build_snapshot(sources, tmp_path / "out")["backtest"]
+
+    # Sam Slugger, Pat Slapper and Eddie Edge, with exactly 250. Shorty Short's 249
+    # aren't enough to be in the sample at all.
+    assert backtest["hitters"] == 3
+    # Cal Comeback last played in 2022, and Rio Rookie debuted in 2026. Ray Returner
+    # missed 2025.
+    assert backtest["left_out"] == {"no_seasons_before": 2, "no_last_season": 1}
+
+
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
     sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
@@ -788,7 +894,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 5
+    assert snapshot["schema_version"] == 6
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -851,7 +957,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 5,
+        "snapshot_schema_version": 6,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -880,7 +986,7 @@ def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
 def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
     snapshot, schema = one_hitter_build
 
-    assert not schema.is_valid({**snapshot, "schema_version": 4})
+    assert not schema.is_valid({**snapshot, "schema_version": 5})
 
 
 def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):
