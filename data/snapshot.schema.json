@@ -153,9 +153,9 @@
       "title": "HitterSeason",
       "type": "object"
     },
-    "LeagueSeason": {
+    "LeagueContext": {
       "additionalProperties": false,
-      "description": "A season's league context: its run environment and the wOBA weights derived from\nit. The league's wOBA comes from the weights as stored, as every wOBA does.",
+      "description": "A season's league context, as the snapshot records it: its run environment and the\nwOBA weights derived from it. Its league totals stay in the pipeline. The league's\nwOBA comes from the weights as stored, as every wOBA does.",
       "properties": {
         "season": {
           "title": "Season",
@@ -184,7 +184,7 @@
         "woba",
         "weights"
       ],
-      "title": "LeagueSeason",
+      "title": "LeagueContext",
       "type": "object"
     },
     "ProjectedSeason": {
@@ -380,7 +380,7 @@
     },
     "league": {
       "items": {
-        "$ref": "#/$defs/LeagueSeason"
+        "$ref": "#/$defs/LeagueContext"
       },
       "title": "League",
       "type": "array"

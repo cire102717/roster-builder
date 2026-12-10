@@ -56,11 +56,11 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     overlap_check = _overlap_check(lahman_lines, exports, identities)
     league = _league(lahman_lines, exports, pitching_seasons)
     # A season nobody batted in has no league to derive weights from, and no lines to weigh.
-    league_seasons = [linear_weights.league_season(total)
-                      for _, total in sorted(league.items()) if total.pa]
+    contexts = [linear_weights.league_context(total)
+                for _, total in sorted(league.items()) if total.pa]
     hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers, league,
-                                  {season.season: season.weights for season in league_seasons})
-    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, league=league_seasons,
+                                  {context.season: context.weights for context in contexts})
+    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, league=contexts,
                         hitters=hitters)
     manifest = Manifest(
         built_at=built_at,
@@ -197,10 +197,12 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
              identities: _Identities, pitchers: set[str], league: dict[int, SeasonLine],
              weights: dict[int, WobaWeights]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
     """The hitters, and the unmatched players for the manifest, in MLBAM ID order.
-    `weights` holds each season's wOBA weights.
 
     Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
     left out by rule, or an unmatched player. Nobody is dropped silently.
+
+    `league` holds each season's league totals, for Marcel, and `weights` each season's
+    wOBA weights.
     """
     names = exports.player_names(SAVANT_SEASON)
     hitters: list[Hitter] = []

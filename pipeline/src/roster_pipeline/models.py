@@ -19,6 +19,10 @@ class StrictModel(BaseModel):
     )
 
 
+# A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
+# the snapshot holds it, with its wOBA.
+
+
 class SeasonLine(StrictModel):
     season: int
     g: int
@@ -116,9 +120,10 @@ class WobaWeights(StrictModel):
     hr: float
 
 
-class LeagueSeason(StrictModel):
-    """A season's league context: its run environment and the wOBA weights derived from
-    it. The league's wOBA comes from the weights as stored, as every wOBA does."""
+class LeagueContext(StrictModel):
+    """A season's league context, as the snapshot records it: its run environment and the
+    wOBA weights derived from it. Its league totals stay in the pipeline. The league's
+    wOBA comes from the weights as stored, as every wOBA does."""
 
     season: int
     # The league's runs per out, counting outs as Base Runs does: AB - H + CS + GIDP.
@@ -135,7 +140,7 @@ class Snapshot(StrictModel):
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
-    league: list[LeagueSeason]
+    league: list[LeagueContext]
     hitters: list[Hitter]
 
 

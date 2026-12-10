@@ -7,14 +7,15 @@ export interface Snapshot {
   schema_version: 5;
   built_at: string;
   season: number;
-  league: LeagueSeason[];
+  league: LeagueContext[];
   hitters: Hitter[];
 }
 /**
- * A season's league context: its run environment and the wOBA weights derived from
- * it. The league's wOBA comes from the weights as stored, as every wOBA does.
+ * A season's league context, as the snapshot records it: its run environment and the
+ * wOBA weights derived from it. Its league totals stay in the pipeline. The league's
+ * wOBA comes from the weights as stored, as every wOBA does.
  */
-export interface LeagueSeason {
+export interface LeagueContext {
   season: number;
   runs_per_out: number;
   woba_scale: number;

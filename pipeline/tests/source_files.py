@@ -118,6 +118,7 @@ class SourceFiles:
         self.root = root
         self.byte_order_mark = byte_order_mark
         self._rest_of_league = rest_of_league
+        self._rest_of_league_added = False
         self._people: list[dict] = []
         self._batting: list[dict] = []
         self._appearances: list[dict] = []
@@ -189,7 +190,7 @@ class SourceFiles:
         return self
 
     def write(self) -> Path:
-        if self._rest_of_league:
+        if self._rest_of_league and not self._rest_of_league_added:
             self._add_rest_of_league()
         lahman = self.root / "lahman"
         lahman.mkdir(parents=True, exist_ok=True)
@@ -202,9 +203,9 @@ class SourceFiles:
         return self.root
 
     def _add_rest_of_league(self) -> None:
-        """The rest of the league's lines, added once, after the test's own people so that
-        they don't change anyone's MLBAM ID."""
-        self._rest_of_league = False
+        """The rest of the league's lines, added after the test's own people so that they
+        don't change anyone's MLBAM ID."""
+        self._rest_of_league_added = True
         self.person("league01", "Rest of", "League", mlbam_id=599001)
         for year in COPIED_SEASONS:
             self.batting("league01", year, **REST_OF_LEAGUE)

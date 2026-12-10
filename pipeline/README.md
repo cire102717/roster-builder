@@ -131,7 +131,7 @@ The snapshot's `league` holds them, so a refresh's `data:` PR shows any change.
 ### Limits
 
 - **Walks and HBP are worth the same.** In Base Runs, both put a runner on and add 0.1 to B. Weights from play-by-play usually value a hit-by-pitch a little higher.
-- **2026's league comes from Savant,** as it does for Marcel. For 2025, where both can be built, Savant's file gives weights within 0.001 of Lahman's.
+- **2026's league comes from Savant,** as it does for Marcel. That departs from ADR-0003, which has each season's run environment come from Lahman, because Lahman hasn't published 2026 yet. For 2025, where both can be built, Savant's file gives weights within 0.001 of Lahman's. [`CHANGELOG.md`](../CHANGELOG.md) records the departure, and the switch to Lahman (#34) ends it.
 - **Runs per out count outs as Base Runs does:** AB − H + CS + GIDP. Sacrifices and other outs on the bases are left out.
 
 ## Provenance manifest

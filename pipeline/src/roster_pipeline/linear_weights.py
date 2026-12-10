@@ -8,7 +8,7 @@ each step and its sources.
 
 from dataclasses import dataclass
 
-from roster_pipeline.models import LeagueSeason, ProjectedLine, SeasonLine, WobaWeights
+from roster_pipeline.models import LeagueContext, ProjectedLine, SeasonLine, WobaWeights
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,7 @@ _EVENTS = {
 _OUT = _Event(a=0, b=0, c=1)
 
 
-def league_season(league: SeasonLine) -> LeagueSeason:
+def league_context(league: SeasonLine) -> LeagueContext:
     """The season's league context, from the league's totals."""
     a = league.h + league.bb + league.hbp - league.hr - 0.5 * league.ibb
     c = league.ab - league.h + league.cs + league.gidp
@@ -54,8 +54,8 @@ def league_season(league: SeasonLine) -> LeagueSeason:
         """What one more of the event adds to the league's Base Runs: the partial
         derivative, as Tango's wiki gives it."""
         event_b = event.b * multiplier
-        return ((b + c) * (a * event_b + b * event.a) - a * b * (event_b + event.c)) \
-            / (b + c) ** 2 + event.d
+        return (((b + c) * (a * event_b + b * event.a) - a * b * (event_b + event.c))
+                / (b + c) ** 2 + event.d)
 
     runs_per_out = league.r / c
     # Base Runs values an out with the league's other events held. Against the average,
@@ -68,7 +68,7 @@ def league_season(league: SeasonLine) -> LeagueSeason:
     on_base = league.h + league.bb - league.ibb + league.hbp
     scale = on_base / sum(relative[name] * count for name, count in counts.items())
     weights = WobaWeights(**{name: round(value * scale, 3) for name, value in relative.items()})
-    return LeagueSeason(season=league.season, runs_per_out=round(runs_per_out, 3),
+    return LeagueContext(season=league.season, runs_per_out=round(runs_per_out, 3),
                         woba_scale=round(scale, 3), woba=woba(league, weights),
                         weights=weights)
 

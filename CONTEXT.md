@@ -131,11 +131,14 @@ _Avoid_: WAR (alone), fWAR, bWAR
 A season's league totals and run environment, with the linear weights derived from them.
 
 **Linear weights**:
-What each batting event is worth in runs in a season, derived from that season's league context. Always our own, never published ones.
-_Avoid_: run values (alone), wOBA constants
+Each batting event's run value in a season: what one more of it is worth in runs, derived from that season's league context. Always our own, never published ones.
+_Avoid_: wOBA constants
 
 **wOBA**:
-Weighted on-base average: a hitter's events weighed by the season's linear weights and put on the scale of OBP. A projection's wOBA uses the latest season's weights.
+Weighted on-base average: a hitter's events, each times its wOBA weight, over AB + BB − IBB + SF + HBP. A projection's wOBA uses the latest season's weights.
+
+**wOBA weights**:
+Each event's linear weight relative to an out, times the season's wOBA scale. The scale puts league wOBA on the scale of league OBP.
 
 **Backtest**:
 Projecting a past season from the seasons before it and scoring the result against what happened.
