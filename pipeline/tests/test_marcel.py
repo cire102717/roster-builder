@@ -10,8 +10,8 @@ so each projected stat must be within 1 of his.
 """
 
 import pytest
-from roster_pipeline.marcel import project
-from roster_pipeline.models import Projection, SeasonLine
+from roster_pipeline.marcel import MarcelProjection, project
+from roster_pipeline.models import SeasonLine
 
 LEAGUE = {
     2009: SeasonLine.from_counts(2009, {
@@ -29,11 +29,11 @@ LEAGUE = {
 }
 
 
-def project_2012(history: list[SeasonLine], *, birth_year: int) -> Projection:
+def project_2012(history: list[SeasonLine], *, birth_year: int) -> MarcelProjection:
     return project(history, LEAGUE, birth_year=birth_year, first=2012, last=2012)
 
 
-def assert_matches_tango(projection: Projection, *, age: int, reliability: float,
+def assert_matches_tango(projection: MarcelProjection, *, age: int, reliability: float,
                          **published: int) -> None:
     [season] = projection.seasons
     assert (season.season, season.age) == (2012, age)

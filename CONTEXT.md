@@ -127,6 +127,16 @@ _Avoid_: confidence
 Our approximation of wins above replacement for a projected season, built from batting runs, fielding and baserunning run value, a positional adjustment and replacement level. Always labeled approximate.
 _Avoid_: WAR (alone), fWAR, bWAR
 
+**League context**:
+A season's league totals and run environment, with the linear weights derived from them.
+
+**Linear weights**:
+What each batting event is worth in runs in a season, derived from that season's league context. Always our own, never published ones.
+_Avoid_: run values (alone), wOBA constants
+
+**wOBA**:
+Weighted on-base average: a hitter's events weighed by the season's linear weights and put on the scale of OBP. A projection's wOBA uses the latest season's weights.
+
 **Backtest**:
 Projecting a past season from the seasons before it and scoring the result against what happened.
 

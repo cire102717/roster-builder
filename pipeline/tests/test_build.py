@@ -76,8 +76,9 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The projection has tests of its own.
-    assert [without(h, "projection") for h in snapshot["hitters"]] == [
+    # The projection and wOBA have tests of their own.
+    assert [{**without(h, "projection"), "seasons": [without(s, "woba") for s in h["seasons"]]}
+            for h in snapshot["hitters"]] == [
         {
             "mlbam_id": 700123,
             "lahman_id": "tester01",
@@ -344,7 +345,8 @@ def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
 
     manifest = build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
-    assert [s.players_compared for s in manifest.overlap_check.seasons] == [0, 1]
+    # The rest of the league is compared in both seasons, and Alex Tester in 2025.
+    assert [s.players_compared for s in manifest.overlap_check.seasons] == [1, 2]
 
 
 def test_a_lahman_player_the_register_cannot_link_stops_the_build(tmp_path):
@@ -397,11 +399,12 @@ def test_the_manifest_records_the_overlap_check(tmp_path):
 
     build_snapshot(sources, out_dir)
 
+    # The rest of the league is compared too.
     assert written_manifest(out_dir)["overlap_check"] == {
         "tolerance": 1,
         "seasons": [
-            {"season": 2024, "players_compared": 1, "differences": []},
-            {"season": 2025, "players_compared": 2, "differences": [
+            {"season": 2024, "players_compared": 2, "differences": []},
+            {"season": 2025, "players_compared": 3, "differences": [
                 {"mlbam_id": 700777, "name": "Ola Other", "stat": "so", "lahman": 90,
                  "savant": 91},
             ]},
@@ -445,7 +448,7 @@ def test_a_hitter_traded_mid_season_gets_one_combined_line(tmp_path):
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     [hitter] = snapshot["hitters"]
-    assert hitter["seasons"][0] == {
+    assert without(hitter["seasons"][0], "woba") == {
         "season": 2025, "g": 140, "pa": 579, "ab": 520, "r": 0, "h": 140, "doubles": 0,
         "triples": 0, "hr": 21, "rbi": 0, "sb": 0, "cs": 0, "bb": 50, "so": 120, "ibb": 0,
         "hbp": 3, "sh": 1, "sf": 5, "gidp": 0,
@@ -587,7 +590,7 @@ def test_a_lahman_season_without_a_plate_appearance_is_left_out(tmp_path):
 def projection_sources(root: Path) -> SourceFiles:
     """Two 2026 hitters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB."""
     return (
-        SourceFiles(root)
+        SourceFiles(root, rest_of_league=False)
         .person("tester01", "Alex", "Tester")
         .savant_batting("tester01", 2026, G=150, AB=500, H=150, HR=30, BB=100)
         .person("other01", "Otto", "Other")
@@ -679,6 +682,99 @@ def test_a_hitter_with_no_birth_year_stops_the_build(tmp_path):
         build_snapshot(sources, tmp_path / "out")
 
 
+def sample_league(root: Path) -> SourceFiles:
+    """Two hitters who make up the whole league in 2025 and in 2026. Each season's totals
+    make Base Runs come out in round numbers. Nobody batted in 2024."""
+    return (
+        SourceFiles(root, rest_of_league=False)
+        .person("slugger01", "Sam", "Slugger")
+        .batting("slugger01", 2025, G=140, AB=470, R=70, H=118, doubles=26, triples=1, HR=28,
+                 RBI=85, SB=3, CS=1, BB=68, SO=130, IBB=4, HBP=6, SF=5, GIDP=11)
+        .savant_batting("slugger01", 2026, G=142, AB=480, R=62, H=125, doubles=28, triples=2,
+                        HR=18, RBI=70, SB=4, CS=1, BB=50, SO=120, IBB=4, HBP=6, SF=4, GIDP=10)
+        .person("slapper01", "Pat", "Slapper")
+        .batting("slapper01", 2025, G=135, AB=435, R=56, H=107, doubles=18, triples=5, HR=8,
+                 RBI=40, SB=17, CS=3, BB=35, SO=75, HBP=4, SH=2, SF=2, GIDP=5)
+        .savant_batting("slapper01", 2026, G=138, AB=439, R=50, H=114, doubles=20, triples=5,
+                        HR=4, RBI=38, SB=16, CS=3, BB=25, SO=70, HBP=4, SH=3, SF=2, GIDP=6)
+    )
+
+
+def test_each_seasons_woba_weights_come_from_base_runs_fitted_to_its_league(tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # 2026's league: 919 AB, 239 H (162 1B, 48 2B, 7 3B, 22 HR), 112 R, 75 BB (4 of them
+    # intentional), 10 HBP, 6 SF, 20 SB, 4 CS and 16 GIDP.
+    # Base Runs is A x B / (B + C) + D, with A = H + BB + HBP - HR - IBB/2 = 300
+    # baserunners, C = AB - H + CS + GIDP = 700 outs and D = HR = 22. B is fitted to the
+    # league's 112 runs: 300 x B / (B + 700) + 22 = 112 makes B = 300. Its published sum,
+    # 1.4 TB - 0.6 H - 3 HR + 0.1 (BB + HBP - IBB) + 0.9 (SB - CS - GIDP), is 312.5, so the
+    # fitted multiplier is 300 / 312.5 = 0.96, in place of the published 1.1.
+    # One more of an event adds a x B/(B+C) + b x AC/(B+C)^2 - c x AB/(B+C)^2 + d runs, where
+    # a, b, c and d are what it adds to A, B, C and D: here 0.3a + 0.21b - 0.09c + d.
+    # 1B: 0.3 + 0.21 x 0.8 x 0.96 = 0.46128. 2B: b is 2.2 x 0.96, so 0.74352.
+    # 3B: b is 3.6 x 0.96, so 1.02576. HR: a is 0, b is 2 x 0.96 and d is 1, so 1.4032.
+    # BB and HBP: b is 0.1 x 0.96, so 0.32016. An out: -0.09.
+    # Against the average, an out also costs the league's 112 / 700 = 0.16 runs per out,
+    # so it's worth -0.25. Relative to an out, then: 1B 0.71128, 2B 0.99352, 3B 1.27576,
+    # HR 1.6532, BB and HBP 0.57016. Over the league's 162 1B, 48 2B, 7 3B, 22 HR,
+    # 71 unintentional BB and 10 HBP, those come to 254.4. Its 320 times on base
+    # (H + BB - IBB + HBP) set the scale, so that league wOBA is league OBP:
+    # 320 / 254.4 = 1.2579. Each weight is its run value relative to an out times the scale.
+    # League wOBA: the weights over its events, 320.04, / (AB + BB - IBB + SF + HBP) 1006.
+    #
+    # 2025's league: 905 AB, 225 H (139 1B, 44 2B, 6 3B, 36 HR), 126 R, 103 BB (4 IBB),
+    # 10 HBP, 7 SF, 20 SB, 4 CS and 16 GIDP. A, B, C and the multiplier are as in 2026, but
+    # D is 36 and runs per out are 126 / 700 = 0.18, so an out is worth -0.27. Relative to
+    # an out: 1B 0.73128, 2B 1.01352, 3B 1.29576, HR 1.6732, BB and HBP 0.59016, which come
+    # to 278.58 over the league's events. Scale: 334 times on base / 278.58 = 1.1989.
+    # League wOBA: 334.075 / 1021.
+    assert snapshot["league"] == [
+        {"season": 2025, "runs_per_out": 0.18, "woba_scale": 1.199, "woba": 0.327,
+         "weights": {"ubb": 0.708, "hbp": 0.708, "singles": 0.877, "doubles": 1.215,
+                     "triples": 1.554, "hr": 2.006}},
+        {"season": 2026, "runs_per_out": 0.16, "woba_scale": 1.258, "woba": 0.318,
+         "weights": {"ubb": 0.717, "hbp": 0.717, "singles": 0.895, "doubles": 1.25,
+                     "triples": 1.605, "hr": 2.079}},
+    ]
+
+
+def test_each_season_line_has_its_woba_by_that_seasons_weights(tmp_path):
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # Sam Slugger's 2025 line from Lahman: 63 1B, 26 2B, 1 3B, 28 HR, 64 unintentional BB and
+    # 6 HBP, over AB + BB - IBB + SF + HBP = 470 + 64 + 5 + 6 = 545. By 2025's weights:
+    # (63 x .877 + 26 x 1.215 + 1.554 + 28 x 2.006 + 64 x .708 + 6 x .708) / 545
+    # = 194.123 / 545 = .356. His 2026 line from Savant, by 2026's weights:
+    # (77 x .895 + 28 x 1.25 + 2 x 1.605 + 18 x 2.079 + 46 x .717 + 6 x .717) / 536
+    # = 181.831 / 536 = .339.
+    # Pat Slapper's sacrifice bunts don't count. 2025: (76 x .877 + 18 x 1.215 + 5 x 1.554
+    # + 8 x 2.006 + 35 x .708 + 4 x .708) / 476 = 139.952 / 476 = .294. By 2026's weights,
+    # that line would be .301. 2026: (85 x .895 + 20 x 1.25 + 5 x 1.605 + 4 x 2.079
+    # + 25 x .717 + 4 x .717) / 470 = 138.209 / 470 = .294.
+    assert [(h["name"], [(s["season"], s["woba"]) for s in h["seasons"]])
+            for h in snapshot["hitters"]] == [
+        ("Sam Slugger", [(2025, 0.356), (2026, 0.339)]),
+        ("Pat Slapper", [(2025, 0.294), (2026, 0.294)]),
+    ]
+
+
+def test_every_projected_season_has_its_woba_by_the_latest_seasons_weights(tmp_path):
+    # Marcel restates every projection against the latest season's league, 2026's.
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    # Sam Slugger's projected 2027 line: 121.96 H, of them 26.85 2B, 2.01 3B and 15.88 HR,
+    # so 77.22 1B; 46.43 BB, 3.53 of them intentional; 5.7 HBP; 3.84 SF; and 469 AB.
+    # By 2026's weights: (77.22 x .895 + 26.85 x 1.25 + 2.01 x 1.605 + 15.88 x 2.079
+    # + 42.9 x .717 + 5.7 x .717) / (469 + 42.9 + 3.84 + 5.7) = 173.7612 / 521.44 = .333.
+    # By 2025's, it would be .326. His later seasons, as he ages, are weighed the same way.
+    [slugger, _] = snapshot["hitters"]
+    assert [(s["season"], s["woba"]) for s in slugger["projection"]["seasons"]] == [
+        (2027, 0.333), (2028, 0.332), (2029, 0.331), (2030, 0.328), (2031, 0.324),
+        (2032, 0.318),
+    ]
+
+
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
     sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
@@ -692,7 +788,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 4
+    assert snapshot["schema_version"] == 5
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -755,7 +851,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 4,
+        "snapshot_schema_version": 5,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -784,7 +880,7 @@ def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
 def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
     snapshot, schema = one_hitter_build
 
-    assert not schema.is_valid({**snapshot, "schema_version": 3})
+    assert not schema.is_valid({**snapshot, "schema_version": 4})
 
 
 def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):

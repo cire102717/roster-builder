@@ -16,6 +16,13 @@ copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so 
 overlap check passes unless a test gives a player a Savant line of their own. Each
 season's fielding and baserunning files list everyone in that season's Savant batting
 file.
+
+Each season also has the rest of the league, so that Base Runs can be fitted to a
+real league: MLB's 2025 totals, without pitchers. They're one Lahman player's 2024
+and 2025 lines, copied to Savant, and a second player's 2026 Savant line. The second
+pitched in his latest Lahman season, so he isn't a hitter, but he counts toward 2026's
+league like everyone in Savant's file. Neither is in the snapshot. Tests that need to
+know every line in the league turn them off with `rest_of_league=False`.
 """
 
 import csv
@@ -76,6 +83,12 @@ SAVANT_SEASONS = (2024, 2025, 2026)
 COPIED_SEASONS = (2024, 2025)
 SAVANT_MINIMUM_PA = 10
 BIRTH_YEAR = 1998
+# MLB's 2025 totals, without pitchers, from Lahman. G is a season's team games.
+REST_OF_LEAGUE = {
+    "G": 4860, "AB": 163657, "R": 21613, "H": 40137, "2B": 7745, "3B": 628, "HR": 5650,
+    "RBI": 20739, "SB": 3440, "CS": 989, "BB": 15379, "SO": 40640, "IBB": 556, "HBP": 1928,
+    "SH": 560, "SF": 1307, "GIDP": 3122,
+}
 
 # Savant's batting column for each stat a test can set, by its Lahman name. CI,
 # catcher's interference, is Savant's alone: Lahman doesn't count it.
@@ -100,9 +113,11 @@ class SourceFiles:
     """Collects rows, then writes them as `<root>/lahman/*.csv`, `<root>/chadwick/*.csv`
     and `<root>/savant/*.csv`."""
 
-    def __init__(self, root: Path, *, byte_order_mark: bool = False):
+    def __init__(self, root: Path, *, byte_order_mark: bool = False,
+                 rest_of_league: bool = True):
         self.root = root
         self.byte_order_mark = byte_order_mark
+        self._rest_of_league = rest_of_league
         self._people: list[dict] = []
         self._batting: list[dict] = []
         self._appearances: list[dict] = []
@@ -174,6 +189,8 @@ class SourceFiles:
         return self
 
     def write(self) -> Path:
+        if self._rest_of_league:
+            self._add_rest_of_league()
         lahman = self.root / "lahman"
         lahman.mkdir(parents=True, exist_ok=True)
         self._write(lahman / "People.csv", PEOPLE_COLUMNS, self._people, default="")
@@ -183,6 +200,17 @@ class SourceFiles:
         self._write_register()
         self._write_savant()
         return self.root
+
+    def _add_rest_of_league(self) -> None:
+        """The rest of the league's lines, added once, after the test's own people so that
+        they don't change anyone's MLBAM ID."""
+        self._rest_of_league = False
+        self.person("league01", "Rest of", "League", mlbam_id=599001)
+        for year in COPIED_SEASONS:
+            self.batting("league01", year, **REST_OF_LEAGUE)
+        self.person("league02", "Rest of", "League", mlbam_id=599002)
+        self.appearance("league02", 2025, G_all=60, G_p=60)
+        self.savant_batting("league02", 2026, **REST_OF_LEAGUE)
 
     def _registered(self, first: str, last: str, *, bbref_id: str,
                     mlbam_id: int | None | _Auto, birth_year: int | str) -> None:

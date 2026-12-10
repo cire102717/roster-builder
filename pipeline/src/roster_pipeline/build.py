@@ -9,14 +9,18 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import marcel, overlap, savant
+from roster_pipeline import linear_weights, marcel, overlap, savant
 from roster_pipeline.models import (
     Hitter,
+    HitterSeason,
     Manifest,
     OverlapCheck,
+    ProjectedSeason,
+    Projection,
     SeasonLine,
     Snapshot,
     UnmatchedPlayer,
+    WobaWeights,
     snapshot_schema,
 )
 
@@ -51,8 +55,13 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     exports = savant.load(sources.read_table, (*LAHMAN_SEASONS, SAVANT_SEASON))
     overlap_check = _overlap_check(lahman_lines, exports, identities)
     league = _league(lahman_lines, exports, pitching_seasons)
-    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers, league)
-    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, hitters=hitters)
+    # A season nobody batted in has no league to derive weights from, and no lines to weigh.
+    league_seasons = [linear_weights.league_season(total)
+                      for _, total in sorted(league.items()) if total.pa]
+    hitters, unmatched = _hitters(lahman_lines, exports, identities, pitchers, league,
+                                  {season.season: season.weights for season in league_seasons})
+    snapshot = Snapshot(built_at=built_at, season=SAVANT_SEASON, league=league_seasons,
+                        hitters=hitters)
     manifest = Manifest(
         built_at=built_at,
         pipeline_sha=pipeline_sha,
@@ -185,9 +194,10 @@ def _total(season: int, lines: Iterable[SeasonLine]) -> SeasonLine:
 
 
 def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
-             identities: _Identities, pitchers: set[str],
-             league: dict[int, SeasonLine]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
+             identities: _Identities, pitchers: set[str], league: dict[int, SeasonLine],
+             weights: dict[int, WobaWeights]) -> tuple[list[Hitter], list[UnmatchedPlayer]]:
     """The hitters, and the unmatched players for the manifest, in MLBAM ID order.
+    `weights` holds each season's wOBA weights.
 
     Everyone in Savant's batting file for the season it fills is a hitter, a pitcher
     left out by rule, or an unmatched player. Nobody is dropped silently.
@@ -220,11 +230,20 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
         if not birth_year:
             no_birth_year.append(f"{name} (MLBAM {mlbam_id})")
             continue
-        hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
-                              seasons=seasons,
-                              projection=marcel.project(
-                                  seasons, league, birth_year=int(birth_year),
-                                  first=FIRST_PROJECTED, last=LAST_PROJECTED)))
+        projection = marcel.project(seasons, league, birth_year=int(birth_year),
+                                    first=FIRST_PROJECTED, last=LAST_PROJECTED)
+        hitters.append(Hitter(
+            mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
+            seasons=[HitterSeason(**season.model_dump(),
+                                  woba=linear_weights.woba(season, weights[season.season]))
+                     for season in seasons],
+            # Marcel restates every projection against the latest season's league.
+            projection=Projection(
+                reliability=projection.reliability,
+                seasons=[ProjectedSeason(**line.model_dump(),
+                                         woba=linear_weights.woba(line, weights[SAVANT_SEASON]))
+                         for line in projection.seasons]),
+        ))
     if no_birth_year:
         raise ValueError("lahman/People.csv or the Chadwick register has no birth year for "
                          "these hitters, so Marcel can't age them: "

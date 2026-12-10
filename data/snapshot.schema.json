@@ -24,7 +24,7 @@
         },
         "seasons": {
           "items": {
-            "$ref": "#/$defs/SeasonLine"
+            "$ref": "#/$defs/HitterSeason"
           },
           "title": "Seasons",
           "type": "array"
@@ -43,136 +43,9 @@
       "title": "Hitter",
       "type": "object"
     },
-    "ProjectedSeason": {
+    "HitterSeason": {
       "additionalProperties": false,
-      "description": "One season of a projection. Stats are to two decimals, except AB: PA less BB,\nHBP, SH and SF, each as a whole number, as in Tango's published projections. A half\ngoes to the even number, as the board shows it, so the line adds up.",
-      "properties": {
-        "season": {
-          "title": "Season",
-          "type": "integer"
-        },
-        "age": {
-          "title": "Age",
-          "type": "integer"
-        },
-        "pa": {
-          "title": "Pa",
-          "type": "number"
-        },
-        "ab": {
-          "title": "Ab",
-          "type": "number"
-        },
-        "r": {
-          "title": "R",
-          "type": "number"
-        },
-        "h": {
-          "title": "H",
-          "type": "number"
-        },
-        "doubles": {
-          "title": "Doubles",
-          "type": "number"
-        },
-        "triples": {
-          "title": "Triples",
-          "type": "number"
-        },
-        "hr": {
-          "title": "Hr",
-          "type": "number"
-        },
-        "rbi": {
-          "title": "Rbi",
-          "type": "number"
-        },
-        "sb": {
-          "title": "Sb",
-          "type": "number"
-        },
-        "cs": {
-          "title": "Cs",
-          "type": "number"
-        },
-        "bb": {
-          "title": "Bb",
-          "type": "number"
-        },
-        "so": {
-          "title": "So",
-          "type": "number"
-        },
-        "ibb": {
-          "title": "Ibb",
-          "type": "number"
-        },
-        "hbp": {
-          "title": "Hbp",
-          "type": "number"
-        },
-        "sh": {
-          "title": "Sh",
-          "type": "number"
-        },
-        "sf": {
-          "title": "Sf",
-          "type": "number"
-        },
-        "gidp": {
-          "title": "Gidp",
-          "type": "number"
-        }
-      },
-      "required": [
-        "season",
-        "age",
-        "pa",
-        "ab",
-        "r",
-        "h",
-        "doubles",
-        "triples",
-        "hr",
-        "rbi",
-        "sb",
-        "cs",
-        "bb",
-        "so",
-        "ibb",
-        "hbp",
-        "sh",
-        "sf",
-        "gidp"
-      ],
-      "title": "ProjectedSeason",
-      "type": "object"
-    },
-    "Projection": {
-      "additionalProperties": false,
-      "description": "Marcel's projection of a hitter, with its reliability: how much of it rests on\nthe hitter's own history rather than the league average, from 0 to 1.",
-      "properties": {
-        "reliability": {
-          "title": "Reliability",
-          "type": "number"
-        },
-        "seasons": {
-          "items": {
-            "$ref": "#/$defs/ProjectedSeason"
-          },
-          "title": "Seasons",
-          "type": "array"
-        }
-      },
-      "required": [
-        "reliability",
-        "seasons"
-      ],
-      "title": "Projection",
-      "type": "object"
-    },
-    "SeasonLine": {
-      "additionalProperties": false,
+      "description": "A season a hitter batted in, with its wOBA by that season's weights.",
       "properties": {
         "season": {
           "title": "Season",
@@ -249,6 +122,10 @@
         "gidp": {
           "title": "Gidp",
           "type": "integer"
+        },
+        "woba": {
+          "title": "Woba",
+          "type": "number"
         }
       },
       "required": [
@@ -270,17 +147,225 @@
         "hbp",
         "sh",
         "sf",
-        "gidp"
+        "gidp",
+        "woba"
       ],
-      "title": "SeasonLine",
+      "title": "HitterSeason",
+      "type": "object"
+    },
+    "LeagueSeason": {
+      "additionalProperties": false,
+      "description": "A season's league context: its run environment and the wOBA weights derived from\nit. The league's wOBA comes from the weights as stored, as every wOBA does.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "runs_per_out": {
+          "title": "Runs Per Out",
+          "type": "number"
+        },
+        "woba_scale": {
+          "title": "Woba Scale",
+          "type": "number"
+        },
+        "woba": {
+          "title": "Woba",
+          "type": "number"
+        },
+        "weights": {
+          "$ref": "#/$defs/WobaWeights"
+        }
+      },
+      "required": [
+        "season",
+        "runs_per_out",
+        "woba_scale",
+        "woba",
+        "weights"
+      ],
+      "title": "LeagueSeason",
+      "type": "object"
+    },
+    "ProjectedSeason": {
+      "additionalProperties": false,
+      "description": "One season of a projection, with its wOBA by the latest season's weights: Marcel\nrestates every projection against the latest season's league.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "age": {
+          "title": "Age",
+          "type": "integer"
+        },
+        "pa": {
+          "title": "Pa",
+          "type": "number"
+        },
+        "ab": {
+          "title": "Ab",
+          "type": "number"
+        },
+        "r": {
+          "title": "R",
+          "type": "number"
+        },
+        "h": {
+          "title": "H",
+          "type": "number"
+        },
+        "doubles": {
+          "title": "Doubles",
+          "type": "number"
+        },
+        "triples": {
+          "title": "Triples",
+          "type": "number"
+        },
+        "hr": {
+          "title": "Hr",
+          "type": "number"
+        },
+        "rbi": {
+          "title": "Rbi",
+          "type": "number"
+        },
+        "sb": {
+          "title": "Sb",
+          "type": "number"
+        },
+        "cs": {
+          "title": "Cs",
+          "type": "number"
+        },
+        "bb": {
+          "title": "Bb",
+          "type": "number"
+        },
+        "so": {
+          "title": "So",
+          "type": "number"
+        },
+        "ibb": {
+          "title": "Ibb",
+          "type": "number"
+        },
+        "hbp": {
+          "title": "Hbp",
+          "type": "number"
+        },
+        "sh": {
+          "title": "Sh",
+          "type": "number"
+        },
+        "sf": {
+          "title": "Sf",
+          "type": "number"
+        },
+        "gidp": {
+          "title": "Gidp",
+          "type": "number"
+        },
+        "woba": {
+          "title": "Woba",
+          "type": "number"
+        }
+      },
+      "required": [
+        "season",
+        "age",
+        "pa",
+        "ab",
+        "r",
+        "h",
+        "doubles",
+        "triples",
+        "hr",
+        "rbi",
+        "sb",
+        "cs",
+        "bb",
+        "so",
+        "ibb",
+        "hbp",
+        "sh",
+        "sf",
+        "gidp",
+        "woba"
+      ],
+      "title": "ProjectedSeason",
+      "type": "object"
+    },
+    "Projection": {
+      "additionalProperties": false,
+      "description": "Marcel's projection of a hitter, with its reliability: how much of it rests on\nthe hitter's own history rather than the league average, from 0 to 1.",
+      "properties": {
+        "reliability": {
+          "title": "Reliability",
+          "type": "number"
+        },
+        "seasons": {
+          "items": {
+            "$ref": "#/$defs/ProjectedSeason"
+          },
+          "title": "Seasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reliability",
+        "seasons"
+      ],
+      "title": "Projection",
+      "type": "object"
+    },
+    "WobaWeights": {
+      "additionalProperties": false,
+      "description": "What each event is worth in a season's wOBA: its run value relative to an out, times\nthe season's wOBA scale. To three decimals.",
+      "properties": {
+        "ubb": {
+          "title": "Ubb",
+          "type": "number"
+        },
+        "hbp": {
+          "title": "Hbp",
+          "type": "number"
+        },
+        "singles": {
+          "title": "Singles",
+          "type": "number"
+        },
+        "doubles": {
+          "title": "Doubles",
+          "type": "number"
+        },
+        "triples": {
+          "title": "Triples",
+          "type": "number"
+        },
+        "hr": {
+          "title": "Hr",
+          "type": "number"
+        }
+      },
+      "required": [
+        "ubb",
+        "hbp",
+        "singles",
+        "doubles",
+        "triples",
+        "hr"
+      ],
+      "title": "WobaWeights",
       "type": "object"
     }
   },
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 4,
-      "default": 4,
+      "const": 5,
+      "default": 5,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -292,6 +377,13 @@
     "season": {
       "title": "Season",
       "type": "integer"
+    },
+    "league": {
+      "items": {
+        "$ref": "#/$defs/LeagueSeason"
+      },
+      "title": "League",
+      "type": "array"
     },
     "hitters": {
       "items": {
@@ -305,6 +397,7 @@
     "schema_version",
     "built_at",
     "season",
+    "league",
     "hitters"
   ],
   "title": "Snapshot",
