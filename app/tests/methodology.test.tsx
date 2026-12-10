@@ -1,6 +1,6 @@
 /** Seam 4: the methodology page, rendered whole from a sample snapshot. */
 
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
@@ -8,7 +8,7 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 7,
+  schema_version: 8,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -24,6 +24,9 @@ const SAMPLE: Snapshot = {
     runs_per_nine_innings: 4.544,
     runs_per_win: 9.82,
     full_season_pa: 690.5,
+    full_season_outs: 4374,
+    fielding_regression_outs: 10935,
+    baserunning_regression_pa: 1200,
     replacement_runs_per_600_pa: 20,
     positional_adjustments: [
       { position: 'C', runs: 12.5 }, { position: '1B', runs: -12.5 }, { position: '2B', runs: 2.5 },
@@ -139,12 +142,82 @@ test("the methodology page states the rule for a hitter's position", async () =>
   )
 })
 
-test('the methodology page says fielding and baserunning are still to come', async () => {
+test('the methodology page says Projected WAR (approx.) adds up five kinds of runs', async () => {
+  await openMethodology(SAMPLE)
+
+  const page = screen.getByRole('main').textContent
+  expect(page).toContain('It adds up five kinds of runs and turns them into wins:')
+  expect(page).toContain('The five add up to runs above replacement')
+  expect(page).not.toContain("aren't in Projected WAR (approx.) yet")
+})
+
+test("the methodology page explains fielding runs with the snapshot's numbers", async () => {
+  await openMethodology(SAMPLE)
+
+  // 10,935 weighted outs at the latest season's weight of 5 are 2,187 outs, half of 4,374.
+  expect(screen.getByRole('main').textContent).toContain(
+    "Fielding runs. Savant's Fielding Run Value: the runs a hitter saved against an average fielder at the " +
+      "same positions, counting catchers' framing, blocking and throwing. Their last three seasons are " +
+      "weighted 5, 4 and 3, as in Marcel, and average fielding is added in: 2,187 outs, 50% of a full " +
+      "season's 4,374, at the latest season's weight, so 10,935 weighted outs. One season of fielding says " +
+      'less about the next than one season of hitting does, so it is pulled harder toward average than ' +
+      'Marcel pulls hitting. A hitter gets the share of a full season of their fielding that their projected ' +
+      'PA make of 690.5. A DH gets none, whatever time they spent in the field: the DH adjustment already ' +
+      'allows for no glove.',
+  )
+})
+
+test("the methodology page explains baserunning runs with the snapshot's numbers", async () => {
   await openMethodology(SAMPLE)
 
   expect(screen.getByRole('main').textContent).toContain(
-    "Fielding and baserunning aren't in Projected WAR (approx.) yet, so it undervalues hitters who are " +
-      'worth more with the glove or on the bases than their position suggests.',
+    "Baserunning runs. Savant's baserunning run value: the runs a hitter's running gained or cost against " +
+      'an average runner, taking extra bases and attempting steals. Their last three seasons are weighted ' +
+      'the same way, per PA, and 1,200 PA of average baserunning are added in, as Marcel adds league-average ' +
+      'hitting. A hitter gets the share of a full season of their baserunning that their projected PA make ' +
+      'of 690.5.',
+  )
+})
+
+test("the methodology page says fielding and baserunning aren't aged", async () => {
+  await openMethodology(SAMPLE)
+
+  expect(screen.getByRole('main').textContent).toContain(
+    "A hitter's fielding and baserunning aren't aged. Every projected season gets the same share of a full " +
+      "season of each, so an aging hitter's are likely overstated.",
+  )
+})
+
+test('the methodology page says how a season missing from Savant\'s files counts', async () => {
+  await openMethodology(SAMPLE)
+
+  expect(screen.getByRole('main').textContent).toContain(
+    "A season a hitter has no row for in Savant's fielding file counts as no outs, and one with no row in " +
+      "its baserunning file as no runs over that season's PA. Savant leaves a few fielders' Fielding Run " +
+      'Value blank, each with a handful of outs, and a blank counts as no runs.',
+  )
+})
+
+test("the methodology page names only the seasons whose framing came before the ABS challenge system", async () => {
+  // A 2027 snapshot weighs 2025-27, and only 2025 came before ABS. A 2028 snapshot's
+  // seasons all came after it, so the limit goes.
+  await openMethodology({ ...SAMPLE, season: 2027 })
+  expect(screen.getByRole('main').textContent).toContain(
+    "Catchers' fielding counts their framing in 2025, before the ABS challenge system.",
+  )
+  cleanup()
+
+  await openMethodology({ ...SAMPLE, season: 2028 })
+  expect(screen.getByRole('main').textContent).not.toContain('before the ABS challenge system')
+})
+
+test("the methodology page says catchers' framing comes partly from before the ABS challenge system", async () => {
+  await openMethodology(SAMPLE)
+
+  expect(screen.getByRole('main').textContent).toContain(
+    "Catchers' fielding counts their framing in 2024 and 2025, before the ABS challenge system. In 2026, " +
+      'its first season, the best and worst framers were about half as far apart as in 2025, so a catcher\'s ' +
+      'fielding may be overstated, good or bad.',
   )
 })
 

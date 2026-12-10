@@ -4,7 +4,7 @@
  */
 
 export interface Snapshot {
-  schema_version: 7;
+  schema_version: 8;
   built_at: string;
   season: number;
   league: LeagueContext[];
@@ -38,12 +38,16 @@ export interface WobaWeights {
 }
 /**
  * What every hitter's Projected WAR (approx.) is worked out with: the latest season's
- * run environment, the replacement level and the standard positional adjustments.
+ * run environment, how fielding and baserunning are regressed, the replacement level and
+ * the standard positional adjustments.
  */
 export interface WarInputs {
   runs_per_nine_innings: number;
   runs_per_win: number;
   full_season_pa: number;
+  full_season_outs: number;
+  fielding_regression_outs: number;
+  baserunning_regression_pa: number;
   replacement_runs_per_600_pa: number;
   positional_adjustments: PositionalAdjustment[];
 }
@@ -94,6 +98,8 @@ export interface HitterSeason {
  */
 export interface Projection {
   reliability: number;
+  baserunning_runs_per_full_season: number;
+  fielding_runs_per_full_season: number;
   seasons: ProjectedSeason[];
 }
 /**
@@ -122,6 +128,8 @@ export interface ProjectedSeason {
   gidp: number;
   woba: number;
   batting_runs: number;
+  baserunning_runs: number;
+  fielding_runs: number;
   positional_runs: number;
   replacement_runs: number;
   war: number;

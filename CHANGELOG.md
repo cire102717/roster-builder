@@ -50,3 +50,29 @@ Projected WAR (approx.) is worked out as set out in [`pipeline/README.md`](pipel
 
 - **What changed:** ADR-0003 scales batting runs to each season's run environment. A projected season hasn't happened, so it has none. 2027 through 2032 all use 2026's league wOBA, wOBA scale, runs per win and full season, as Marcel restates every projection in the latest season's league.
 - **Measured effect:** none possible, since nothing projects a league's offense to compare against. For scale, runs per win went from 9.77 in 2025 to 9.82 in 2026, and at either, 40 runs above replacement make 4.1 wins.
+
+## Fielding and baserunning in Projected WAR (approx.) (#14)
+
+Projected WAR (approx.) now adds fielding and baserunning runs from Savant's run values, weighted and regressed as Marcel weighs and regresses a stat, as set out in [`pipeline/README.md`](pipeline/README.md#fielding-and-baserunning). Against Projected WAR (approx.) without them, 102 of the 317 hitters with 250 PA in 2026 move by half a win or more in 2027. There are four departures from ADR-0003 and from Marcel.
+
+### Fielding is regressed by half a full season, not Marcel's 1,200 PA
+
+- **What changed:** #2 has Fielding Run Value weighted and regressed Marcel-style. Marcel's 5/4/3 weights are used as published, but its 1,200 PA of league average are for hitting, and fielding regresses more. Fielding gets 10,935 weighted outs of average, half a full season at 2026's weight, from the regression to the mean that the real files show. Baserunning gets Marcel's own 1,200 PA, which the real files bear out.
+- **Measured effect:** with Marcel's 1,200 PA turned into 7,601 outs instead, 78 of the 520 hitters who aren't DHs would move by 0.1 in 2027, and none by more.
+- **Backtest, before and after:** none possible. The backtest scores projected wOBA, which fielding doesn't touch, and there's no projected Fielding Run Value to score it against.
+
+### Fielding and baserunning aren't aged
+
+- **What changed:** Marcel ages every rate by multiplying it. Fielding and baserunning are runs above average and can be negative, so multiplying would make a young poor fielder worse. Every projected season gets the same share of a full season of each.
+- **Measured effect:** none possible, since there's no published aging for them to compare against. It's listed as a limit on the methodology page.
+- **Backtest, before and after:** none possible. The backtest scores projected wOBA, which neither fielding nor baserunning touches, and it scores one projected season, where the age adjustment would barely move them.
+
+### Fielding is shared out by projected PA
+
+- **What changed:** each projected season gets the share of a full season of fielding that its PA make, as for the positional adjustment. So every projected PA counts at the hitter's position, including games they spend at DH.
+- **Measured effect:** sharing it by 2026 time in the field instead, outs over 27 a game, would move 2027 Projected WAR (approx.) by 0.1 or more for 134 of the 520 hitters who aren't DHs, and by 0.5 or more for none. The most is Amed Rosario, in the field for half his games, from 0.3 to 0.7.
+
+### DHs get no fielding runs
+
+- **What changed:** ADR-0003 counts Fielding Run Value for every hitter. A DH gets none, whatever time they spent in the field: the DH adjustment already allows for no glove, and all their PA count at DH.
+- **Measured effect:** 107 of the 110 DHs have fielding that would count. Counted for all their PA, as a fielder's is, it would take Agustín Ramírez from 0.1 to −0.7 in 2027, and Christopher Morel from −0.4 to −0.9.

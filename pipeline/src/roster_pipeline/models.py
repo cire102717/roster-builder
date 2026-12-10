@@ -104,9 +104,12 @@ class ProjectedSeason(ProjectedLine):
 
     woba: float
     # The runs Projected WAR (approx.) adds up, each to one decimal: runs above average
-    # from batting, the positional adjustment for the season's PA, and the runs a
-    # replacement player would fall below average in them.
+    # from batting; the season's share of a full season of baserunning, of fielding and of
+    # the positional adjustment, by its PA; and the runs a replacement player would fall
+    # below average in them.
     batting_runs: float
+    baserunning_runs: float
+    fielding_runs: float
     positional_runs: float
     replacement_runs: float
     # Those runs over the runs per win, to one decimal.
@@ -118,6 +121,11 @@ class Projection(StrictModel):
     the hitter's own history rather than the league average, from 0 to 1."""
 
     reliability: float
+    # A full season of the hitter's baserunning and fielding, in runs above average, each
+    # weighted and regressed as Marcel weighs and regresses a stat, to one decimal. Every
+    # projected season gets its share.
+    baserunning_runs_per_full_season: float
+    fielding_runs_per_full_season: float
     seasons: list[ProjectedSeason]
 
 
@@ -200,7 +208,8 @@ class PositionalAdjustment(StrictModel):
 
 class WarInputs(StrictModel):
     """What every hitter's Projected WAR (approx.) is worked out with: the latest season's
-    run environment, the replacement level and the standard positional adjustments."""
+    run environment, how fielding and baserunning are regressed, the replacement level and
+    the standard positional adjustments."""
 
     # The latest season's runs per nine innings, to three decimals.
     runs_per_nine_innings: float
@@ -209,6 +218,12 @@ class WarInputs(StrictModel):
     # The PA one lineup spot gets in a full season of 1458 innings, the season the
     # positional adjustments are for, in the latest season's league. To one decimal.
     full_season_pa: float
+    # The outs a team gets in the field in that full season: three an inning.
+    full_season_outs: int
+    # The average fielding and baserunning added to a hitter's weighted outs in the field
+    # and weighted PA, as Marcel adds the league average to their weighted PA.
+    fielding_regression_outs: int
+    baserunning_regression_pa: int
     replacement_runs_per_600_pa: float
     positional_adjustments: list[PositionalAdjustment]
 
@@ -221,7 +236,7 @@ class WarInputs(StrictModel):
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[7] = 7
+    schema_version: Literal[8] = 8
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.

@@ -85,6 +85,19 @@ class SavantExports:
                                  for position, column in _OUTS_COLUMN_BY_POSITION.items()}
                 for row in self.fielding_run_value[season]}
 
+    def fielding_runs(self, season: int) -> dict[int, float]:
+        """Each fielder's Fielding Run Value in the season, in runs above average at their
+        positions, by MLBAM ID. Savant leaves it blank for a few fielders with only a
+        handful of outs, and a blank counts as none."""
+        return {int(row["id"]): float(row["total_runs"] or 0)
+                for row in self.fielding_run_value[season]}
+
+    def baserunning_runs(self, season: int) -> dict[int, float]:
+        """Each runner's baserunning run value in the season, in runs above average, by
+        MLBAM ID: extra bases taken and steals."""
+        return {int(row["player_id"]): float(row["runner_runs_tot"])
+                for row in self.baserunning_run_value[season]}
+
     def player_names(self, season: int) -> dict[int, str]:
         """The name of everyone in the season's batting file, by MLBAM ID."""
         return {int(row["player_id"]): _first_last(row["last_name, first_name"])

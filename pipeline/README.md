@@ -35,7 +35,7 @@ The wizard downloads three exports for each of 2024, 2025 and 2026:
 | `fielding-run-value-<season>.csv` | Fielding Run Value | Regular season, fielders at all positions, the lowest minimums |
 | `baserunning-run-value-<season>.csv` | Baserunning Run Value | Regular season, runners, minimum 1 opportunity |
 
-The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.). Fielding Run Value itself, and the baserunning files, aren't used yet: #14 adds them.
+The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.). Every season's fielding and baserunning files give its fielding and baserunning runs.
 
 The build stops if any file isn't the download the wizard asked for, and names every file that's wrong and the problem, so one more run of the wizard can fix them all:
 
@@ -164,7 +164,7 @@ The snapshot's `league` holds them, so a refresh's `data:` PR shows any change.
 
 ## Projected WAR (approx.)
 
-Every projected season, 2027 through 2032, gets Projected WAR (approx.): our own approximation of wins above replacement (ADR-0003). FanGraphs' and Baseball-Reference's versions are off-limits (ADR-0001), so it's always labeled approximate. For now it's batting, position and replacement level. Fielding and baserunning come next (#14).
+Every projected season, 2027 through 2032, gets Projected WAR (approx.): our own approximation of wins above replacement (ADR-0003). FanGraphs' and Baseball-Reference's versions are off-limits (ADR-0001), so it's always labeled approximate. It's batting, baserunning, fielding, position and replacement level.
 
 Every projected season is weighed against 2026's league, as its wOBA is, because Marcel restates every projection against the latest season's league. The snapshot's `war_inputs` hold what every hitter shares, and each projected season holds its runs and its Projected WAR (approx.).
 
@@ -172,17 +172,43 @@ Every projected season is weighed against 2026's league, as its wOBA is, because
 
 1. **Batting runs:** the runs the projected wOBA is worth above the league's, (wOBA − league wOBA) ÷ wOBA scale × the PA wOBA counts, AB + BB − IBB + SF + HBP. Dividing by the scale puts the difference back into runs, so this is the hitter's linear-weights runs above the league average.
 2. **Positional runs:** the standard positional adjustment for the hitter's position, × projected PA ÷ the PA of a full season. The adjustments are in runs per full season of 1,458 innings, 162 games of nine, as [FanGraphs' library](https://library.fangraphs.com/misc/war/positional-adjustment/) sets them out: C +12.5, SS +7.5, 2B, 3B and CF +2.5, LF and RF −7.5, 1B −12.5, DH −17.5. A full season's PA are what one of the nine lineup spots gets in 1,458 innings: 1,458 × the league's PA ÷ its innings ÷ 9.
-3. **Replacement runs:** 20 for every 600 projected PA, the rule of thumb in ADR-0003.
-4. **Runs per win:** Tango's formula, as [FanGraphs' library](https://library.fangraphs.com/misc/war/converting-runs-to-wins/) gives it: 1.5 × the league's runs per nine innings + 3.
-5. **Projected WAR (approx.):** batting, positional and replacement runs added up, over runs per win.
+3. **Fielding runs:** a full season of the hitter's fielding, × projected PA ÷ the PA of a full season, as for the positional adjustment. A full season of fielding is Savant's Fielding Run Value over 2024–26, weighted and regressed as Marcel weighs and regresses a stat: see [Fielding and baserunning](#fielding-and-baserunning).
+4. **Baserunning runs:** a full season of the hitter's baserunning, shared out the same way, from Savant's baserunning run value over 2024–26.
+5. **Replacement runs:** 20 for every 600 projected PA, the rule of thumb in ADR-0003.
+6. **Runs per win:** Tango's formula, as [FanGraphs' library](https://library.fangraphs.com/misc/war/converting-runs-to-wins/) gives it: 1.5 × the league's runs per nine innings + 3.
+7. **Projected WAR (approx.):** batting, baserunning, fielding, positional and replacement runs added up, over runs per win.
 
 The league's runs and PA are everyone in Savant's 2026 batting file, the league its weights come from. Its innings are its catchers' outs in Savant's 2026 fielding file, over 3: there's always one catcher on the field. For 2024 and 2025, the catchers' outs equal Lahman's IPouts exactly.
 
-Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. Each run total is worked out from stored values and stored to one decimal, and Projected WAR (approx.) from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
+Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. A full season of each hitter's fielding and baserunning is stored with their projection, to one decimal. Each run total is worked out from stored values and stored to one decimal, and Projected WAR (approx.) from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
 
-| Runs per nine innings | Runs per win | Full season | Replacement |
-| --- | --- | --- | --- |
-| 4.544 | 9.82 | 690.5 PA | 20 runs per 600 PA |
+| Runs per nine innings | Runs per win | Full season | Fielding regression | Baserunning regression | Replacement |
+| --- | --- | --- | --- | --- | --- |
+| 4.544 | 9.82 | 690.5 PA, 4,374 outs | 10,935 weighted outs | 1,200 weighted PA | 20 runs per 600 PA |
+
+### Fielding and baserunning
+
+Both are runs above average, so both are regressed toward 0. Savant's Fielding Run Value is measured against an average fielder at the same positions, and its baserunning run value against an average runner. Each season's league adds up to within 42 runs of 0 for fielding and 35 for baserunning, across more than 600 players.
+
+- **Fielding:** each fielder's `total_runs` in Savant's Fielding Run Value file: range, arm, double plays and first basemen's receiving, and for catchers, framing, blocking and throwing, with ABS challenges in 2026. Savant leaves it blank for five fielders across 2024–26, each with 3 to 6 outs, and a blank counts as no runs over those outs. Playing time is outs in the field, at every position but pitcher.
+- **Baserunning:** each runner's `runner_runs_tot` in Savant's baserunning file: taking extra bases, and attempting steals. wOBA leaves out steals and caught stealings, so nothing is counted twice. Playing time is PA, from the hitter's lines.
+- **Weighting:** as Marcel weighs PA. 2026, 2025 and 2024 weigh 5, 4 and 3, and a season with no row counts as no playing time for fielding, or as no runs over that season's PA for baserunning. Baserunning in a season with no PA, such as a pinch runner's, would count with no PA; no hitter on the board has one.
+- **Regression:** average, which is no runs, is added in, as Marcel adds 1,200 PA of the league average. Fielding gets 10,935 weighted outs, which is half a full season's 4,374 outs at 2026's weight of 5. Baserunning gets Marcel's own 1,200 PA.
+- **A full season:** the regressed runs per out × 4,374, or per PA × the full season's 690.5 PA. Each projected season gets the share its PA make of a full season, as for the positional adjustment, so every projected PA counts at the hitter's position.
+- **DHs get no fielding runs,** whatever time they spent in the field. The DH adjustment already allows for no glove, and all of a DH's PA count at DH. They still get baserunning runs.
+
+The regression amounts come from the real files, by Tango's regression to the mean: if one season of a stat predicts the next with correlation r, average is added in at n × (1 − r) ÷ r, where n is a season's playing time.
+
+| Stat | Players in both seasons | r, 2024→25 | r, 2025→26 | Implied, for one season |
+| --- | --- | --- | --- | --- |
+| Fielding Run Value per out, with 1,500 outs in both | 211 and 213 | .57 | .53 | 2,077 and 2,436 outs |
+| Fielding Run Value per out, with 2,500 outs in both | 120 and 117 | .66 | .52 | 1,745 and 3,140 outs |
+| Baserunning run value per PA, with 250 PA in both | 225 and 228 | .64 | .61 | 266 and 295 PA |
+| Baserunning run value per PA, with 400 PA in both | 140 and 142 | .73 | .67 | 209 and 277 PA |
+
+At 2026's weight of 5, half a full season of fielding is 2,187 outs for one season, in the middle of 1,745 to 3,140. Marcel's 1,200 PA are 240 PA for one season, in the range for baserunning. One season of fielding is regressed harder than hitting: Marcel adds 240 PA to a full season's 690.5, about a third of one, where fielding adds half. The choice barely moves the board. With Marcel's 1,200 PA turned into 7,601 outs instead, no hitter's 2027 Projected WAR (approx.) moves by more than 0.1.
+
+In 2026, among the 317 hitters with 250 PA, a full season of fielding runs from −13.2 runs to +24.5 for those who aren't DHs, and of baserunning from −5.0 to +9.2. Against Projected WAR (approx.) without them, 102 of the 317 move by half a win or more in 2027 and 16 by a win or more. Pete Crow-Armstrong goes from 4.7 to 7.1, Bobby Witt from 5.1 to 7.0 and Patrick Bailey from 1.1 to 2.5. Logan O'Hoppe goes from 1.3 to 0.3.
 
 ### Position
 
@@ -197,7 +223,10 @@ For 2025, where Lahman's Appearances can say too, the rule picks the position a 
 ### Limits
 
 - **One position.** A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's 30 runs over a full season, about 3 wins. It cuts both ways: Perez is a DH, and Liam Hicks is a catcher, though he got 22 games' worth of outs at first base. [`CHANGELOG.md`](../CHANGELOG.md#each-hitter-gets-one-positions-adjustment) measures what sharing the adjustment by time would change.
-- **No fielding or baserunning yet.** It undervalues hitters who are worth more with the glove or on the bases than their position suggests. #14 adds them.
+- **Fielding and baserunning aren't aged.** Marcel's age factor multiplies rates, and these can be negative, so it would make a young poor fielder worse. Each projected season gets the same share of a full season, so an aging hitter's are likely overstated.
+- **Framing from before ABS.** Catchers' fielding counts their 2024 and 2025 framing, before the ABS challenge system. In 2026, its first season, the best and worst framers were 19.6 runs apart, against 38.0 in 2025 and 32.0 in 2024, and framing's standard deviation fell from 4.62 runs to 3.49. Without 2024–25 framing, 29 of the 92 catchers would move by 3 runs or more a full season. Bailey would go from +24.5 to +7.8 and 2.5 to 1.4 wins in 2027, and Edgar Quero from −15.6 to −6.4.
+- **Fielding counts at the primary position for every projected PA,** as the positional adjustment does. A hitter who spends some games at DH gets fielding runs for them too. [`CHANGELOG.md`](../CHANGELOG.md#fielding-is-shared-out-by-projected-pa) measures what sharing it by time in the field would change.
+- **Double plays avoided count nowhere.** wOBA leaves out GIDP, and so does Savant's baserunning run value.
 - **2026's run environment for every season.** The league's offense isn't projected, and nor is a hitter's position.
 - **Playing time sets replacement runs.** Marcel gives every hitter at least 200 PA, so every hitter gets at least 6.7 replacement runs. Between them, the board's hitters are projected for 234,640 PA in 2027, against the 183,626 they batted in 2026, so their Projected WAR (approx.) adds up to more than a season holds.
 
@@ -226,7 +255,7 @@ uv run pytest
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
-- Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule.
+- Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license
@@ -235,4 +264,4 @@ The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0]
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
 
-The 2026 lines come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them, and the project is non-commercial. #19 marks which fields derive from MLBAM data.
+The 2026 lines, and every season's fielding and baserunning run values, come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them, and the project is non-commercial. #19 marks which fields derive from MLBAM data.

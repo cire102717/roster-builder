@@ -39,6 +39,9 @@ BACKTEST_LAST = HISTORY_SEASONS[-1]
 # Projected seasons: the valuation horizon is at most six.
 FIRST_PROJECTED = SAVANT_SEASON + 1
 LAST_PROJECTED = SAVANT_SEASON + 6
+# The seasons Marcel projects the first of them from, most recent first, which fielding and
+# baserunning are weighted over too.
+MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -70,10 +73,11 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     latest = _latest_season(league[SAVANT_SEASON],
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
+    run_values = _RunValues.read(exports)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON, league=contexts,
         war_inputs=latest.war_inputs,
-        hitters=[_hitter(hitter, league, weights, latest) for hitter in linked],
+        hitters=[_hitter(hitter, league, weights, latest, run_values) for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
              for hitter in linked],
@@ -295,13 +299,55 @@ def _latest_season(totals: SeasonLine, context: LeagueContext,
                          fielding_outs=fielding_outs)
 
 
+@dataclass(frozen=True)
+class _RunValues:
+    """Savant's fielding and baserunning run values, in runs above average, in each season
+    Marcel projects from, by season and MLBAM ID."""
+
+    # Each fielder's Fielding Run Value, over their outs in the field.
+    fielding: dict[int, dict[int, war.SeasonRuns]]
+    # Each runner's baserunning run value.
+    baserunning: dict[int, dict[int, float]]
+
+    @classmethod
+    def read(cls, exports: savant.SavantExports) -> "_RunValues":
+        """The run values from Savant's files. Outs got while pitching don't count."""
+        fielding = {}
+        for season in MARCEL_SEASONS:
+            runs = exports.fielding_runs(season)
+            fielding[season] = {mlbam_id: war.SeasonRuns(runs[mlbam_id], sum(outs.values()))
+                                for mlbam_id, outs in exports.fielding_outs(season).items()}
+        return cls(fielding=fielding,
+                   baserunning={season: exports.baserunning_runs(season)
+                                for season in MARCEL_SEASONS})
+
+    def per_full_season(self, linked: _LinkedHitter, position: Position,
+                        war_inputs: WarInputs) -> war.RunsPerFullSeason:
+        """A full season of the hitter's baserunning and fielding at `position`.
+
+        A season a hitter has no fielding row for counts as no outs, and a season they
+        have no baserunning row for counts as no runs over their PA in it. Baserunning in a
+        season with no PA, such as a pinch runner's, counts with no PA.
+        """
+        return war.RunsPerFullSeason(
+            baserunning=war.baserunning_per_full_season(
+                [war.SeasonRuns(self.baserunning[season].get(linked.mlbam_id, 0.0),
+                                linked.lines[season].pa if season in linked.lines else 0)
+                 for season in MARCEL_SEASONS], war_inputs),
+            fielding=war.fielding_per_full_season(
+                position, [self.fielding[season].get(linked.mlbam_id, war.SeasonRuns(0.0, 0))
+                           for season in MARCEL_SEASONS], war_inputs),
+        )
+
+
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
-            weights: dict[int, WobaWeights], latest: _LatestSeason) -> Hitter:
+            weights: dict[int, WobaWeights], latest: _LatestSeason,
+            run_values: _RunValues) -> Hitter:
     """The hitter as the snapshot holds them: their position, the seasons it covers, and
     their projection.
 
-    `league` holds each season's league totals, for Marcel, and `weights` each season's
-    wOBA weights.
+    `league` holds each season's league totals, for Marcel, `weights` each season's wOBA
+    weights, and `run_values` each season's fielding and baserunning.
     """
     projection = marcel.project(list(linked.lines.values()), league,
                                 birth_year=linked.birth_year,
@@ -309,6 +355,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
     # A hitter who never took the field has no row in the fielding file.
     position = war.primary_position(latest.fielding_outs.get(linked.mlbam_id, {}),
                                     linked.lines[SAVANT_SEASON].g)
+    per_full_season = run_values.per_full_season(linked, position, latest.war_inputs)
     return Hitter(
         mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
         position=position,
@@ -318,11 +365,13 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
         # Marcel restates every projection against the latest season's league.
         projection=Projection(
             reliability=projection.reliability,
+            baserunning_runs_per_full_season=per_full_season.baserunning,
+            fielding_runs_per_full_season=per_full_season.fielding,
             seasons=[ProjectedSeason(
                          **line.model_dump(),
                          woba=linear_weights.woba(line, latest.context.weights),
-                         **war.projected(line, position, latest.context,
-                                         latest.war_inputs)._asdict())
+                         **war.projected(line, position, latest.context, latest.war_inputs,
+                                         per_full_season)._asdict())
                      for line in projection.seasons]),
     )
 
