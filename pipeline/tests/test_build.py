@@ -966,11 +966,18 @@ def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positiona
     # 9 x 112 / 252 = 4.0 runs per nine innings, and Tango's runs per win are
     # 1.5 x 4.0 + 3 = 9.0. The standard positional adjustments are per full season of
     # 1458 innings, 162 games of 9. In it, one of the 9 lineup spots gets
-    # 1458 x 1013 PA / 252 innings / 9 = 651.2 PA.
+    # 1458 x 1013 PA / 252 innings / 9 = 651.2 PA, and its fielders get 1458 x 3 = 4374
+    # outs.
+    # Fielding is regressed toward average by adding half a full season of average
+    # fielding, 2187 outs, at the latest season's weight in Marcel, 5: 10935 weighted outs.
+    # Baserunning gets Marcel's own 1200 weighted PA.
     assert snapshot["war_inputs"] == {
         "runs_per_nine_innings": 4.0,
         "runs_per_win": 9.0,
         "full_season_pa": 651.2,
+        "full_season_outs": 4374,
+        "fielding_regression_outs": 10935,
+        "baserunning_regression_pa": 1200,
         "replacement_runs_per_600_pa": 20,
         "positional_adjustments": [
             {"position": "C", "runs": 12.5}, {"position": "1B", "runs": -12.5},
@@ -1014,6 +1021,124 @@ def test_projected_war_adds_batting_positional_and_replacement_runs_and_converts
     assert tuple(slapper["projection"]["seasons"][0][k] for k in runs_and_war) == (-6.5, 5.6, 16.1, 1.7)
 
 
+def test_a_fielders_fielding_run_value_is_regressed_toward_average_and_added_to_projected_war(
+        tmp_path):
+    sources = sample_league(tmp_path / "raw").fielding("slapper01", 2026, {"SS": 3240}, runs=6.0)
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # Pat Slapper saved 6.0 runs at shortstop in 2026, in 3240 outs. As in Marcel, 2026
+    # weighs 5, and average fielding is added in: half a full season of 1458 innings,
+    # 2187 outs, at 2026's weight, so 10935 weighted outs of 0 runs. 5 x 6.0 runs over
+    # 5 x 3240 + 10935 = 27135 outs is .0011056 runs an out. A full season's 4374 outs
+    # make that 4.8 runs.
+    # Each projected season gets the share of it that his 484.3 PA make of a 651.2 PA
+    # full season, as for his positional adjustment: 4.8 x 484.3 / 651.2 = 3.6 runs.
+    # His glove isn't aged, so every season gets the same.
+    # 2027's Projected WAR (approx.): -6.5 batting + 5.6 positional + 3.6 fielding + 16.1
+    # replacement = 18.8 runs, / 9.0 = 2.1 wins.
+    _, slapper = snapshot["hitters"]
+    assert slapper["projection"]["fielding_runs_per_full_season"] == 4.8
+    assert [s["fielding_runs"] for s in slapper["projection"]["seasons"]] == [3.6] * 6
+    assert slapper["projection"]["seasons"][0]["war"] == 2.1
+
+
+def fielding_per_full_season(root: Path, fielding: dict[int, tuple[int, float] | None]) -> float:
+    """A full season of the fielding of a second baseman who batted in 2024-26, with his
+    outs at second and Fielding Run Value in each season of `fielding`, or no row in that
+    season's fielding file at all."""
+    sources = SourceFiles(root / "raw").person("fielder01", "Field", "Er")
+    for season in (2024, 2025):
+        sources.batting("fielder01", season, G=150, AB=500, BB=50)
+    sources.savant_batting("fielder01", 2026, G=150, AB=500, BB=50)
+    for season, row in fielding.items():
+        if row is None:
+            sources.never_fielded("fielder01", season)
+        else:
+            outs, runs = row
+            sources.fielding("fielder01", season, {"2B": outs}, runs=runs)
+    [hitter] = build_snapshot(sources, root / "out")["hitters"]
+    return hitter["projection"]["fielding_runs_per_full_season"]
+
+
+def test_each_seasons_fielding_is_weighted_as_marcel_weighs_pa(tmp_path):
+    # 2026, 2025 and 2024 weigh 5, 4 and 3. Runs: 5 x 3.0 + 4 x 9.0 + 3 x -3.0 = 42.
+    # Outs: (5 + 4 + 3) x 3000 = 36000, and 10935 of average fielding make 46935.
+    # 42 / 46935 runs an out, x 4374 outs a full season = 3.9 runs.
+    assert fielding_per_full_season(tmp_path, {2026: (3000, 3.0), 2025: (3000, 9.0),
+                                               2024: (3000, -3.0)}) == 3.9
+
+
+def test_a_season_without_a_fielding_row_counts_as_no_outs(tmp_path):
+    # He batted in 2025 but never took the field, so 2025 adds nothing to his fielding,
+    # and average fielding weighs more: 5 x 3.0 + 3 x -3.0 = 6 runs over
+    # 5 x 3000 + 3 x 3000 + 10935 = 34935 outs, x 4374 = 0.8 runs.
+    assert fielding_per_full_season(tmp_path, {2026: (3000, 3.0), 2025: None,
+                                               2024: (3000, -3.0)}) == 0.8
+
+
+def test_a_blank_fielding_run_value_counts_as_no_runs_over_its_outs(tmp_path):
+    # Savant leaves some fielders' Fielding Run Value blank: in the real files, five
+    # fielders with 3 to 6 outs. A blank 2025 adds its outs but no runs: 5 x 3.0 = 15 runs
+    # over 5 x 3000 + 4 x 3000 + 10935 = 37935 outs, x 4374 = 1.7 runs.
+    assert fielding_per_full_season(tmp_path, {2026: (3000, 3.0), 2025: (3000, None)}) == 1.7
+
+
+def test_a_dh_gets_no_fielding_runs_even_for_time_in_the_field(tmp_path):
+    # Sam Slugger caught 756 outs' worth in 2026, too few of his games to be more than a
+    # DH. All his PA count at DH, whose adjustment already allows for no glove, so the
+    # 5.0 runs he saved there count for nothing.
+    sources = sample_league(tmp_path / "raw").fielding("slugger01", 2026, {"C": 756}, runs=5.0)
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    slugger, _ = snapshot["hitters"]
+    assert slugger["position"] == "DH"
+    assert slugger["projection"]["fielding_runs_per_full_season"] == 0
+    assert {s["fielding_runs"] for s in slugger["projection"]["seasons"]} == {0}
+    # 2027's Projected WAR (approx.) is still 1.1, as without fielding.
+    assert slugger["projection"]["seasons"][0]["war"] == 1.1
+
+
+def test_a_hitters_baserunning_run_value_is_regressed_toward_average_and_added_to_projected_war(
+        tmp_path):
+    sources = (sample_league(tmp_path / "raw")
+               .baserunning("slapper01", 2025, 2.0)
+               .baserunning("slapper01", 2026, 3.0))
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # Pat Slapper's baserunning was worth 2.0 runs in 2025, in 478 PA, and 3.0 in 2026,
+    # in 473. Weighted as Marcel weighs them, with Marcel's 1200 PA of average baserunning
+    # added in: 5 x 3.0 + 4 x 2.0 = 23 runs over 5 x 473 + 4 x 478 + 1200 = 5477 PA is
+    # .0041994 runs a PA. A full season's 651.2 PA make that 2.7 runs.
+    # Each projected season gets the share his 484.3 PA make of a full season:
+    # 2.7 x 484.3 / 651.2 = 2.0 runs. His legs aren't aged, so every season gets the same.
+    # 2027's Projected WAR (approx.): -6.5 batting + 5.6 positional + 2.0 baserunning + 16.1
+    # replacement = 17.2 runs, / 9.0 = 1.9 wins.
+    _, slapper = snapshot["hitters"]
+    assert slapper["projection"]["baserunning_runs_per_full_season"] == 2.7
+    assert [s["baserunning_runs"] for s in slapper["projection"]["seasons"]] == [2.0] * 6
+    assert slapper["projection"]["seasons"][0]["war"] == 1.9
+
+
+def test_a_season_without_a_baserunning_row_counts_as_no_runs_over_its_pa(tmp_path):
+    sources = (sample_league(tmp_path / "raw")
+               .never_ran("slugger01", 2025)
+               .baserunning("slugger01", 2026, 4.0))
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # Sam Slugger is missing from 2025's baserunning file, so his 549 PA in it add no runs:
+    # 5 x 4.0 = 20 runs over 5 x 540 + 4 x 549 + 1200 = 6096 PA, x 651.2 = 2.1 runs.
+    # He's a DH, and DHs run the bases too: 2.1 x 524.9 / 651.2 = 1.7 runs a season.
+    # 2027's Projected WAR (approx.): 9.6 runs as before + 1.7 = 11.3, / 9.0 = 1.3 wins.
+    slugger, _ = snapshot["hitters"]
+    assert slugger["projection"]["baserunning_runs_per_full_season"] == 2.1
+    assert slugger["projection"]["seasons"][0]["baserunning_runs"] == 1.7
+    assert slugger["projection"]["seasons"][0]["war"] == 1.3
+
+
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
     sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
@@ -1027,7 +1152,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 7
+    assert snapshot["schema_version"] == 8
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1090,7 +1215,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 7,
+        "snapshot_schema_version": 8,
         "built_at": "2026-11-30T08:15:00Z",
     }
 

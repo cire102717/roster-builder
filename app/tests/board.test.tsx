@@ -7,12 +7,12 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
-// (approx.). The projections' later seasons are left out, and so are the league context
+// (approx.), and a full season of their baserunning and fielding. The projections' later seasons are left out, and so are the league context
 // and the backtest, which the board doesn't show. They're listed by MLBAM ID, as the
 // pipeline lists them.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 7,
+  schema_version: 8,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -20,6 +20,9 @@ const SAMPLE: Snapshot = {
     runs_per_nine_innings: 4.544,
     runs_per_win: 9.82,
     full_season_pa: 690.5,
+    full_season_outs: 4374,
+    fielding_regression_outs: 10935,
+    baserunning_regression_pa: 1200,
     replacement_runs_per_600_pa: 20,
     positional_adjustments: [
       { position: 'C', runs: 12.5 }, { position: '1B', runs: -12.5 }, { position: '2B', runs: 2.5 },
@@ -39,11 +42,14 @@ const SAMPLE: Snapshot = {
       ],
       projection: {
         reliability: 0.27,
+        baserunning_runs_per_full_season: 1.8,
+        fielding_runs_per_full_season: -2.4,
         seasons: [
           { season: 2027, age: 29, pa: 245.5, ab: 220, r: 27.02, h: 47.51, doubles: 10.23,
             triples: 0.65, hr: 7.63, rbi: 26.09, sb: 3.19, cs: 0.95, bb: 21.02, so: 57.21,
             ibb: 0.53, hbp: 2.79, sh: 1.4, sf: 1.26, gidp: 5.27, woba: 0.293, batting_runs: -4.7,
-            positional_runs: 4.4, replacement_runs: 8.2, war: 0.8 },
+            baserunning_runs: 0.6, fielding_runs: -0.9, positional_runs: 4.4, replacement_runs: 8.2,
+            war: 0.8 },
         ],
       },
     },
@@ -60,11 +66,14 @@ const SAMPLE: Snapshot = {
       ],
       projection: {
         reliability: 0.84,
+        baserunning_runs_per_full_season: -0.6,
+        fielding_runs_per_full_season: 7.5,
         seasons: [
           { season: 2027, age: 28, pa: 581.2, ab: 513, r: 72.16, h: 128.01, doubles: 30.69,
             triples: 2.35, hr: 22.22, rbi: 74.42, sb: 8.18, cs: 3.61, bb: 58.58, so: 132.34,
             ibb: 2.98, hbp: 2.97, sh: 1.12, sf: 5.43, gidp: 8.96, woba: 0.336, batting_runs: 9.6,
-            positional_runs: -6.3, replacement_runs: 19.4, war: 2.3 },
+            baserunning_runs: -0.5, fielding_runs: 6.3, positional_runs: -6.3, replacement_runs: 19.4,
+            war: 2.9 },
         ],
       },
     },
@@ -81,11 +90,14 @@ const SAMPLE: Snapshot = {
       ],
       projection: {
         reliability: 0.86,
+        baserunning_runs_per_full_season: 4.6,
+        fielding_runs_per_full_season: -11.1,
         seasons: [
           { season: 2027, age: 27, pa: 590.5, ab: 527, r: 82.41, h: 135.59, doubles: 28.28,
             triples: 4.26, hr: 22.82, rbi: 74.79, sb: 26.61, cs: 5.59, bb: 46.15, so: 127.7,
             ibb: 2.49, hbp: 12.49, sh: 0.85, sf: 4.24, gidp: 6.42, woba: 0.34, batting_runs: 11.7,
-            positional_runs: 6.4, replacement_runs: 19.7, war: 3.8 },
+            baserunning_runs: 3.9, fielding_runs: -9.5, positional_runs: 6.4, replacement_runs: 19.7,
+            war: 3.3 },
         ],
       },
     },
@@ -101,10 +113,10 @@ const WAR = '2027 Projected WAR (approx.)'
 const DURAN_2027 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR]: '0.8', Age: '29',
   Reliability: '0.27 Low', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57', wOBA: '.293' }
-const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR]: '2.3', Age: '28',
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR]: '2.9', Age: '28',
   Reliability: '0.84', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132', wOBA: '.336' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR]: '3.8', Age: '27',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR]: '3.3', Age: '27',
   Reliability: '0.86', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128', wOBA: '.340' }
 
@@ -130,10 +142,10 @@ test('Projected WAR (approx.) can be negative', async () => {
 // ranked by.
 const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR]: '0.8', G: '38', PA: '91', AB: '82', R: '8',
   H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR]: '2.3', G: '157', PA: '679', AB: '597', R: '81',
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR]: '2.9', G: '157', PA: '679', AB: '597', R: '81',
   H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
   wOBA: '.335' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR]: '3.8', G: '152', PA: '654', AB: '579', R: '93',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR]: '3.3', G: '152', PA: '654', AB: '579', R: '93',
   H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
   wOBA: '.357' }
 
@@ -252,7 +264,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v7')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v8')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

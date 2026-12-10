@@ -391,6 +391,14 @@
           "title": "Batting Runs",
           "type": "number"
         },
+        "baserunning_runs": {
+          "title": "Baserunning Runs",
+          "type": "number"
+        },
+        "fielding_runs": {
+          "title": "Fielding Runs",
+          "type": "number"
+        },
         "positional_runs": {
           "title": "Positional Runs",
           "type": "number"
@@ -426,6 +434,8 @@
         "gidp",
         "woba",
         "batting_runs",
+        "baserunning_runs",
+        "fielding_runs",
         "positional_runs",
         "replacement_runs",
         "war"
@@ -441,6 +451,14 @@
           "title": "Reliability",
           "type": "number"
         },
+        "baserunning_runs_per_full_season": {
+          "title": "Baserunning Runs Per Full Season",
+          "type": "number"
+        },
+        "fielding_runs_per_full_season": {
+          "title": "Fielding Runs Per Full Season",
+          "type": "number"
+        },
         "seasons": {
           "items": {
             "$ref": "#/$defs/ProjectedSeason"
@@ -451,6 +469,8 @@
       },
       "required": [
         "reliability",
+        "baserunning_runs_per_full_season",
+        "fielding_runs_per_full_season",
         "seasons"
       ],
       "title": "Projection",
@@ -458,7 +478,7 @@
     },
     "WarInputs": {
       "additionalProperties": false,
-      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, the replacement level and the standard positional adjustments.",
+      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the replacement level and\nthe standard positional adjustments.",
       "properties": {
         "runs_per_nine_innings": {
           "title": "Runs Per Nine Innings",
@@ -471,6 +491,18 @@
         "full_season_pa": {
           "title": "Full Season Pa",
           "type": "number"
+        },
+        "full_season_outs": {
+          "title": "Full Season Outs",
+          "type": "integer"
+        },
+        "fielding_regression_outs": {
+          "title": "Fielding Regression Outs",
+          "type": "integer"
+        },
+        "baserunning_regression_pa": {
+          "title": "Baserunning Regression Pa",
+          "type": "integer"
         },
         "replacement_runs_per_600_pa": {
           "title": "Replacement Runs Per 600 Pa",
@@ -488,6 +520,9 @@
         "runs_per_nine_innings",
         "runs_per_win",
         "full_season_pa",
+        "full_season_outs",
+        "fielding_regression_outs",
+        "baserunning_regression_pa",
         "replacement_runs_per_600_pa",
         "positional_adjustments"
       ],
@@ -538,8 +573,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 7,
-      "default": 7,
+      "const": 8,
+      "default": 8,
       "title": "Schema Version",
       "type": "integer"
     },
