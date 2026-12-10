@@ -97,7 +97,7 @@ const SAMPLE: Snapshot = {
 // numbers, and wOBA to three decimals without the leading zero, as baseball writes it.
 // A half goes to the even number, as in Tango's published projections, so Abrams's
 // 590.5 PA shows as 590. Position is each hitter's in 2026.
-const WAR = 'Projected WAR (approx.)'
+const WAR = '2027 Projected WAR (approx.)'
 const DURAN_2027 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR]: '0.8', Age: '29',
   Reliability: '0.27 Low', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57', wOBA: '.293' }
@@ -126,13 +126,14 @@ test('Projected WAR (approx.) can be negative', async () => {
   expect(rowsOf(board).map((row) => row[WAR])).toEqual(['-0.4'])
 })
 
-// Their 2026 lines, as the board shows them.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', G: '38', PA: '91', AB: '82', R: '8',
+// Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
+// ranked by.
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR]: '0.8', G: '38', PA: '91', AB: '82', R: '8',
   H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', G: '157', PA: '679', AB: '597', R: '81',
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR]: '2.3', G: '157', PA: '679', AB: '597', R: '81',
   H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
   wOBA: '.335' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', G: '152', PA: '654', AB: '579', R: '93',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR]: '3.8', G: '152', PA: '654', AB: '579', R: '93',
   H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
   wOBA: '.357' }
 
@@ -143,6 +144,7 @@ test("the board can show each hitter's 2026 line instead, still ranked by 2027 P
 
   const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(rowsOf(board)).toEqual([ABRAMS_2026, ABREU_2026, DURAN_2026])
+  expect(within(board).getByRole('columnheader', { name: WAR }).getAttribute('aria-sort')).toBe('descending')
 })
 
 test('every mention of WAR on the board says it is approximate', async () => {
@@ -165,6 +167,27 @@ test('the 2026 lines sort too', async () => {
   fireEvent.click(within(within(board).getByRole('columnheader', { name: 'G' })).getByRole('button'))
 
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán'])
+
+  fireEvent.click(within(within(board).getByRole('columnheader', { name: WAR })).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
+})
+
+test("a sort by a column the other view doesn't have leaves it ranked by 2027 Projected WAR (approx.)", async () => {
+  const board = await openBoard(SAMPLE)
+  fireEvent.click(within(within(board).getByRole('columnheader', { name: 'Age' })).getByRole('button'))
+
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  const war = within(season).getByRole('columnheader', { name: WAR })
+  expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
+  expect(war.getAttribute('aria-sort')).toBe('descending')
+
+  // Ranked by it already, so a click lists the lowest first.
+  fireEvent.click(within(war).getByRole('button'))
+
+  expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['Rodolfo Durán', 'Wilyer Abreu', 'CJ Abrams'])
 })
 
 test('a reliability below 0.70 is badged as low', async () => {

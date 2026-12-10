@@ -134,7 +134,8 @@ test("the methodology page states the rule for a hitter's position", async () =>
   expect(screen.getByRole('main').textContent).toContain(
     "A hitter's position is where they got the most outs in the field in 2026, in Savant's Fielding Run " +
       'Value file. A hitter whose outs in the field come to under half their games, at 27 outs a game, or ' +
-      'who never took the field, is a DH. They keep that position in every projected season.',
+      'who never took the field, is a DH. A tie goes to the position the scorer numbers first, from catcher ' +
+      'at 2 to right field at 9. They keep that position in every projected season.',
   )
 })
 
@@ -152,8 +153,20 @@ test("the methodology page says what one position for each hitter can cost", asy
 
   // Catcher's +12.5 against DH's -17.5, at 9.82 runs per win.
   expect(screen.getByRole('main').textContent).toContain(
-    'A hitter gets one position\'s adjustment, however they split their time. Between catcher and DH, ' +
-      "that's 30 runs over a full season, about 3 wins.",
+    "A hitter gets one position's adjustment, however they split their time. Between C, worth the most, " +
+      "and DH, worth the least, that's 30 runs over a full season, about 3 wins. Their games include those " +
+      'they only pinch-hit in, so a part-time catcher can come out as a DH.',
+  )
+})
+
+test('the methodology page says Marcel\'s playing time sets replacement runs', async () => {
+  await openMethodology(SAMPLE)
+
+  // 20 runs per 600 PA, for 200 PA.
+  expect(screen.getByRole('main').textContent).toContain(
+    'Marcel gives every hitter at least 200 PA, so each is credited with at least 6.7 replacement runs a ' +
+      "season, for PA they may not get. Between them, the board's hitters are projected for more PA, and " +
+      'more Projected WAR (approx.), than a season holds.',
   )
 })
 

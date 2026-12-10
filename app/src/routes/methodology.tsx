@@ -75,7 +75,7 @@ function Methodology() {
 
       <section aria-labelledby="war">
         <h2 id="war">How a projection becomes Projected WAR (approx.)</h2>
-        <ProjectedWar season={snapshot.season} league={latestLeague} inputs={warInputs} />
+        <ProjectedWarMethod season={snapshot.season} league={latestLeague} inputs={warInputs} />
       </section>
 
       <section aria-labelledby="limits">
@@ -176,7 +176,7 @@ function BacktestResults({ backtest }: { backtest: Backtest }) {
 
 /** How each projected season's Projected WAR (approx.) is worked out, with `season`'s numbers: the
  * latest season's, which every projected season is weighed against. */
-function ProjectedWar({
+function ProjectedWarMethod({
   season,
   league,
   inputs,
@@ -227,7 +227,8 @@ function ProjectedWar({
       <p>
         A hitter's position is where they got the most outs in the field in {season}, in Savant's Fielding Run Value
         file. A hitter whose outs in the field come to under half their games, at 27 outs a game, or who never took
-        the field, is a DH. They keep that position in every projected season.
+        the field, is a DH. A tie goes to the position the scorer numbers first, from catcher at 2 to right field
+        at 9. They keep that position in every projected season.
       </p>
       <table>
         <caption>Positional adjustments, in runs per full season</caption>
@@ -257,13 +258,25 @@ function ProjectedWar({
 
 /** What Projected WAR (approx.) can't capture. */
 function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInputs }) {
-  const runs = (position: string) => inputs.positional_adjustments.find((p) => p.position === position)?.runs ?? 0
-  const catcherOverDh = runs('C') - runs('DH')
+  const byRuns = [...inputs.positional_adjustments].sort((a, b) => b.runs - a.runs)
+  const most = byRuns[0]
+  const least = byRuns.at(-1)
+  // Marcel's playing time: at least 200 PA.
+  const leastReplacementRuns = (inputs.replacement_runs_per_600_pa * 200) / 600
   return (
     <>
+      {most && least && (
+        <li>
+          A hitter gets one position's adjustment, however they split their time. Between {most.position}, worth
+          the most, and {least.position}, worth the least, that's {most.runs - least.runs} runs over a full season,
+          about {Math.round((most.runs - least.runs) / inputs.runs_per_win)} wins. Their games include those they
+          only pinch-hit in, so a part-time catcher can come out as a DH.
+        </li>
+      )}
       <li>
-        A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's{' '}
-        {catcherOverDh} runs over a full season, about {Math.round(catcherOverDh / inputs.runs_per_win)} wins.
+        Marcel gives every hitter at least 200 PA, so each is credited with at least{' '}
+        {leastReplacementRuns.toFixed(1)} replacement runs a season, for PA they may not get. Between them, the
+        board's hitters are projected for more PA, and more Projected WAR (approx.), than a season holds.
       </li>
       <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
     </>

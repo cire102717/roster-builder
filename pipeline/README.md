@@ -166,7 +166,7 @@ The snapshot's `league` holds them, so a refresh's `data:` PR shows any change.
 
 Every projected season, 2027 through 2032, gets Projected WAR (approx.): our own approximation of wins above replacement (ADR-0003). FanGraphs' and Baseball-Reference's versions are off-limits (ADR-0001), so it's always labeled approximate. For now it's batting, position and replacement level. Fielding and baserunning come next (#14).
 
-Every projected season is weighed against 2026's league, as its wOBA is, because Marcel restates every projection against the latest season's league. The snapshot's `war_inputs` hold what every hitter shares, and each projected season holds its runs and its WAR.
+Every projected season is weighed against 2026's league, as its wOBA is, because Marcel restates every projection against the latest season's league. The snapshot's `war_inputs` hold what every hitter shares, and each projected season holds its runs and its Projected WAR (approx.).
 
 ### The method
 
@@ -178,7 +178,7 @@ Every projected season is weighed against 2026's league, as its wOBA is, because
 
 The league's runs and PA are everyone in Savant's 2026 batting file, the league its weights come from. Its innings are its catchers' outs in Savant's 2026 fielding file, over 3: there's always one catcher on the field. For 2024 and 2025, the catchers' outs equal Lahman's IPouts exactly.
 
-Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. Each run total is worked out from stored values and stored to one decimal, and WAR from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
+Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. Each run total is worked out from stored values and stored to one decimal, and Projected WAR (approx.) from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
 
 | Runs per nine innings | Runs per win | Full season | Replacement |
 | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ Runs per nine innings are stored to three decimals, runs per win to two, and a f
 
 A hitter's primary position is where they got the most outs in the field in 2026, by Savant's Fielding Run Value file, which counts them at each position. Its `outs_total` is left out, because it also counts outs a hitter got while pitching.
 
-- **DH:** Savant has no DH games, so time at DH is the games a hitter didn't spend in the field. A hitter whose outs in the field come to under half their games, at 27 outs a game, is a DH. So is one who never took the field: Savant leaves them out of the file. In 2026, 31 of the 317 hitters with 250 PA are DHs, among them Ohtani, Ozuna and Yandy Díaz, who have no fielding row at all.
+- **DH:** Savant has no DH games, so time at DH is the games a hitter didn't spend in the field. A hitter whose outs in the field come to under half their games, at 27 outs a game, is a DH. So is one who never took the field: Savant leaves them out of the file. In 2026, 31 of the 317 hitters with 250 PA are DHs, among them Ohtani, Ozuna and Yandy Díaz, who have no fielding row at all. Of all 630 hitters, 110 are DHs. A hitter's games include those they only pinch-hit in, so 31 of the 110 got 20 or more games' worth of outs in the field. Salvador Perez got 64, 42 of them at catcher and 22 at first base, in 152 games.
 - **Ties** go to the position first in the scorer's order: C, 1B, 2B, 3B, SS, LF, CF, RF.
 - **Every projected season** keeps the 2026 position.
 
@@ -196,10 +196,10 @@ For 2025, where Lahman's Appearances can say too, the rule picks the position a 
 
 ### Limits
 
-- **One position.** A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's 30 runs over a full season, about 3 wins.
+- **One position.** A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's 30 runs over a full season, about 3 wins. It cuts both ways: Perez is a DH, and Liam Hicks is a catcher, though he got 22 games' worth of outs at first base. [`CHANGELOG.md`](../CHANGELOG.md#each-hitter-gets-one-positions-adjustment) measures what sharing the adjustment by time would change.
 - **No fielding or baserunning yet.** It undervalues hitters who are worth more with the glove or on the bases than their position suggests. #14 adds them.
 - **2026's run environment for every season.** The league's offense isn't projected, and nor is a hitter's position.
-- **Playing time sets replacement runs.** Marcel gives every hitter at least 200 PA, so every hitter gets at least 6.7 replacement runs. Between them, the board's hitters are projected for 234,640 PA in 2027, against the 183,626 they batted in 2026, so their WAR adds up to more than a season holds.
+- **Playing time sets replacement runs.** Marcel gives every hitter at least 200 PA, so every hitter gets at least 6.7 replacement runs. Between them, the board's hitters are projected for 234,640 PA in 2027, against the 183,626 they batted in 2026, so their Projected WAR (approx.) adds up to more than a season holds.
 
 ## Provenance manifest
 

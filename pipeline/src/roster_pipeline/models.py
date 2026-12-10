@@ -212,6 +212,11 @@ class WarInputs(StrictModel):
     replacement_runs_per_600_pa: float
     positional_adjustments: list[PositionalAdjustment]
 
+    def positional_adjustment(self, position: Position) -> float:
+        """The standard positional adjustment for `position`, in runs per full season."""
+        return next(adjustment.runs for adjustment in self.positional_adjustments
+                    if adjustment.position == position)
+
 
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it

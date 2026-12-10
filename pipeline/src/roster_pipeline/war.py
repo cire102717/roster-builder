@@ -5,7 +5,7 @@ pipeline/README.md sets out each step and its sources.
 """
 
 from collections.abc import Mapping
-from typing import NamedTuple
+from typing import NamedTuple, get_args
 
 from roster_pipeline.linear_weights import woba, woba_pa
 from roster_pipeline.models import (
@@ -60,31 +60,34 @@ class ProjectedWar(NamedTuple):
 
 
 def projected(line: ProjectedLine, position: Position, league: LeagueContext,
-              inputs: WarInputs) -> ProjectedWar:
+              war_inputs: WarInputs) -> ProjectedWar:
     """The season's Projected WAR (approx.) for a hitter at `position`, against `league`,
-    the latest season's, as its wOBA is.
+    the latest season's, as its wOBA is, and with `war_inputs`, the latest season's too.
 
     Each part is worked out from stored values, rounded as the snapshot stores them, so it
     can be checked by hand from the snapshot.
     """
     batting = round((woba(line, league.weights) - league.woba) / league.woba_scale
                     * woba_pa(line), 1)
-    positional = round(POSITIONAL_ADJUSTMENTS[position] * line.pa / inputs.full_season_pa, 1)
-    replacement = round(inputs.replacement_runs_per_600_pa * line.pa / 600, 1)
+    positional = round(war_inputs.positional_adjustment(position) * line.pa
+                       / war_inputs.full_season_pa, 1)
+    replacement = round(war_inputs.replacement_runs_per_600_pa * line.pa / 600, 1)
     return ProjectedWar(
         batting_runs=batting, positional_runs=positional, replacement_runs=replacement,
-        war=round((batting + positional + replacement) / inputs.runs_per_win, 1),
+        war=round((batting + positional + replacement) / war_inputs.runs_per_win, 1),
     )
 
 
 def primary_position(outs: Mapping[Position, int], games: int) -> Position:
     """The hitter's primary position in a season: where they got the most outs in the field,
-    or DH if their outs in the field come to under half their games.
+    or DH if their outs in the field come to under half their games. A tie goes to the
+    position the scorer numbers first.
 
-    `outs` holds their outs at each position, in the scorer's order, and `games` the games
-    they batted in. Savant has no DH games, so a hitter's time at DH is the games they
-    didn't spend in the field.
+    `outs` holds their outs at each position, and `games` the games they batted in. Savant
+    has no DH games, so a hitter's time at DH is the games they didn't spend in the field.
     """
     if 2 * sum(outs.values()) < OUTS_PER_GAME * games:
         return "DH"
-    return max(outs, key=lambda position: outs[position])
+    # Position lists them in the scorer's order, and max keeps the first of equals.
+    return max((position for position in get_args(Position) if position in outs),
+               key=lambda position: outs[position])

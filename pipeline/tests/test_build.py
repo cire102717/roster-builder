@@ -947,7 +947,7 @@ def test_a_hitter_missing_from_the_fielding_file_is_a_dh(tmp_path):
 
 
 def test_outs_a_hitter_got_while_pitching_are_not_time_in_the_field(tmp_path):
-    # Savant's outs_total counts them, as it does for a position player who pitched in a
+    # Savant's outs_total counts them, as it does for a hitter who pitched in a
     # blowout, so only the outs at each position count.
     assert position_in_2026(tmp_path, games=150, outs={"1B": 1500}, pitched=600) == "DH"
 
@@ -996,14 +996,14 @@ def test_projected_war_adds_batting_positional_and_replacement_runs_and_converts
     # 520.51 makes 4.1, .324 over 520.88 makes 2.5, and 2032's .318 makes 0.
     # Positional runs: DH's -17.5 a full season, x 524.9 / 651.2 = -14.1.
     # Replacement runs: 20 per 600 PA, x 524.9 / 600 = 17.5.
-    # WAR: 2027's 6.2 - 14.1 + 17.5 = 9.6 runs, / 9.0 = 1.1 wins. Then 9.2, 8.8, 7.5, 5.9
-    # and 3.4 runs make 1.0, 1.0, 0.8, 0.7 and 0.4.
+    # Projected WAR (approx.): 2027's 6.2 - 14.1 + 17.5 = 9.6 runs, / 9.0 = 1.1 wins.
+    # Then 9.2, 8.8, 7.5, 5.9 and 3.4 runs make 1.0, 1.0, 0.8, 0.7 and 0.4.
     # Pat Slapper is a shortstop, with 484.3 PA. 2027: (.301 - .318) / 1.258 x 481.03 = -6.5
     # batting runs, 7.5 x 484.3 / 651.2 = 5.6 positional runs and 20 x 484.3 / 600 = 16.1
     # replacement runs: 15.2 runs, / 9.0 = 1.7 wins.
     slugger, slapper = snapshot["hitters"]
-    war = ("batting_runs", "positional_runs", "replacement_runs", "war")
-    assert [(s["season"], *(s[k] for k in war)) for s in slugger["projection"]["seasons"]] == [
+    runs_and_war = ("batting_runs", "positional_runs", "replacement_runs", "war")
+    assert [(s["season"], *(s[k] for k in runs_and_war)) for s in slugger["projection"]["seasons"]] == [
         (2027, 6.2, -14.1, 17.5, 1.1),
         (2028, 5.8, -14.1, 17.5, 1.0),
         (2029, 5.4, -14.1, 17.5, 1.0),
@@ -1011,7 +1011,7 @@ def test_projected_war_adds_batting_positional_and_replacement_runs_and_converts
         (2031, 2.5, -14.1, 17.5, 0.7),
         (2032, 0, -14.1, 17.5, 0.4),
     ]
-    assert tuple(slapper["projection"]["seasons"][0][k] for k in war) == (-6.5, 5.6, 16.1, 1.7)
+    assert tuple(slapper["projection"]["seasons"][0][k] for k in runs_and_war) == (-6.5, 5.6, 16.1, 1.7)
 
 
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
