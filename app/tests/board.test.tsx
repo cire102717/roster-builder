@@ -7,9 +7,9 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
-// (approx.), and a full season of their baserunning and fielding. The projections' later seasons are left out, and so are the league context
-// and the backtest, which the board doesn't show. They're listed by MLBAM ID, as the
-// pipeline lists them.
+// (approx.), and a full season of their baserunning and fielding. The projections'
+// later seasons are left out, and so are the league context and the backtest, which
+// the board doesn't show. They're listed by MLBAM ID, as the pipeline lists them.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
   schema_version: 8,

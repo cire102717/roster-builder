@@ -31,12 +31,12 @@ FULL_SEASON_OUTS = 3 * FULL_SEASON_INNINGS
 LINEUP_SPOTS = 9
 REPLACEMENT_RUNS_PER_600_PA = 20
 # Average fielding added to a hitter's weighted outs, as Marcel adds league-average hitting
-# to their weighted PA: half a full season at the latest season's weight. In the real
-# files, one season of Fielding Run Value predicts the next as if it had been regressed
-# by 1745 to 3140 outs; pipeline/README.md has the evidence.
+# to their weighted PA: half a full season at the latest season's weight, so 2187 outs for
+# one season of it. In the real files, one season of Fielding Run Value predicts the next
+# as if 1745 to 3140 outs of average had been added; pipeline/README.md has the evidence.
 FIELDING_REGRESSION_OUTS = marcel.WEIGHTS[0] * FULL_SEASON_OUTS // 2
-# Average baserunning added to a hitter's weighted PA: Marcel's own amount. The real files
-# say 1045 to 1475 weighted PA.
+# Average baserunning added to a hitter's weighted PA: Marcel's own amount, so 240 PA for
+# one season at the latest season's weight. The real files say 209 to 295 PA.
 BASERUNNING_REGRESSION_PA = marcel.REGRESSION_PA
 
 
@@ -62,7 +62,15 @@ def inputs(league: SeasonLine, catchers_outs: int) -> WarInputs:
     )
 
 
-def fielding_per_full_season(position: Position, seasons: Sequence[tuple[float, int]],
+class SeasonRuns(NamedTuple):
+    """A season's fielding or baserunning, in runs above average, and the playing time they
+    came in: outs in the field, or PA."""
+
+    runs: float
+    playing_time: int
+
+
+def fielding_per_full_season(position: Position, seasons: Sequence[SeasonRuns],
                              war_inputs: WarInputs) -> float:
     """A full season of the hitter's fielding at `position`, in runs above average, to one
     decimal.
@@ -80,7 +88,7 @@ def fielding_per_full_season(position: Position, seasons: Sequence[tuple[float, 
                  * war_inputs.full_season_outs, 1)
 
 
-def baserunning_per_full_season(seasons: Sequence[tuple[float, int]],
+def baserunning_per_full_season(seasons: Sequence[SeasonRuns],
                                 war_inputs: WarInputs) -> float:
     """A full season of the hitter's baserunning, in runs above average, to one decimal.
 
@@ -92,14 +100,14 @@ def baserunning_per_full_season(seasons: Sequence[tuple[float, int]],
                  * war_inputs.full_season_pa, 1)
 
 
-def _regressed(seasons: Sequence[tuple[float, int]], regression: float) -> float:
-    """Runs above average per unit of playing time, from each season's runs and playing
-    time, most recent first. Seasons are weighted as Marcel weighs PA, and `regression`
-    units of average, which is no runs, are added in, as Marcel adds the league average."""
+def _regressed(seasons: Sequence[SeasonRuns], regression: float) -> float:
+    """Runs above average per unit of playing time, from each season's, most recent first.
+    Seasons are weighted as Marcel weighs PA, and `regression` units of average, which is
+    no runs, are added in, as Marcel adds the league average."""
     weighted = list(zip(marcel.WEIGHTS, seasons))
-    runs = sum(weight * season_runs for weight, (season_runs, _) in weighted)
-    time = sum(weight * season_time for weight, (_, season_time) in weighted)
-    return runs / (time + regression)
+    runs = sum(weight * season.runs for weight, season in weighted)
+    playing_time = sum(weight * season.playing_time for weight, season in weighted)
+    return runs / (playing_time + regression)
 
 
 class RunsPerFullSeason(NamedTuple):

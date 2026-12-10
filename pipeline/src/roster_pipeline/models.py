@@ -218,7 +218,7 @@ class WarInputs(StrictModel):
     # The PA one lineup spot gets in a full season of 1458 innings, the season the
     # positional adjustments are for, in the latest season's league. To one decimal.
     full_season_pa: float
-    # The outs a team's fielders get in that full season.
+    # The outs a team gets in the field in that full season: three an inning.
     full_season_outs: int
     # The average fielding and baserunning added to a hitter's weighted outs in the field
     # and weighted PA, as Marcel adds the league average to their weighted PA.

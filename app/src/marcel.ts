@@ -2,6 +2,6 @@
 
 /** Marcel's reliability below this, about one full season of PA, is badged as low. */
 export const LOW_RELIABILITY = 0.7
-
-/** Marcel's weight for the latest of the three seasons it projects from: 5, against 4 and 3. */
-export const LATEST_SEASON_WEIGHT = 5
+/** Marcel's weights for the three seasons it projects from, most recent first, as published. The pipeline weighs
+ * fielding and baserunning by them too. */
+export const MARCEL_WEIGHTS = [5, 4, 3] as const

@@ -59,11 +59,13 @@ Projected WAR (approx.) now adds fielding and baserunning runs from Savant's run
 
 - **What changed:** #2 has Fielding Run Value weighted and regressed Marcel-style. Marcel's 5/4/3 weights are used as published, but its 1,200 PA of league average are for hitting, and fielding regresses more. Fielding gets 10,935 weighted outs of average, half a full season at 2026's weight, from the regression to the mean that the real files show. Baserunning gets Marcel's own 1,200 PA, which the real files bear out.
 - **Measured effect:** with Marcel's 1,200 PA turned into 7,601 outs instead, 78 of the 520 hitters who aren't DHs would move by 0.1 in 2027, and none by more.
+- **Backtest, before and after:** none possible. The backtest scores projected wOBA, which fielding doesn't touch, and there's no projected Fielding Run Value to score it against.
 
 ### Fielding and baserunning aren't aged
 
 - **What changed:** Marcel ages every rate by multiplying it. Fielding and baserunning are runs above average and can be negative, so multiplying would make a young poor fielder worse. Every projected season gets the same share of a full season of each.
 - **Measured effect:** none possible, since there's no published aging for them to compare against. It's listed as a limit on the methodology page.
+- **Backtest, before and after:** none possible. The backtest scores projected wOBA, which neither fielding nor baserunning touches, and it scores one projected season, where the age adjustment would barely move them.
 
 ### Fielding is shared out by projected PA
 

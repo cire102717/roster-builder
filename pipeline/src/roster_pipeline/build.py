@@ -38,10 +38,10 @@ HISTORY_SEASONS = tuple(backtest.seasons_before(SAVANT_SEASON))
 BACKTEST_LAST = HISTORY_SEASONS[-1]
 # Projected seasons: the valuation horizon is at most six.
 FIRST_PROJECTED = SAVANT_SEASON + 1
-# The seasons Marcel projects from, most recent first, as fielding and baserunning are
-# weighted too.
-MARCEL_SEASONS = tuple(range(FIRST_PROJECTED - 1, FIRST_PROJECTED - 1 - len(marcel.WEIGHTS), -1))
 LAST_PROJECTED = SAVANT_SEASON + 6
+# The seasons Marcel projects the first of them from, most recent first, which fielding and
+# baserunning are weighted over too.
+MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -304,8 +304,8 @@ class _RunValues:
     """Savant's fielding and baserunning run values, in runs above average, in each season
     Marcel projects from, by season and MLBAM ID."""
 
-    # Each fielder's Fielding Run Value and their outs in the field.
-    fielding: dict[int, dict[int, tuple[float, int]]]
+    # Each fielder's Fielding Run Value, over their outs in the field.
+    fielding: dict[int, dict[int, war.SeasonRuns]]
     # Each runner's baserunning run value.
     baserunning: dict[int, dict[int, float]]
 
@@ -315,7 +315,7 @@ class _RunValues:
         fielding = {}
         for season in MARCEL_SEASONS:
             runs = exports.fielding_runs(season)
-            fielding[season] = {mlbam_id: (runs[mlbam_id], sum(outs.values()))
+            fielding[season] = {mlbam_id: war.SeasonRuns(runs[mlbam_id], sum(outs.values()))
                                 for mlbam_id, outs in exports.fielding_outs(season).items()}
         return cls(fielding=fielding,
                    baserunning={season: exports.baserunning_runs(season)
@@ -326,15 +326,16 @@ class _RunValues:
         """A full season of the hitter's baserunning and fielding at `position`.
 
         A season a hitter has no fielding row for counts as no outs, and a season they
-        have no baserunning row for counts as no runs over their PA in it.
+        have no baserunning row for counts as no runs over their PA in it. Baserunning in a
+        season with no PA, such as a pinch runner's, counts with no PA.
         """
         return war.RunsPerFullSeason(
             baserunning=war.baserunning_per_full_season(
-                [(self.baserunning[season].get(linked.mlbam_id, 0.0),
-                  linked.lines[season].pa if season in linked.lines else 0)
+                [war.SeasonRuns(self.baserunning[season].get(linked.mlbam_id, 0.0),
+                                linked.lines[season].pa if season in linked.lines else 0)
                  for season in MARCEL_SEASONS], war_inputs),
             fielding=war.fielding_per_full_season(
-                position, [self.fielding[season].get(linked.mlbam_id, (0.0, 0))
+                position, [self.fielding[season].get(linked.mlbam_id, war.SeasonRuns(0.0, 0))
                            for season in MARCEL_SEASONS], war_inputs),
         )
 

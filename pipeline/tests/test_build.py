@@ -1043,7 +1043,8 @@ def test_a_fielders_fielding_run_value_is_regressed_toward_average_and_added_to_
     assert slapper["projection"]["seasons"][0]["war"] == 2.1
 
 
-def fielding_per_full_season(root: Path, fielding: dict[int, tuple[int, float] | None]) -> float:
+def fielding_per_full_season(root: Path,
+                             fielding: dict[int, tuple[int, float | None] | None]) -> float:
     """A full season of the fielding of a second baseman who batted in 2024-26, with his
     outs at second and Fielding Run Value in each season of `fielding`, or no row in that
     season's fielding file at all."""

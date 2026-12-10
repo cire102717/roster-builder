@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseballDecimal } from '../format.ts'
-import { LATEST_SEASON_WEIGHT, LOW_RELIABILITY } from '../marcel.ts'
+import { LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import type { Backtest, LeagueContext, WarInputs } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/methodology')({
@@ -32,8 +32,8 @@ function Methodology() {
         </p>
         <ol>
           <li>
-            <strong>The last three seasons, the latest counting most.</strong> They're weighted 5, 4 and 3, most
-            recent first.
+            <strong>The last three seasons, the latest counting most.</strong> They're weighted{' '}
+            {listed(MARCEL_WEIGHTS)}, most recent first.
           </li>
           <li>
             <strong>Pulled toward the league average.</strong> Marcel adds 1,200 PA of league-average hitting to
@@ -185,6 +185,8 @@ function ProjectedWarMethod({
   league: LeagueContext | undefined
   inputs: WarInputs
 }) {
+  // The average fielding added in, in outs at the latest season's weight.
+  const fieldingRegressionOuts = inputs.fielding_regression_outs / MARCEL_WEIGHTS[0]
   return (
     <>
       <p>
@@ -214,10 +216,10 @@ function ProjectedWarMethod({
         <li>
           <strong>Fielding runs.</strong> Savant's Fielding Run Value: the runs a hitter saved against an average
           fielder at the same positions, counting catchers' framing, blocking and throwing. Their last three seasons
-          are weighted 5, 4 and 3, as in Marcel, and average fielding is added in:{' '}
-          {count(inputs.fielding_regression_outs / LATEST_SEASON_WEIGHT)} outs, half of a full season's{' '}
-          {count(inputs.full_season_outs)}, at the latest season's weight, so {count(inputs.fielding_regression_outs)}{' '}
-          weighted outs. One season of fielding says less about the next than one season of hitting does, so it is
+          are weighted {listed(MARCEL_WEIGHTS)}, as in Marcel, and average fielding is added in:{' '}
+          {wholeNumber(fieldingRegressionOuts)} outs, {percent(fieldingRegressionOuts / inputs.full_season_outs)} of a
+          full season's {wholeNumber(inputs.full_season_outs)}, at the latest season's weight, so{' '}
+          {wholeNumber(inputs.fielding_regression_outs)} weighted outs. One season of fielding says less about the next than one season of hitting does, so it is
           pulled harder toward average than Marcel pulls hitting. A hitter gets the share of a full season of their
           fielding that their projected PA make of {inputs.full_season_pa.toFixed(1)}. A DH gets none, whatever time
           they spent in the field: the DH adjustment already allows for no glove.
@@ -225,7 +227,7 @@ function ProjectedWarMethod({
         <li>
           <strong>Baserunning runs.</strong> Savant's baserunning run value: the runs a hitter's running gained or
           cost against an average runner, taking extra bases and attempting steals. Their last three seasons are
-          weighted the same way, per PA, and {count(inputs.baserunning_regression_pa)} PA of average baserunning are
+          weighted the same way, per PA, and {wholeNumber(inputs.baserunning_regression_pa)} PA of average baserunning are
           added in, as Marcel adds league-average hitting. A hitter gets the share of a full season of their
           baserunning that their projected PA make of {inputs.full_season_pa.toFixed(1)}.
         </li>
@@ -242,6 +244,11 @@ function ProjectedWarMethod({
           per win.
         </li>
       </ol>
+      <p>
+        A season a hitter has no row for in Savant's fielding file counts as no outs, and one with no row in its
+        baserunning file as no runs over that season's PA. Savant leaves a few fielders' Fielding Run Value blank,
+        each with a handful of outs, and a blank counts as no runs.
+      </p>
       <p>
         A hitter's position is where they got the most outs in the field in {season}, in Savant's Fielding Run Value
         file. A hitter whose outs in the field come to under half their games, at 27 outs a game, or who never took
@@ -276,6 +283,10 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
   const least = byRuns.at(-1)
   // Marcel's playing time: at least 200 PA.
   const leastReplacementRuns = (inputs.replacement_runs_per_600_pa * 200) / 600
+  // The seasons fielding is weighted over whose catchers framed before the ABS challenge system.
+  const framedBeforeAbs = MARCEL_WEIGHTS.map((_, back) => season - back)
+    .filter((weighted) => weighted < ABS_CHALLENGE_FIRST_SEASON)
+    .reverse()
   return (
     <>
       {most && least && (
@@ -295,11 +306,13 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
         A hitter's fielding and baserunning aren't aged. Every projected season gets the same share of a full season
         of each, so an aging hitter's are likely overstated.
       </li>
-      <li>
-        Catchers' fielding counts their framing in 2024 and 2025, before the ABS challenge system. In 2026, its first
-        season, the best and worst framers were about half as far apart as in 2025, so a catcher's fielding may be
-        overstated, good or bad.
-      </li>
+      {framedBeforeAbs.length > 0 && (
+        <li>
+          Catchers' fielding counts their framing in {listed(framedBeforeAbs)}, before the ABS challenge system. In{' '}
+          {ABS_CHALLENGE_FIRST_SEASON}, its first season, the best and worst framers were about half as far apart as
+          in {ABS_CHALLENGE_FIRST_SEASON - 1}, so a catcher's fielding may be overstated, good or bad.
+        </li>
+      )}
       <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
     </>
   )
@@ -326,9 +339,22 @@ function seasonRange(first: number, last: number): string {
   return `${first}–${String(last % 100).padStart(2, '0')}`
 }
 
-/** A whole number with thousands separated, as the page writes counts: 10,935. */
-function count(value: number): string {
+/** The first season of MLB's ABS challenge system, which left catchers less to frame. */
+const ABS_CHALLENGE_FIRST_SEASON = 2026
+
+/** A whole number with thousands separated: 10,935. */
+function wholeNumber(value: number): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+}
+
+/** A share as a whole percentage: 50%. */
+function percent(share: number): string {
+  return `${Math.round(share * 100)}%`
+}
+
+/** Items as a sentence lists them: 5, 4 and 3. */
+function listed(items: readonly (number | string)[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('')
 }
 
 /** Runs with their sign, to one decimal: +2.5, -7.5. */
