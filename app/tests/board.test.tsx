@@ -63,7 +63,7 @@ const SAMPLE: Snapshot = {
       projection: {
         reliability: 0.86,
         seasons: [
-          { season: 2027, age: 27, pa: 590.5, ab: 528, r: 82.41, h: 135.59, doubles: 28.28,
+          { season: 2027, age: 27, pa: 590.5, ab: 527, r: 82.41, h: 135.59, doubles: 28.28,
             triples: 4.26, hr: 22.82, rbi: 74.79, sb: 26.61, cs: 5.59, bb: 46.15, so: 127.7,
             ibb: 2.49, hbp: 12.49, sh: 0.85, sf: 4.24, gidp: 6.42 },
         ],
@@ -72,21 +72,50 @@ const SAMPLE: Snapshot = {
   ],
 }
 
-// The same three hitters' 2027 projections as the board shows them, rounded.
+// The same three hitters' 2027 projections as the board shows them, as whole numbers.
+// A half goes to the even number, as in Tango's published projections, so Abrams's
+// 590.5 PA shows as 590.
 const DURAN_2027 = { Hitter: 'Rodolfo Durán', Age: '29', Reliability: '0.27 Low', PA: '246',
   AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8', RBI: '26', SB: '3', CS: '1',
   BB: '21', SO: '57' }
 const ABREU_2027 = { Hitter: 'Wilyer Abreu', Age: '28', Reliability: '0.84', PA: '581',
   AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22', RBI: '74', SB: '8', CS: '4',
   BB: '59', SO: '132' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Age: '27', Reliability: '0.86', PA: '591',
-  AB: '528', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23', RBI: '75', SB: '27', CS: '6',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Age: '27', Reliability: '0.86', PA: '590',
+  AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23', RBI: '75', SB: '27', CS: '6',
   BB: '46', SO: '128' }
 
 test('the board lists every hitter with their projected 2027 line and its reliability', async () => {
   const board = await openBoard(SAMPLE)
 
   expect(rowsOf(board)).toEqual([DURAN_2027, ABREU_2027, ABRAMS_2027])
+})
+
+// Their 2026 lines, as the board shows them.
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', G: '38', PA: '91', AB: '82', R: '8', H: '12',
+  '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', G: '157', PA: '679', AB: '597', R: '81', H: '148',
+  '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', G: '152', PA: '654', AB: '579', R: '93', H: '151',
+  '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
+
+test('the board can show each hitter\'s 2026 line instead', async () => {
+  await openBoard(SAMPLE)
+
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(rowsOf(board)).toEqual([DURAN_2026, ABREU_2026, ABRAMS_2026])
+})
+
+test('the 2026 lines sort too', async () => {
+  await openBoard(SAMPLE)
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+  const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+
+  fireEvent.click(within(within(board).getByRole('columnheader', { name: 'G' })).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán'])
 })
 
 test('a reliability below 0.70 is badged as low', async () => {

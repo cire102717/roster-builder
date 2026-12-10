@@ -585,7 +585,7 @@ def test_a_lahman_season_without_a_plate_appearance_is_left_out(tmp_path):
 
 
 def projection_sources(root: Path) -> SourceFiles:
-    """Two 2026 batters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB."""
+    """Two 2026 hitters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB."""
     return (
         SourceFiles(root)
         .person("tester01", "Alex", "Tester")
@@ -641,10 +641,9 @@ def test_pitchers_batting_is_left_out_of_the_league_average(tmp_path):
     assert with_pitcher == alone
 
 
-def test_a_position_player_who_pitched_in_a_blowout_counts_toward_the_league_average(
-        tmp_path):
-    # In 2025, 71 position players pitched, most of them once, with 12,017 PA between
-    # them. Tango's 2012 forecasts match best with them left in.
+def test_a_hitter_who_pitched_in_a_blowout_counts_toward_the_league_average(tmp_path):
+    # In 2025, 71 hitters pitched, most of them once, with 12,017 PA between them.
+    # Tango's 2012 projections match best with them left in.
     alone = projection_with_a_2025_teammate(tmp_path / "a")
     with_mop_up = projection_with_a_2025_teammate(tmp_path / "b", G_all=30, G_p=1)
 

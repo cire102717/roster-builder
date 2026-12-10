@@ -1,10 +1,9 @@
 """Marcel, the projection method Tom Tango published, exactly as published (ADR-0004).
 
-The rules are the ones that reproduce Tango's own 2012 forecasts from Lahman's 2009-11
-lines; pipeline/README.md has the evidence.
+The rules are the ones that reproduce Tango's own published 2012 projections from
+Lahman's 2009-11 lines; pipeline/README.md has the evidence.
 """
 
-import math
 from collections.abc import Mapping, Sequence
 
 from roster_pipeline.models import ProjectedSeason, Projection, SeasonLine
@@ -14,11 +13,11 @@ WEIGHTS = (5, 4, 3)
 # The league average is added in at this many weighted PA, so a hitter with little
 # history is pulled most of the way to it.
 REGRESSION_PA = 1200
-# Hitters improve until this age and decline after it: by this share of each rate for
-# every year younger, and by this share for every year older.
+# Hitters improve until this age and decline after it: each rate gains this share for
+# every year younger, and loses this share for every year older.
 PEAK_AGE = 29
-YOUNGER = 0.006
-OLDER = 0.003
+GAIN_PER_YEAR_YOUNGER = 0.006
+LOSS_PER_YEAR_OLDER = 0.003
 # Stats where more is worse. Aging works the other way on them, so the age factor
 # divides them instead.
 _WORSE_WITH_MORE = frozenset({"so", "cs", "gidp"})
@@ -66,32 +65,41 @@ def project(history: Sequence[SeasonLine], league: Mapping[int, SeasonLine], *,
 
 def _aged(rates: Mapping[str, float], age: int) -> dict[str, float]:
     """The rates a year on, at `age`."""
-    factor = 1 + (PEAK_AGE - age) * (YOUNGER if age < PEAK_AGE else OLDER)
+    factor = 1 + (PEAK_AGE - age) * (GAIN_PER_YEAR_YOUNGER if age < PEAK_AGE
+                                     else LOSS_PER_YEAR_OLDER)
     return {stat: rate / factor if stat in _WORSE_WITH_MORE else rate * factor
             for stat, rate in rates.items()}
 
 
 def _projected_season(season: int, age: int, pa: float,
                       rates: Mapping[str, float]) -> ProjectedSeason:
-    counts = {stat: rate * pa for stat, rate in rates.items()}
+    """The season's projected line: each rate over the PA, to 2 decimals.
+
+    AB is worked out from the stored values, each rounded whole as Tango's are and as
+    the board shows them, so the line adds up.
+    """
+    counts = {stat: round(rate * pa, 2) for stat, rate in rates.items()}
+    stored_pa = round(pa, 2)
     return ProjectedSeason(
         season=season,
         age=age,
-        pa=round(pa, 2),
-        ab=_round_half_up(pa) - sum(_round_half_up(counts[stat])
-                                    for stat in ("bb", "hbp", "sh", "sf")),
-        **{stat: round(count, 2) for stat, count in counts.items()},
+        pa=stored_pa,
+        ab=_whole(stored_pa) - sum(_whole(counts[stat]) for stat in ("bb", "hbp", "sh", "sf")),
+        **counts,
     )
 
 
 def _pa(lines: Mapping[int, SeasonLine], season: int) -> int:
+    """The hitter's PA in `season`, or 0 if he didn't play in it."""
     return lines[season].pa if season in lines else 0
 
 
 def _rate(line: SeasonLine, stat: str) -> float:
+    """The stat per PA in that line."""
     return getattr(line, stat) / line.pa
 
 
-def _round_half_up(value: float) -> int:
-    """Rounds as people do, and as the board's display does: halves go up."""
-    return math.floor(value + 0.5)
+def _whole(value: float) -> int:
+    """Rounds as Tango's published projections do, and the board does: a half goes to
+    the even number, so 602.5 is 602 and 595.5 is 596."""
+    return round(value)

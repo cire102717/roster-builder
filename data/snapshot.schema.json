@@ -45,7 +45,7 @@
     },
     "ProjectedSeason": {
       "additionalProperties": false,
-      "description": "One season of a projection. Stats are to two decimals, except AB, which is worked\nout from the rounded PA, BB, HBP, SH and SF, as in Tango's forecasts, so a line\nrounded for display adds up.",
+      "description": "One season of a projection. Stats are to two decimals, except AB: PA less BB,\nHBP, SH and SF, each as a whole number, as in Tango's published projections. A half\ngoes to the even number, as the board shows it, so the line adds up.",
       "properties": {
         "season": {
           "title": "Season",

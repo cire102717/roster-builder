@@ -46,9 +46,9 @@ export interface Projection {
   seasons: ProjectedSeason[];
 }
 /**
- * One season of a projection. Stats are to two decimals, except AB, which is worked
- * out from the rounded PA, BB, HBP, SH and SF, as in Tango's forecasts, so a line
- * rounded for display adds up.
+ * One season of a projection. Stats are to two decimals, except AB: PA less BB,
+ * HBP, SH and SF, each as a whole number, as in Tango's published projections. A half
+ * goes to the even number, as the board shows it, so the line adds up.
  */
 export interface ProjectedSeason {
   season: number;

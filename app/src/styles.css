@@ -39,6 +39,19 @@ footer {
   color: #555;
 }
 
+fieldset {
+  display: flex;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+legend {
+  float: left;
+  font-weight: 600;
+}
+
 th button {
   font: inherit;
   font-weight: 600;

@@ -75,22 +75,22 @@ Every hitter gets a projection for each season from 2027 through 2032, with its 
 
 ### Marcel as published
 
-Tango's detailed description is his 2004 post, [The 2004 Marcels](https://tangotiger.net/archives/stud0346.shtml), where the comment thread corrects the age adjustment's sign. The post leaves some steps unexplained, such as its "rebaseline". So the rules below are the ones that reproduce his own published 2012 forecasts ([marcel2012.zip](http://www.tangotiger.net/marcel/)) from Lahman's 2009–11 lines. Across his 863 hitters, PA, 3B, HR, CS, IBB, HBP, GIDP and reliability match his rounded numbers for every hitter, and every other stat for at least 94% of them. Only 4 of the 14,671 projected values are more than 1 from his, and none is more than 2. Lahman's corrections since 2012 would account for differences that small.
+Tango's detailed description is his 2004 post, [The 2004 Marcels](https://tangotiger.net/archives/stud0346.shtml), where the comment thread corrects the age adjustment's sign. The post leaves some steps unexplained, such as its "rebaseline". So the rules below are the ones that reproduce his own published 2012 projections ([marcel2012.zip](http://www.tangotiger.net/marcel/)) from Lahman's 2009–11 lines. Across his 863 hitters, PA and reliability match his whole numbers for every hitter. Age matches for all but 3, whose birth year in Lahman is a year off his. Every other stat matches for at least 93% of hitters: AB 93%, H 95%, and the rest 97% or more. Only 4 of the 14,671 projected values are more than 1 from his, and none is more than 2. Lahman's corrections since 2012 could account for differences that small.
 
 - **Seasons:** the three before the projected one, weighted 5/4/3, most recent first. A season the hitter didn't play counts as no PA.
 - **Regression:** 1200 PA of league average are added to the hitter's weighted lines. The league average mixes each season's league rate per PA by the hitter's own weighted PA in that season.
-- **League:** MLB-wide, every batter except that season's pitchers: players whose games pitched were at least half their games. Tango's post removes "all pitchers' hitting totals". Leaving out everyone in Lahman's Pitching table instead matches his 2012 forecasts less well (SO 90% against 97%). In 2025 it would also leave out 71 position players who pitched, mostly once in a blowout, with 12,017 PA between them.
+- **League:** MLB-wide, everyone who batted except that season's pitchers: players whose games pitched were at least half their games. Tango's post removes "all pitchers' hitting totals". Leaving out everyone in Lahman's Pitching table instead matches his 2012 projections less well (SO 90% against 97%). In 2025 it would also leave out 71 hitters who pitched, mostly once in a blowout, with 12,017 PA between them.
 - **Rebaseline:** each rate is restated against the latest season's league, multiplied by the latest league rate over the hitter's league mix.
 - **Age:** the projected season minus the birth year, from Lahman or, for hitters Lahman doesn't have yet, the register. Rates rise 0.6% for every year under 29 and fall 0.3% for every year over. SO, CS and GIDP, where more is worse, are divided by the same factor instead. A hitter with no birth year stops the build.
 - **Playing time:** PA is 0.5 × last season's PA + 0.1 × the season before's + 200.
-- **AB:** PA less BB, HBP, SH and SF, each rounded, as in Tango's forecasts, so a rounded line adds up.
+- **AB:** PA less BB, HBP, SH and SF, each as a whole number, as in Tango's projections.
 - **Reliability:** weighted PA / (weighted PA + 1200): how much of the projection rests on the hitter's own history.
 
-Counts are stored to two decimals, and the board rounds them, halves up. The board badges a reliability under 0.70, about one full season of PA. Marcel doesn't define "low".
+Counts are stored to two decimals. The board shows them as whole numbers, rounded as Tango's are: a half goes to the even number, so 602.5 PA is 602 and 595.5 is 596. Of his projected PAs that end in a half, as many go down as up. AB is worked out from the stored values rounded the same way, so every line adds up as shown. The board badges a reliability under 0.70, about one full season of PA. Marcel doesn't define "low".
 
 ### Departures from Marcel
 
-ADR-0004 makes any departure deliberate. There are two:
+ADR-0004 makes any departure deliberate, with an entry in [`CHANGELOG.md`](../CHANGELOG.md). There are two:
 
 - **2026's league is everyone in Savant's batting file.** Lahman has no 2026 appearances yet to tell pitchers apart, and with the universal DH, pitchers hardly bat. Savant only lists players with 10 PA or more. For 2025, where both can be built, the Savant file's league rates are within 0.2% of Lahman's on every stat except SH, which is 0.78% lower.
 - **2028–32 aren't Marcel, which projects one season.** Each later season multiplies the previous season's rates by the age factor for its age, with PA held at 2027's.
@@ -121,7 +121,7 @@ uv run pytest
 ```
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise.
-- `tests/test_marcel.py` checks Marcel against Tango's published 2012 forecasts for four hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, and Lawrie with one partial season. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's.
+- `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code.
 
 ## Data license

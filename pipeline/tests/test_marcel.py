@@ -1,9 +1,9 @@
-"""Seam 2: Marcel's projection, checked against Tango's own published forecasts.
+"""Seam 1: Marcel's projection, checked against Tango's own published projections.
 
-Tango published Marcel's 2012 forecasts at http://www.tangotiger.net/marcel/
+Tango published Marcel's 2012 projections at http://www.tangotiger.net/marcel/
 (marcel2012.zip, BattingMarcel.csv). The inputs here are the 2009-11 lines from the
-Lahman Baseball Database's 2025 release. Each season's league is every batter except
-pitchers: players whose games pitched were at least half their games that season.
+Lahman Baseball Database's 2025 release. Each season's league is everyone who batted
+except pitchers: players whose games pitched were at least half their games that season.
 
 Tango's numbers are whole numbers, and Lahman has corrected some stats since 2012,
 so each projected stat must be within 1 of his.
@@ -44,24 +44,26 @@ def assert_matches_tango(projection: Projection, *, age: int, reliability: float
     assert off_by_more_than_1 == {}
 
 
-def test_a_full_time_hitter_at_29_matches_tangos_forecast():
-    # Joey Votto: three full seasons, and at 29 no age adjustment.
-    history = [
-        SeasonLine.from_counts(2009, {
-            "g": 131, "ab": 469, "r": 82, "h": 151, "doubles": 38, "triples": 1, "hr": 25,
-            "rbi": 84, "sb": 4, "cs": 1, "bb": 70, "so": 106, "ibb": 10, "hbp": 4, "sh": 0,
-            "sf": 1, "gidp": 8}),
-        SeasonLine.from_counts(2010, {
-            "g": 150, "ab": 547, "r": 106, "h": 177, "doubles": 36, "triples": 2, "hr": 37,
-            "rbi": 113, "sb": 16, "cs": 5, "bb": 91, "so": 125, "ibb": 8, "hbp": 7, "sh": 0,
-            "sf": 3, "gidp": 11}),
-        SeasonLine.from_counts(2011, {
-            "g": 161, "ab": 599, "r": 101, "h": 185, "doubles": 40, "triples": 3, "hr": 29,
-            "rbi": 103, "sb": 8, "cs": 6, "bb": 110, "so": 129, "ibb": 15, "hbp": 4, "sh": 0,
-            "sf": 6, "gidp": 20}),
-    ]
+# Joey Votto's 2009-11 lines.
+VOTTO = [
+    SeasonLine.from_counts(2009, {
+        "g": 131, "ab": 469, "r": 82, "h": 151, "doubles": 38, "triples": 1, "hr": 25,
+        "rbi": 84, "sb": 4, "cs": 1, "bb": 70, "so": 106, "ibb": 10, "hbp": 4, "sh": 0,
+        "sf": 1, "gidp": 8}),
+    SeasonLine.from_counts(2010, {
+        "g": 150, "ab": 547, "r": 106, "h": 177, "doubles": 36, "triples": 2, "hr": 37,
+        "rbi": 113, "sb": 16, "cs": 5, "bb": 91, "so": 125, "ibb": 8, "hbp": 7, "sh": 0,
+        "sf": 3, "gidp": 11}),
+    SeasonLine.from_counts(2011, {
+        "g": 161, "ab": 599, "r": 101, "h": 185, "doubles": 40, "triples": 3, "hr": 29,
+        "rbi": 103, "sb": 8, "cs": 6, "bb": 110, "so": 129, "ibb": 15, "hbp": 4, "sh": 0,
+        "sf": 6, "gidp": 20}),
+]
 
-    projection = project_2012(history, birth_year=1983)
+
+def test_a_full_time_hitter_at_29_matches_tangos_projection():
+    # Joey Votto: three full seasons, and at 29 no age adjustment.
+    projection = project_2012(VOTTO, birth_year=1983)
 
     assert_matches_tango(projection, age=29, reliability=0.87, pa=624, ab=533, r=89, h=163,
                          doubles=35, triples=2, hr=27, rbi=91, sb=10, cs=4, bb=82, so=117,
@@ -85,7 +87,7 @@ JETER = [
 ]
 
 
-def test_an_aging_veteran_matches_tangos_forecast():
+def test_an_aging_veteran_matches_tangos_projection():
     # Derek Jeter at 38: nine years past 29, so his rates fall, and his strikeouts,
     # times caught stealing and double plays, where more is worse, rise.
     projection = project_2012(JETER, birth_year=1974)
@@ -108,11 +110,51 @@ def test_later_seasons_repeat_the_age_adjustment_with_pa_held():
     assert at_40.hr == pytest.approx(at_38.hr * 0.97 * 0.967, abs=0.01)
     assert at_39.so == pytest.approx(at_38.so / 0.97, abs=0.01)
     assert at_40.so == pytest.approx(at_38.so / 0.97 / 0.967, abs=0.01)
-    # AB is still PA less the rest, rounded: 577 - 45 - 5 - 3 - 3.
-    assert at_40.ab == 577 - round(at_40.bb) - round(at_40.hbp) - round(at_40.sh) - round(at_40.sf)
+    # AB is still PA less the rest, each rounded: 577 - 43 - 5 - 3 - 3.
+    assert (at_40.bb, at_40.hbp, at_40.sh, at_40.sf) == (43.35, 5.16, 2.53, 2.69)
+    assert at_40.ab == 523
 
 
-def test_a_young_hitter_with_two_seasons_matches_tangos_forecast():
+def test_a_half_rounds_to_the_even_number_as_in_tangos_projections():
+    # Ben Zobrist at 31: his PA comes to 602.5, which Tango shows as 602, so his AB is
+    # 602 - 72 - 3 - 3 - 6 = 518. Tango rounds every half to the even number: of the
+    # projected PAs that end in a half, as many go up as down.
+    history = [
+        SeasonLine.from_counts(2009, {
+            "g": 152, "ab": 501, "r": 91, "h": 149, "doubles": 28, "triples": 7, "hr": 27,
+            "rbi": 91, "sb": 17, "cs": 6, "bb": 91, "so": 104, "ibb": 4, "hbp": 2, "sh": 1,
+            "sf": 4, "gidp": 7}),
+        SeasonLine.from_counts(2010, {
+            "g": 151, "ab": 541, "r": 77, "h": 129, "doubles": 28, "triples": 2, "hr": 10,
+            "rbi": 75, "sb": 24, "cs": 3, "bb": 92, "so": 107, "ibb": 1, "hbp": 3, "sh": 7,
+            "sf": 12, "gidp": 10}),
+        SeasonLine.from_counts(2011, {
+            "g": 156, "ab": 588, "r": 99, "h": 158, "doubles": 46, "triples": 6, "hr": 20,
+            "rbi": 91, "sb": 19, "cs": 6, "bb": 77, "so": 128, "ibb": 1, "hbp": 2, "sh": 2,
+            "sf": 5, "gidp": 9}),
+    ]
+
+    projection = project_2012(history, birth_year=1981)
+
+    assert_matches_tango(projection, age=31, reliability=0.87, pa=602, ab=518, r=79, h=134,
+                         doubles=32, triples=4, hr=16, rbi=76, sb=19, cs=5, bb=72, so=109,
+                         ibb=2, hbp=3, sh=3, sf=6, gidp=8)
+    [season] = projection.seasons
+    assert (season.pa, season.ab) == (602.5, 518)
+
+
+def test_a_projected_line_adds_up_once_rounded():
+    # Votto at 38, in 2021: his BB comes to just under 71.5 and is stored as 71.5, which
+    # rounds to 72. Shown whole, the line is 624 PA, 72 BB, 4 HBP, 0 SH and 3 SF.
+    projection = project(VOTTO, LEAGUE, birth_year=1983, first=2012, last=2021)
+
+    at_38 = projection.seasons[-1]
+    assert (at_38.season, at_38.age) == (2021, 38)
+    assert (at_38.pa, at_38.bb, at_38.hbp, at_38.sh, at_38.sf) == (624.3, 71.5, 4.25, 0.41, 3.18)
+    assert at_38.ab == 624 - 72 - 4 - 0 - 3
+
+
+def test_a_young_hitter_with_two_seasons_matches_tangos_projection():
     # Giancarlo Stanton at 23, six years short of 29, with no 2009 season.
     history = [
         SeasonLine.from_counts(2010, {

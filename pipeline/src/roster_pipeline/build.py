@@ -14,7 +14,6 @@ from roster_pipeline.models import (
     Hitter,
     Manifest,
     OverlapCheck,
-    Projection,
     SeasonLine,
     Snapshot,
     UnmatchedPlayer,
@@ -177,6 +176,7 @@ def _league(lahman_lines: LahmanLines, exports: savant.SavantExports,
 
 
 def _total(season: int, lines: Iterable[SeasonLine]) -> SeasonLine:
+    """The lines summed into one, for a league total."""
     totals: Counter[str] = Counter()
     for line in lines:
         totals.update(line.model_dump(exclude={"season", "pa"}))
@@ -222,18 +222,14 @@ def _hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
             continue
         hitters.append(Hitter(mlbam_id=mlbam_id, lahman_id=lahman_id, name=name,
                               seasons=seasons,
-                              projection=_projection(seasons, league, int(birth_year))))
+                              projection=marcel.project(
+                                  seasons, league, birth_year=int(birth_year),
+                                  first=FIRST_PROJECTED, last=LAST_PROJECTED)))
     if no_birth_year:
         raise ValueError("lahman/People.csv or the Chadwick register has no birth year for "
                          "these hitters, so Marcel can't age them: "
                          + ", ".join(no_birth_year))
     return hitters, unmatched
-
-
-def _projection(seasons: list[SeasonLine], league: dict[int, SeasonLine],
-                birth_year: int) -> Projection:
-    return marcel.project(seasons, league, birth_year=birth_year, first=FIRST_PROJECTED,
-                          last=LAST_PROJECTED)
 
 
 def _name(person: dict[str, str]) -> str:
@@ -281,7 +277,7 @@ class _SourceReader:
 
 def _pitching_seasons(appearances: Rows) -> set[tuple[str, int]]:
     """Each (player, season) in which the player's games pitched were at least half their
-    games, all teams combined. A position player who pitched in a blowout isn't one.
+    games, all teams combined. A hitter who pitched in a blowout isn't one.
 
     Lahman leaves some early seasons' games blank, and a blank counts as none.
     """
