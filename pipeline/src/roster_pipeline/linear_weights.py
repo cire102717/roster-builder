@@ -74,10 +74,16 @@ def league_context(league: SeasonLine) -> LeagueContext:
 
 
 def woba(line: SeasonLine | ProjectedLine, weights: WobaWeights) -> float:
-    """The line's wOBA, to three decimals: its events times their weights, over
-    AB + BB - IBB + SF + HBP. Intentional walks and sacrifice bunts don't count."""
+    """The line's wOBA, to three decimals: its events times their weights, over the PA
+    wOBA counts."""
     events = sum(getattr(weights, name) * count for name, count in _event_counts(line).items())
-    return round(events / (line.ab + line.bb - line.ibb + line.sf + line.hbp), 3)
+    return round(events / woba_pa(line), 3)
+
+
+def woba_pa(line: SeasonLine | ProjectedLine) -> float:
+    """The PA wOBA counts: AB + BB - IBB + SF + HBP. Intentional walks and sacrifice bunts
+    don't count."""
+    return line.ab + line.bb - line.ibb + line.sf + line.hbp
 
 
 def _event_counts(line: SeasonLine | ProjectedLine) -> dict[str, float]:

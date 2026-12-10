@@ -35,7 +35,7 @@ The wizard downloads three exports for each of 2024, 2025 and 2026:
 | `fielding-run-value-<season>.csv` | Fielding Run Value | Regular season, fielders at all positions, the lowest minimums |
 | `baserunning-run-value-<season>.csv` | Baserunning Run Value | Regular season, runners, minimum 1 opportunity |
 
-Fielding and baserunning aren't used yet; Projected WAR (approx.) will use them.
+The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.). Fielding Run Value itself, and the baserunning files, aren't used yet: #14 adds them.
 
 The build stops if any file isn't the download the wizard asked for, and names every file that's wrong and the problem, so one more run of the wizard can fix them all:
 
@@ -55,6 +55,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Hitters Lahman doesn't have yet:** a player in the 2026 batting file whom the register has, but Lahman doesn't, debuted after Lahman's latest release. They have no `lahman_id`, and their name comes from the register. There are 97 in 2026, and the register shows every one of them debuting that year.
 - **Unmatched players:** a player in the 2026 batting file whose MLBAM ID isn't in the register is left out of the snapshot and listed in the manifest with the reason `not_in_register`. Nobody is dropped silently.
 - **Missing sources stop the build:** so does a 2024–25 Lahman batting line with no People row, since there'd be no name or ID to link them by.
+- **Position:** each hitter's primary position in 2026, by the rule in [Projected WAR (approx.)](#position).
 - **Order:** hitters are listed by MLBAM ID so data PRs show clean diffs.
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
@@ -126,7 +127,7 @@ On the real files, 292 hitters are scored. Left out are 23 with no season in 202
 
 ## Linear weights and wOBA
 
-Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2024–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. Projected WAR (approx.) will use them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
+Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2024–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
 
 ### The method
 
@@ -161,6 +162,45 @@ The snapshot's `league` holds them, so a refresh's `data:` PR shows any change.
 - **2026's league comes from Savant,** as it does for Marcel. That departs from ADR-0003, which has each season's run environment come from Lahman, because Lahman hasn't published 2026 yet. For 2025, where both can be built, Savant's file gives weights within 0.001 of Lahman's. [`CHANGELOG.md`](../CHANGELOG.md) records the departure, and the switch to Lahman (#34) ends it.
 - **Runs per out count outs as Base Runs does:** AB − H + CS + GIDP. Sacrifices and other outs on the bases are left out.
 
+## Projected WAR (approx.)
+
+Every projected season, 2027 through 2032, gets Projected WAR (approx.): our own approximation of wins above replacement (ADR-0003). FanGraphs' and Baseball-Reference's versions are off-limits (ADR-0001), so it's always labeled approximate. For now it's batting, position and replacement level. Fielding and baserunning come next (#14).
+
+Every projected season is weighed against 2026's league, as its wOBA is, because Marcel restates every projection against the latest season's league. The snapshot's `war_inputs` hold what every hitter shares, and each projected season holds its runs and its Projected WAR (approx.).
+
+### The method
+
+1. **Batting runs:** the runs the projected wOBA is worth above the league's, (wOBA − league wOBA) ÷ wOBA scale × the PA wOBA counts, AB + BB − IBB + SF + HBP. Dividing by the scale puts the difference back into runs, so this is the hitter's linear-weights runs above the league average.
+2. **Positional runs:** the standard positional adjustment for the hitter's position, × projected PA ÷ the PA of a full season. The adjustments are in runs per full season of 1,458 innings, 162 games of nine, as [FanGraphs' library](https://library.fangraphs.com/misc/war/positional-adjustment/) sets them out: C +12.5, SS +7.5, 2B, 3B and CF +2.5, LF and RF −7.5, 1B −12.5, DH −17.5. A full season's PA are what one of the nine lineup spots gets in 1,458 innings: 1,458 × the league's PA ÷ its innings ÷ 9.
+3. **Replacement runs:** 20 for every 600 projected PA, the rule of thumb in ADR-0003.
+4. **Runs per win:** Tango's formula, as [FanGraphs' library](https://library.fangraphs.com/misc/war/converting-runs-to-wins/) gives it: 1.5 × the league's runs per nine innings + 3.
+5. **Projected WAR (approx.):** batting, positional and replacement runs added up, over runs per win.
+
+The league's runs and PA are everyone in Savant's 2026 batting file, the league its weights come from. Its innings are its catchers' outs in Savant's 2026 fielding file, over 3: there's always one catcher on the field. For 2024 and 2025, the catchers' outs equal Lahman's IPouts exactly.
+
+Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. Each run total is worked out from stored values and stored to one decimal, and Projected WAR (approx.) from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
+
+| Runs per nine innings | Runs per win | Full season | Replacement |
+| --- | --- | --- | --- |
+| 4.544 | 9.82 | 690.5 PA | 20 runs per 600 PA |
+
+### Position
+
+A hitter's primary position is where they got the most outs in the field in 2026, by Savant's Fielding Run Value file, which counts them at each position. Its `outs_total` is left out, because it also counts outs a hitter got while pitching.
+
+- **DH:** Savant has no DH games, so time at DH is the games a hitter didn't spend in the field. A hitter whose outs in the field come to under half their games, at 27 outs a game, is a DH. So is one who never took the field: Savant leaves them out of the file. In 2026, 31 of the 317 hitters with 250 PA are DHs, among them Ohtani, Ozuna and Yandy Díaz, who have no fielding row at all. Of all 630 hitters, 110 are DHs. A hitter's games include those they only pinch-hit in, so 31 of the 110 got 20 or more games' worth of outs in the field. Salvador Perez got 64, 42 of them at catcher and 22 at first base, in 152 games.
+- **Ties** go to the position first in the scorer's order: C, 1B, 2B, 3B, SS, LF, CF, RF.
+- **Every projected season** keeps the 2026 position.
+
+For 2025, where Lahman's Appearances can say too, the rule picks the position a hitter played most games at for 299 of the 308 hitters with 250 PA. The 9 others split their time almost evenly, such as Agustín Ramírez, with 73 games at catcher and 63 at DH. Lahman counts any game at a position, so a late-inning move counts as a game, where Savant counts outs.
+
+### Limits
+
+- **One position.** A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's 30 runs over a full season, about 3 wins. It cuts both ways: Perez is a DH, and Liam Hicks is a catcher, though he got 22 games' worth of outs at first base. [`CHANGELOG.md`](../CHANGELOG.md#each-hitter-gets-one-positions-adjustment) measures what sharing the adjustment by time would change.
+- **No fielding or baserunning yet.** It undervalues hitters who are worth more with the glove or on the bases than their position suggests. #14 adds them.
+- **2026's run environment for every season.** The league's offense isn't projected, and nor is a hitter's position.
+- **Playing time sets replacement runs.** Marcel gives every hitter at least 200 PA, so every hitter gets at least 6.7 replacement runs. Between them, the board's hitters are projected for 234,640 PA in 2027, against the 183,626 they batted in 2026, so their Projected WAR (approx.) adds up to more than a season holds.
+
 ## Provenance manifest
 
 `data/manifest.json` records what the snapshot was built from:
@@ -186,6 +226,7 @@ uv run pytest
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
+- Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license

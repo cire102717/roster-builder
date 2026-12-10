@@ -4,7 +4,7 @@ checks that each file is the one the wizard asked for."""
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from roster_pipeline.models import SeasonLine
+from roster_pipeline.models import Position, SeasonLine
 
 # Each export's columns, exactly as Savant writes them. A file with any other columns
 # isn't the download the wizard asked for.
@@ -47,6 +47,13 @@ _COLUMN_BY_FIELD = {
     "gidp": "b_gnd_into_dp",
 }
 
+# The fielding column for each position's outs, in the scorer's order: outs_2 is the
+# catcher's. outs_total also counts outs got while pitching, which no column here does.
+_OUTS_COLUMN_BY_POSITION: dict[Position, str] = {
+    "C": "outs_2", "1B": "outs_3", "2B": "outs_4", "3B": "outs_5", "SS": "outs_6",
+    "LF": "outs_7", "CF": "outs_8", "RF": "outs_9",
+}
+
 Rows = list[dict[str, str]]
 
 
@@ -70,6 +77,13 @@ class SavantExports:
             )
             for row in self.batting[season]
         }
+
+    def fielding_outs(self, season: int) -> dict[int, dict[Position, int]]:
+        """The outs each fielder in the season's fielding file got at each position, in
+        the scorer's order, by MLBAM ID."""
+        return {int(row["id"]): {position: int(row[column])
+                                 for position, column in _OUTS_COLUMN_BY_POSITION.items()}
+                for row in self.fielding_run_value[season]}
 
     def player_names(self, season: int) -> dict[int, str]:
         """The name of everyone in the season's batting file, by MLBAM ID."""

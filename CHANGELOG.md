@@ -30,3 +30,23 @@ Each season's linear weights are derived from its league with Base Runs, as set 
 - **Measured effect:** for 2025, where both can be built, weights from Savant's file are within 0.001 of Lahman's, and the wOBA scale is the same to three decimals.
 - **In the backtest (#12):** 2025 plays 2026's part, so Marcel's projected 2026 wOBA uses weights from Savant's 2025 file in the same way, though Lahman covers 2025. Its effect on the backtest is part of the before and after in the Marcel entry above.
 - **Ends:** when 2026 switches to Lahman (#34).
+
+## Projected WAR (approx.) (#13)
+
+Projected WAR (approx.) is worked out as set out in [`pipeline/README.md`](pipeline/README.md#projected-war-approx): batting, position and replacement level for now, with fielding and baserunning to come in #14. There are three departures from ADR-0003.
+
+### 2026's runs per win come from Savant's files
+
+- **What changed:** ADR-0003 has each season's run environment come from Lahman. Lahman hasn't published 2026, so runs per win come from Savant, and so do the PA in a full season, which the positional adjustments are scaled by. Runs and PA are everyone in Savant's 2026 batting file, as for the weights. Innings are the catchers' outs in Savant's 2026 fielding file, over 3.
+- **Measured effect:** for 2025, where both can be built, runs per win are 9.77 either way: Savant's files give 4.511 runs per nine innings, against 4.516 from Lahman's. A full season is 686.8 PA against 687.6, because Savant's batting file leaves out players with fewer than 10 PA. Savant's catchers' outs equal Lahman's IPouts exactly, in 2024 and in 2025.
+- **Ends:** when 2026 switches to Lahman (#34).
+
+### Each hitter gets one position's adjustment
+
+- **What changed:** ADR-0003 uses the standard positional adjustments, which are usually shared out by a hitter's time at each position. Each hitter gets all of the adjustment for their primary position in 2026 instead, by the rule in [`pipeline/README.md`](pipeline/README.md#position), in every projected season.
+- **Measured effect:** sharing each hitter's adjustment by their 2026 outs at each position, with the rest of their games at DH, would move 2027 Projected WAR (approx.) by 0.1 or more for 548 of the 630 hitters, by 0.5 or more for 54, and by a win or more for 2. The typical hitter moves 0.2. The most are catchers who also played first base or DH: Liam Hicks would go from 3.6 to 2.3, and Drake Baldwin from 4.7 to 3.6. Part-time catchers the rule makes DHs would gain, such as Salvador Perez, from −0.3 to 0.5.
+
+### Every projected season is weighed in 2026's run environment
+
+- **What changed:** ADR-0003 scales batting runs to each season's run environment. A projected season hasn't happened, so it has none. 2027 through 2032 all use 2026's league wOBA, wOBA scale, runs per win and full season, as Marcel restates every projection in the latest season's league.
+- **Measured effect:** none possible, since nothing projects a league's offense to compare against. For scale, runs per win went from 9.77 in 2025 to 9.82 in 2026, and at either, 40 runs above replacement make 4.1 wins.

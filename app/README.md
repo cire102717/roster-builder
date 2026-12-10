@@ -41,6 +41,7 @@ pnpm test
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
+- Both check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
 
 ## Bundle scan

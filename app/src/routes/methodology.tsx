@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseballDecimal } from '../format.ts'
 import { LOW_RELIABILITY } from '../marcel.ts'
-import type { Backtest } from '../snapshot/snapshot.gen.ts'
+import type { Backtest, LeagueContext, WarInputs } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -12,11 +12,15 @@ function Methodology() {
   const { snapshot } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projected = snapshot.season + 1
-  const { backtest } = snapshot
+  const { backtest, war_inputs: warInputs } = snapshot
+  const latestLeague = snapshot.league.find((league) => league.season === snapshot.season)
   return (
     <main>
       <h1>Methodology</h1>
-      <p>How the board projects each hitter, how well that has worked, and what the projections can't tell you.</p>
+      <p>
+        How the board projects each hitter, how well that has worked, how a projection becomes Projected WAR
+        (approx.), and what the numbers can't tell you.
+      </p>
 
       <section aria-labelledby="marcel">
         <h2 id="marcel">How Marcel projects a hitter</h2>
@@ -69,6 +73,11 @@ function Methodology() {
         )}
       </section>
 
+      <section aria-labelledby="war">
+        <h2 id="war">How a projection becomes Projected WAR (approx.)</h2>
+        <ProjectedWarMethod season={snapshot.season} league={latestLeague} inputs={warInputs} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -99,6 +108,7 @@ function Methodology() {
             {seasonRange(projected + 1, projected + 5)} aren't Marcel, which projects one season, so they can't be
             backtested.
           </li>
+          <ProjectedWarLimits season={snapshot.season} inputs={warInputs} />
         </ul>
       </section>
     </main>
@@ -164,6 +174,115 @@ function BacktestResults({ backtest }: { backtest: Backtest }) {
   )
 }
 
+/** How each projected season's Projected WAR (approx.) is worked out, with `season`'s numbers: the
+ * latest season's, which every projected season is weighed against. */
+function ProjectedWarMethod({
+  season,
+  league,
+  inputs,
+}: {
+  season: number
+  league: LeagueContext | undefined
+  inputs: WarInputs
+}) {
+  return (
+    <>
+      <p>
+        Projected WAR (approx.) is our own approximation of wins above replacement, for each projected season.
+        FanGraphs' and Baseball-Reference's versions can't be used, so it's always labeled approximate. It adds
+        up three kinds of runs and turns them into wins:
+      </p>
+      <ol>
+        <li>
+          <strong>Batting runs.</strong> What the hitter's projected wOBA is worth in runs above the league's: (wOBA
+          − league wOBA) ÷ wOBA scale × the PA wOBA counts.
+          {league && (
+            <>
+              {' '}
+              Every projected season is weighed against {season}'s league, as its wOBA is: league wOBA{' '}
+              {baseballDecimal(league.woba, 3)}, with a wOBA scale of {league.woba_scale.toFixed(3)}.
+            </>
+          )}
+        </li>
+        <li>
+          <strong>The positional adjustment.</strong> Some positions are harder to fill than others, so a hitter
+          who plays one is worth more than the same hitter would be at an easier one. Each position's standard
+          adjustment, in the table below, is for a full season. A full season is 1,458 innings, 162 games of nine.
+          In {season}, one lineup spot got {inputs.full_season_pa.toFixed(1)} PA in that many. A hitter gets the
+          share of the adjustment that their projected PA make of {inputs.full_season_pa.toFixed(1)}.
+        </li>
+        <li>
+          <strong>Replacement level.</strong> Wins above replacement count from the kind of player a club can always
+          find for the minimum salary. By the usual rule of thumb, a replacement player would be{' '}
+          {inputs.replacement_runs_per_600_pa} runs below average for every 600 PA, so the hitter is credited with
+          those runs for their projected PA.
+        </li>
+        <li>
+          <strong>Runs into wins.</strong> The three add up to runs above replacement, which become wins by Tom
+          Tango's formula: runs per win are 1.5 × the league's runs per nine innings + 3. In {season},{' '}
+          {inputs.runs_per_nine_innings.toFixed(3)} runs per nine innings make {inputs.runs_per_win.toFixed(2)} runs
+          per win.
+        </li>
+      </ol>
+      <p>
+        A hitter's position is where they got the most outs in the field in {season}, in Savant's Fielding Run Value
+        file. A hitter whose outs in the field come to under half their games, at 27 outs a game, or who never took
+        the field, is a DH. A tie goes to the position the scorer numbers first, from catcher at 2 to right field
+        at 9. They keep that position in every projected season.
+      </p>
+      <table>
+        <caption>Positional adjustments, in runs per full season</caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Runs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {inputs.positional_adjustments.map(({ position, runs }) => (
+            <tr key={position}>
+              <th scope="row">{position}</th>
+              <td>{signed(runs)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Fielding and baserunning aren't in Projected WAR (approx.) yet, so it undervalues hitters who are worth more
+        with the glove or on the bases than their position suggests. They come next, from Savant's fielding and
+        baserunning run values.
+      </p>
+    </>
+  )
+}
+
+/** What Projected WAR (approx.) can't capture. */
+function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInputs }) {
+  const byRuns = [...inputs.positional_adjustments].sort((a, b) => b.runs - a.runs)
+  const most = byRuns[0]
+  const least = byRuns.at(-1)
+  // Marcel's playing time: at least 200 PA.
+  const leastReplacementRuns = (inputs.replacement_runs_per_600_pa * 200) / 600
+  return (
+    <>
+      {most && least && (
+        <li>
+          A hitter gets one position's adjustment, however they split their time. Between {most.position}, worth
+          the most, and {least.position}, worth the least, that's {most.runs - least.runs} runs over a full season,
+          about {Math.round((most.runs - least.runs) / inputs.runs_per_win)} wins. Their games include those they
+          only pinch-hit in, so a part-time catcher can come out as a DH.
+        </li>
+      )}
+      <li>
+        Marcel gives every hitter at least 200 PA, so each is credited with at least{' '}
+        {leastReplacementRuns.toFixed(1)} replacement runs a season, for PA they may not get. Between them, the
+        board's hitters are projected for more PA, and more Projected WAR (approx.), than a season holds.
+      </li>
+      <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
+    </>
+  )
+}
+
 /** What the backtest can't show. */
 function BacktestLimits({ backtest }: { backtest: Backtest }) {
   const last = backtest.season - 1
@@ -183,6 +302,11 @@ function BacktestLimits({ backtest }: { backtest: Backtest }) {
 /** Two seasons as baseball writes a span of them: 2023–25. */
 function seasonRange(first: number, last: number): string {
   return `${first}–${String(last % 100).padStart(2, '0')}`
+}
+
+/** Runs with their sign, to one decimal: +2.5, -7.5. */
+function signed(runs: number): string {
+  return `${runs > 0 ? '+' : ''}${runs.toFixed(1)}`
 }
 
 /** An error in wOBA, to four decimals and written as wOBA is: .0296. */

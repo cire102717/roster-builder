@@ -40,23 +40,26 @@ function Board() {
   const { snapshot } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projectedSeason = snapshot.season + 1
+  // Both views show it, so they're both ranked by it.
+  const war = warColumn(projectedSeason)
+  const ranking: Sort = { label: war.label, direction: 'descending' }
   const [view, setView] = useState<View>('projection')
-  const [sort, setSort] = useState<Sort | null>(null)
-  const columns = view === 'projection' ? projectionColumns(projectedSeason) : seasonColumns(snapshot.season)
-  const hitters = [...snapshot.hitters]
-  // A sort on a column the other view also has carries over to it.
-  const sortColumn = sort && columns.find((column) => column.label === sort.label)
-  if (sort && sortColumn) {
-    const sign = sort.direction === 'descending' ? -1 : 1
-    const value = (hitter: Hitter) => sortColumn.value(hitter) ?? Number.NEGATIVE_INFINITY
-    hitters.sort((a, b) => sign * (value(a) - value(b)))
-  }
+  const [sort, setSort] = useState<Sort>(ranking)
+  const columns =
+    view === 'projection' ? [war, ...projectionColumns(projectedSeason)] : [war, ...seasonColumns(snapshot.season)]
+  // A sort on a column the other view also has carries over to it. Otherwise the view is ranked by
+  // the first projected season's Projected WAR (approx.), highest first.
+  const sortColumn = columns.find((column) => column.label === sort.label)
+  const [active, column] = sortColumn ? [sort, sortColumn] : [ranking, war]
+  const sign = active.direction === 'descending' ? -1 : 1
+  const value = (hitter: Hitter) => column.value(hitter) ?? Number.NEGATIVE_INFINITY
+  const hitters = [...snapshot.hitters].sort((a, b) => sign * (value(a) - value(b)))
   // A column's first click lists the most first; the next click, the fewest.
   const sortBy = (label: string) =>
-    setSort((current) => ({
+    setSort({
       label,
-      direction: current?.label === label && current.direction === 'descending' ? 'ascending' : 'descending',
-    }))
+      direction: active.label === label && active.direction === 'descending' ? 'ascending' : 'descending',
+    })
   return (
     <main>
       <h1>Acquisition board</h1>
@@ -78,8 +81,9 @@ function Board() {
         <thead>
           <tr>
             <th scope="col">Hitter</th>
+            <th scope="col">Position</th>
             {columns.map(({ label }) => (
-              <th scope="col" key={label} aria-sort={sort?.label === label ? sort.direction : undefined}>
+              <th scope="col" key={label} aria-sort={active.label === label ? active.direction : undefined}>
                 <button type="button" onClick={() => sortBy(label)}>
                   {label}
                 </button>
@@ -91,6 +95,7 @@ function Board() {
           {hitters.map((hitter) => (
             <tr key={hitter.mlbam_id}>
               <th scope="row">{hitter.name}</th>
+              <td>{hitter.position}</td>
               {columns.map((column) => (
                 <td key={column.label}>{column.cell ? column.cell(hitter) : whole(column.value(hitter))}</td>
               ))}
@@ -102,15 +107,27 @@ function Board() {
   )
 }
 
+/** Each hitter's Projected WAR (approx.) for `season`. Always labeled approximate (ADR-0003): it's our
+ * own, not FanGraphs' or Baseball-Reference's. */
+function warColumn(season: number): Column {
+  const war = (hitter: Hitter) => projectedLine(hitter, season)?.war
+  // The snapshot stores it to one decimal, so this only pads: 2.0.
+  return { label: `${season} Projected WAR (approx.)`, value: war, cell: (hitter) => war(hitter)?.toFixed(1) }
+}
+
 /** Each hitter's projection for `season`, with its age, reliability and wOBA. */
 function projectionColumns(season: number): Column[] {
-  const line = (hitter: Hitter) => hitter.projection.seasons.find((s) => s.season === season)
+  const line = (hitter: Hitter) => projectedLine(hitter, season)
   return [
     { label: 'Age', value: (hitter) => line(hitter)?.age },
     { label: 'Reliability', value: (hitter) => hitter.projection.reliability, cell: reliability },
     ...STATS.map(([label, field]): Column => ({ label, value: (hitter) => line(hitter)?.[field] })),
     wobaColumn(line),
   ]
+}
+
+function projectedLine(hitter: Hitter, season: number): ProjectedSeason | undefined {
+  return hitter.projection.seasons.find((s) => s.season === season)
 }
 
 /** Each hitter's line for `season`, as it happened, with its wOBA. */

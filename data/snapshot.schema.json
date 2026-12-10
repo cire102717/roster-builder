@@ -91,6 +91,21 @@
           "title": "Name",
           "type": "string"
         },
+        "position": {
+          "enum": [
+            "C",
+            "1B",
+            "2B",
+            "3B",
+            "SS",
+            "LF",
+            "CF",
+            "RF",
+            "DH"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
         "seasons": {
           "items": {
             "$ref": "#/$defs/HitterSeason"
@@ -106,6 +121,7 @@
         "mlbam_id",
         "lahman_id",
         "name",
+        "position",
         "seasons",
         "projection"
       ],
@@ -256,9 +272,40 @@
       "title": "LeagueContext",
       "type": "object"
     },
+    "PositionalAdjustment": {
+      "additionalProperties": false,
+      "description": "The standard positional adjustment for a position: the runs a full season there is\nworth against the average position.",
+      "properties": {
+        "position": {
+          "enum": [
+            "C",
+            "1B",
+            "2B",
+            "3B",
+            "SS",
+            "LF",
+            "CF",
+            "RF",
+            "DH"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "runs": {
+          "title": "Runs",
+          "type": "number"
+        }
+      },
+      "required": [
+        "position",
+        "runs"
+      ],
+      "title": "PositionalAdjustment",
+      "type": "object"
+    },
     "ProjectedSeason": {
       "additionalProperties": false,
-      "description": "One season of a projection, with its wOBA by the latest season's weights: Marcel\nrestates every projection against the latest season's league.",
+      "description": "One season of a projection, with its wOBA and Projected WAR (approx.), both against\nthe latest season's league: Marcel restates every projection against it.",
       "properties": {
         "season": {
           "title": "Season",
@@ -339,6 +386,22 @@
         "woba": {
           "title": "Woba",
           "type": "number"
+        },
+        "batting_runs": {
+          "title": "Batting Runs",
+          "type": "number"
+        },
+        "positional_runs": {
+          "title": "Positional Runs",
+          "type": "number"
+        },
+        "replacement_runs": {
+          "title": "Replacement Runs",
+          "type": "number"
+        },
+        "war": {
+          "title": "War",
+          "type": "number"
         }
       },
       "required": [
@@ -361,7 +424,11 @@
         "sh",
         "sf",
         "gidp",
-        "woba"
+        "woba",
+        "batting_runs",
+        "positional_runs",
+        "replacement_runs",
+        "war"
       ],
       "title": "ProjectedSeason",
       "type": "object"
@@ -387,6 +454,44 @@
         "seasons"
       ],
       "title": "Projection",
+      "type": "object"
+    },
+    "WarInputs": {
+      "additionalProperties": false,
+      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, the replacement level and the standard positional adjustments.",
+      "properties": {
+        "runs_per_nine_innings": {
+          "title": "Runs Per Nine Innings",
+          "type": "number"
+        },
+        "runs_per_win": {
+          "title": "Runs Per Win",
+          "type": "number"
+        },
+        "full_season_pa": {
+          "title": "Full Season Pa",
+          "type": "number"
+        },
+        "replacement_runs_per_600_pa": {
+          "title": "Replacement Runs Per 600 Pa",
+          "type": "number"
+        },
+        "positional_adjustments": {
+          "items": {
+            "$ref": "#/$defs/PositionalAdjustment"
+          },
+          "title": "Positional Adjustments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "runs_per_nine_innings",
+        "runs_per_win",
+        "full_season_pa",
+        "replacement_runs_per_600_pa",
+        "positional_adjustments"
+      ],
+      "title": "WarInputs",
       "type": "object"
     },
     "WobaWeights": {
@@ -433,8 +538,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": 6,
-      "default": 6,
+      "const": 7,
+      "default": 7,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -453,6 +558,9 @@
       },
       "title": "League",
       "type": "array"
+    },
+    "war_inputs": {
+      "$ref": "#/$defs/WarInputs"
     },
     "hitters": {
       "items": {
@@ -477,6 +585,7 @@
     "built_at",
     "season",
     "league",
+    "war_inputs",
     "hitters",
     "backtest"
   ],

@@ -4,10 +4,11 @@
  */
 
 export interface Snapshot {
-  schema_version: 6;
+  schema_version: 7;
   built_at: string;
   season: number;
   league: LeagueContext[];
+  war_inputs: WarInputs;
   hitters: Hitter[];
   backtest: Backtest | null;
 }
@@ -35,10 +36,30 @@ export interface WobaWeights {
   triples: number;
   hr: number;
 }
+/**
+ * What every hitter's Projected WAR (approx.) is worked out with: the latest season's
+ * run environment, the replacement level and the standard positional adjustments.
+ */
+export interface WarInputs {
+  runs_per_nine_innings: number;
+  runs_per_win: number;
+  full_season_pa: number;
+  replacement_runs_per_600_pa: number;
+  positional_adjustments: PositionalAdjustment[];
+}
+/**
+ * The standard positional adjustment for a position: the runs a full season there is
+ * worth against the average position.
+ */
+export interface PositionalAdjustment {
+  position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
+  runs: number;
+}
 export interface Hitter {
   mlbam_id: number;
   lahman_id: string | null;
   name: string;
+  position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
   seasons: HitterSeason[];
   projection: Projection;
 }
@@ -76,8 +97,8 @@ export interface Projection {
   seasons: ProjectedSeason[];
 }
 /**
- * One season of a projection, with its wOBA by the latest season's weights: Marcel
- * restates every projection against the latest season's league.
+ * One season of a projection, with its wOBA and Projected WAR (approx.), both against
+ * the latest season's league: Marcel restates every projection against it.
  */
 export interface ProjectedSeason {
   season: number;
@@ -100,6 +121,10 @@ export interface ProjectedSeason {
   sf: number;
   gidp: number;
   woba: number;
+  batting_runs: number;
+  positional_runs: number;
+  replacement_runs: number;
+  war: number;
 }
 /**
  * Marcel's backtest: `season` projected from the three seasons before it and scored
