@@ -13,7 +13,7 @@ Marcel as published is set out in [`pipeline/README.md`](pipeline/README.md#marc
 
 - **What changed:** Marcel's league average leaves out each season's pitchers. Lahman has no 2026 appearances yet to tell them apart, so 2026's league is everyone in Savant's 2026 batting file. That file only lists players with 10 PA or more. With the universal DH, pitchers hardly bat.
 - **Measured effect:** for 2025, where both can be built, the Savant file's league rates are within 0.2% of Lahman's on every stat except SH, which is 0.78% lower.
-- **Backtest, before and after:** not run yet. The backtest arrives with #12 (projecting 2026 from 2023–25), and the before and after numbers will be added here then. Before means 2025's league from Lahman, which is Marcel as published. After means 2025's league from Savant's file.
+- **Backtest, before and after:** 2026 projected from 2023–25 (#12), scored on 292 hitters. Before, with 2025's league from Lahman without its pitchers, which is Marcel as published, the error is .0296. After, with 2025's league from Savant's 2025 file, as the board takes 2026's, it's .0296. The departure moves the error by less than .0001. The snapshot's `backtest` records both, so a refresh's `data:` PR shows any change.
 
 ### 2028–32 repeat Marcel's age adjustment
 
@@ -28,4 +28,5 @@ Each season's linear weights are derived from its league with Base Runs, as set 
 
 - **What changed:** ADR-0003 has each season's run environment come from Lahman. Lahman hasn't published 2026, so 2026's weights come from the same league Marcel uses for it: everyone in Savant's 2026 batting file. Every projected wOBA uses those weights.
 - **Measured effect:** for 2025, where both can be built, weights from Savant's file are within 0.001 of Lahman's, and the wOBA scale is the same to three decimals.
+- **In the backtest (#12):** 2025 plays 2026's part, so Marcel's projected 2026 wOBA uses weights from Savant's 2025 file in the same way, though Lahman covers 2025. Its effect on the backtest is part of the before and after in the Marcel entry above.
 - **Ends:** when 2026 switches to Lahman (#34).

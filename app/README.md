@@ -40,6 +40,7 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot.
+- `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
 
 ## Bundle scan
@@ -70,11 +71,12 @@ Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check three things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check four things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
 - A preview turns away visitors who don't have a Vercel login.
+- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. So far that's the methodology page; the board joins it with #17.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 

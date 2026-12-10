@@ -1,17 +1,17 @@
 /** Seam 4: the board route, rendered whole from a sample snapshot. */
 
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { renderRoute, rowsOf } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA. The projections' later
-// seasons are left out, and so is the league context, which the board doesn't show.
+// seasons are left out, and so are the league context and the backtest, which the board
+// doesn't show.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 5,
+  schema_version: 6,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -72,6 +72,7 @@ const SAMPLE: Snapshot = {
       },
     },
   ],
+  backtest: null,
 }
 
 // The same three hitters' 2027 projections as the board shows them: counts as whole
@@ -183,7 +184,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v5')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v6')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {
@@ -211,17 +212,6 @@ test('the board credits the Chadwick register under its license', async () => {
 
 /** Renders the app at the board's URL and returns the board, named for the season it projects. */
 function openBoard(snapshot: Snapshot) {
-  const history = createMemoryHistory({ initialEntries: ['/'] })
-  render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
+  renderRoute('/', snapshot)
   return screen.findByRole('table', { name: `Hitters, ${snapshot.season + 1} projection` })
-}
-
-/** Each body row of a table, keyed by column header, as the reader sees it. */
-function rowsOf(table: HTMLElement) {
-  const [header, ...rows] = within(table).getAllByRole('row')
-  const columns = within(header!).getAllByRole('columnheader').map((cell) => cell.textContent)
-  return rows.map((row) => {
-    const cells = [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')]
-    return Object.fromEntries(cells.map((cell, i) => [columns[i], cell.textContent]))
-  })
 }

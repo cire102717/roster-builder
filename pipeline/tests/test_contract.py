@@ -2,10 +2,15 @@
 
 import json
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
-from roster_pipeline import Manifest, snapshot_schema
+from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
+from roster_pipeline.backtest import gate
+from roster_pipeline.models import Backtest, BacktestLeftOut
+
+from source_files import SourceFiles
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 
@@ -43,3 +48,50 @@ def test_the_committed_snapshot_was_built_from_committed_pipeline_code():
     manifest = json.loads((DATA / "manifest.json").read_text())
 
     assert re.fullmatch(r"[0-9a-f]{40}", manifest["pipeline_sha"]), manifest["pipeline_sha"]
+
+
+def test_marcel_beats_both_baselines_in_the_committed_backtest():
+    # CI's backtest gate (ADR-0004): a projection regression can't ship.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+
+    assert gate(snapshot.backtest) == []
+
+
+def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baselines(tmp_path):
+    # Every hitter's 2026 line repeats their 2025 line, in a league that's the same in
+    # both seasons, so repeating 2025 is exactly right. Marcel, which pulls every hitter
+    # toward the league average, can't be.
+    sources = SourceFiles(tmp_path / "raw")
+    for player_id, stats in [
+        ("slugger01", dict(G=140, AB=470, R=70, H=118, doubles=26, triples=1, HR=28, BB=68,
+                           SO=130, HBP=6, SF=5)),
+        ("slapper01", dict(G=135, AB=435, R=56, H=107, doubles=18, triples=5, HR=8, BB=35,
+                           SO=75, HBP=4, SH=2, SF=2)),
+    ]:
+        (sources.person(player_id, "Test", player_id)
+         .batting(player_id, 2025, **stats)
+         .savant_batting(player_id, 2026, **stats))
+    snapshot, _ = build(sources.write(), tmp_path / "out",
+                        built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
+
+    assert (snapshot.backtest.last_season_repeated,
+            snapshot.backtest.three_season_average) == (0, 0)
+    # Marcel's error is whatever it comes to: the gate names both baselines it lost to.
+    failures = [re.fullmatch(r"Marcel's error, \.0\d{3}, isn't lower than (.+)'s, \.0000\.",
+                             failure) for failure in gate(snapshot.backtest)]
+    assert [failure and failure[1] for failure in failures] == [
+        "2025 repeated", "the 2023–25 average",
+    ]
+
+
+def test_the_gate_trips_when_marcel_only_ties_a_baseline():
+    tied = Backtest(season=2026, min_pa=250, hitters_scored=292,
+                    left_out=BacktestLeftOut(no_seasons_before=23, no_last_season=2),
+                    marcel=0.0296, marcel_as_published=0.0296, last_season_repeated=0.0296,
+                    three_season_average=0.0424)
+
+    assert gate(tied) == ["Marcel's error, .0296, isn't lower than 2025 repeated's, .0296."]
+
+
+def test_the_gate_trips_when_the_backtest_scored_no_hitters():
+    assert gate(None) == ["The backtest scored no hitters, so Marcel hasn't been tested."]

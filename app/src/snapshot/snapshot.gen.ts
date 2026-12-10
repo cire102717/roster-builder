@@ -4,11 +4,12 @@
  */
 
 export interface Snapshot {
-  schema_version: 5;
+  schema_version: 6;
   built_at: string;
   season: number;
   league: LeagueContext[];
   hitters: Hitter[];
+  backtest: Backtest | null;
 }
 /**
  * A season's league context, as the snapshot records it: its run environment and the
@@ -99,4 +100,28 @@ export interface ProjectedSeason {
   sf: number;
   gidp: number;
   woba: number;
+}
+/**
+ * Marcel's backtest: `season` projected from the three seasons before it and scored
+ * against what happened, for the hitters with at least `min_pa` PA in it. Each error is
+ * the RMSE of projected wOBA against actual wOBA, weighted by PA in `season`, to four
+ * decimals.
+ */
+export interface Backtest {
+  season: number;
+  min_pa: number;
+  hitters_scored: number;
+  left_out: BacktestLeftOut;
+  marcel: number;
+  marcel_as_published: number;
+  last_season_repeated: number;
+  three_season_average: number;
+}
+/**
+ * How many hitters with enough PA the backtest leaves out, because a method can't
+ * project them.
+ */
+export interface BacktestLeftOut {
+  no_seasons_before: number;
+  no_last_season: number;
 }

@@ -1,6 +1,6 @@
 {
-  "schema_version": 5,
-  "built_at": "2026-12-10T12:22:51Z",
+  "schema_version": 6,
+  "built_at": "2026-12-10T13:43:58Z",
   "season": 2026,
   "league": [
     {
@@ -125593,5 +125593,18 @@
         ]
       }
     }
-  ]
+  ],
+  "backtest": {
+    "season": 2026,
+    "min_pa": 250,
+    "hitters_scored": 292,
+    "left_out": {
+      "no_seasons_before": 23,
+      "no_last_season": 2
+    },
+    "marcel": 0.0296,
+    "marcel_as_published": 0.0296,
+    "last_season_repeated": 0.0477,
+    "three_season_average": 0.0424
+  }
 }

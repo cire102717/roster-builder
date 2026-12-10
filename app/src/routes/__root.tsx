@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { createRootRouteWithContext, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { Snapshot } from '../snapshot/snapshot.gen.ts'
 import appCss from '../styles.css?url'
@@ -21,13 +21,20 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 /**
- * Every page, with how current the data is and the credits its sources require (#19
- * adds the full sources page).
+ * Every page, with the site's navigation, how current the data is and the credits its
+ * sources require (#19 adds the full sources page).
  */
 function RootLayout() {
   const { snapshot } = Route.useRouteContext()
   return (
     <>
+      <header>
+        <nav aria-label="Site">
+          {/* Link marks the current page's link with aria-current="page". */}
+          <Link to="/">Board</Link>
+          <Link to="/methodology">Methodology</Link>
+        </nav>
+      </header>
       <Outlet />
       <footer>
         <p>

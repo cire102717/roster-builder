@@ -12,7 +12,10 @@ import { test as base, expect } from '@playwright/test'
 export { expect }
 
 /** The pages the smoke tests visit. Add each new route here. */
-export const PAGES = [{ path: '/', heading: 'Acquisition board' }] as const
+export const PAGES = [
+  { path: '/', heading: 'Acquisition board' },
+  { path: '/methodology', heading: 'Methodology' },
+] as const
 
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
 export const isPreview = /preview/i.test(process.env.DEPLOYMENT_ENVIRONMENT ?? '')
