@@ -19,6 +19,10 @@ class StrictModel(BaseModel):
     )
 
 
+# A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
+# the snapshot holds it, with its wOBA.
+
+
 class SeasonLine(StrictModel):
     season: int
     g: int
@@ -48,10 +52,16 @@ class SeasonLine(StrictModel):
         return cls(season=season, pa=pa, **counts)
 
 
-class ProjectedSeason(StrictModel):
-    """One season of a projection. Stats are to two decimals, except AB: PA less BB,
-    HBP, SH and SF, each as a whole number, as in Tango's published projections. A half
-    goes to the even number, as the board shows it, so the line adds up."""
+class HitterSeason(SeasonLine):
+    """A season a hitter batted in, with its wOBA by that season's weights."""
+
+    woba: float
+
+
+class ProjectedLine(StrictModel):
+    """Marcel's line for one projected season. Stats are to two decimals, except AB: PA
+    less BB, HBP, SH and SF, each as a whole number, as in Tango's published projections.
+    A half goes to the even number, as the board shows it, so the line adds up."""
 
     season: int
     age: int
@@ -74,6 +84,13 @@ class ProjectedSeason(StrictModel):
     gidp: float
 
 
+class ProjectedSeason(ProjectedLine):
+    """One season of a projection, with its wOBA by the latest season's weights: Marcel
+    restates every projection against the latest season's league."""
+
+    woba: float
+
+
 class Projection(StrictModel):
     """Marcel's projection of a hitter, with its reliability: how much of it rests on
     the hitter's own history rather than the league average, from 0 to 1."""
@@ -87,16 +104,43 @@ class Hitter(StrictModel):
     # None for a hitter Lahman hasn't published a season for yet.
     lahman_id: str | None
     name: str
-    seasons: list[SeasonLine]
+    seasons: list[HitterSeason]
     projection: Projection
+
+
+class WobaWeights(StrictModel):
+    """What each event is worth in a season's wOBA: its run value relative to an out, times
+    the season's wOBA scale. To three decimals."""
+
+    ubb: float
+    hbp: float
+    singles: float
+    doubles: float
+    triples: float
+    hr: float
+
+
+class LeagueContext(StrictModel):
+    """A season's league context, as the snapshot records it: its run environment and the
+    wOBA weights derived from it. Its league totals stay in the pipeline. The league's
+    wOBA comes from the weights as stored, as every wOBA does."""
+
+    season: int
+    # The league's runs per out, counting outs as Base Runs does: AB - H + CS + GIDP.
+    runs_per_out: float
+    woba_scale: float
+    woba: float
+    weights: WobaWeights
 
 
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[4] = 4
+    schema_version: Literal[5] = 5
     built_at: AwareDatetime
     season: int
+    # Every season anyone batted in, oldest first.
+    league: list[LeagueContext]
     hitters: list[Hitter]
 
 

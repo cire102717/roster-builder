@@ -1,7 +1,8 @@
 # Changelog
 
-This file records two kinds of change:
+This file records three kinds of change:
 - Every deliberate departure from Marcel as published (ADR-0004), with its backtest results from before and after.
+- Every departure from the method for Projected WAR (approx.) in ADR-0003, with its measured effect.
 - Every round of feedback and what changed because of it. Simulated persona reviews and real feedback are labeled separately.
 
 ## Marcel projections (#10)
@@ -18,3 +19,13 @@ Marcel as published is set out in [`pipeline/README.md`](pipeline/README.md#marc
 
 - **What changed:** Marcel projects one season. The glossary's Projection and #2 need 2027 through 2032. Each later season multiplies the season before's rates by the age factor for its age, with PA held at 2027's.
 - **Backtest, before and after:** none possible. The backtest scores one projected season, and Marcel as published has no second season to compare against. 2027 itself is unchanged.
+
+## Linear weights and wOBA (#11)
+
+Each season's linear weights are derived from its league with Base Runs, as set out in [`pipeline/README.md`](pipeline/README.md#linear-weights-and-woba). There is one departure from ADR-0003.
+
+### 2026's run environment comes from Savant's batting file
+
+- **What changed:** ADR-0003 has each season's run environment come from Lahman. Lahman hasn't published 2026, so 2026's weights come from the same league Marcel uses for it: everyone in Savant's 2026 batting file. Every projected wOBA uses those weights.
+- **Measured effect:** for 2025, where both can be built, weights from Savant's file are within 0.001 of Lahman's, and the wOBA scale is the same to three decimals.
+- **Ends:** when 2026 switches to Lahman (#34).

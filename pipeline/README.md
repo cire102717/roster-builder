@@ -97,6 +97,43 @@ ADR-0004 makes any departure deliberate, with an entry in [`CHANGELOG.md`](../CH
 
 The backtest (#12) will measure Marcel against its baselines.
 
+## Linear weights and wOBA
+
+Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2024–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. Projected WAR (approx.) will use them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
+
+### The method
+
+1. **Base Runs, fitted to the league.** Base Runs estimates runs as A × B / (B + C) + D. A is the baserunners, B their advancement, C the outs, and D the runs that need no baserunner. We use the full version on Tango's wiki ([Base Runs](https://tangotiger.net/wiki_archive/Base_Runs.html)):
+   - A = H + BB + HBP − HR − ½ IBB
+   - B = (1.4 TB − 0.6 H − 3 HR + 0.1 (BB + HBP − IBB) + 0.9 (SB − CS − GIDP)) × the multiplier
+   - C = AB − H + CS + GIDP
+   - D = HR
+
+   The published multiplier is 1.1. Ours is fitted instead: it's whatever makes the league's Base Runs equal its actual runs. That's what scales the weights to each season's run environment. For 2024, 2025 and 2026 it comes to 1.10, 1.09 and 1.10.
+2. **Each event's run value** is what one more of it adds to the league's Base Runs. That's the partial derivative the wiki gives: ((B + C)(A·b + B·a) − A·B·(b + c)) / (B + C)² + d, where a, b, c and d are what the event adds to A, B, C and D.
+3. **An out, against the average.** Base Runs values an out with the league's other events held, at about −0.09 runs. Against the average, an out also uses up one of the league's outs, so it costs the league's runs per out as well, about 0.17. Tango's [Linear Weights](https://tangotiger.net/wiki_archive/Linear_Weights.html) page makes the same correction between total runs and runs above average: a third of an inning's expected runs for each out.
+4. **On the scale of OBP.** wOBA weighs unintentional walks, HBP, singles, doubles, triples and home runs by their run values relative to an out. It divides by AB + BB − IBB + SF + HBP, as [FanGraphs' wOBA](https://library.fangraphs.com/offense/woba/) does. The weights are multiplied by the season's wOBA scale, which is chosen so that league wOBA is league OBP, with intentional walks left out of both.
+
+Weights, the scale and runs per out are stored to three decimals. Every wOBA is worked out from the stored weights, including the league's own, so any of them can be checked by hand from the snapshot. That's why the league's wOBA can differ from its OBP by a thousandth.
+
+Projected seasons use 2026's weights, because Marcel restates every projection against the latest season's league. The board shows each hitter's 2026 wOBA and projected 2027 wOBA.
+
+### The weights
+
+| Season | uBB | HBP | 1B | 2B | 3B | HR | Scale | League wOBA | Runs per out |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2024 | .707 | .707 | .884 | 1.238 | 1.592 | 2.021 | 1.210 | .310 | .167 |
+| 2025 | .707 | .707 | .883 | 1.237 | 1.591 | 2.018 | 1.205 | .313 | .169 |
+| 2026 | .709 | .709 | .890 | 1.253 | 1.617 | 2.034 | 1.205 | .316 | .171 |
+
+The snapshot's `league` holds them, so a refresh's `data:` PR shows any change.
+
+### Limits
+
+- **Walks and HBP are worth the same.** In Base Runs, both put a runner on and add 0.1 to B. Weights from play-by-play usually value a hit-by-pitch a little higher.
+- **2026's league comes from Savant,** as it does for Marcel. That departs from ADR-0003, which has each season's run environment come from Lahman, because Lahman hasn't published 2026 yet. For 2025, where both can be built, Savant's file gives weights within 0.001 of Lahman's. [`CHANGELOG.md`](../CHANGELOG.md) records the departure, and the switch to Lahman (#34) ends it.
+- **Runs per out count outs as Base Runs does:** AB − H + CS + GIDP. Sacrifices and other outs on the bases are left out.
+
 ## Provenance manifest
 
 `data/manifest.json` records what the snapshot was built from:
@@ -120,7 +157,7 @@ Dependencies are pinned to exact versions, and `uv add` pins new ones the same w
 uv run pytest
 ```
 
-- `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise.
+- `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code.
 

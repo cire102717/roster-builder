@@ -1,13 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
-import type { Hitter, ProjectedSeason, SeasonLine } from '../snapshot/snapshot.gen.ts'
+import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/')({ component: Board })
 
 // Marcel's reliability below this, about one full season of PA, is badged as low.
 const LOW_RELIABILITY = 0.7
 
-// The stats a projection and a season line both have. A season line also has G.
+// The counts a projection and a season line both have. A season line also has G.
 const STATS = [
   ['PA', 'pa'],
   ['AB', 'ab'],
@@ -21,7 +21,7 @@ const STATS = [
   ['CS', 'cs'],
   ['BB', 'bb'],
   ['SO', 'so'],
-] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof SeasonLine]>
+] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>
 
 /** One column of the board: its header, the number it sorts by, and what its cell shows. */
 interface Column {
@@ -103,23 +103,34 @@ function Board() {
   )
 }
 
-/** Each hitter's projection for `season`, with its age and reliability. */
+/** Each hitter's projection for `season`, with its age, reliability and wOBA. */
 function projectionColumns(season: number): Column[] {
   const line = (hitter: Hitter) => hitter.projection.seasons.find((s) => s.season === season)
   return [
     { label: 'Age', value: (hitter) => line(hitter)?.age },
     { label: 'Reliability', value: (hitter) => hitter.projection.reliability, cell: reliability },
     ...STATS.map(([label, field]): Column => ({ label, value: (hitter) => line(hitter)?.[field] })),
+    wobaColumn(line),
   ]
 }
 
-/** Each hitter's line for `season`, as it happened. */
+/** Each hitter's line for `season`, as it happened, with its wOBA. */
 function seasonColumns(season: number): Column[] {
   const line = (hitter: Hitter) => hitter.seasons.find((s) => s.season === season)
-  return [['G', 'g'] as const, ...STATS].map(([label, field]): Column => ({
-    label,
-    value: (hitter) => line(hitter)?.[field],
-  }))
+  return [
+    ...[['G', 'g'] as const, ...STATS].map(([label, field]): Column => ({
+      label,
+      value: (hitter) => line(hitter)?.[field],
+    })),
+    wobaColumn(line),
+  ]
+}
+
+/** The wOBA of each hitter's `line`, shown as baseball writes it: .345. */
+function wobaColumn(line: (hitter: Hitter) => { woba: number } | undefined): Column {
+  const woba = (hitter: Hitter) => line(hitter)?.woba
+  // The snapshot stores wOBA to three decimals, so this only pads and drops the zero.
+  return { label: 'wOBA', value: woba, cell: (hitter) => woba(hitter)?.toFixed(3).replace(/^0\./, '.') }
 }
 
 function reliability(hitter: Hitter): ReactNode {

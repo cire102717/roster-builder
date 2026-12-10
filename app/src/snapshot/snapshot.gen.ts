@@ -4,19 +4,47 @@
  */
 
 export interface Snapshot {
-  schema_version: 4;
+  schema_version: 5;
   built_at: string;
   season: number;
+  league: LeagueContext[];
   hitters: Hitter[];
+}
+/**
+ * A season's league context, as the snapshot records it: its run environment and the
+ * wOBA weights derived from it. Its league totals stay in the pipeline. The league's
+ * wOBA comes from the weights as stored, as every wOBA does.
+ */
+export interface LeagueContext {
+  season: number;
+  runs_per_out: number;
+  woba_scale: number;
+  woba: number;
+  weights: WobaWeights;
+}
+/**
+ * What each event is worth in a season's wOBA: its run value relative to an out, times
+ * the season's wOBA scale. To three decimals.
+ */
+export interface WobaWeights {
+  ubb: number;
+  hbp: number;
+  singles: number;
+  doubles: number;
+  triples: number;
+  hr: number;
 }
 export interface Hitter {
   mlbam_id: number;
   lahman_id: string | null;
   name: string;
-  seasons: SeasonLine[];
+  seasons: HitterSeason[];
   projection: Projection;
 }
-export interface SeasonLine {
+/**
+ * A season a hitter batted in, with its wOBA by that season's weights.
+ */
+export interface HitterSeason {
   season: number;
   g: number;
   pa: number;
@@ -36,6 +64,7 @@ export interface SeasonLine {
   sh: number;
   sf: number;
   gidp: number;
+  woba: number;
 }
 /**
  * Marcel's projection of a hitter, with its reliability: how much of it rests on
@@ -46,9 +75,8 @@ export interface Projection {
   seasons: ProjectedSeason[];
 }
 /**
- * One season of a projection. Stats are to two decimals, except AB: PA less BB,
- * HBP, SH and SF, each as a whole number, as in Tango's published projections. A half
- * goes to the even number, as the board shows it, so the line adds up.
+ * One season of a projection, with its wOBA by the latest season's weights: Marcel
+ * restates every projection against the latest season's league.
  */
 export interface ProjectedSeason {
   season: number;
@@ -70,4 +98,5 @@ export interface ProjectedSeason {
   sh: number;
   sf: number;
   gidp: number;
+  woba: number;
 }

@@ -5,8 +5,9 @@ Lahman's 2009-11 lines; pipeline/README.md has the evidence.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
-from roster_pipeline.models import ProjectedSeason, Projection, SeasonLine
+from roster_pipeline.models import ProjectedLine, SeasonLine
 
 # The three seasons before the projected one, most recent first.
 WEIGHTS = (5, 4, 3)
@@ -26,8 +27,18 @@ _RATE_STATS = ("r", "h", "doubles", "triples", "hr", "rbi", "sb", "cs", "bb", "s
                "hbp", "sh", "sf", "gidp")
 
 
+@dataclass(frozen=True)
+class MarcelProjection:
+    """Marcel's projection of a hitter: each projected season's line, and its reliability,
+    how much of it rests on the hitter's own history rather than the league average,
+    from 0 to 1."""
+
+    reliability: float
+    seasons: list[ProjectedLine]
+
+
 def project(history: Sequence[SeasonLine], league: Mapping[int, SeasonLine], *,
-            birth_year: int, first: int, last: int) -> Projection:
+            birth_year: int, first: int, last: int) -> MarcelProjection:
     """The hitter's projection for each season from `first` through `last`.
 
     `first` is Marcel's own projection. Each later season repeats Marcel's age
@@ -59,8 +70,8 @@ def project(history: Sequence[SeasonLine], league: Mapping[int, SeasonLine], *,
     for season in range(first, last + 1):
         rates = _aged(rates, season - birth_year)
         seasons.append(_projected_season(season, season - birth_year, pa, rates))
-    return Projection(reliability=round(weighted_pa / (weighted_pa + REGRESSION_PA), 2),
-                      seasons=seasons)
+    return MarcelProjection(reliability=round(weighted_pa / (weighted_pa + REGRESSION_PA), 2),
+                            seasons=seasons)
 
 
 def _aged(rates: Mapping[str, float], age: int) -> dict[str, float]:
@@ -72,7 +83,7 @@ def _aged(rates: Mapping[str, float], age: int) -> dict[str, float]:
 
 
 def _projected_season(season: int, age: int, pa: float,
-                      rates: Mapping[str, float]) -> ProjectedSeason:
+                      rates: Mapping[str, float]) -> ProjectedLine:
     """The season's projected line: each rate over the PA, to 2 decimals.
 
     AB is worked out from the stored values, each rounded whole as Tango's are and as
@@ -80,7 +91,7 @@ def _projected_season(season: int, age: int, pa: float,
     """
     counts = {stat: round(rate * pa, 2) for stat, rate in rates.items()}
     stored_pa = round(pa, 2)
-    return ProjectedSeason(
+    return ProjectedLine(
         season=season,
         age=age,
         pa=stored_pa,

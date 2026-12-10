@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-10T00:03:27Z",
-  "pipeline_sha": "1d373ef357168dd1a0a2cf9a9144b514ba4b8e0e",
-  "snapshot_schema_version": 4,
+  "built_at": "2026-12-10T12:22:51Z",
+  "pipeline_sha": "19e15e7a1090a58f41e340d7d1c9827b33f33723",
+  "snapshot_schema_version": 5,
   "source_sha256": {
     "chadwick/people-0.csv": "e8836c40889a5ed598c38768ea89a3bee48cce1ce60f9b65f6e5c3faae8fce96",
     "chadwick/people-1.csv": "0980bde52cc8250de13b4494306f3bfc03f8c31c9c9ec932a51ee85b7f54232d",
