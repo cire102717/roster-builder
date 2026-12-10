@@ -1,0 +1,104 @@
+/** The design tokens: every color the interface is painted with, and whether everyone
+ * on staff can read it. */
+
+import { expect, test } from 'vitest'
+import { committedClub } from '../src/club.ts'
+import { colorPairs, colorTokens, contrastRatio, DATA_PALETTE } from '../src/design/tokens.ts'
+import { TYPE_SCALE } from '../src/design/type-scale.ts'
+import { closestPair, difference, type Vision } from './color-vision.ts'
+import { FAKE_CLUB } from './fake-club.ts'
+import { sourceFiles } from './source.ts'
+
+test('contrast ratios match the published ones', () => {
+  // WCAG 2.2's definition: black on white is the maximum, 21:1. WebAIM's checker gives
+  // #767676 on white as 4.54:1, the lightest gray that passes AA, and #777777 as 4.48:1.
+  expect(contrastRatio('#000000', '#FFFFFF')).toBe(21)
+  expect(contrastRatio('#767676', '#FFFFFF')).toBeCloseTo(4.54, 2)
+  expect(contrastRatio('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2)
+  // Either way round.
+  expect(contrastRatio('#FFFFFF', '#767676')).toBeCloseTo(4.54, 2)
+})
+
+// WCAG AA: 4.5:1 for text (1.4.3), and 3:1 for what isn't text but has to be seen,
+// such as focus rings and control borders (1.4.11).
+const AA = { text: 4.5, 'non-text': 3 }
+
+test.each([
+  ['the real club', committedClub],
+  ['a fake club', FAKE_CLUB],
+])('every color in use meets WCAG AA against what it sits on, for %s', (_, club) => {
+  const pairs = colorPairs(club)
+
+  const failing = pairs
+    .map(({ color, on, kind }) => ({ color: color.name, on: on.name, ratio: contrastRatio(color.value, on.value), kind }))
+    .filter(({ ratio, kind }) => ratio < AA[kind])
+  expect(failing).toEqual([])
+})
+
+test('every color the source paints text or a surface with is checked against what it sits on', () => {
+  // A color can be used without a pair being added for it. Read where the source paints
+  // text and surfaces, through Tailwind utilities or CSS, and check each has one.
+  const pairs = colorPairs(FAKE_CLUB)
+  const names = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE].map(({ name }) => name)
+  // Longest first, so text-muted-foreground isn't read as text-muted.
+  const token = `(${names.sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`
+  const source = sourceFiles().map(({ text }) => text).join('\n')
+  const painted = (...patterns: string[]) =>
+    new Set(patterns.flatMap((pattern) => [...source.matchAll(new RegExp(pattern, 'g'))].map((match) => match[1]!)))
+
+  const text = painted(`\\btext-${token}`, `(?<![\\w-])color:\\s*var\\(--${token}`)
+  const surfaces = painted(`\\bbg-${token}`, `(?<![\\w-])background(?:-color)?:\\s*var\\(--${token}`)
+  expect([...text].filter((name) => !pairs.some(({ color, kind }) => kind === 'text' && color.name === name))).toEqual([])
+  expect([...surfaces].filter((name) => !pairs.some(({ on }) => on.name === name))).toEqual([])
+  // The check reads what it should: the frame's text and surface, from styles.css.
+  expect([...text]).toContain('club-foreground')
+  expect([...surfaces]).toContain('club')
+})
+
+test('styles.css turns every token into Tailwind utilities, and has a utility for every type role', () => {
+  // Tailwind reads its theme from CSS at build time, so the tokens and the type scale are
+  // listed there too. This keeps the lists in step.
+  const css = sourceFiles().find(({ path }) => path.endsWith('styles.css'))!.text
+  const tokens = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE]
+
+  expect(tokens.filter(({ name }) => !css.includes(`--color-${name}: var(--${name});`)).map(({ name }) => name))
+    .toEqual([])
+  expect(TYPE_SCALE.filter(({ utility }) => !css.includes(`@utility ${utility} {`)).map(({ utility }) => utility))
+    .toEqual([])
+})
+
+// Two colors about 10 apart by CIEDE2000 read as different colors at a glance, not just
+// as noticeably different (about 1). It's a rule of thumb, so the test below also shows
+// it failing the classic red and green that deuteranopes confuse.
+const DISTINCT = 10
+
+test('color differences match the published worked examples', () => {
+  // Sharma, Wu and Dalal (2005), table 1, pairs 1 and 17.
+  expect(difference([50, 2.6772, -79.7751], [50, 0, -82.7485])).toBeCloseTo(2.0425, 4)
+  expect(difference([50, 2.5, 0], [73, 25, -18])).toBeCloseTo(27.1492, 4)
+})
+
+test.each<[string, Vision | undefined]>([
+  ['full color vision', undefined],
+  ['protanopia', 'protanopia'],
+  ['deuteranopia', 'deuteranopia'],
+  ['tritanopia', 'tritanopia'],
+])('every pair of data colors looks distinct with %s', (_, vision) => {
+  const { pair, difference } = closestPair(DATA_PALETTE.map(({ value }) => value), vision)
+
+  expect(difference, `${pair.join(' and ')} are the closest`).toBeGreaterThanOrEqual(DISTINCT)
+})
+
+test('the color-blind check fails the red and green that deuteranopes confuse', () => {
+  // D3's category10 red and green: plainly different to most readers, nearly the same
+  // with deuteranopia.
+  expect(closestPair(['#D62728', '#2CA02C']).difference).toBeGreaterThan(DISTINCT)
+  expect(closestPair(['#D62728', '#2CA02C'], 'deuteranopia').difference).toBeLessThan(DISTINCT)
+})
+
+test("the data palette is the same whatever the club's colors", () => {
+  const data = (club: typeof FAKE_CLUB) => colorPairs(club).filter(({ color }) => color.name.startsWith('data-'))
+
+  expect(data(FAKE_CLUB)).toEqual(data(committedClub))
+  expect(data(FAKE_CLUB)).toHaveLength(4)
+})

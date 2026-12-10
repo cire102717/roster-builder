@@ -2,13 +2,36 @@
 
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, within } from '@testing-library/react'
+import type { ClubProfile } from '../src/club.ts'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { FAKE_CLUB } from './fake-club.ts'
 
-/** Renders the app at `path`, serving `snapshot`. */
-export function renderRoute(path: string, snapshot: Snapshot) {
+/** A snapshot with no hitters, league or backtest, for pages that show none of them: the
+ * frame every page shares, and the /design style guide. */
+export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
+  schema_version: 8,
+  built_at: '2026-12-10T12:00:00Z',
+  season: 2026,
+  league: [],
+  war_inputs: {
+    runs_per_nine_innings: 4.544,
+    runs_per_win: 9.82,
+    full_season_pa: 690.5,
+    full_season_outs: 4374,
+    fielding_regression_outs: 10935,
+    baserunning_regression_pa: 1200,
+    replacement_runs_per_600_pa: 20,
+    positional_adjustments: [],
+  },
+  hitters: [],
+  backtest: null,
+}
+
+/** Renders the app at `path`, serving `snapshot` for `club`. */
+export function renderRoute(path: string, snapshot: Snapshot, club: ClubProfile = FAKE_CLUB) {
   const history = createMemoryHistory({ initialEntries: [path] })
-  render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
+  render(<RouterProvider router={createAppRouter({ snapshot, club, history })} />)
 }
 
 /** Each body row of a table, keyed by column header, as the reader sees it. */

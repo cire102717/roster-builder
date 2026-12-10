@@ -15,6 +15,7 @@ export { expect }
 export const PAGES = [
   { path: '/', heading: 'Acquisition board' },
   { path: '/methodology', heading: 'Methodology' },
+  { path: '/design', heading: 'Design system' },
 ] as const
 
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */

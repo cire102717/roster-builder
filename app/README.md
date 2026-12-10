@@ -28,6 +28,38 @@ Dependencies are pinned to exact versions, and `pnpm add` pins new ones the same
 pnpm gen:types
 ```
 
+## The club
+
+One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined. In v1 the profile holds the club's name and three colors:
+
+- `primary`: the frame's background, behind the header and footer.
+- `on_primary`: text and focus rings on the frame.
+- `accent`: the stripe under the header, and focus rings on the page.
+
+Each color is `#RRGGBB`. The club is named in text only, never with a logo. To serve another club, change the profile. `pnpm test` then checks that every color in use still meets WCAG AA with the new colors.
+
+The router takes the club alongside the snapshot (`createAppRouter` in `src/router.tsx`). Route tests run against a fake club (`tests/fake-club.ts`) unless they name another, so a page that names the real club or wears its colors without reading the profile fails. The tests that switch between clubs, or compare them, render the real one too.
+
+## Design system
+
+- **Tokens.** Every color is a token in `src/design/tokens.ts`: the neutrals, the club's colors and the roles they play, and the data palette. The root route writes them into the page's head as CSS variables. `src/styles.css` maps each one to Tailwind utilities, such as `bg-club` and `text-muted-foreground`, and removes Tailwind's own palette. A new token goes in both places; a test fails if `styles.css` is missing one. No color is written anywhere else; `tests/club.test.tsx` fails if one is.
+- **Contrast.** `colorPairs` lists each color in use with the surface it sits on. Text needs 4.5:1 and what isn't text, such as a focus ring or a chart mark, 3:1. A new color, or a new place a color is used, needs a pair. A test fails if the source paints text or a surface with a token that has no pair, though it can't tell which surface the text sits on: axe checks that on the pages in `ACCESSIBLE_PAGES`.
+- **The data palette** is four of Okabe and Ito's colors for color-blind readers, the same for every club. Charts use it and nothing else, and they label every series, so color is never the only cue.
+- **Type.** Six roles, each a utility in `styles.css` (`type-title` to `type-label`), listed in `src/design/type-scale.ts`.
+- **Components** come from [shadcn/ui](https://ui.shadcn.com) and live in `src/components/ui/`. Add one with the CLI, pinned to the version `components.json` was made with:
+
+  ```
+  pnpm dlx shadcn@4.24.1 add <component>
+  ```
+
+  Then make it fit the app, as `button.tsx` and `badge.tsx` were:
+  - Rewrite its `@/` imports as relative ones with extensions. `tsconfig.json` has the `@/` alias only because the CLI won't run without one; Vite doesn't resolve it.
+  - Keep only the variants and sizes the app uses, and remove any class that paints with a color that isn't a token, such as `destructive`, and its `dark:` classes: there's no dark mode.
+  - Remove its `outline-none` and `focus-visible:ring` classes, so it shows the site's focus outline, which meets 3:1 on every surface.
+  - Give any new place it paints a color a pair in `colorPairs`.
+  - The CLI may also add packages, such as an icon set or fonts, and imports to `styles.css`. Keep only what the component uses.
+- **`/design`** shows all of it: the tokens, every pair's contrast, the type scale, the components and the data palette. It's the maintainer's page, so nothing links to it; go to `/design`. Check a new view against it.
+
 ## Routes
 
 TanStack Router generates `src/routeTree.gen.ts` from the files in `src/routes/` whenever `pnpm dev` or `pnpm build` runs. Commit it along with any route change, because the typecheck reads it.
@@ -42,6 +74,9 @@ pnpm test
 - `tests/board.test.tsx` renders the board route from a sample snapshot.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - Both check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
+- `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, or writes a color, nowhere but the club profile and the design tokens.
+- `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette stays distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
+- `tests/design-page.test.tsx` renders the /design style guide.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
 
 ## Bundle scan
@@ -77,7 +112,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
 - A preview turns away visitors who don't have a Vercel login.
-- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. So far that's the methodology page; the board joins it with #17.
+- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. So far that's the methodology and design pages; the board joins them with #17. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 

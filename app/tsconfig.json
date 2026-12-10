@@ -15,6 +15,10 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
 
+    /* Only for the shadcn/ui CLI, which won't run without an import alias. The app imports
+       relatively, with extensions; rewrite any @/ import the CLI writes (app/README.md). */
+    "paths": { "@/*": ["./src/*"] },
+
     "skipLibCheck": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
