@@ -1,10 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
-import type { SeasonLine } from '../snapshot/snapshot.gen.ts'
+import { type ReactNode, useState } from 'react'
+import type { Hitter, ProjectedSeason, SeasonLine } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/')({ component: Board })
 
-const COLUMNS = [
-  ['G', 'g'],
+// Marcel's reliability below this, about one full season of PA, is badged as low.
+const LOW_RELIABILITY = 0.7
+
+// The stats a projection and a season line both have. A season line also has G.
+const STATS = [
   ['PA', 'pa'],
   ['AB', 'ab'],
   ['R', 'r'],
@@ -17,39 +21,127 @@ const COLUMNS = [
   ['CS', 'cs'],
   ['BB', 'bb'],
   ['SO', 'so'],
-] as const satisfies ReadonlyArray<readonly [string, keyof SeasonLine]>
+] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof SeasonLine]>
+
+/** One column of the board: its header, the number it sorts by, and what its cell shows. */
+interface Column {
+  label: string
+  value: (hitter: Hitter) => number | undefined
+  cell?: (hitter: Hitter) => ReactNode
+}
+
+type View = 'projection' | 'season'
+
+interface Sort {
+  label: string
+  direction: 'descending' | 'ascending'
+}
 
 function Board() {
   const { snapshot } = Route.useRouteContext()
+  // Marcel projects the season after the snapshot's latest one first.
+  const projectedSeason = snapshot.season + 1
+  const [view, setView] = useState<View>('projection')
+  const [sort, setSort] = useState<Sort | null>(null)
+  const columns = view === 'projection' ? projectionColumns(projectedSeason) : seasonColumns(snapshot.season)
+  const hitters = [...snapshot.hitters]
+  // A sort on a column the other view also has carries over to it.
+  const sortColumn = sort && columns.find((column) => column.label === sort.label)
+  if (sort && sortColumn) {
+    const sign = sort.direction === 'descending' ? -1 : 1
+    const value = (hitter: Hitter) => sortColumn.value(hitter) ?? Number.NEGATIVE_INFINITY
+    hitters.sort((a, b) => sign * (value(a) - value(b)))
+  }
+  // A column's first click lists the most first; the next click, the fewest.
+  const sortBy = (label: string) =>
+    setSort((current) => ({
+      label,
+      direction: current?.label === label && current.direction === 'descending' ? 'ascending' : 'descending',
+    }))
   return (
     <main>
       <h1>Acquisition board</h1>
+      <fieldset>
+        <legend>Show</legend>
+        <label>
+          <input type="radio" name="view" checked={view === 'projection'} onChange={() => setView('projection')} />{' '}
+          {projectedSeason} projection
+        </label>
+        <label>
+          <input type="radio" name="view" checked={view === 'season'} onChange={() => setView('season')} />{' '}
+          {snapshot.season} season
+        </label>
+      </fieldset>
       <table>
-        <caption>Hitters, {snapshot.season} season</caption>
+        <caption>
+          Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
+        </caption>
         <thead>
           <tr>
             <th scope="col">Hitter</th>
-            {COLUMNS.map(([label]) => (
-              <th scope="col" key={label}>
-                {label}
+            {columns.map(({ label }) => (
+              <th scope="col" key={label} aria-sort={sort?.label === label ? sort.direction : undefined}>
+                <button type="button" onClick={() => sortBy(label)}>
+                  {label}
+                </button>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {snapshot.hitters.map((hitter) => {
-            const line = hitter.seasons.find((s) => s.season === snapshot.season)
-            return (
-              <tr key={hitter.mlbam_id}>
-                <th scope="row">{hitter.name}</th>
-                {COLUMNS.map(([label, field]) => (
-                  <td key={label}>{line?.[field]}</td>
-                ))}
-              </tr>
-            )
-          })}
+          {hitters.map((hitter) => (
+            <tr key={hitter.mlbam_id}>
+              <th scope="row">{hitter.name}</th>
+              {columns.map((column) => (
+                <td key={column.label}>{column.cell ? column.cell(hitter) : whole(column.value(hitter))}</td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </main>
   )
+}
+
+/** Each hitter's projection for `season`, with its age and reliability. */
+function projectionColumns(season: number): Column[] {
+  const line = (hitter: Hitter) => hitter.projection.seasons.find((s) => s.season === season)
+  return [
+    { label: 'Age', value: (hitter) => line(hitter)?.age },
+    { label: 'Reliability', value: (hitter) => hitter.projection.reliability, cell: reliability },
+    ...STATS.map(([label, field]): Column => ({ label, value: (hitter) => line(hitter)?.[field] })),
+  ]
+}
+
+/** Each hitter's line for `season`, as it happened. */
+function seasonColumns(season: number): Column[] {
+  const line = (hitter: Hitter) => hitter.seasons.find((s) => s.season === season)
+  return [['G', 'g'] as const, ...STATS].map(([label, field]): Column => ({
+    label,
+    value: (hitter) => line(hitter)?.[field],
+  }))
+}
+
+function reliability(hitter: Hitter): ReactNode {
+  const { reliability } = hitter.projection
+  return (
+    <>
+      {reliability.toFixed(2)}
+      {reliability < LOW_RELIABILITY && (
+        <>
+          {' '}
+          <span className="badge">Low</span>
+        </>
+      )}
+    </>
+  )
+}
+
+/** A whole number, rounded as Tango's published projections are: a half goes to the even number. */
+function whole(value: number | undefined): number | undefined {
+  if (value === undefined) {
+    return undefined
+  }
+  const nearest = Math.round(value)
+  return Math.abs(value % 1) === 0.5 && nearest % 2 !== 0 ? nearest - 1 : nearest
 }

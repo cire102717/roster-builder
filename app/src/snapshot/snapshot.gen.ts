@@ -4,7 +4,7 @@
  */
 
 export interface Snapshot {
-  schema_version: 3;
+  schema_version: 4;
   built_at: string;
   season: number;
   hitters: Hitter[];
@@ -14,10 +14,45 @@ export interface Hitter {
   lahman_id: string | null;
   name: string;
   seasons: SeasonLine[];
+  projection: Projection;
 }
 export interface SeasonLine {
   season: number;
   g: number;
+  pa: number;
+  ab: number;
+  r: number;
+  h: number;
+  doubles: number;
+  triples: number;
+  hr: number;
+  rbi: number;
+  sb: number;
+  cs: number;
+  bb: number;
+  so: number;
+  ibb: number;
+  hbp: number;
+  sh: number;
+  sf: number;
+  gidp: number;
+}
+/**
+ * Marcel's projection of a hitter, with its reliability: how much of it rests on
+ * the hitter's own history rather than the league average, from 0 to 1.
+ */
+export interface Projection {
+  reliability: number;
+  seasons: ProjectedSeason[];
+}
+/**
+ * One season of a projection. Stats are to two decimals, except AB: PA less BB,
+ * HBP, SH and SF, each as a whole number, as in Tango's published projections. A half
+ * goes to the even number, as the board shows it, so the line adds up.
+ */
+export interface ProjectedSeason {
+  season: number;
+  age: number;
   pa: number;
   ab: number;
   r: number;

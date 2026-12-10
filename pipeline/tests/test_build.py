@@ -32,6 +32,10 @@ def written_schema(out_dir: Path) -> Draft202012Validator:
     return Draft202012Validator(json.loads((out_dir / "snapshot.schema.json").read_text()))
 
 
+def without(record: dict, key: str) -> dict:
+    return {k: v for k, v in record.items() if k != key}
+
+
 def seasons_by_hitter(snapshot: dict) -> list[tuple[int, str | None, list[int]]]:
     """Each hitter's MLBAM ID, Lahman ID and the seasons they have lines for."""
     return [(h["mlbam_id"], h["lahman_id"], [s["season"] for s in h["seasons"]])
@@ -72,7 +76,8 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    assert snapshot["hitters"] == [
+    # The projection has tests of its own.
+    assert [without(h, "projection") for h in snapshot["hitters"]] == [
         {
             "mlbam_id": 700123,
             "lahman_id": "tester01",
@@ -579,6 +584,101 @@ def test_a_lahman_season_without_a_plate_appearance_is_left_out(tmp_path):
     ]
 
 
+def projection_sources(root: Path) -> SourceFiles:
+    """Two 2026 hitters, who make up the whole 2026 league: 1200 PA, 250 H, 40 HR, 200 BB."""
+    return (
+        SourceFiles(root)
+        .person("tester01", "Alex", "Tester")
+        .savant_batting("tester01", 2026, G=150, AB=500, H=150, HR=30, BB=100)
+        .person("other01", "Otto", "Other")
+        .savant_batting("other01", 2026, G=150, AB=500, H=100, HR=10, BB=100)
+    )
+
+
+def test_each_hitter_is_projected_from_2027_to_2032_against_the_league_average(tmp_path):
+    snapshot = build_snapshot(projection_sources(tmp_path / "raw"), tmp_path / "out")
+
+    projection = snapshot["hitters"][0]["projection"]
+    # Tester's only season is 2026, with 600 PA, so his weighted PA are 5 x 600 = 3000,
+    # and his reliability is 3000 / (3000 + 1200) = 0.71.
+    assert projection["reliability"] == 0.71
+    # Born in 1998, so 29 in 2027.
+    assert [(s["season"], s["age"]) for s in projection["seasons"]] == [
+        (2027, 29), (2028, 30), (2029, 31), (2030, 32), (2031, 33), (2032, 34),
+    ]
+    first, second = projection["seasons"][:2]
+    # PA: 0.5 x 600 + 200 = 500.
+    # HR: (5 x 30 + 1200 x 40/1200) / 4200 = 190/4200 per PA, x 500 = 22.62.
+    # H: (5 x 150 + 1200 x 250/1200) / 4200 = 1000/4200 per PA, x 500 = 119.05.
+    # BB: (5 x 100 + 1200 x 200/1200) / 4200 = 700/4200 per PA, x 500 = 83.33.
+    # AB: 500 - 83 = 417.
+    assert {k: first[k] for k in ("pa", "ab", "h", "hr", "bb", "so")} == {
+        "pa": 500, "ab": 417, "h": 119.05, "hr": 22.62, "bb": 83.33, "so": 0,
+    }
+    # At 30, one year past 29: HR 22.619 x 0.997 = 22.55, with PA held.
+    assert (second["pa"], second["hr"]) == (500, 22.55)
+
+
+def projection_with_a_2025_teammate(root: Path, **games: int) -> dict:
+    """Alex Tester's projection, with a teammate who batted in 2025 and played `games`."""
+    files = (projection_sources(root / "raw")
+             .batting("tester01", 2025, G=150, AB=500, H=150, HR=30, BB=100))
+    if games:
+        (files.person("mate01", "Mate", "Team")
+         .batting("mate01", 2025, G=games["G_all"], AB=60, H=20, HR=10, BB=5)
+         .appearance("mate01", 2025, **games))
+    snapshot = build_snapshot(files, root / "out")
+    [tester] = [h for h in snapshot["hitters"] if h["lahman_id"] == "tester01"]
+    return tester["projection"]
+
+
+def test_pitchers_batting_is_left_out_of_the_league_average(tmp_path):
+    # Marcel leaves pitchers out of the league average: players whose games pitched
+    # were at least half their games that season.
+    alone = projection_with_a_2025_teammate(tmp_path / "a")
+    with_pitcher = projection_with_a_2025_teammate(tmp_path / "b", G_all=30, G_p=15)
+
+    assert with_pitcher == alone
+
+
+def test_a_hitter_who_pitched_in_a_blowout_counts_toward_the_league_average(tmp_path):
+    # In 2025, 71 hitters pitched, most of them once, with 12,017 PA between them.
+    # Tango's 2012 projections match best with them left in.
+    alone = projection_with_a_2025_teammate(tmp_path / "a")
+    with_mop_up = projection_with_a_2025_teammate(tmp_path / "b", G_all=30, G_p=1)
+
+    assert with_mop_up != alone
+
+
+def test_a_hitter_lahman_does_not_have_yet_is_aged_by_the_registers_birth_year(tmp_path):
+    sources = (
+        projection_sources(tmp_path / "raw")
+        .not_in_lahman("Rio", "Rookie", mlbam_id=800123, birth_year=2003)
+        .savant_batting(800123, 2026, G=40, AB=120, H=30, BB=10)
+    )
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    [rookie] = [h for h in snapshot["hitters"] if h["mlbam_id"] == 800123]
+    assert [s["age"] for s in rookie["projection"]["seasons"]] == [24, 25, 26, 27, 28, 29]
+
+
+def test_a_hitter_with_no_birth_year_stops_the_build(tmp_path):
+    # Marcel can't age them. Every hitter in the real files has one.
+    sources = (
+        SourceFiles(tmp_path / "raw")
+        .person("tester01", "Alex", "Tester", birth_year="")
+        .savant_batting("tester01", 2026, G=150, AB=500, BB=50)
+        .not_in_lahman("Rio", "Rookie", mlbam_id=800123, birth_year="")
+        .savant_batting(800123, 2026, G=40, AB=120, BB=10)
+    )
+
+    with pytest.raises(ValueError, match=r"no birth year for these hitters, so Marcel can't "
+                                         r"age them: Alex Tester \(MLBAM 600001\), Rio "
+                                         r"Rookie \(MLBAM 800123\)"):
+        build_snapshot(sources, tmp_path / "out")
+
+
 def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_path):
     sources = one_hitter_sources(tmp_path / "raw", byte_order_mark=True)
 
@@ -592,7 +692,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 3
+    assert snapshot["schema_version"] == 4
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -655,7 +755,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 3,
+        "snapshot_schema_version": 4,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -684,7 +784,7 @@ def test_the_written_schema_rejects_an_unexpected_field(one_hitter_build):
 def test_the_written_schema_rejects_a_snapshot_of_another_version(one_hitter_build):
     snapshot, schema = one_hitter_build
 
-    assert not schema.is_valid({**snapshot, "schema_version": 2})
+    assert not schema.is_valid({**snapshot, "schema_version": 3})
 
 
 def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build):

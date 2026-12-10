@@ -1,15 +1,16 @@
 /** Seam 4: the board route, rendered whole from a sample snapshot. */
 
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 
-// Three hitters' real lines as the pipeline writes them: 2025 from Lahman, 2026 from
-// Savant. Durán debuted in 2026, so Lahman doesn't have him yet.
+// Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
+// from Savant, and Marcel's 2027 projection. The projections' later seasons are left
+// out. Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 3,
+  schema_version: 4,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   hitters: [
@@ -21,6 +22,14 @@ const SAMPLE: Snapshot = {
         { season: 2026, g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3 },
       ],
+      projection: {
+        reliability: 0.27,
+        seasons: [
+          { season: 2027, age: 29, pa: 245.5, ab: 220, r: 27.02, h: 47.51, doubles: 10.23,
+            triples: 0.65, hr: 7.63, rbi: 26.09, sb: 3.19, cs: 0.95, bb: 21.02, so: 57.21,
+            ibb: 0.53, hbp: 2.79, sh: 1.4, sf: 1.26, gidp: 5.27 },
+        ],
+      },
     },
     {
       mlbam_id: 677800,
@@ -32,6 +41,14 @@ const SAMPLE: Snapshot = {
         { season: 2026, g: 157, pa: 679, ab: 597, r: 81, h: 148, doubles: 38, triples: 4, hr: 24,
           rbi: 76, sb: 8, cs: 4, bb: 71, so: 141, ibb: 3, hbp: 3, sh: 1, sf: 7, gidp: 9 },
       ],
+      projection: {
+        reliability: 0.84,
+        seasons: [
+          { season: 2027, age: 28, pa: 581.2, ab: 513, r: 72.16, h: 128.01, doubles: 30.69,
+            triples: 2.35, hr: 22.22, rbi: 74.42, sb: 8.18, cs: 3.61, bb: 58.58, so: 132.34,
+            ibb: 2.98, hbp: 2.97, sh: 1.12, sf: 5.43, gidp: 8.96 },
+        ],
+      },
     },
     {
       mlbam_id: 682928,
@@ -43,11 +60,38 @@ const SAMPLE: Snapshot = {
         { season: 2026, g: 152, pa: 654, ab: 579, r: 93, h: 151, doubles: 30, triples: 4, hr: 33,
           rbi: 106, sb: 34, cs: 6, bb: 57, so: 158, ibb: 4, hbp: 12, sh: 0, sf: 6, gidp: 9 },
       ],
+      projection: {
+        reliability: 0.86,
+        seasons: [
+          { season: 2027, age: 27, pa: 590.5, ab: 527, r: 82.41, h: 135.59, doubles: 28.28,
+            triples: 4.26, hr: 22.82, rbi: 74.79, sb: 26.61, cs: 5.59, bb: 46.15, so: 127.7,
+            ibb: 2.49, hbp: 12.49, sh: 0.85, sf: 4.24, gidp: 6.42 },
+        ],
+      },
     },
   ],
 }
 
-// The same three hitters as the board shows them.
+// The same three hitters' 2027 projections as the board shows them, as whole numbers.
+// A half goes to the even number, as in Tango's published projections, so Abrams's
+// 590.5 PA shows as 590.
+const DURAN_2027 = { Hitter: 'Rodolfo Durán', Age: '29', Reliability: '0.27 Low', PA: '246',
+  AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8', RBI: '26', SB: '3', CS: '1',
+  BB: '21', SO: '57' }
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Age: '28', Reliability: '0.84', PA: '581',
+  AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22', RBI: '74', SB: '8', CS: '4',
+  BB: '59', SO: '132' }
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Age: '27', Reliability: '0.86', PA: '590',
+  AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23', RBI: '75', SB: '27', CS: '6',
+  BB: '46', SO: '128' }
+
+test('the board lists every hitter with their projected 2027 line and its reliability', async () => {
+  const board = await openBoard(SAMPLE)
+
+  expect(rowsOf(board)).toEqual([DURAN_2027, ABREU_2027, ABRAMS_2027])
+})
+
+// Their 2026 lines, as the board shows them.
 const DURAN_2026 = { Hitter: 'Rodolfo Durán', G: '38', PA: '91', AB: '82', R: '8', H: '12',
   '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
 const ABREU_2026 = { Hitter: 'Wilyer Abreu', G: '157', PA: '679', AB: '597', R: '81', H: '148',
@@ -55,16 +99,52 @@ const ABREU_2026 = { Hitter: 'Wilyer Abreu', G: '157', PA: '679', AB: '597', R: 
 const ABRAMS_2026 = { Hitter: 'CJ Abrams', G: '152', PA: '654', AB: '579', R: '93', H: '151',
   '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
-test('the board lists every hitter in the snapshot with their 2026 line', async () => {
-  const board = await openBoard(SAMPLE)
+test('the board can show each hitter\'s 2026 line instead', async () => {
+  await openBoard(SAMPLE)
 
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(rowsOf(board)).toEqual([DURAN_2026, ABREU_2026, ABRAMS_2026])
 })
 
-test('a hitter with Lahman seasons too shows their 2026 line', async () => {
-  const board = await openBoard({ ...SAMPLE, hitters: [SAMPLE.hitters[2]!] })
+test('the 2026 lines sort too', async () => {
+  await openBoard(SAMPLE)
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+  const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
 
-  expect(rowsOf(board)).toEqual([ABRAMS_2026])
+  fireEvent.click(within(within(board).getByRole('columnheader', { name: 'G' })).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán'])
+})
+
+test('a reliability below 0.70 is badged as low', async () => {
+  // 0.70 is about one full season of PA.
+  const [, abreu] = SAMPLE.hitters
+  const board = await openBoard({
+    ...SAMPLE,
+    hitters: [
+      { ...abreu!, mlbam_id: 1, projection: { ...abreu!.projection, reliability: 0.69 } },
+      { ...abreu!, mlbam_id: 2, projection: { ...abreu!.projection, reliability: 0.7 } },
+    ],
+  })
+
+  expect(rowsOf(board).map((row) => row.Reliability)).toEqual(['0.69 Low', '0.70'])
+})
+
+test('the board sorts by a projected stat, most first, then fewest first', async () => {
+  const board = await openBoard(SAMPLE)
+  const homeRuns = within(board).getByRole('columnheader', { name: 'HR' })
+
+  fireEvent.click(within(homeRuns).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
+  expect(homeRuns.getAttribute('aria-sort')).toBe('descending')
+
+  fireEvent.click(within(homeRuns).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Rodolfo Durán', 'Wilyer Abreu', 'CJ Abrams'])
+  expect(homeRuns.getAttribute('aria-sort')).toBe('ascending')
 })
 
 test('the board credits Baseball Savant for the 2026 lines', async () => {
@@ -88,7 +168,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v3')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v4')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {
@@ -114,11 +194,11 @@ test('the board credits the Chadwick register under its license', async () => {
     .toBe('https://opendatacommons.org/licenses/by/1-0/')
 })
 
-/** Renders the app at the board's URL and returns the board, named for its season. */
+/** Renders the app at the board's URL and returns the board, named for the season it projects. */
 function openBoard(snapshot: Snapshot) {
   const history = createMemoryHistory({ initialEntries: ['/'] })
   render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
-  return screen.findByRole('table', { name: `Hitters, ${snapshot.season} season` })
+  return screen.findByRole('table', { name: `Hitters, ${snapshot.season + 1} projection` })
 }
 
 /** Each body row of a table, keyed by column header, as the reader sees it. */

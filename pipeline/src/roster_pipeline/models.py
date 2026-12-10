@@ -48,18 +48,53 @@ class SeasonLine(StrictModel):
         return cls(season=season, pa=pa, **counts)
 
 
+class ProjectedSeason(StrictModel):
+    """One season of a projection. Stats are to two decimals, except AB: PA less BB,
+    HBP, SH and SF, each as a whole number, as in Tango's published projections. A half
+    goes to the even number, as the board shows it, so the line adds up."""
+
+    season: int
+    age: int
+    pa: float
+    ab: float
+    r: float
+    h: float
+    doubles: float
+    triples: float
+    hr: float
+    rbi: float
+    sb: float
+    cs: float
+    bb: float
+    so: float
+    ibb: float
+    hbp: float
+    sh: float
+    sf: float
+    gidp: float
+
+
+class Projection(StrictModel):
+    """Marcel's projection of a hitter, with its reliability: how much of it rests on
+    the hitter's own history rather than the league average, from 0 to 1."""
+
+    reliability: float
+    seasons: list[ProjectedSeason]
+
+
 class Hitter(StrictModel):
     mlbam_id: int
     # None for a hitter Lahman hasn't published a season for yet.
     lahman_id: str | None
     name: str
     seasons: list[SeasonLine]
+    projection: Projection
 
 
 class Snapshot(StrictModel):
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[3] = 3
+    schema_version: Literal[4] = 4
     built_at: AwareDatetime
     season: int
     hitters: list[Hitter]
