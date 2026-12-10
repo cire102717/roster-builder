@@ -3,6 +3,8 @@
  * data palette's test needs to prove it's color-blind safe.
  */
 
+import { linearRgb } from '../src/design/tokens.ts'
+
 /** The three kinds of dichromacy: no working red, green or blue cones. */
 export type Vision = 'protanopia' | 'deuteranopia' | 'tritanopia'
 
@@ -31,10 +33,7 @@ type Lab = [L: number, a: number, b: number]
 /** A #RRGGBB color in CIELAB (D65), as a reader with `vision` sees it, or as anyone else
  * does if there's no `vision`. */
 export function seenAs(hex: string, vision?: Vision): Lab {
-  const linear = [1, 3, 5].map((i) => {
-    const channel = parseInt(hex.slice(i, i + 2), 16) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
+  const linear = linearRgb(hex)
   const [r, g, b] = vision
     ? SIMULATIONS[vision].map((row) => Math.min(1, Math.max(0, row[0]! * linear[0]! + row[1]! * linear[1]! + row[2]! * linear[2]!)))
     : linear

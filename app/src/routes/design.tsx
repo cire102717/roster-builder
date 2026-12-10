@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { AA_MINIMUM, colorPairs, colorTokens, contrastRatio, DATA_PALETTE } from '../design/tokens.ts'
-import { TYPE_SCALE } from '../design/type.ts'
+import { Badge } from '../components/ui/badge.tsx'
+import { Button } from '../components/ui/button.tsx'
+import { AA_MINIMUM, type ColorToken, colorPairs, colorTokens, DATA_PALETTE } from '../design/tokens.ts'
+import { TYPE_SCALE } from '../design/type-scale.ts'
 
 export const Route = createFileRoute('/design')({
   head: () => ({ meta: [{ title: 'Design system · roster-builder' }] }),
@@ -27,30 +27,7 @@ function Design() {
           Every color is a token: a CSS variable with a role. Pages paint only with tokens, through Tailwind utilities
           such as <code>bg-club</code> and <code>text-muted-foreground</code>.
         </p>
-        <table>
-          <caption>Color tokens</caption>
-          <thead>
-            <tr>
-              <th scope="col">Token</th>
-              <th scope="col">Value</th>
-              <th scope="col">Use</th>
-            </tr>
-          </thead>
-          <tbody>
-            {colorTokens(club).map(({ name, value, use }) => (
-              <tr key={name}>
-                <th scope="row">
-                  <Swatch token={name} />
-                  <code>--{name}</code>
-                </th>
-                <td className="text-left">
-                  <code>{value}</code>
-                </td>
-                <td className="text-left">{use}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TokenTable caption="Color tokens" tokens={colorTokens(club)} />
         <p>
           Every color in use meets WCAG AA against what it sits on, for any club: 4.5:1 for text, and 3:1 for what
           isn't text but has to be seen, such as a focus ring or a chart mark. A test checks each pair, for this club
@@ -67,23 +44,23 @@ function Design() {
             </tr>
           </thead>
           <tbody>
-            {colorPairs(club).map(({ color, on, kind }) => (
+            {colorPairs(club).map(({ color, on, kind, ratio }) => (
               <tr key={`${color.name} on ${on.name}`}>
                 <th scope="row">
                   {color.name} on {on.name}
                 </th>
                 <td className="text-left">
                   {kind === 'text' ? (
-                    <span className="rounded-sm px-2 py-1" style={paint(color.name, on.name)}>
+                    <span className="rounded-sm px-2 py-1" style={paint(color, on)}>
                       Aa
                     </span>
                   ) : (
-                    <span className="inline-block rounded-sm p-1 align-middle" style={paint(color.name, on.name)}>
-                      <Swatch token={color.name} />
+                    <span className="inline-block rounded-sm p-1 align-middle" style={paint(color, on)}>
+                      <Swatch token={color} />
                     </span>
                   )}
                 </td>
-                <td>{roundedDown(contrastRatio(color.value, on.value))}:1</td>
+                <td>{roundedDown(ratio)}:1</td>
                 <td>{AA_MINIMUM[kind]}:1</td>
               </tr>
             ))}
@@ -128,7 +105,7 @@ function Design() {
         <h3>Badges</h3>
         <p>
           A caution badge marks what the reader should weigh with care, such as a projection's low reliability:{' '}
-          <Badge variant="caution">Low</Badge>
+          <Badge>Low</Badge>
         </p>
         <h3>Tables</h3>
         <table>
@@ -158,43 +135,51 @@ function Design() {
         <h2 id="data">Data palette</h2>
         <p>
           Charts use their own colors, never the club's, so a series can't be mistaken for part of the frame. They're
-          the colors of <a href="https://jfly.uni-koeln.de/color/">Okabe and Ito's palette for color-blind readers</a>{' '}
-          that stand out at least 3:1 on a white page: four, one for each hitter in a comparison. A test checks that
-          every pair still looks distinct with protanopia, deuteranopia and tritanopia. Color is never the only cue:
-          each series is also labeled.
+          four of the eight colors in{' '}
+          <a href="https://jfly.uni-koeln.de/color/">Okabe and Ito's palette for color-blind readers</a>: the four that
+          stand out at least 3:1 on a white page, leaving out black, which text uses. That's one for each hitter in a
+          comparison. A test checks that every pair still looks distinct with protanopia, deuteranopia and tritanopia.
+          Color is never the only cue: each series is also labeled.
         </p>
-        <table>
-          <caption>Data palette</caption>
-          <thead>
-            <tr>
-              <th scope="col">Color</th>
-              <th scope="col">Value</th>
-              <th scope="col">Use</th>
-            </tr>
-          </thead>
-          <tbody>
-            {DATA_PALETTE.map(({ name, value, use }) => (
-              <tr key={name}>
-                <th scope="row">
-                  <Swatch token={name} />
-                  {name}
-                </th>
-                <td className="text-left">
-                  <code>{value}</code>
-                </td>
-                <td className="text-left">{use}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TokenTable caption="Data palette" tokens={DATA_PALETTE} />
       </section>
     </main>
   )
 }
 
+/** Each token's name, with a swatch of its color, its value and its use. */
+function TokenTable({ caption, tokens }: { caption: string; tokens: readonly ColorToken[] }) {
+  return (
+    <table>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Token</th>
+          <th scope="col">Value</th>
+          <th scope="col">Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tokens.map((token) => (
+          <tr key={token.name}>
+            <th scope="row">
+              <Swatch token={token} />
+              <code>--{token.name}</code>
+            </th>
+            <td className="text-left">
+              <code>{token.value}</code>
+            </td>
+            <td className="text-left">{token.use}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 /** Text in one token's color on another's. */
-function paint(color: string, on: string) {
-  return { color: `var(--${color})`, backgroundColor: `var(--${on})` }
+function paint(color: ColorToken, on: ColorToken) {
+  return { color: `var(--${color.name})`, backgroundColor: `var(--${on.name})` }
 }
 
 /** A contrast ratio to two decimals, rounded down, so it's never shown as passing when it
@@ -205,12 +190,12 @@ function roundedDown(ratio: number): string {
 
 /** A square of the token's color, as the page has it. It's decorative: the token's name
  * and value say what it is. */
-function Swatch({ token }: { token: string }) {
+function Swatch({ token }: { token: ColorToken }) {
   return (
     <span
       aria-hidden="true"
       className="mr-2 inline-block size-4 rounded-sm border border-input align-middle"
-      style={{ backgroundColor: `var(--${token})` }}
+      style={{ backgroundColor: `var(--${token.name})` }}
     />
   )
 }

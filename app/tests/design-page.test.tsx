@@ -3,28 +3,8 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { committedClub } from '../src/club.ts'
-import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { FAKE_CLUB, renderRoute, rowsOf } from './routes.tsx'
-
-// The style guide doesn't show hitters, the league or the backtest, so they're left out.
-const SAMPLE: Snapshot = {
-  schema_version: 8,
-  built_at: '2026-12-10T12:00:00Z',
-  season: 2026,
-  league: [],
-  war_inputs: {
-    runs_per_nine_innings: 4.544,
-    runs_per_win: 9.82,
-    full_season_pa: 690.5,
-    full_season_outs: 4374,
-    fielding_regression_outs: 10935,
-    baserunning_regression_pa: 1200,
-    replacement_runs_per_600_pa: 20,
-    positional_adjustments: [],
-  },
-  hitters: [],
-  backtest: null,
-}
+import { FAKE_CLUB } from './fake-club.ts'
+import { renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
 test('the design page lists every color token, with the club its colors come from', async () => {
   await openDesign()
@@ -33,7 +13,7 @@ test('the design page lists every color token, with the club its colors come fro
   expect(tokens.map((token) => token.Token)).toEqual([
     '--background', '--foreground', '--muted', '--muted-foreground', '--border', '--input',
     '--caution', '--caution-foreground', '--club', '--club-foreground', '--club-accent',
-    '--primary', '--primary-foreground', '--ring', '--data-1', '--data-2', '--data-3', '--data-4',
+    '--primary', '--primary-foreground', '--ring',
   ])
   // The fake club's colors, from its profile.
   expect(tokens).toContainEqual({ Token: '--club', Value: '#0B5149', Use: "The club's color: the header and footer" })
@@ -53,9 +33,11 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'foreground on muted', Sample: 'Aa', Contrast: '15.83:1', 'AA needs': '4.5:1' },
     { Pair: 'muted-foreground on muted', Sample: 'Aa', Contrast: '7.03:1', 'AA needs': '4.5:1' },
     { Pair: 'primary on background', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
+    { Pair: 'primary-foreground on primary', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'club-foreground on club', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'caution-foreground on caution', Sample: 'Aa', Contrast: '8.14:1', 'AA needs': '4.5:1' },
     { Pair: 'ring on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
+    { Pair: 'ring on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
     { Pair: 'data-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
@@ -100,26 +82,19 @@ test('the design page shows the data palette, the same whatever the club', async
   for (const club of [FAKE_CLUB, committedClub]) {
     await openDesign(club)
 
-    // Okabe and Ito's palette for color-blind readers, less the colors too light for a
-    // white page.
+    // The four colors of Okabe and Ito's palette for color-blind readers that stand out
+    // at least 3:1 on a white page, black aside.
     expect(rowsOf(screen.getByRole('table', { name: 'Data palette' }))).toEqual([
-      { Color: 'data-1', Value: '#0072B2', Use: 'Blue: the first series' },
-      { Color: 'data-2', Value: '#D55E00', Use: 'Vermillion: the second series' },
-      { Color: 'data-3', Value: '#009E73', Use: 'Bluish green: the third series' },
-      { Color: 'data-4', Value: '#CC79A7', Use: 'Reddish purple: the fourth series' },
+      { Token: '--data-1', Value: '#0072B2', Use: 'Blue: the first series' },
+      { Token: '--data-2', Value: '#D55E00', Use: 'Vermillion: the second series' },
+      { Token: '--data-3', Value: '#009E73', Use: 'Bluish green: the third series' },
+      { Token: '--data-4', Value: '#CC79A7', Use: 'Reddish purple: the fourth series' },
     ])
     cleanup()
   }
 })
 
-test("every page's footer links to the design page", async () => {
-  renderRoute('/', SAMPLE)
-
-  const footer = await screen.findByRole('contentinfo')
-  expect(within(footer).getByRole('link', { name: 'Design system' }).getAttribute('href')).toBe('/design')
-})
-
 function openDesign(club = FAKE_CLUB) {
-  renderRoute('/design', SAMPLE, club)
+  renderRoute('/design', SNAPSHOT_WITHOUT_DATA, club)
   return screen.findByRole('heading', { level: 1, name: 'Design system' })
 }

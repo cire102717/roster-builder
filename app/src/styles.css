@@ -31,13 +31,9 @@
   --color-data-4: var(--data-4);
 }
 
-/* There's no dark mode yet. shadcn/ui's components carry dark: classes, so dark: waits for
-   a .dark class nothing sets, rather than following the reader's system setting. */
-@custom-variant dark (&:where(.dark, .dark *));
-
 /*
  * The type scale: one utility for each role, applied to its elements below. The /design
- * page shows each one (src/design/type.ts lists them).
+ * page shows each one (src/design/type-scale.ts lists them).
  */
 @utility type-title {
   @apply text-2xl font-semibold tracking-tight;

@@ -4,8 +4,10 @@
 import { expect, test } from 'vitest'
 import { committedClub } from '../src/club.ts'
 import { colorPairs, colorTokens, contrastRatio, DATA_PALETTE } from '../src/design/tokens.ts'
+import { TYPE_SCALE } from '../src/design/type-scale.ts'
 import { closestPair, difference, type Vision } from './color-vision.ts'
 import { FAKE_CLUB } from './fake-club.ts'
+import { sourceFiles } from './source.ts'
 
 test('contrast ratios match the published ones', () => {
   // WCAG 2.2's definition: black on white is the maximum, 21:1. WebAIM's checker gives
@@ -33,20 +35,36 @@ test.each([
   expect(failing).toEqual([])
 })
 
-test('the pairs checked include every text color on every surface it is used on', () => {
-  const text = colorPairs(FAKE_CLUB)
-    .filter(({ kind }) => kind === 'text')
-    .map(({ color, on }) => `${color.name} on ${on.name}`)
+test('every color the source paints text or a surface with is checked against what it sits on', () => {
+  // A color can be used without a pair being added for it. Read where the source paints
+  // text and surfaces, through Tailwind utilities or CSS, and check each has one.
+  const pairs = colorPairs(FAKE_CLUB)
+  const names = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE].map(({ name }) => name)
+  // Longest first, so text-muted-foreground isn't read as text-muted.
+  const token = `(${names.sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`
+  const source = sourceFiles().map(({ text }) => text).join('\n')
+  const painted = (...patterns: string[]) =>
+    new Set(patterns.flatMap((pattern) => [...source.matchAll(new RegExp(pattern, 'g'))].map((match) => match[1]!)))
 
-  expect(text).toEqual([
-    'foreground on background',
-    'muted-foreground on background',
-    'foreground on muted',
-    'muted-foreground on muted',
-    'primary on background',
-    'club-foreground on club',
-    'caution-foreground on caution',
-  ])
+  const text = painted(`\\btext-${token}`, `(?<![\\w-])color:\\s*var\\(--${token}`)
+  const surfaces = painted(`\\bbg-${token}`, `(?<![\\w-])background(?:-color)?:\\s*var\\(--${token}`)
+  expect([...text].filter((name) => !pairs.some(({ color, kind }) => kind === 'text' && color.name === name))).toEqual([])
+  expect([...surfaces].filter((name) => !pairs.some(({ on }) => on.name === name))).toEqual([])
+  // The check reads what it should: the frame's text and surface, from styles.css.
+  expect([...text]).toContain('club-foreground')
+  expect([...surfaces]).toContain('club')
+})
+
+test('styles.css turns every token into Tailwind utilities, and has a utility for every type role', () => {
+  // Tailwind reads its theme from CSS at build time, so the tokens and the type scale are
+  // listed there too. This keeps the lists in step.
+  const css = sourceFiles().find(({ path }) => path.endsWith('styles.css'))!.text
+  const tokens = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE]
+
+  expect(tokens.filter(({ name }) => !css.includes(`--color-${name}: var(--${name});`)).map(({ name }) => name))
+    .toEqual([])
+  expect(TYPE_SCALE.filter(({ utility }) => !css.includes(`@utility ${utility} {`)).map(({ utility }) => utility))
+    .toEqual([])
 })
 
 // Two colors about 10 apart by CIEDE2000 read as different colors at a glance, not just
@@ -79,7 +97,7 @@ test('the color-blind check fails the red and green that deuteranopes confuse', 
 })
 
 test("the data palette is the same whatever the club's colors", () => {
-  const data = (club: typeof FAKE_CLUB) => colorTokens(club).filter(({ name }) => name.startsWith('data-'))
+  const data = (club: typeof FAKE_CLUB) => colorPairs(club).filter(({ color }) => color.name.startsWith('data-'))
 
   expect(data(FAKE_CLUB)).toEqual(data(committedClub))
   expect(data(FAKE_CLUB)).toHaveLength(4)

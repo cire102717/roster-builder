@@ -41,10 +41,10 @@ function RootLayout() {
           <nav aria-label="Site" className="flex gap-6">
             {/* Link marks the current page's link with aria-current="page". The underline and
                 weight show it to sighted users. */}
-            <Link to="/" className={NAV_LINK}>
+            <Link to="/" className={NAV_LINK_CLASSES}>
               Board
             </Link>
-            <Link to="/methodology" className={NAV_LINK}>
+            <Link to="/methodology" className={NAV_LINK_CLASSES}>
               Methodology
             </Link>
           </nav>
@@ -69,15 +69,12 @@ function RootLayout() {
           {snapshot.season} MLB Advanced Media, L.P.
         </p>
         <p>Non-commercial; not affiliated with MLB or the {club.name}.</p>
-        <p>
-          <Link to="/design">Design system</Link>
-        </p>
       </footer>
     </>
   )
 }
 
-const NAV_LINK =
+const NAV_LINK_CLASSES =
   'no-underline hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4'
 
 // In UTC, so the server and the browser render the same date wherever they are.
