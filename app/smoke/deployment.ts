@@ -51,6 +51,9 @@ export const test = base.extend({
       },
     )
     await use(context)
+    // A test can pass while the page is still fetching, such as a script the next
+    // route preloads. Those fetches are cut off when the test ends, and shouldn't fail it.
+    await context.unrouteAll({ behavior: 'ignoreErrors' })
   },
 
   request: async ({ playwright, baseURL }, use) => {
