@@ -2,6 +2,10 @@
 
 **Live site:** https://roster-builder-six.vercel.app
 
+## The club
+
+The board is prepared for one club, currently the Washington Nationals, described by its club profile in `data/club.json`. Nothing else in the code names the club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
+
 ## Data
 
 The board's snapshot is built from the Lahman Baseball Database, the Chadwick register and Baseball Savant's leaderboard exports. [`pipeline/README.md`](pipeline/README.md) covers downloading the Savant files with the `scripts/download-savant.sh` wizard and rebuilding the snapshot.

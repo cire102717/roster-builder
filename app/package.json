@@ -17,13 +17,17 @@
   "dependencies": {
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "class-variance-authority": "0.7.1",
+    "cn": "0.5.2",
     "nitro": "3.0.261103-rc",
+    "radix-ui": "1.8.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.11",
@@ -32,6 +36,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.0.1",
     "json-schema-to-typescript": "16.0.0",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"

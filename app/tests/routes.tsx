@@ -2,13 +2,17 @@
 
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, within } from '@testing-library/react'
+import type { ClubProfile } from '../src/club.ts'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { FAKE_CLUB } from './fake-club.ts'
 
-/** Renders the app at `path`, serving `snapshot`. */
-export function renderRoute(path: string, snapshot: Snapshot) {
+export { FAKE_CLUB }
+
+/** Renders the app at `path`, serving `snapshot` for `club`. */
+export function renderRoute(path: string, snapshot: Snapshot, club: ClubProfile = FAKE_CLUB) {
   const history = createMemoryHistory({ initialEntries: [path] })
-  render(<RouterProvider router={createAppRouter({ snapshot, history })} />)
+  render(<RouterProvider router={createAppRouter({ snapshot, club, history })} />)
 }
 
 /** Each body row of a table, keyed by column header, as the reader sees it. */

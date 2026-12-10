@@ -11,7 +11,7 @@ The MLB organization the board is prepared for; currently the Washington Nationa
 _Avoid_: client, org, franchise
 
 **Club profile**:
-The facts about the club's situation that shape the board: payroll room, positional needs and competitive window.
+The club's name and colors, and the facts about its situation that shape the board: payroll room, positional needs and competitive window. It's the only place the club is defined.
 _Avoid_: config, settings
 
 **Positional need**:

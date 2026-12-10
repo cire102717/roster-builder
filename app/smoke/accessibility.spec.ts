@@ -5,8 +5,9 @@ import { expect, test } from './deployment.ts'
 // WCAG 2.1 levels A and AA. AA includes text contrast of at least 4.5:1 (1.4.3).
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
-// Pages held to WCAG AA so far. The board joins them with #17.
-const ACCESSIBLE_PAGES = ['/methodology']
+// Pages held to WCAG AA so far. The board joins them with #17. /design shows every color
+// pair in use, so axe measures each one as the browser renders it.
+const ACCESSIBLE_PAGES = ['/methodology', '/design']
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {

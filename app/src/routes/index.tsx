@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { baseballDecimal } from '../format.ts'
 import { LOW_RELIABILITY } from '../marcel.ts'
 import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
@@ -164,7 +165,7 @@ function reliability(hitter: Hitter): ReactNode {
       {reliability < LOW_RELIABILITY && (
         <>
           {' '}
-          <span className="badge">Low</span>
+          <Badge variant="caution">Low</Badge>
         </>
       )}
     </>
