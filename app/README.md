@@ -64,6 +64,22 @@ The router takes the club alongside the snapshot (`createAppRouter` in `src/rout
 
 TanStack Router generates `src/routeTree.gen.ts` from the files in `src/routes/` whenever `pnpm dev` or `pnpm build` runs. Commit it along with any route change, because the typecheck reads it.
 
+## The board's URL
+
+The board keeps its view in its URL, so a link to it reproduces what its sender saw. Only what differs from the default view is written, so the unfiltered board is just `/`. `src/board-link.ts` reads each parameter. The router keeps every value as text, as written, rather than guessing at types, so a search for `true` stays a search.
+
+| Parameter | What it does | Example |
+| --- | --- | --- |
+| `q` | Searches by name. Each word has to start a word of the name, ignoring case and accents, so `duran` finds Durán. | `q=juan+soto` |
+| `position` | Shows one position. | `position=SS` |
+| `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
+| `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
+| `sort` | Sorts by a column: `name`, `position`, `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
+| `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
+| `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
+
+A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+
 ## Tests
 
 ```
@@ -71,7 +87,7 @@ pnpm typecheck
 pnpm test
 ```
 
-- `tests/board.test.tsx` renders the board route from a sample snapshot.
+- `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - Both check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
 - `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, or writes a color, nowhere but the club profile and the design tokens.

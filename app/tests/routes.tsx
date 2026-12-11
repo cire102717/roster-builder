@@ -28,10 +28,12 @@ export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
   backtest: null,
 }
 
-/** Renders the app at `path`, serving `snapshot` for `club`. */
+/** Renders the app at `path`, serving `snapshot` for `club`. `url` gives the page's URL as
+ * it stands, the link a reader would copy, and `back` is the browser's Back button. */
 export function renderRoute(path: string, snapshot: Snapshot, club: ClubProfile = FAKE_CLUB) {
   const history = createMemoryHistory({ initialEntries: [path] })
   render(<RouterProvider router={createAppRouter({ snapshot, club, history })} />)
+  return { url: () => history.location.href, back: () => history.back() }
 }
 
 /** Each body row of a table, keyed by column header, as the reader sees it. */

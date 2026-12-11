@@ -1,13 +1,36 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import {
+  type BoardSearch,
+  DIRECTIONS,
+  type Direction,
+  FILTERS,
+  ORDER,
+  readLink,
+  type View,
+  wholeNumber,
+} from '../board-link.ts'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
+import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, whole } from '../format.ts'
 import { projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
+import { matchesName } from '../name-search.ts'
+import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
 import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 
-export const Route = createFileRoute('/')({ component: Board })
+export const Route = createFileRoute('/')({
+  validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
+  component: Board,
+})
+
+/** Whether `value` is from `min` to `max`. Either can be left open; when neither is, so is
+ * a missing value. */
+function inRange(value: number | undefined, min: number | undefined, max: number | undefined) {
+  if (min === undefined && max === undefined) return true
+  return value !== undefined && value >= (min ?? value) && value <= (max ?? value)
+}
 
 // The counts a projection and a season line both have. A season line also has G.
 const STATS = [
@@ -25,8 +48,6 @@ const STATS = [
   ['SO', 'so'],
 ] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>
 
-type Direction = 'descending' | 'ascending'
-
 /** One column of the board: its header, how it orders hitters, and what its cell shows. */
 interface Column {
   /** Unique across both seasons' columns: PA is a column in each. */
@@ -43,15 +64,11 @@ interface Column {
   cell: (hitter: Hitter) => ReactNode
 }
 
-type View = 'projection' | 'season'
+// "a, b, and c".
+const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 // How many hitters Page Down and Page Up move.
 const PAGE = 10
-
-interface Sort {
-  id: string
-  direction: Direction
-}
 
 /** Hitters by name, as it's written: first name first. */
 const NAME: Column = {
@@ -62,20 +79,6 @@ const NAME: Column = {
   first: 'ascending',
   reads: { ascending: 'A to Z', descending: 'Z to A' },
   cell: (hitter) => hitter.name,
-}
-
-// Each position's number in the scorebook, catcher (2) to right field (9). The DH has none, so
-// it comes last.
-const SCOREBOOK: Record<Hitter['position'], number> = {
-  C: 2,
-  '1B': 3,
-  '2B': 4,
-  '3B': 5,
-  SS: 6,
-  LF: 7,
-  CF: 8,
-  RF: 9,
-  DH: 10,
 }
 
 /** Hitters by position, in scorebook order. */
@@ -89,25 +92,73 @@ const POSITION: Column = {
   cell: (hitter) => hitter.position,
 }
 
-function Board() {
-  const { snapshot } = Route.useRouteContext()
-  const projectedSeason = firstProjectedSeason(snapshot.season)
-  // Both views show it, and the board is ranked by it until another column is chosen.
+/** The board's columns for a snapshot of `latestSeason`: Projected WAR (approx.) for the
+ * season after, which both views show and the board is ranked by until another column is
+ * chosen, each view's columns, and every column it can be sorted by. */
+function boardColumns(latestSeason: number) {
+  const projectedSeason = firstProjectedSeason(latestSeason)
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
-  const seasonView = [war, ...seasonColumns(snapshot.season)]
-  const [view, setView] = useState<View>('projection')
-  const [sort, setSort] = useState<Sort>({ id: war.id, direction: 'descending' })
+  const seasonView = [war, ...seasonColumns(latestSeason)]
+  return { war, projectionView, seasonView, sortable: [NAME, POSITION, ...projectionView, ...seasonView] }
+}
+
+/** The ids of the columns the board can be sorted by, which don't depend on the season. */
+const SORTS = new Set(boardColumns(0).sortable.map(({ id }) => id))
+
+function Board() {
+  const { snapshot } = Route.useRouteContext()
+  // Read from the location rather than the route's match, which updates a moment after each
+  // keystroke: the search box would lose what was just typed.
+  const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
+  const { q = '', position, minAge, maxAge, minPa, view = 'projection' } = search
+  const navigate = Route.useNavigate()
+  // Every change to the view replaces the link, so Back leaves the board rather than undoing
+  // each keystroke.
+  const update = (changes: BoardSearch) =>
+    navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
+  const projectedSeason = firstProjectedSeason(snapshot.season)
+  const { war, projectionView, seasonView, sortable } = boardColumns(snapshot.season)
   const columns = view === 'projection' ? projectionView : seasonView
   // Switching seasons keeps the order, so the sort can be by a column the other season shows.
-  const column = [NAME, POSITION, ...projectionView, ...seasonView].find(({ id }) => id === sort.id) ?? war
-  const sign = sort.direction === 'ascending' ? 1 : -1
+  const columnFor = (id: string | undefined) => sortable.find((column) => column.id === id) ?? war
+  const sortColumn = columnFor(search.sort)
+  const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sortColumn.first
+  // A link says only what differs from the default view, even when the link it came from
+  // spelled a default out.
+  const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardSearch): BoardSearch => {
+    const column = columnFor(sort)
+    return {
+      ...filters,
+      sort: column.id === war.id ? undefined : column.id,
+      order: order === ORDER[column.first] ? undefined : order,
+      view: shown === 'projection' ? undefined : shown,
+    }
+  }
+  const sign = direction === 'ascending' ? 1 : -1
+  // Each position's count is of the hitters the other filters leave.
+  const matching = snapshot.hitters.filter(
+    (hitter) =>
+      matchesName(hitter.name, q) &&
+      inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
+      // A hitter without a line for the latest season had no PA in it.
+      inRange(seasonLine(hitter, snapshot.season)?.pa ?? 0, minPa, undefined),
+  )
   // Ties go to the higher Projected WAR (approx.), so a position lists its best first.
-  const hitters = [...snapshot.hitters].sort((a, b) => sign * column.compare(a, b) || war.compare(b, a))
+  const hitters = matching
+    .filter((hitter) => position === undefined || hitter.position === position)
+    .sort((a, b) => sign * sortColumn.compare(a, b) || war.compare(b, a))
   // The hitter on the player card: the one chosen, or the top-ranked until someone is.
   const [chosen, setChosen] = useState<number | null>(null)
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
+  const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
+  // A new filter, like a new sort, puts the new top hitter on the player card.
+  const changeFilters = (changes: BoardSearch) => {
+    update(changes)
+    setChosen(null)
+  }
   const buttons = useRef(new Map<number, HTMLButtonElement>())
+  const searchBox = useRef<HTMLInputElement>(null)
   // The arrow keys move through the hitters, taking focus and the player card with them.
   const moveFrom = (index: number) => (event: KeyboardEvent) => {
     const rowFor: Record<string, number> = {
@@ -128,15 +179,16 @@ function Board() {
   // A column's first click sorts it its own way (most first, or A to Z); the next click
   // reverses it. Either way, the player card moves to the new top hitter.
   const sortBy = (next: Column) => {
-    const reversed = sort.direction === 'descending' ? 'ascending' : 'descending'
-    setSort({ id: next.id, direction: sort.id === next.id ? reversed : next.first })
+    const reversed = direction === 'descending' ? 'ascending' : 'descending'
+    const way = next.id === sortColumn.id ? reversed : next.first
+    update({ sort: next.id, order: ORDER[way] })
     setChosen(null)
   }
   const header = (column: Column, className: string) => (
     <th
       scope="col"
       key={column.id}
-      aria-sort={sort.id === column.id ? sort.direction : undefined}
+      aria-sort={sortColumn.id === column.id ? direction : undefined}
       className={className}
     >
       <button type="button" onClick={() => sortBy(column)}>
@@ -147,19 +199,97 @@ function Board() {
   return (
     <main>
       <h1>Acquisition board</h1>
+      {ignored.length > 0 && (
+        <p
+          role="alert"
+          className="rounded-md bg-caution px-4 py-2 text-caution-foreground [&_code]:bg-inherit [&_code]:px-0"
+        >
+          This link had values the board can't use, so it's showing the defaults for them instead:{' '}
+          {LIST.formatToParts(ignored).map((part, i) =>
+            part.type === 'element' ? <code key={i}>{part.value}</code> : part.value,
+          )}
+          .
+        </p>
+      )}
+      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+        <label className={FILTER_LABEL}>
+          Search by name
+          <input
+            ref={searchBox}
+            type="search"
+            className="w-56"
+            value={q}
+            onChange={(event) => changeFilters({ q: event.target.value || undefined })}
+          />
+        </label>
+        <NumberFilter
+          label={`Minimum age in ${projectedSeason}`}
+          value={minAge}
+          onChange={(value) => changeFilters({ minAge: value })}
+        />
+        <NumberFilter
+          label={`Maximum age in ${projectedSeason}`}
+          value={maxAge}
+          onChange={(value) => changeFilters({ maxAge: value })}
+        />
+        <NumberFilter
+          label={`Minimum ${snapshot.season} PA`}
+          value={minPa}
+          onChange={(value) => changeFilters({ minPa: value })}
+        />
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <fieldset className="mb-0 flex-wrap">
+          <legend>Position</legend>
+          {[undefined, ...POSITIONS].map((option) => (
+            <label key={option ?? 'All'}>
+              <input
+                type="radio"
+                name="position"
+                checked={position === option}
+                onChange={() => changeFilters({ position: option })}
+              />{' '}
+              {option ?? 'All'} ({option === undefined ? matching.length : countAt(option)})
+            </label>
+          ))}
+        </fieldset>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={FILTERS.every((key) => search[key] === undefined)}
+          onClick={() => {
+            changeFilters(Object.fromEntries(FILTERS.map((key) => [key, undefined])))
+            // Clearing turns this button off, which would drop focus to the page.
+            searchBox.current?.focus()
+          }}
+        >
+          Clear filters
+        </Button>
+      </div>
       <fieldset>
         <legend>Show</legend>
         <label>
-          <input type="radio" name="view" checked={view === 'projection'} onChange={() => setView('projection')} />{' '}
+          <input
+            type="radio"
+            name="view"
+            checked={view === 'projection'}
+            onChange={() => update({ view: undefined })}
+          />{' '}
           {projectedSeason} projection
         </label>
         <label>
-          <input type="radio" name="view" checked={view === 'season'} onChange={() => setView('season')} />{' '}
+          <input
+            type="radio"
+            name="view"
+            checked={view === 'season'}
+            onChange={() => update({ view: 'season' })}
+          />{' '}
           {snapshot.season} season
         </label>
       </fieldset>
       <p role="status" className="type-small text-muted-foreground">
-        Sorted by {column.name}, {column.reads[sort.direction]}.
+        Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
+        sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
       </p>
       {/* Side by side on a wide screen, where the player card sets the height and the board
           scrolls within it, so the two end on one line. On a narrow one, the card goes under. */}
@@ -224,12 +354,48 @@ function Board() {
                 ))}
               </tbody>
             </table>
+            {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
         {current && <PlayerCard hitter={current} latestSeason={snapshot.season} />}
       </div>
     </main>
   )
+}
+
+// A filter's label sits above its box.
+const FILTER_LABEL = 'flex flex-col gap-1 type-small font-medium'
+
+/** A box for a filter that takes a whole number, empty while the filter is off. */
+function NumberFilter({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+}) {
+  return (
+    <label className={FILTER_LABEL}>
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        step={1}
+        className="w-24"
+        value={value ?? ''}
+        onChange={(event) => onChange(typedNumber(event.target.value, value))}
+      />
+    </label>
+  )
+}
+
+/** A number box's new value: none when it's emptied, and what it had when what's typed isn't a
+ * whole number. */
+function typedNumber(text: string, was: number | undefined) {
+  return text === '' ? undefined : (wholeNumber(text) ?? was)
 }
 
 /** Keeps the board's top scroll padding as tall as its header, which stays on screen as it
@@ -276,7 +442,14 @@ function warColumn(season: number): Column {
 /** Makes one view's columns, each named for its season: "PA in the 2027 projection". */
 function viewColumn(view: View, season: number) {
   return (label: string, value: (hitter: Hitter) => number | undefined, cell?: (hitter: Hitter) => ReactNode) =>
-    numberColumn({ id: `${view}:${label}`, label, name: `${label} in the ${season} ${view}`, value, cell })
+    numberColumn({
+      // As a link writes it: "projection-hr".
+      id: `${view}-${label.toLowerCase()}`,
+      label,
+      name: `${label} in the ${season} ${view}`,
+      value,
+      cell,
+    })
 }
 
 /** Each hitter's projection for `season`, with its age, reliability and wOBA. */

@@ -19,6 +19,15 @@ export function createAppRouter({
     routeTree,
     context: { snapshot, club },
     history,
+    // A link's parameters stay text, as written, and each route reads its own. The router's
+    // default guesses at types, so "?q=true" would arrive as a boolean, and a search for "7"
+    // would be written as "?q=%227%22".
+    parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)),
+    stringifySearch: (search) => {
+      const written = Object.entries(search).filter(([, value]) => value !== undefined)
+      const text = new URLSearchParams(written.map(([key, value]) => [key, String(value)])).toString()
+      return text ? `?${text}` : ''
+    },
   })
 }
 
