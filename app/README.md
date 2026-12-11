@@ -120,7 +120,19 @@ docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash 
 docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.sh app/.output/public
 ```
 
-The scan covers what CI builds. Vercel builds again with its own environment variables, and Vite inlines any `VITE_`-prefixed variable that client code reads. So never give a secret a `VITE_` name in Vercel.
+### Credentials in each deployment
+
+CI's scan covers what CI builds, but Vercel builds the site again with its own environment variables, and Vite inlines any `VITE_`-prefixed variable that client code reads. So the [smoke tests](#smoke-tests) scan what each deployment ships, too.
+
+`smoke/bundle.spec.ts` visits every page in `PAGES` and collects what the deployment serves: each page, whose inline scripts carry the data the server sends, and every same-origin script and stylesheet the page loads. It fetches them through the deployment fixture, so private previews work, and it fails if it misses the page or anything the page names. The Smoke workflow then runs `scripts/scan-bundle.sh` over the collection, in the gitleaks image CI pins, canary included. Any finding fails the Smoke tests check, and the scan runs even if a smoke test failed. It runs without the bypass secret, and the test fails on, and leaves out of the scan, any file the deployment served with the secret in it.
+
+Only what the pages load is collected. Code split off to load later, such as with React's `lazy`, is only scanned if one of the pages loads it, so never give a secret a `VITE_` name in Vercel. To scan a deployment yourself, with Docker running, from this directory (add the bypass secret for a preview, as in [Smoke tests](#smoke-tests)):
+
+```
+BASE_URL=https://<deployment-url> pnpm smoke smoke/bundle.spec.ts
+image=$(grep -o -m1 'ghcr.io/gitleaks/gitleaks:[^[:space:]]*' ../.github/workflows/smoke.yml)
+docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.sh app/test-results/deployed-bundle
+```
 
 ### Raw-data guard
 
@@ -142,10 +154,11 @@ Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check four things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check five things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
+- What the deployment ships has no credentials in a format gitleaks recognises (see [Credentials in each deployment](#credentials-in-each-deployment)).
 - A preview turns away visitors who don't have a Vercel login.
 - Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page, the Data & Sources page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, with the page's own text spacing or with the wider spacing WCAG 1.4.12 lets a reader set. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 
