@@ -205,8 +205,8 @@ test("the methodology page says catchers' framing from before ABS counts for the
 
   expect(screen.getByRole('main').textContent).toContain(
     "the DH adjustment already allows for no glove. Catchers' framing in 2024 and 2025, before MLB's ABS " +
-      'challenge system, counts for 0.60 of its runs, because framing has been worth less since: the standard ' +
-      "deviation of catchers' framing runs in 2026 was 0.60 times that in 2024 and 2025.",
+      "challenge system, counts for 0.60 of its runs. That's the framing factor: framing has been worth less " +
+      "since, and the standard deviation of catchers' framing runs in 2026 was 0.60 times that in 2024 and 2025.",
   )
 })
 
@@ -215,9 +215,9 @@ test('the methodology page names only the seasons whose framing came before the 
   // seasons all came after it, so there's no framing to scale.
   await openMethodology({ ...SAMPLE, season: 2027 })
   expect(screen.getByRole('main').textContent).toContain(
-    "Catchers' framing in 2025, before MLB's ABS challenge system, counts for 0.73 of its runs, because " +
-      "framing has been worth less since: the standard deviation of catchers' framing runs in 2026 and 2027 " +
-      'was 0.73 times that in 2025.',
+    "Catchers' framing in 2025, before MLB's ABS challenge system, counts for 0.73 of its runs. That's the " +
+      "framing factor: framing has been worth less since, and the standard deviation of catchers' framing runs " +
+      'in 2026 and 2027 was 0.73 times that in 2025.',
   )
   cleanup()
 
@@ -230,8 +230,8 @@ test('the methodology page says the framing factor rests on the seasons since AB
 
   const page = screen.getByRole('main').textContent
   expect(page).toContain(
-    'The factor framing from before ABS is scaled by comes from 2026 alone, so part of the fall in ' +
-      "framing's spread may be that season's luck rather than ABS.",
+    "The framing factor comes from 2026 alone, so part of the fall in framing's spread may be that " +
+      "season's luck rather than ABS.",
   )
   expect(page).not.toContain('may be overstated, good or bad')
 })

@@ -82,6 +82,12 @@ def pre_abs_framing_factor(before_abs: Sequence[float], since_abs: Sequence[floa
     return round(statistics.pstdev(since_abs) / spread_before, 2)
 
 
+def with_framing_scaled(fielding_runs: float, framing_runs: float, factor: float) -> float:
+    """A season's Fielding Run Value, with the framing runs it includes counting for
+    `factor` of their value. A fielder who didn't catch has no framing to scale."""
+    return fielding_runs - (1 - factor) * framing_runs
+
+
 class SeasonRuns(NamedTuple):
     """A season's fielding or baserunning, in runs above average, and the playing time they
     came in: outs in the field, or PA."""

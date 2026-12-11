@@ -248,8 +248,8 @@ class PositionalAdjustment(StrictModel):
 
 class WarInputs(StrictModel):
     """What every hitter's Projected WAR (approx.) is worked out with: the latest season's
-    run environment, how fielding and baserunning are regressed, the replacement level and
-    the standard positional adjustments."""
+    run environment, how fielding and baserunning are regressed, the framing factor, the
+    replacement level and the standard positional adjustments."""
 
     # The latest season's runs per nine innings, to three decimals. Its runs and innings
     # come from Savant's files.

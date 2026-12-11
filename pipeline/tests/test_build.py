@@ -998,8 +998,7 @@ def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positiona
     }
 
 
-def test_with_no_spread_in_catchers_framing_before_abs_their_framing_counts_as_published(
-        tmp_path):
+def test_with_no_spread_in_catchers_framing_before_abs_the_framing_factor_is_1(tmp_path):
     # Nobody batted in 2024, and nobody caught in 2025, so no catcher framed before the ABS
     # challenge system. There's no spread for ABS to have shrunk, so the factor framing
     # from before it is scaled by is 1.
@@ -1093,6 +1092,21 @@ def test_a_catchers_framing_since_abs_counts_in_full(tmp_path):
     # 5 x 4.0 = 20 runs over 5 x 3000 + 10935 = 25935 outs, x 4374 = 3.4 runs. With his
     # framing scaled, 5 x (4.0 - .5 x 3) = 12.5 runs would make 2.1.
     assert catchers_fielding(league, {2026: (4.0, 3.0)}) == 3.4
+
+
+def test_framing_before_abs_is_scaled_by_the_factor_as_the_snapshot_stores_it(tmp_path):
+    # Cal Catcher framed 7 runs in 2024 and 4.49 in 2026. With the other catchers, framing
+    # before ABS was 7, -7, 1 and -1, a standard deviation of 5, and since, 4.49 and -2.49,
+    # a standard deviation of 3.49. The factor is .698, stored as .70, so the stored value
+    # can be checked by hand.
+    league = league_of_catchers(tmp_path / "raw",
+                                {2024: [-7.0], 2025: [1.0, -1.0], 2026: [-2.49]})
+
+    # His 2024 Fielding Run Value of 0.61 leaves out (1 - .70) x 7 = 2.1 runs of framing,
+    # so it counts as -1.49. 5 x 4.49 + 3 x -1.49 = 17.98 runs over (5 + 3) x 3000 + 10935 =
+    # 34935 outs, x 4374 = 2.251, which is 2.3. Scaled by .698 instead, 2.114 runs left out
+    # would make 17.938 runs and 2.246, which is 2.2.
+    assert catchers_fielding(league, {2024: (0.61, 7.0), 2026: (4.49, 4.49)}) == 2.3
 
 
 def test_a_fielder_who_did_not_catch_keeps_his_fielding_from_before_abs_in_full(tmp_path):
@@ -1440,16 +1454,18 @@ def build_from(raw: Path, out_dir: Path) -> dict:
 def savant_fed_sources(root: Path) -> SourceFiles:
     """A shortstop with Lahman lines for 2023–25 and Savant's for 2026, and fielding and
     baserunning in every season Savant covers. Almost as many of his 2026 outs came at
-    second base, so a few more would move him there."""
+    second base, so a few more would move him there. He also caught a little in 2024 and
+    2026, so his framing and the rest of the league's catchers' make a framing factor."""
     sources = SourceFiles(root).person("fielder01", "Pat", "Fielder")
     for season in (2023, 2024, 2025):
         sources.batting("fielder01", season, G=145, AB=520, H=135, doubles=26, triples=3,
                         HR=16, BB=52, SO=115, HBP=5, SF=4)
     sources.savant_batting("fielder01", 2026, G=150, AB=540, H=142, doubles=28, triples=2,
                            HR=20, BB=60, SO=120, HBP=6, SF=5)
-    for season, outs in [(2024, {"SS": 3000}), (2025, {"SS": 3000}),
-                         (2026, {"SS": 2000, "2B": 1900})]:
-        sources.fielding("fielder01", season, outs, runs=3.0)
+    for season, outs, framing in [(2024, {"SS": 3000, "C": 300}, 2.0),
+                                  (2025, {"SS": 3000}, None),
+                                  (2026, {"SS": 2000, "2B": 1900, "C": 300}, 1.0)]:
+        sources.fielding("fielder01", season, outs, runs=3.0, framing=framing)
         sources.baserunning("fielder01", season, 1.5)
     return sources
 
@@ -1458,8 +1474,8 @@ def change_savant_files(raw: Path) -> None:
     """Changes every Savant file. Everyone in the batting files hits more home runs: a tenth
     more in 2026, and one more in 2024 and 2025, which the overlap check allows. Everyone in
     the fielding files gets a tenth more outs at catcher, 200 more at second base and a run
-    more Fielding Run Value, and everyone in the baserunning files a run more baserunning
-    run value."""
+    more Fielding Run Value, and every catcher Savant gives framing to a run more of it.
+    Everyone in the baserunning files gets a run more baserunning run value."""
 
     def more(row: dict, column: str, by: float) -> None:
         row[column] = str(float(row[column] or 0) + by).removesuffix(".0")
@@ -1477,6 +1493,10 @@ def change_savant_files(raw: Path) -> None:
             for column, by in [("outs_2", at_catcher), ("outs_4", 200),
                                ("outs_total", at_catcher + 200), ("total_runs", 1)]:
                 more(row, column, by)
+            # A shift of every catcher's framing would leave its spread, and so the framing
+            # factor, as it was. The rest of the league's catchers have none to shift.
+            if row["framing_runs"]:
+                more(row, "framing_runs", 1)
         return header, rows
 
     def baserunning(header, rows):

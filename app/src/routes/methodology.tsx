@@ -296,8 +296,9 @@ function ProjectedWarMethod({
             <>
               {' '}
               Catchers' framing in {listed(beforeAbs)}, before MLB's ABS challenge system, counts for{' '}
-              {framingFactor} of its runs, because framing has been worth less since: the standard deviation of
-              catchers' framing runs in {listed(sinceAbs)} was {framingFactor} times that in {listed(beforeAbs)}.
+              {framingFactor} of its runs. That's the framing factor: framing has been worth less since, and the
+              standard deviation of catchers' framing runs in {listed(sinceAbs)} was {framingFactor} times that in{' '}
+              {listed(beforeAbs)}.
             </>
           )}
         </li>
@@ -382,8 +383,8 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
       </li>
       {beforeAbs.length > 0 && (
         <li>
-          The factor framing from before ABS is scaled by comes from {listed(sinceAbs)} alone, so part of the fall in
-          framing's spread may be {sinceAbs.length > 1 ? "those seasons'" : "that season's"} luck rather than ABS.
+          The framing factor comes from {listed(sinceAbs)} alone, so part of the fall in framing's spread may be{' '}
+          {sinceAbs.length > 1 ? "those seasons'" : "that season's"} luck rather than ABS.
         </li>
       )}
       <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
@@ -411,7 +412,7 @@ function BacktestLimits({ backtest }: { backtest: Backtest }) {
 const ABS_CHALLENGE_FIRST_SEASON = 2026
 
 /** The seasons fielding is weighted over for `season`'s projections, oldest first, split at the ABS challenge
- * system: catchers' framing in those before it counts for the snapshot's factor. */
+ * system: catchers' framing in those before it counts for the framing factor. */
 function framingSeasons(season: number): { beforeAbs: number[]; sinceAbs: number[] } {
   const weighted = MARCEL_WEIGHTS.map((_, back) => season - back).reverse()
   return {
