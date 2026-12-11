@@ -36,12 +36,16 @@ _Avoid_: hitting coach, PD
 A non-pitcher evaluated on the board. Pitchers are out of scope.
 _Avoid_: batter, position player
 
+**Regular**:
+A hitter with at least 250 PA in the latest season. A hitter with no line for it had none.
+_Avoid_: everyday player, qualified hitter
+
 **Pool**:
 The curated set of about 60–80 hitters who meet the pool rules. Each either has a contract on file or is a free agent.
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:
-The written criteria for the pool: at least 250 PA in 2026, not on the club, and either filling a positional need or carrying an upside flag.
+The written criteria for the pool: a regular, not on the club, and either filling a positional need or carrying an upside flag.
 
 **Target**:
 A hitter in the pool.
@@ -52,7 +56,7 @@ The ranked view of the pool, which can be widened to all hitters. Hitters outsid
 _Avoid_: dashboard, leaderboard, table
 
 **Player card**:
-The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: the projection, its reliability and the runs behind Projected WAR (approx.). v2 adds their last five seasons, the contract and the surplus breakdown.
+The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: the projection, its reliability and the runs behind Projected WAR (approx.), with the projection ranked in percentiles among regulars. v2 adds their last five seasons, the contract and the surplus breakdown.
 _Avoid_: detail panel, profile
 
 **Shortlist**:
@@ -139,6 +143,10 @@ The runs a full season at a position is worth against the average position, scal
 
 **Replacement level**:
 What a player a club can always find for the minimum salary would produce: 20 runs below average for every 600 PA.
+
+**Percentile**:
+Where a value in a hitter's projection ranks among the regulars' projections: the share of regulars whose value is below it, with equal values counting half, from 0 to 100. A DH's fielding isn't ranked, and DHs aren't counted among fielders.
+_Avoid_: rank, percentile rank
 
 **Runs per win**:
 How many runs make one win in a season's run environment, by Tango's formula.

@@ -46,11 +46,33 @@ export function rowsOf(table: HTMLElement) {
   })
 }
 
-/** Each row of a table that has no column headers, as its row header and cells' text. */
-export function cellsOf(table: HTMLElement) {
+/** Each row of a table as assistive technology reads it: its cells, without what's hidden
+ * from it, separated by commas. */
+export function spokenRows(table: HTMLElement) {
   return within(table)
     .getAllByRole('row')
-    .map((row) => [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')].map((cell) => cell.textContent))
+    .map((row) => cellTexts(row, (element) => element.getAttribute('aria-hidden') === 'true'))
+}
+
+/** Each row of a table as a sighted reader sees it: its cells, without what's there only for
+ * assistive technology, separated by commas. jsdom loads no stylesheet, so the class that
+ * hides it is how a test knows. */
+export function shownRows(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .map((row) => cellTexts(row, (element) => element.classList.contains('sr-only')))
+}
+
+/** The text of each of `row`'s cells, leaving out every element `hidden` picks, separated by
+ * commas. */
+function cellTexts(row: HTMLElement, hidden: (element: Element) => boolean) {
+  const text = (node: Node): string =>
+    node instanceof Element
+      ? hidden(node)
+        ? ''
+        : [...node.childNodes].map(text).join('')
+      : (node.textContent ?? '')
+  return [...row.children].map(text).join(', ')
 }
 
 /** Every mention of WAR in `text` that doesn't say it's approximate (ADR-0003), with the

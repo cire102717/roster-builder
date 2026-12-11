@@ -170,6 +170,11 @@
     font-weight: normal;
   }
 
+  /* A group of rows is headed on the left, like the rows it heads. */
+  th[scope='rowgroup'] {
+    text-align: left;
+  }
+
   td {
     text-align: right;
     font-variant-numeric: tabular-nums;

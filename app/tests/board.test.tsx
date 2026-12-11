@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { cellsOf, renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
+import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -295,20 +295,24 @@ test('the board sorts by projected wOBA, highest first', async () => {
   ])
 })
 
-test('the player card shows the top-ranked hitter, with their Projected WAR (approx.) and the runs behind it', async () => {
+test("the player card shows the top-ranked hitter, with their Projected WAR (approx.) and the runs behind it, ranked among the regulars", async () => {
   await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
   expect(within(card).getByRole('heading', { level: 2 }).textContent).toBe('CJ Abrams')
   expect(card.textContent).toContain('SS · age 27 in 2027 · reliability 0.86')
   expect(card.textContent).toContain('3.3 2027 Projected WAR (approx.)')
-  // The pipeline's runs for Abrams: 32.2 in all, which at 9.82 runs per win is 3.3 wins.
-  expect(cellsOf(within(card).getByRole('table', { name: 'Runs behind it' }))).toEqual([
-    ['Batting', '11.7'],
-    ['Baserunning', '3.9'],
-    ['Fielding', '-9.5'],
-    ['Position', '6.4'],
-    ['Replacement', '19.7'],
+  // The pipeline's runs for Abrams: 32.2 in all, which at 9.82 runs per win is 3.3 wins. Each
+  // is ranked against the two regulars, Abreu and Abrams himself. Durán had 91 PA in 2026.
+  const percentiles = within(card).getByRole('table', { name: 'Percentiles among regulars (250+ PA in 2026)' })
+  expect(spokenRows(percentiles)).toEqual([
+    'Value',
+    'Projected WAR (approx.), 3.3, 75th percentile',
+    'Batting, 11.7, 75th percentile',
+    'Baserunning, 3.9, 75th percentile',
+    'Fielding, -9.5, 25th percentile',
+    'Position, 6.4',
+    'Replacement, 19.7',
   ])
 })
 

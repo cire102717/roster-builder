@@ -358,7 +358,7 @@ function Board() {
             {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
-        {current && <PlayerCard hitter={current} latestSeason={snapshot.season} />}
+        {current && <PlayerCard hitter={current} snapshot={snapshot} />}
       </div>
     </main>
   )

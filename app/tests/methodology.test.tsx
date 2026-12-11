@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
@@ -244,6 +244,50 @@ test('the methodology page says Marcel\'s playing time sets replacement runs', a
   )
 })
 
+test("the methodology page explains percentiles among regulars with the snapshot's numbers", async () => {
+  // Three regulars, one of them a DH, and two hitters who aren't: one a PA short, and one who
+  // didn't play in 2026.
+  await openMethodology({
+    ...SAMPLE,
+    hitters: [
+      hitterWith(1, 'SS', 600),
+      hitterWith(2, 'C', 300),
+      hitterWith(3, 'DH', 250),
+      hitterWith(4, 'LF', 249),
+      hitterWith(5, 'CF', null),
+    ],
+  })
+
+  const section = screen.getByRole('region', { name: 'Percentiles among regulars' })
+  for (const sentence of [
+    "The player card ranks the value in each hitter's 2027 projection among the regulars' projections, as a " +
+      'percentile.',
+    'Regulars are hitters with at least 250 PA in 2026: 3 of the 5 hitters on the board. A hitter with no ' +
+      'line for 2026 had no PA in it.',
+    "A percentile is the share of the regulars whose value is below the hitter's, with an equal value " +
+      'counting half, times 100 and rounded to a whole number from 0 to 100. A regular is one of the ' +
+      "regulars, so their own value counts as an equal one.",
+    "Projected WAR (approx.) and its runs are ranked as the projection's totals, the same numbers the board " +
+      "ranks by, so the card never contradicts the board's order. Playing time is part of a hitter's value.",
+    "Fielding is ranked among fielders only: the 2 regulars who aren't DHs. A DH gets no fielding runs, and " +
+      "ranked at zero would look like an average fielder. A DH's card says \"Doesn't field\" instead.",
+    "A hitter who isn't a regular is placed among the regulars' projections by the same rule, without being " +
+      'counted as one of them, so every card is ranked against the same group. Their card says so.',
+    'These are percentiles of projections: where Marcel expects each hitter to rank in 2027, not where they ' +
+      "ranked in 2026. Savant's percentile rankings, which look alike, rank a season's results.",
+  ]) {
+    expect(section.textContent).toContain(sentence)
+  }
+})
+
+test("the methodology page's count of regulars follows the snapshot", async () => {
+  await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'SS', 600), hitterWith(2, 'DH', 250)] })
+
+  const section = screen.getByRole('region', { name: 'Percentiles among regulars' })
+  expect(section.textContent).toContain('Regulars are hitters with at least 250 PA in 2026: 2 of the 2 hitters on the board.')
+  expect(section.textContent).toContain("Fielding is ranked among fielders only: the 1 regular who isn't a DH.")
+})
+
 test('every mention of WAR on the methodology page says it is approximate', async () => {
   // ADR-0003: nobody should mistake it for FanGraphs' or Baseball-Reference's WAR.
   await openMethodology(SAMPLE)
@@ -268,6 +312,25 @@ test('the site navigation leads from the board to the methodology page and back'
 
   await screen.findByRole('heading', { level: 1, name: 'Acquisition board' })
 })
+
+/** A hitter at `position` with `pa` in 2026, or no 2026 line for null, and nothing else the
+ * methodology page reads. */
+function hitterWith(mlbam_id: number, position: Hitter['position'], pa: number | null): Hitter {
+  return {
+    mlbam_id,
+    lahman_id: null,
+    name: `Hitter ${mlbam_id}`,
+    position,
+    seasons:
+      pa === null
+        ? []
+        : [
+            { season: 2026, source: 'savant', g: 140, pa, ab: 520, r: 70, h: 135, doubles: 27, triples: 3, hr: 18,
+              rbi: 70, sb: 10, cs: 3, bb: 50, so: 120, ibb: 3, hbp: 6, sh: 1, sf: 4, gidp: 10, woba: 0.32 },
+          ],
+    projection: { reliability: 0.8, baserunning_runs_per_full_season: 0, fielding_runs_per_full_season: 0, seasons: [] },
+  }
+}
 
 /** Renders the app at the methodology page's URL, and waits for the page. */
 function openMethodology(snapshot: Snapshot) {
