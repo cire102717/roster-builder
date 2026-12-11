@@ -254,6 +254,8 @@ function ProjectedWarMethod({
 }) {
   // The average fielding added in, in outs at the latest season's weight.
   const fieldingRegressionOuts = inputs.fielding_regression_outs / MARCEL_WEIGHTS[0]
+  const { beforeAbs, sinceAbs } = framingSeasons(season)
+  const framingFactor = inputs.pre_abs_framing_factor.toFixed(2)
   return (
     <>
       <p>
@@ -290,6 +292,14 @@ function ProjectedWarMethod({
           pulled harder toward average than Marcel pulls hitting. A hitter gets the share of a full season of their
           fielding that their projected PA make of {inputs.full_season_pa.toFixed(1)}. A DH gets none, whatever time
           they spent in the field: the DH adjustment already allows for no glove.
+          {beforeAbs.length > 0 && (
+            <>
+              {' '}
+              Catchers' framing in {listed(beforeAbs)}, before MLB's ABS challenge system, counts for{' '}
+              {framingFactor} of its runs, because framing has been worth less since: the standard deviation of
+              catchers' framing runs in {listed(sinceAbs)} was {framingFactor} times that in {listed(beforeAbs)}.
+            </>
+          )}
         </li>
         <li>
           <strong>Baserunning runs.</strong> Savant's baserunning run value: the runs a hitter's running gained or
@@ -350,10 +360,7 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
   const least = byRuns.at(-1)
   // Marcel's playing time: at least 200 PA.
   const leastReplacementRuns = (inputs.replacement_runs_per_600_pa * 200) / 600
-  // The seasons fielding is weighted over whose catchers framed before the ABS challenge system.
-  const framedBeforeAbs = MARCEL_WEIGHTS.map((_, back) => season - back)
-    .filter((weighted) => weighted < ABS_CHALLENGE_FIRST_SEASON)
-    .reverse()
+  const { beforeAbs, sinceAbs } = framingSeasons(season)
   return (
     <>
       {most && least && (
@@ -373,11 +380,10 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
         A hitter's fielding and baserunning aren't aged. Every projected season gets the same share of a full season
         of each, so an aging hitter's are likely overstated.
       </li>
-      {framedBeforeAbs.length > 0 && (
+      {beforeAbs.length > 0 && (
         <li>
-          Catchers' fielding counts their framing in {listed(framedBeforeAbs)}, before the ABS challenge system. In{' '}
-          {ABS_CHALLENGE_FIRST_SEASON}, its first season, the best and worst framers were about half as far apart as
-          in {ABS_CHALLENGE_FIRST_SEASON - 1}, so a catcher's fielding may be overstated, good or bad.
+          The factor framing from before ABS is scaled by comes from {listed(sinceAbs)} alone, so part of the fall in
+          framing's spread may be {sinceAbs.length > 1 ? "those seasons'" : "that season's"} luck rather than ABS.
         </li>
       )}
       <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
@@ -403,6 +409,16 @@ function BacktestLimits({ backtest }: { backtest: Backtest }) {
 
 /** The first season of MLB's ABS challenge system, which left catchers less to frame. */
 const ABS_CHALLENGE_FIRST_SEASON = 2026
+
+/** The seasons fielding is weighted over for `season`'s projections, oldest first, split at the ABS challenge
+ * system: catchers' framing in those before it counts for the snapshot's factor. */
+function framingSeasons(season: number): { beforeAbs: number[]; sinceAbs: number[] } {
+  const weighted = MARCEL_WEIGHTS.map((_, back) => season - back).reverse()
+  return {
+    beforeAbs: weighted.filter((each) => each < ABS_CHALLENGE_FIRST_SEASON),
+    sinceAbs: weighted.filter((each) => each >= ABS_CHALLENGE_FIRST_SEASON),
+  }
+}
 
 /** A whole number with thousands separated: 10,935. */
 function wholeNumber(value: number): string {
