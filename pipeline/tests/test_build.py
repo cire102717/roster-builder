@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import shutil
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -976,7 +977,8 @@ def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positiona
     # outs.
     # Fielding is regressed toward average by adding half a full season of average
     # fielding, 2187 outs, at the latest season's weight in Marcel, 5: 10935 weighted outs.
-    # Baserunning gets Marcel's own 1200 weighted PA.
+    # Baserunning gets Marcel's own 1200 weighted PA. No catcher framed before ABS, so
+    # framing from before it counts in full.
     assert snapshot["war_inputs"] == {
         "runs_per_nine_innings": 4.0,
         "runs_per_win": 9.0,
@@ -984,6 +986,7 @@ def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positiona
         "full_season_outs": 4374,
         "fielding_regression_outs": 10935,
         "baserunning_regression_pa": 1200,
+        "pre_abs_framing_factor": 1,
         "replacement_runs_per_600_pa": 20,
         "positional_adjustments": [
             {"position": "C", "runs": 12.5}, {"position": "1B", "runs": -12.5},
@@ -993,6 +996,120 @@ def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positiona
             {"position": "DH", "runs": -17.5},
         ],
     }
+
+
+def test_with_no_spread_in_catchers_framing_before_abs_their_framing_counts_as_published(
+        tmp_path):
+    # Nobody batted in 2024, and nobody caught in 2025, so no catcher framed before the ABS
+    # challenge system. There's no spread for ABS to have shrunk, so the factor framing
+    # from before it is scaled by is 1.
+    snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
+
+    assert snapshot["war_inputs"]["pre_abs_framing_factor"] == 1
+
+
+# A season at the plate for leagues a test makes up: Pat Slapper's 2025.
+SEASON_AT_THE_PLATE = {"G": 135, "AB": 435, "R": 56, "H": 107, "doubles": 18, "triples": 5,
+                       "HR": 8, "RBI": 40, "SB": 17, "CS": 3, "BB": 35, "SO": 75, "HBP": 4,
+                       "SH": 2, "SF": 2, "GIDP": 5}
+
+
+def bats(sources: SourceFiles, player_id: str, seasons: Iterable[int]) -> SourceFiles:
+    """The player had a season at the plate in each of `seasons`: from Lahman before 2026,
+    and from Savant in it."""
+    for season in seasons:
+        if season < 2026:
+            sources.batting(player_id, season, **SEASON_AT_THE_PLATE)
+        else:
+            sources.savant_batting(player_id, season, **SEASON_AT_THE_PLATE)
+    return sources
+
+
+def league_of_catchers(root: Path, framing: dict[int, list[float]]) -> SourceFiles:
+    """The whole league in 2024-26. Each season has a catcher for each of its framing runs
+    in `framing`, with 3000 outs at catcher, and a shortstop with 3000 at short, who didn't
+    catch. Each batted in that season only."""
+    sources = SourceFiles(root, rest_of_league=False)
+    for season, framing_runs in framing.items():
+        for n, runs in enumerate(framing_runs, start=1):
+            catcher = f"catch{season}{n}"
+            bats(sources.person(catcher, "Catcher", f"{season}-{n}"), catcher, [season])
+            sources.fielding(catcher, season, {"C": 3000}, framing=runs)
+        shortstop = f"short{season}"
+        bats(sources.person(shortstop, "Shortstop", str(season)), shortstop, [season])
+        sources.fielding(shortstop, season, {"SS": 3000})
+    return sources
+
+
+def test_framing_before_abs_is_scaled_by_how_much_less_catchers_framing_spread_since(tmp_path):
+    sources = league_of_catchers(tmp_path / "raw",
+                                 {2024: [7.0, -7.0], 2025: [1.0, -1.0], 2026: [4.49, -2.49]})
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # Before the ABS challenge system, 2024's and 2025's catchers are pooled: 7, -7, 1 and
+    # -1 runs of framing, whose mean is 0. Their population standard deviation is
+    # sqrt((49 + 49 + 1 + 1) / 4) = 5. Since ABS, 2026's framed 4.49 and -2.49, whose mean
+    # is 1, so each is 3.49 from it: a standard deviation of 3.49. The shortstops didn't
+    # catch, so they're no part of either. A run of framing before ABS counts for
+    # 3.49 / 5 = .698 of one, which is .70 to two decimals.
+    assert snapshot["war_inputs"]["pre_abs_framing_factor"] == 0.7
+
+
+def catchers_fielding(sources: SourceFiles, fielding: dict[int, tuple[float, float]]) -> float:
+    """A full season of the fielding of Cal Catcher, who batted and caught 3000 outs in each
+    season of `fielding`, with his Fielding Run Value and the framing runs it includes."""
+    bats(sources.person("catcher01", "Cal", "Catcher"), "catcher01", fielding)
+    for season, (runs, framing) in fielding.items():
+        sources.fielding("catcher01", season, {"C": 3000}, runs=runs, framing=framing)
+    snapshot = build_snapshot(sources, sources.root.parent / "out")
+    [hitter] = [h for h in snapshot["hitters"] if h["name"] == "Cal Catcher"]
+    return hitter["projection"]["fielding_runs_per_full_season"]
+
+
+def test_a_catchers_framing_before_abs_counts_for_the_factor_in_his_fielding(tmp_path):
+    # Cal Catcher framed 6 runs in 2024 and 6 in 2025, and none in 2026. With the other
+    # catchers, framing before ABS was 6, 6, -6, -6, 0 and 0, a standard deviation of
+    # sqrt(4 x 36 / 6) = sqrt(24). Since ABS it was 0, 3 and -3, sqrt(18 / 3) = sqrt(6).
+    # So a run of framing before ABS counts for sqrt(6) / sqrt(24) = .5 of one.
+    league = league_of_catchers(tmp_path / "raw",
+                                {2024: [-6.0, 0.0], 2025: [-6.0, 0.0], 2026: [3.0, -3.0]})
+
+    # His Fielding Run Value was 8.0 in 2024 and 4.0 in 2025, with those 6 runs of framing
+    # in each. Half of each is left out: 8.0 - (1 - .5) x 6 = 5.0 and 4.0 - 3 = 1.0. 2026's
+    # 1.0 counts as it is. Weighted as Marcel weighs PA, 5 x 1.0 + 4 x 1.0 + 3 x 5.0 = 24
+    # runs over (5 + 4 + 3) x 3000 + 10935 = 46935 outs, x 4374 a full season = 2.2 runs.
+    # Unscaled, 5 x 1.0 + 4 x 4.0 + 3 x 8.0 = 45 runs would make 4.2.
+    assert catchers_fielding(league, {2024: (8.0, 6.0), 2025: (4.0, 6.0),
+                                      2026: (1.0, 0.0)}) == 2.2
+
+
+def test_a_catchers_framing_since_abs_counts_in_full(tmp_path):
+    # Framing before ABS was 6 and -6, a standard deviation of 6. Since ABS it was Cal
+    # Catcher's 3 and another catcher's -3, a standard deviation of 3, so the factor is .5.
+    league = league_of_catchers(tmp_path / "raw", {2024: [6.0, -6.0], 2026: [-3.0]})
+
+    # Cal Catcher only played in 2026, and his 4.0 runs count in full, framing and all:
+    # 5 x 4.0 = 20 runs over 5 x 3000 + 10935 = 25935 outs, x 4374 = 3.4 runs. With his
+    # framing scaled, 5 x (4.0 - .5 x 3) = 12.5 runs would make 2.1.
+    assert catchers_fielding(league, {2026: (4.0, 3.0)}) == 3.4
+
+
+def test_a_fielder_who_did_not_catch_keeps_his_fielding_from_before_abs_in_full(tmp_path):
+    # Framing before ABS was 6 and -6, and since, 3 and -3, so the factor is .5.
+    sources = league_of_catchers(tmp_path / "raw", {2024: [6.0, -6.0], 2026: [3.0, -3.0]})
+    bats(sources.person("short01", "Sid", "Short"), "short01", [2024, 2026])
+    sources.fielding("short01", 2024, {"SS": 3000}, runs=6.0)
+    sources.fielding("short01", 2026, {"SS": 3000}, runs=2.0)
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # Sid Short played shortstop, so none of his Fielding Run Value is framing, and 2024's
+    # 6.0 runs count in full: 5 x 2.0 + 3 x 6.0 = 28 runs over (5 + 3) x 3000 + 10935 =
+    # 34935 outs, x 4374 = 3.5 runs. Were his 2024 scaled, 5 x 2.0 + 3 x 3.0 = 19 runs
+    # would make 2.4.
+    [short] = [h for h in snapshot["hitters"] if h["name"] == "Sid Short"]
+    assert short["projection"]["fielding_runs_per_full_season"] == 3.5
 
 
 def test_projected_war_adds_batting_positional_and_replacement_runs_and_converts_them_to_wins(
@@ -1159,7 +1276,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 9
+    assert snapshot["schema_version"] == 10
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1222,7 +1339,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 9,
+        "snapshot_schema_version": 10,
         "built_at": "2026-11-30T08:15:00Z",
     }
 

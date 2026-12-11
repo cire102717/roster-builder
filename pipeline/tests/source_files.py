@@ -204,13 +204,17 @@ class SourceFiles:
         return self
 
     def fielding(self, player: str | int, year: int, outs: dict[str, int], *,
-                 pitched: int = 0, runs: float | None = 0) -> "SourceFiles":
+                 pitched: int = 0, runs: float | None = 0,
+                 framing: float | None = None) -> "SourceFiles":
         """The player's Fielding Run Value row: their outs at each position, by its
         abbreviation, such as {"SS": 3000}, and their Fielding Run Value, `runs`, or a
         blank. `pitched` is outs they got while pitching, which Savant counts in
-        outs_total but at no position."""
+        outs_total but at no position. `framing` is the framing runs their Fielding Run
+        Value includes, which Savant leaves blank for everyone who didn't catch, and so
+        does this unless it's given."""
         self._fielding[(player, year)] = {
             "total_runs": "" if runs is None else runs,
+            "framing_runs": "" if framing is None else framing,
             "outs_total": sum(outs.values()) + pitched,
             **{_OUTS_COLUMN_BY_POSITION[position]: n for position, n in outs.items()},
         }

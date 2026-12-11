@@ -42,6 +42,9 @@ LAST_PROJECTED = SAVANT_SEASON + 6
 # The seasons Marcel projects the first of them from, most recent first, which fielding and
 # baserunning are weighted over too.
 MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
+# The first season of MLB's ABS challenge system, which left catchers less to frame.
+# Catchers' framing in the seasons before it is scaled by how much less it was worth.
+ABS_FIRST_SEASON = 2026
 
 # The files a build writes into its output directory, which are all a refresh commits.
 SNAPSHOT_FILE = "snapshot.json"
@@ -79,7 +82,7 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     latest = _latest_season(league[SAVANT_SEASON],
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
-    run_values = _RunValues.read(exports)
+    run_values = _RunValues.read(exports, latest.war_inputs)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
@@ -291,7 +294,9 @@ class _LatestSeason:
 
 def _latest_season(totals: SeasonLine, context: LeagueContext,
                    exports: savant.SavantExports) -> _LatestSeason:
-    """The latest season, from its league totals and context and Savant's files for it."""
+    """The latest season, from its league totals and context and Savant's files for it.
+    The factor catchers' framing before ABS is scaled by comes from Savant's fielding
+    files for every season Marcel projects from."""
     fielding_outs = exports.fielding_outs(SAVANT_SEASON)
     catchers_outs = sum(outs["C"] for outs in fielding_outs.values())
     if not catchers_outs:
@@ -301,8 +306,21 @@ def _latest_season(totals: SeasonLine, context: LeagueContext,
             "again with scripts/download-savant.sh, for fielders at all positions."
         )
     return _LatestSeason(context=context,
-                         war_inputs=war.inputs(totals, catchers_outs=catchers_outs),
+                         war_inputs=war.inputs(totals, catchers_outs=catchers_outs,
+                                               pre_abs_framing_factor=_pre_abs_framing_factor(
+                                                   exports)),
                          fielding_outs=fielding_outs)
+
+
+def _pre_abs_framing_factor(exports: savant.SavantExports) -> float:
+    """The factor catchers' framing before ABS is scaled by, from every catcher's framing
+    in each season Marcel projects from."""
+    def framing(seasons: list[int]) -> list[float]:
+        return [runs for season in seasons
+                for runs in exports.catchers_framing_runs(season).values()]
+    return war.pre_abs_framing_factor(
+        before_abs=framing([s for s in MARCEL_SEASONS if s < ABS_FIRST_SEASON]),
+        since_abs=framing([s for s in MARCEL_SEASONS if s >= ABS_FIRST_SEASON]))
 
 
 @dataclass(frozen=True)
@@ -316,13 +334,20 @@ class _RunValues:
     baserunning: dict[int, dict[int, float]]
 
     @classmethod
-    def read(cls, exports: savant.SavantExports) -> "_RunValues":
-        """The run values from Savant's files. Outs got while pitching don't count."""
+    def read(cls, exports: savant.SavantExports, war_inputs: WarInputs) -> "_RunValues":
+        """The run values from Savant's files. Outs got while pitching don't count.
+
+        A catcher's framing in a season before ABS counts for `war_inputs`' pre-ABS
+        framing factor, and since ABS, in full."""
         fielding = {}
         for season in MARCEL_SEASONS:
+            unscaled = 1 - war_inputs.pre_abs_framing_factor if season < ABS_FIRST_SEASON else 0
             runs = exports.fielding_runs(season)
-            fielding[season] = {mlbam_id: war.SeasonRuns(runs[mlbam_id], sum(outs.values()))
-                                for mlbam_id, outs in exports.fielding_outs(season).items()}
+            framing = exports.catchers_framing_runs(season)
+            fielding[season] = {
+                mlbam_id: war.SeasonRuns(runs[mlbam_id] - unscaled * framing.get(mlbam_id, 0),
+                                         sum(outs.values()))
+                for mlbam_id, outs in exports.fielding_outs(season).items()}
         return cls(fielding=fielding,
                    baserunning={season: exports.baserunning_runs(season)
                                 for season in MARCEL_SEASONS})

@@ -4,6 +4,7 @@ and the primary position its positional adjustment rests on.
 pipeline/README.md sets out each step and its sources.
 """
 
+import statistics
 from collections.abc import Mapping, Sequence
 from typing import NamedTuple, get_args
 
@@ -40,9 +41,10 @@ FIELDING_REGRESSION_OUTS = marcel.WEIGHTS[0] * FULL_SEASON_OUTS // 2
 BASERUNNING_REGRESSION_PA = marcel.REGRESSION_PA
 
 
-def inputs(league: SeasonLine, catchers_outs: int) -> WarInputs:
+def inputs(league: SeasonLine, catchers_outs: int, pre_abs_framing_factor: float) -> WarInputs:
     """What every hitter's Projected WAR (approx.) is worked out with, from the latest
-    season's league totals and its catchers' outs in the field.
+    season's league totals and its catchers' outs in the field, and the factor catchers'
+    framing before the ABS challenge system is scaled by.
 
     There's always one catcher on the field, so the league's innings are its catchers'
     outs over three.
@@ -56,10 +58,28 @@ def inputs(league: SeasonLine, catchers_outs: int) -> WarInputs:
         full_season_outs=FULL_SEASON_OUTS,
         fielding_regression_outs=FIELDING_REGRESSION_OUTS,
         baserunning_regression_pa=BASERUNNING_REGRESSION_PA,
+        pre_abs_framing_factor=pre_abs_framing_factor,
         replacement_runs_per_600_pa=REPLACEMENT_RUNS_PER_600_PA,
         positional_adjustments=[PositionalAdjustment(position=position, runs=runs)
                                 for position, runs in POSITIONAL_ADJUSTMENTS.items()],
     )
+
+
+def pre_abs_framing_factor(before_abs: Sequence[float], since_abs: Sequence[float]) -> float:
+    """What a run of catchers' framing before the ABS challenge system counts for, to two
+    decimals: the spread of their framing runs since it over the spread before it.
+
+    `before_abs` and `since_abs` hold each catcher's framing runs in each season before
+    and since, pooled. Each spread is their population standard deviation. Framing skill
+    holds steady from season to season, so seasons before ABS still show who frames well.
+    What ABS changed is how many runs that skill is worth.
+
+    With no spread before ABS, there's nothing to scale, so it's 1.
+    """
+    spread_before = statistics.pstdev(before_abs) if before_abs else 0
+    if not spread_before:
+        return 1.0
+    return round(statistics.pstdev(since_abs) / spread_before, 2)
 
 
 class SeasonRuns(NamedTuple):

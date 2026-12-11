@@ -265,6 +265,11 @@ class WarInputs(StrictModel):
     # and weighted PA, as Marcel adds the league average to their weighted PA.
     fielding_regression_outs: int
     baserunning_regression_pa: int
+    # What a run of catchers' framing before the ABS challenge system counts for in their
+    # fielding: the standard deviation of catchers' framing runs since ABS over their
+    # standard deviation before it, to two decimals. 1 when there's no spread before it to
+    # scale. It comes from Savant's fielding files.
+    pre_abs_framing_factor: float = Field(json_schema_extra=MLBAM)
     replacement_runs_per_600_pa: float
     positional_adjustments: list[PositionalAdjustment]
 
@@ -282,7 +287,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[9] = 9
+    schema_version: Literal[10] = 10
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.

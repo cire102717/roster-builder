@@ -205,15 +205,15 @@ The league's runs and PA are everyone in Savant's 2026 batting file, the league 
 
 Runs per nine innings are stored to three decimals, runs per win to two, and a full season's PA to one. A full season of each hitter's fielding and baserunning is stored with their projection, to one decimal. Each run total is worked out from stored values and stored to one decimal, and Projected WAR (approx.) from the stored runs, also to one. So any of them can be checked by hand from the snapshot.
 
-| Runs per nine innings | Runs per win | Full season | Fielding regression | Baserunning regression | Replacement |
-| --- | --- | --- | --- | --- | --- |
-| 4.544 | 9.82 | 690.5 PA, 4,374 outs | 10,935 weighted outs | 1,200 weighted PA | 20 runs per 600 PA |
+| Runs per nine innings | Runs per win | Full season | Fielding regression | Baserunning regression | Framing before ABS | Replacement |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.544 | 9.82 | 690.5 PA, 4,374 outs | 10,935 weighted outs | 1,200 weighted PA | × 0.73 | 20 runs per 600 PA |
 
 ### Fielding and baserunning
 
 Both are runs above average, so both are regressed toward 0. Savant's Fielding Run Value is measured against an average fielder at the same positions, and its baserunning run value against an average runner. Each season's league adds up to within 42 runs of 0 for fielding and 35 for baserunning, across more than 600 players.
 
-- **Fielding:** each fielder's `total_runs` in Savant's Fielding Run Value file: range, arm, double plays and first basemen's receiving, and for catchers, framing, blocking and throwing, with ABS challenges in 2026. Savant leaves it blank for five fielders across 2024–26, each with 3 to 6 outs, and a blank counts as no runs over those outs. Playing time is outs in the field, at every position but pitcher.
+- **Fielding:** each fielder's `total_runs` in Savant's Fielding Run Value file: range, arm, double plays and first basemen's receiving, and for catchers, framing, blocking and throwing, with ABS challenges in 2026. Catchers' framing from before ABS is scaled down: see [Framing before ABS](#framing-before-abs). Savant leaves it blank for five fielders across 2024–26, each with 3 to 6 outs, and a blank counts as no runs over those outs. Playing time is outs in the field, at every position but pitcher.
 - **Baserunning:** each runner's `runner_runs_tot` in Savant's baserunning file: taking extra bases, and attempting steals. wOBA leaves out steals and caught stealings, so nothing is counted twice. Playing time is PA, from the hitter's lines.
 - **Weighting:** as Marcel weighs PA. 2026, 2025 and 2024 weigh 5, 4 and 3, and a season with no row counts as no playing time for fielding, or as no runs over that season's PA for baserunning. Baserunning in a season with no PA, such as a pinch runner's, would count with no PA; no hitter on the board has one.
 - **Regression:** average, which is no runs, is added in, as Marcel adds 1,200 PA of the league average. Fielding gets 10,935 weighted outs, which is half a full season's 4,374 outs at 2026's weight of 5. Baserunning gets Marcel's own 1,200 PA.
@@ -231,7 +231,26 @@ The regression amounts come from the real files, by Tango's regression to the me
 
 At 2026's weight of 5, half a full season of fielding is 2,187 outs for one season, in the middle of 1,745 to 3,140. Marcel's 1,200 PA are 240 PA for one season, in the range for baserunning. One season of fielding is regressed harder than hitting: Marcel adds 240 PA to a full season's 690.5, about a third of one, where fielding adds half. The choice barely moves the board. With Marcel's 1,200 PA turned into 7,601 outs instead, no hitter's 2027 Projected WAR (approx.) moves by more than 0.1.
 
-In 2026, among the 317 hitters with 250 PA, a full season of fielding runs from −13.2 runs to +24.5 for those who aren't DHs, and of baserunning from −5.0 to +9.2. Against Projected WAR (approx.) without them, 102 of the 317 move by half a win or more in 2027 and 16 by a win or more. Pete Crow-Armstrong goes from 4.7 to 7.1, Bobby Witt from 5.1 to 7.0 and Patrick Bailey from 1.1 to 2.5. Logan O'Hoppe goes from 1.3 to 0.3.
+In 2026, among the 317 hitters with 250 PA, a full season of fielding runs from −12.3 runs to +20.3 for those who aren't DHs, and of baserunning from −5.0 to +9.2. Against Projected WAR (approx.) without them, 101 of the 317 move by half a win or more in 2027 and 14 by a win or more. Pete Crow-Armstrong goes from 4.7 to 7.1, Bobby Witt from 5.1 to 7.0 and Patrick Bailey from 1.1 to 2.2. Logan O'Hoppe goes from 1.3 to 0.4.
+
+### Framing before ABS
+
+Catchers' Fielding Run Value includes their framing, and two of the three seasons fielding is weighted over, 2024 and 2025, came before MLB's ABS challenge system. In 2026, its first season, framing was worth much less between catchers, so framing from before it is scaled down (#41, a departure from ADR-0003 that [`CHANGELOG.md`](../CHANGELOG.md#catchers-framing-from-before-abs-is-scaled-down) records).
+
+- **The factor** is the population standard deviation of catchers' `framing_runs` since ABS, every catcher's season from 2026 on, over their standard deviation before it, every catcher's season in 2024 and 2025 pooled. A catcher is a fielder with outs at catcher, and Savant gives framing to exactly those fielders. The factor is worked out on every build, so a refresh that adds ABS seasons updates it. The snapshot stores it as `war_inputs.pre_abs_framing_factor`, to two decimals, and that stored value is what scales.
+- **A catcher's fielding in a season before ABS** is `total_runs − (1 − factor) × framing_runs`. Fielding since ABS counts as published, and so does all of a non-catcher's.
+- **Why scale it, rather than leave it out:** framing skill holds steady from season to season, so 2024–25 still show who frames well. What ABS changed is how many runs that skill is worth, and that's what the factor scales. Leaving it out would throw away two of the three seasons of evidence for it.
+- **Why the standard deviation:** the gap between the best and worst framers rests on the two most extreme catchers each season, and the standard deviation on all of them.
+- **With no spread before ABS** to scale, the factor is 1. The real files never have none.
+
+| Seasons | Catchers | Framing runs, worst to best | Best less worst | Standard deviation |
+| --- | --- | --- | --- | --- |
+| 2024 | 100 | −9.6 to +22.4 | 32.0 | 4.95 |
+| 2025 | 111 | −12.9 to +25.1 | 38.0 | 4.62 |
+| 2024–25, pooled | 211 | −12.9 to +25.1 | 38.0 | 4.78 |
+| 2026, with ABS | 111 | −10.9 to +8.7 | 19.6 | 3.49 |
+
+So a run of framing before ABS counts for 3.49 ÷ 4.78 = 0.73 of one. Against framing counted in full, 74 of the 92 catchers' fielding moves. 21 move by a run or more over a full season, and 2 by 3 runs or more. Patrick Bailey goes from +24.5 to +20.0, and from 2.5 to 2.2 wins in 2027. Edgar Quero goes from −15.6 to −13.1, and from 0.5 to 0.7. Leaving 2024–25 framing out instead would have taken Bailey to +7.8 and 1.4 wins. Willson Contreras, a first baseman in 2026, caught in 2024, so his framing from then is scaled too.
 
 ### Position
 
@@ -247,7 +266,7 @@ For 2025, where Lahman's Appearances can say too, the rule picks the position a 
 
 - **One position.** A hitter gets one position's adjustment, however they split their time. Between catcher and DH, that's 30 runs over a full season, about 3 wins. It cuts both ways: Perez is a DH, and Liam Hicks is a catcher, though he got 22 games' worth of outs at first base. [`CHANGELOG.md`](../CHANGELOG.md#each-hitter-gets-one-positions-adjustment) measures what sharing the adjustment by time would change.
 - **Fielding and baserunning aren't aged.** Marcel's age factor multiplies rates, and these can be negative, so it would make a young poor fielder worse. Each projected season gets the same share of a full season, so an aging hitter's are likely overstated.
-- **Framing from before ABS.** Catchers' fielding counts their 2024 and 2025 framing, before the ABS challenge system. In 2026, its first season, the best and worst framers were 19.6 runs apart, against 38.0 in 2025 and 32.0 in 2024, and framing's standard deviation fell from 4.62 runs to 3.49. Without 2024–25 framing, 29 of the 92 catchers would move by 3 runs or more a full season. Bailey would go from +24.5 to +7.8 and 2.5 to 1.4 wins in 2027, and Edgar Quero from −15.6 to −6.4.
+- **The framing factor rests on one ABS season.** 2026 is the first, so part of the fall in framing's standard deviation, from 4.78 runs to 3.49, may be that season's noise. Each refresh that adds an ABS season works the factor out again.
 - **Fielding counts at the primary position for every projected PA,** as the positional adjustment does. A hitter who spends some games at DH gets fielding runs for them too. [`CHANGELOG.md`](../CHANGELOG.md#fielding-is-shared-out-by-projected-pa) measures what sharing it by time in the field would change.
 - **Double plays avoided count nowhere.** wOBA leaves out GIDP, and so does Savant's baserunning run value.
 - **2026's run environment for every season.** The league's offense isn't projected, and nor is a hitter's position.

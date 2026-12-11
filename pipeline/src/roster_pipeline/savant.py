@@ -92,6 +92,14 @@ class SavantExports:
         return {int(row["id"]): float(row["total_runs"] or 0)
                 for row in self.fielding_run_value[season]}
 
+    def catchers_framing_runs(self, season: int) -> dict[int, float]:
+        """Each catcher's framing runs in the season, which their Fielding Run Value
+        includes, by MLBAM ID. A catcher is a fielder with outs at catcher, and a blank
+        counts as none. In the real files, Savant gives framing to exactly those fielders."""
+        return {int(row["id"]): float(row["framing_runs"] or 0)
+                for row in self.fielding_run_value[season]
+                if int(row[_OUTS_COLUMN_BY_POSITION["C"]])}
+
     def baserunning_runs(self, season: int) -> dict[int, float]:
         """Each runner's baserunning run value in the season, in runs above average, by
         MLBAM ID: extra bases taken and steals."""
