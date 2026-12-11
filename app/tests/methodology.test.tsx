@@ -264,17 +264,18 @@ test("the methodology page explains percentiles among regulars with the snapshot
       'percentile.',
     'Regulars are hitters with at least 250 PA in 2026: 3 of the 5 hitters on the board. A hitter with no ' +
       'line for 2026 had no PA in it.',
-    "A percentile is the share of the regulars whose value is below the hitter's, with an equal value " +
+    "A percentile is the share of the regulars whose value is worse than the hitter's, with an equal value " +
       'counting half, times 100 and rounded to a whole number from 0 to 100. A regular is one of the ' +
       "regulars, so their own value counts as an equal one.",
+    'Values are compared as the card shows them, so two that look the same are equal.',
     "Projected WAR (approx.) and its runs are ranked as the projection's totals, the same numbers the board " +
       "ranks by, so the card never contradicts the board's order. Playing time is part of a hitter's value.",
     "Fielding is ranked among fielders only: the 2 regulars who aren't DHs. A DH gets no fielding runs, and " +
       "ranked at zero would look like an average fielder. A DH's card says \"Doesn't field\" instead.",
     'Hitting is ranked by four rates in the projected line: wOBA; K%, SO ÷ PA; BB%, BB ÷ PA, with ' +
       'intentional walks among the walks; and ISO, (2B + 2 × 3B + 3 × HR) ÷ AB.',
-    "K% is flipped: a strikeout rate counts as below the hitter's when it's higher, so the lowest K% ranks " +
-      'highest and a higher percentile is always better.',
+    'K% is flipped: a higher strikeout rate is worse, so the lowest K% ranks highest and a higher percentile ' +
+      'is always better.',
     "A hitter who isn't a regular is placed among the regulars' projections by the same rule, without being " +
       'counted as one of them, so every card is ranked against the same group. Their card says so.',
     'These are percentiles of projections: where Marcel expects each hitter to rank in 2027, not where they ' +

@@ -12,8 +12,8 @@ type Hitting = Pick<ProjectedSeason, 'pa' | 'ab' | 'doubles' | 'triples' | 'hr' 
 
 /** A hitter as the pipeline writes one, with only what the percentiles read picked by hand:
  * their position, their PA in the latest season (none for no line at all), and the value and
- * hitting in their projection for the season after it. The rest is a plausible line for a full
- * season. */
+ * hitting in their projection for the season after it. The rest is filler, the same for every
+ * hitter, that the percentiles don't read. */
 function hitter(
   mlbam_id: number,
   name: string,
@@ -167,6 +167,36 @@ test('hitters with the same value get the same percentile, each tie counting hal
   expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
   choose(board, 'Dee Hammer')
   expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
+})
+
+test('rates that look the same on the card rank the same', async () => {
+  // Ben's K%, BB% and ISO, 60.08 ÷ 400, 40.08 ÷ 400 and (24 + 2 + 3 × 16.03) ÷ 360, are a touch
+  // above Ana's, but the card shows them alike: 15.0%, 10.0% and .206. Each pair ties, below or
+  // above Dee's: (1 + ½ + ½) ÷ 3 and (½ + ½) ÷ 3. Ranked unrounded, Ana's K% would be the 83rd
+  // and Ben's the 50th.
+  const board = await openBoard({
+    ...SAMPLE,
+    hitters: SAMPLE.hitters.map((hitter) =>
+      hitter.name === 'Ben Bat'
+        ? {
+            ...hitter,
+            projection: {
+              ...hitter.projection,
+              seasons: hitter.projection.seasons.map((line) => ({ ...line, so: 60.08, bb: 40.08, hr: 16.03 })),
+            },
+          }
+        : hitter,
+    ),
+  })
+
+  for (const name of ['Ana Ace', 'Ben Bat']) {
+    choose(board, name)
+    expect(['K%', 'BB%', 'ISO'].map(spokenRow)).toEqual([
+      'K%, 15.0%, 67th percentile',
+      'BB%, 10.0%, 33rd percentile',
+      'ISO, .206, 33rd percentile',
+    ])
+  }
 })
 
 test('the lowest strikeout rate ranks highest, so a higher percentile is always better', async () => {
