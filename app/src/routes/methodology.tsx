@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseballDecimal, seasonRange } from '../format.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
+import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
-import type { Backtest, WarInputs } from '../snapshot/snapshot.gen.ts'
+import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -79,6 +80,11 @@ function Methodology() {
         <ProjectedWarMethod season={snapshot.season} league={latestLeague} inputs={warInputs} />
       </section>
 
+      <section aria-labelledby="percentiles">
+        <h2 id="percentiles">Percentiles among regulars</h2>
+        <Percentiles snapshot={snapshot} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -113,6 +119,52 @@ function Methodology() {
         </ul>
       </section>
     </main>
+  )
+}
+
+/** How the player card's percentiles work, with the snapshot's count of regulars. */
+function Percentiles({ snapshot }: { snapshot: Snapshot }) {
+  const { season, hitters } = snapshot
+  const projected = firstProjectedSeason(season)
+  const { regulars, fielders } = peerCounts(snapshot)
+  return (
+    <>
+      <p>
+        The player card ranks the value in each hitter's {projected} projection among the regulars' projections,
+        as a percentile.
+      </p>
+      <ul>
+        <li>
+          <strong>Regulars</strong> are hitters with at least {REGULAR_MIN_PA} PA in {season}: {regulars} of
+          the {hitters.length} {hitters.length === 1 ? 'hitter' : 'hitters'} on the board. A hitter with no line for{' '}
+          {season} had no PA in it.
+        </li>
+        <li>
+          <strong>A percentile</strong> is the share of the regulars whose value is below the hitter's, with an equal
+          value counting half, times 100 and rounded to a whole number from 0 to 100. A regular is one of the
+          regulars, so their own value counts as an equal one.
+        </li>
+        <li>
+          <strong>Projected WAR (approx.) and its runs</strong> are ranked as the projection's totals, the same
+          numbers the board ranks by, so the card never contradicts the board's order. Playing time is part of a
+          hitter's value.
+        </li>
+        <li>
+          <strong>Fielding</strong> is ranked among fielders only: the {fielders}{' '}
+          {fielders === 1 ? "regular who isn't a DH" : "regulars who aren't DHs"}. A DH gets no fielding runs, and
+          ranked at zero would look like an average fielder. A DH's card says "Doesn't field" instead.
+        </li>
+        <li>
+          <strong>A hitter who isn't a regular</strong> is placed among the regulars' projections by the same rule,
+          without being counted as one of them, so every card is ranked against the same group. Their card says so.
+        </li>
+        <li>
+          <strong>These are percentiles of projections:</strong> where Marcel expects each hitter to rank in{' '}
+          {projected}, not where they ranked in {season}. Savant's percentile rankings, which look alike, rank a
+          season's results.
+        </li>
+      </ul>
+    </>
   )
 }
 

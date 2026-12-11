@@ -88,6 +88,7 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
+- `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.

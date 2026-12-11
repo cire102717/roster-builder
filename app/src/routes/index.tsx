@@ -14,7 +14,7 @@ import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, whole } from '../format.ts'
-import { projectedLine, seasonLine } from '../lines.ts'
+import { paIn, projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { matchesName } from '../name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
@@ -142,8 +142,7 @@ function Board() {
     (hitter) =>
       matchesName(hitter.name, q) &&
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
-      // A hitter without a line for the latest season had no PA in it.
-      inRange(seasonLine(hitter, snapshot.season)?.pa ?? 0, minPa, undefined),
+      inRange(paIn(hitter, snapshot.season), minPa, undefined),
   )
   // Ties go to the higher Projected WAR (approx.), so a position lists its best first.
   const hitters = matching
@@ -358,7 +357,7 @@ function Board() {
             {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
-        {current && <PlayerCard hitter={current} latestSeason={snapshot.season} />}
+        {current && <PlayerCard hitter={current} snapshot={snapshot} />}
       </div>
     </main>
   )

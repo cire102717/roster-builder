@@ -18,3 +18,11 @@ export function whole(value: number | undefined): number | undefined {
 export function seasonRange(first: number, last: number): string {
   return `${first}–${String(last % 100).padStart(2, '0')}`
 }
+
+const ORDINALS = new Intl.PluralRules('en-US', { type: 'ordinal' })
+const SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 'nd', few: 'rd' }
+
+/** A whole number as an ordinal: 1st, 22nd, 83rd, 100th. */
+export function ordinal(value: number): string {
+  return `${value}${SUFFIXES[ORDINALS.select(value)] ?? 'th'}`
+}
