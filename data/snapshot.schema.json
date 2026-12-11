@@ -104,17 +104,33 @@
             "DH"
           ],
           "title": "Position",
-          "type": "string"
+          "type": "string",
+          "x-copyright": "\u00a9 MLBAM"
         },
         "seasons": {
           "items": {
-            "$ref": "#/$defs/HitterSeason"
+            "discriminator": {
+              "mapping": {
+                "lahman": "#/$defs/LahmanHitterSeason",
+                "savant": "#/$defs/SavantHitterSeason"
+              },
+              "propertyName": "source"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/LahmanHitterSeason"
+              },
+              {
+                "$ref": "#/$defs/SavantHitterSeason"
+              }
+            ]
           },
           "title": "Seasons",
           "type": "array"
         },
         "projection": {
-          "$ref": "#/$defs/Projection"
+          "$ref": "#/$defs/Projection",
+          "x-copyright": "\u00a9 MLBAM"
         }
       },
       "required": [
@@ -128,9 +144,9 @@
       "title": "Hitter",
       "type": "object"
     },
-    "HitterSeason": {
+    "LahmanHitterSeason": {
       "additionalProperties": false,
-      "description": "A season a hitter batted in, with its wOBA by that season's weights.",
+      "description": "A season of a hitter's from Lahman.",
       "properties": {
         "season": {
           "title": "Season",
@@ -211,6 +227,11 @@
         "woba": {
           "title": "Woba",
           "type": "number"
+        },
+        "source": {
+          "const": "lahman",
+          "title": "Source",
+          "type": "string"
         }
       },
       "required": [
@@ -233,14 +254,15 @@
         "sh",
         "sf",
         "gidp",
-        "woba"
+        "woba",
+        "source"
       ],
-      "title": "HitterSeason",
+      "title": "LahmanHitterSeason",
       "type": "object"
     },
-    "LeagueContext": {
+    "LahmanLeagueContext": {
       "additionalProperties": false,
-      "description": "A season's league context, as the snapshot records it: its run environment and the\nwOBA weights derived from it. Its league totals stay in the pipeline. The league's\nwOBA comes from the weights as stored, as every wOBA does.",
+      "description": "A season's league context, from Lahman's lines.",
       "properties": {
         "season": {
           "title": "Season",
@@ -260,6 +282,11 @@
         },
         "weights": {
           "$ref": "#/$defs/WobaWeights"
+        },
+        "source": {
+          "const": "lahman",
+          "title": "Source",
+          "type": "string"
         }
       },
       "required": [
@@ -267,9 +294,10 @@
         "runs_per_out",
         "woba_scale",
         "woba",
-        "weights"
+        "weights",
+        "source"
       ],
-      "title": "LeagueContext",
+      "title": "LahmanLeagueContext",
       "type": "object"
     },
     "PositionalAdjustment": {
@@ -476,21 +504,182 @@
       "title": "Projection",
       "type": "object"
     },
+    "SavantHitterSeason": {
+      "additionalProperties": false,
+      "description": "A season of a hitter's from Savant, so \u00a9 MLBAM.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "g": {
+          "title": "G",
+          "type": "integer"
+        },
+        "pa": {
+          "title": "Pa",
+          "type": "integer"
+        },
+        "ab": {
+          "title": "Ab",
+          "type": "integer"
+        },
+        "r": {
+          "title": "R",
+          "type": "integer"
+        },
+        "h": {
+          "title": "H",
+          "type": "integer"
+        },
+        "doubles": {
+          "title": "Doubles",
+          "type": "integer"
+        },
+        "triples": {
+          "title": "Triples",
+          "type": "integer"
+        },
+        "hr": {
+          "title": "Hr",
+          "type": "integer"
+        },
+        "rbi": {
+          "title": "Rbi",
+          "type": "integer"
+        },
+        "sb": {
+          "title": "Sb",
+          "type": "integer"
+        },
+        "cs": {
+          "title": "Cs",
+          "type": "integer"
+        },
+        "bb": {
+          "title": "Bb",
+          "type": "integer"
+        },
+        "so": {
+          "title": "So",
+          "type": "integer"
+        },
+        "ibb": {
+          "title": "Ibb",
+          "type": "integer"
+        },
+        "hbp": {
+          "title": "Hbp",
+          "type": "integer"
+        },
+        "sh": {
+          "title": "Sh",
+          "type": "integer"
+        },
+        "sf": {
+          "title": "Sf",
+          "type": "integer"
+        },
+        "gidp": {
+          "title": "Gidp",
+          "type": "integer"
+        },
+        "woba": {
+          "title": "Woba",
+          "type": "number"
+        },
+        "source": {
+          "const": "savant",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "season",
+        "g",
+        "pa",
+        "ab",
+        "r",
+        "h",
+        "doubles",
+        "triples",
+        "hr",
+        "rbi",
+        "sb",
+        "cs",
+        "bb",
+        "so",
+        "ibb",
+        "hbp",
+        "sh",
+        "sf",
+        "gidp",
+        "woba",
+        "source"
+      ],
+      "title": "SavantHitterSeason",
+      "type": "object",
+      "x-copyright": "\u00a9 MLBAM"
+    },
+    "SavantLeagueContext": {
+      "additionalProperties": false,
+      "description": "A season's league context, from Savant's lines, so \u00a9 MLBAM.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "runs_per_out": {
+          "title": "Runs Per Out",
+          "type": "number"
+        },
+        "woba_scale": {
+          "title": "Woba Scale",
+          "type": "number"
+        },
+        "woba": {
+          "title": "Woba",
+          "type": "number"
+        },
+        "weights": {
+          "$ref": "#/$defs/WobaWeights"
+        },
+        "source": {
+          "const": "savant",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "season",
+        "runs_per_out",
+        "woba_scale",
+        "woba",
+        "weights",
+        "source"
+      ],
+      "title": "SavantLeagueContext",
+      "type": "object",
+      "x-copyright": "\u00a9 MLBAM"
+    },
     "WarInputs": {
       "additionalProperties": false,
       "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the replacement level and\nthe standard positional adjustments.",
       "properties": {
         "runs_per_nine_innings": {
           "title": "Runs Per Nine Innings",
-          "type": "number"
+          "type": "number",
+          "x-copyright": "\u00a9 MLBAM"
         },
         "runs_per_win": {
           "title": "Runs Per Win",
-          "type": "number"
+          "type": "number",
+          "x-copyright": "\u00a9 MLBAM"
         },
         "full_season_pa": {
           "title": "Full Season Pa",
-          "type": "number"
+          "type": "number",
+          "x-copyright": "\u00a9 MLBAM"
         },
         "full_season_outs": {
           "title": "Full Season Outs",
@@ -571,10 +760,11 @@
     }
   },
   "additionalProperties": false,
+  "description": "The derived data the board serves, built from the sources at one point in time.\nIt's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields\nand rows marked \"x-copyright\": \"\u00a9 MLBAM\" are derived, even in part, from MLB Advanced\nMedia's data in Baseball Savant's files, and that license excludes them (ADR-0005).",
   "properties": {
     "schema_version": {
-      "const": 8,
-      "default": 8,
+      "const": 9,
+      "default": 9,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -589,7 +779,21 @@
     },
     "league": {
       "items": {
-        "$ref": "#/$defs/LeagueContext"
+        "discriminator": {
+          "mapping": {
+            "lahman": "#/$defs/LahmanLeagueContext",
+            "savant": "#/$defs/SavantLeagueContext"
+          },
+          "propertyName": "source"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/LahmanLeagueContext"
+          },
+          {
+            "$ref": "#/$defs/SavantLeagueContext"
+          }
+        ]
       },
       "title": "League",
       "type": "array"
@@ -612,7 +816,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-copyright": "\u00a9 MLBAM"
     }
   },
   "required": [
