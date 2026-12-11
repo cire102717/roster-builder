@@ -1,0 +1,137 @@
+# The raw-data guard's columns. scripts/guard-raw-data.sh fails if any of them is in the
+# client bundle as a whole word, because only derived fields may ship (ADR-0005). Each is a
+# column of a raw source file the pipeline reads, as the source writes it.
+#
+# Short and one-word columns, such as ab, HR and name, are left out: the snapshot and the
+# board use the same words. Every column here has two or more words, joined by an
+# underscore or a comma or run together in camel case, and at least five characters.
+# Pipeline tests fail if a file the build reads has such a column that isn't listed.
+
+# Lahman: People.csv
+playerID
+birthYear
+birthMonth
+birthDay
+birthCity
+birthCountry
+birthState
+deathYear
+deathMonth
+deathDay
+deathCountry
+deathState
+deathCity
+nameFirst
+nameLast
+nameGiven
+bbrefID
+finalGame
+retroID
+
+# Lahman: Batting.csv
+yearID
+teamID
+
+# Lahman: Appearances.csv
+G_all
+G_batting
+G_defense
+
+# Chadwick register: people-*.csv
+key_person
+key_uuid
+key_mlbam
+key_retro
+key_bbref
+key_bbref_minors
+key_fangraphs
+key_npb
+key_sr_nfl
+key_sr_nba
+key_sr_nhl
+key_wikidata
+name_last
+name_first
+name_given
+name_suffix
+name_matrilineal
+name_nick
+birth_year
+birth_month
+birth_day
+death_year
+death_month
+death_day
+pro_played_first
+pro_played_last
+mlb_played_first
+mlb_played_last
+col_played_first
+col_played_last
+pro_managed_first
+pro_managed_last
+mlb_managed_first
+mlb_managed_last
+col_managed_first
+col_managed_last
+pro_umpired_first
+pro_umpired_last
+mlb_umpired_first
+mlb_umpired_last
+
+# Savant: batting-<season>.csv
+last_name, first_name
+player_id
+home_run
+b_rbi
+r_total_caught_stealing
+r_total_stolen_base
+b_catcher_interf
+b_game
+b_gnd_into_dp
+b_hit_by_pitch
+b_intent_walk
+b_sac_bunt
+b_sac_fly
+r_run
+
+# Savant: fielding-run-value-<season>.csv
+total_runs
+inf_of_runs
+range_runs
+arm_runs
+dp_runs
+fielding_runs_prevented_on_rec1b
+catching_runs
+framing_runs
+throwing_runs
+blocking_runs
+abs_runs
+outs_total
+outs_2
+outs_3
+outs_4
+outs_5
+outs_6
+outs_7
+outs_8
+outs_9
+
+# Savant: baserunning-run-value-<season>.csv
+entity_name
+team_name
+start_year
+end_year
+runner_runs_tot
+runner_runs_XB
+runner_runs_SBX
+N_runner_moved
+runner_runs_XB_swipe
+runner_runs_XB_snipe
+runner_runs_XB_freeze
+N_runner_moved_XB
+runner_runs_SB2
+runner_runs_SB3
+simple_stolen_on_running_act_SB2
+simple_stolen_on_running_act_SB3
+N_runner_moved_SBX

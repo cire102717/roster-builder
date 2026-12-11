@@ -12,7 +12,6 @@ from pathlib import Path
 from roster_pipeline import backtest, linear_weights, marcel, overlap, savant, war
 from roster_pipeline.models import (
     Hitter,
-    HitterSeason,
     LeagueContext,
     Manifest,
     OverlapCheck,
@@ -21,6 +20,7 @@ from roster_pipeline.models import (
     Projection,
     SeasonLine,
     Snapshot,
+    Source,
     UnmatchedPlayer,
     WarInputs,
     WobaWeights,
@@ -75,7 +75,9 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports)
     snapshot = Snapshot(
-        built_at=built_at, season=SAVANT_SEASON, league=contexts,
+        built_at=built_at, season=SAVANT_SEASON,
+        league=[{**context.model_dump(), "source": _source(context.season)}
+                for context in contexts],
         war_inputs=latest.war_inputs,
         hitters=[_hitter(hitter, league, weights, latest, run_values) for hitter in linked],
         backtest=backtest.run(
@@ -359,8 +361,8 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
     return Hitter(
         mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
         position=position,
-        seasons=[HitterSeason(**line.model_dump(),
-                              woba=linear_weights.woba(line, weights[season]))
+        seasons=[{**line.model_dump(), "woba": linear_weights.woba(line, weights[season]),
+                  "source": _source(season)}
                  for season, line in linked.lines.items() if season in SNAPSHOT_SEASONS],
         # Marcel restates every projection against the latest season's league.
         projection=Projection(
@@ -374,6 +376,11 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
                                          per_full_season)._asdict())
                      for line in projection.seasons]),
     )
+
+
+def _source(season: int) -> Source:
+    """Where the season's lines come from."""
+    return "savant" if season == SAVANT_SEASON else "lahman"
 
 
 def _name(person: dict[str, str]) -> str:

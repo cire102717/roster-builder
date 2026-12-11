@@ -1,7 +1,9 @@
 """Seam 1: sample source files in, snapshot and provenance manifest out."""
 
+import csv
 import hashlib
 import json
+import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -87,10 +89,12 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
             "seasons": [
                 {"season": 2025, "g": 150, "pa": 614, "ab": 540, "r": 88, "h": 151,
                  "doubles": 31, "triples": 2, "hr": 24, "rbi": 83, "sb": 9, "cs": 3,
-                 "bb": 61, "so": 118, "ibb": 4, "hbp": 7, "sh": 1, "sf": 5, "gidp": 12},
+                 "bb": 61, "so": 118, "ibb": 4, "hbp": 7, "sh": 1, "sf": 5, "gidp": 12,
+                 "source": "lahman"},
                 {"season": 2026, "g": 148, "pa": 629, "ab": 552, "r": 91, "h": 160,
                  "doubles": 29, "triples": 3, "hr": 27, "rbi": 90, "sb": 12, "cs": 4,
-                 "bb": 66, "so": 121, "ibb": 6, "hbp": 5, "sh": 0, "sf": 6, "gidp": 10},
+                 "bb": 66, "so": 121, "ibb": 6, "hbp": 5, "sh": 0, "sf": 6, "gidp": 10,
+                 "source": "savant"},
             ],
         }
     ]
@@ -467,7 +471,7 @@ def test_a_hitter_traded_mid_season_gets_one_combined_line(tmp_path):
     assert without(hitter["seasons"][0], "woba") == {
         "season": 2025, "g": 140, "pa": 579, "ab": 520, "r": 0, "h": 140, "doubles": 0,
         "triples": 0, "hr": 21, "rbi": 0, "sb": 0, "cs": 0, "bb": 50, "so": 120, "ibb": 0,
-        "hbp": 3, "sh": 1, "sf": 5, "gidp": 0,
+        "hbp": 3, "sh": 1, "sf": 5, "gidp": 0, "source": "lahman",
     }
 
 
@@ -758,10 +762,12 @@ def test_each_seasons_woba_weights_come_from_base_runs_fitted_to_its_league(tmp_
     assert snapshot["league"] == [
         {"season": 2025, "runs_per_out": 0.18, "woba_scale": 1.199, "woba": 0.327,
          "weights": {"ubb": 0.708, "hbp": 0.708, "singles": 0.877, "doubles": 1.215,
-                     "triples": 1.554, "hr": 2.006}},
+                     "triples": 1.554, "hr": 2.006},
+         "source": "lahman"},
         {"season": 2026, "runs_per_out": 0.16, "woba_scale": 1.258, "woba": 0.318,
          "weights": {"ubb": 0.717, "hbp": 0.717, "singles": 0.895, "doubles": 1.25,
-                     "triples": 1.605, "hr": 2.079}},
+                     "triples": 1.605, "hr": 2.079},
+         "source": "savant"},
     ]
 
 
@@ -1153,7 +1159,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 8
+    assert snapshot["schema_version"] == 9
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1216,7 +1222,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 8,
+        "snapshot_schema_version": 9,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -1253,3 +1259,189 @@ def test_the_written_schema_rejects_a_snapshot_with_no_version(one_hitter_build)
     unversioned = {k: v for k, v in snapshot.items() if k != "schema_version"}
 
     assert not schema.is_valid(unversioned)
+
+
+# Fields derived from MLBAM data are marked © MLBAM in the schema and excluded from the
+# snapshot's CC BY-SA 3.0 license (ADR-0005). A mark on a field, row or model covers
+# everything inside it.
+MLBAM_COPYRIGHT = "© MLBAM"
+
+
+def mlbam_marked(schema: dict, snapshot: dict) -> set[tuple]:
+    """The path of every value in `snapshot` that `schema` marks © MLBAM."""
+    marked: set[tuple] = set()
+
+    def branch_for(value, branches: list[dict]) -> dict:
+        [branch] = [b for b in branches
+                    if Draft202012Validator({"$defs": schema["$defs"], **b}).is_valid(value)]
+        return branch
+
+    def walk(node: dict, value, path: tuple, in_mark: bool) -> None:
+        in_mark = in_mark or node.get("x-copyright") == MLBAM_COPYRIGHT
+        if "$ref" in node:
+            walk(schema["$defs"][node["$ref"].removeprefix("#/$defs/")], value, path, in_mark)
+        elif branches := node.get("anyOf") or node.get("oneOf"):
+            walk(branch_for(value, branches), value, path, in_mark)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                walk(node["properties"][key], item, (*path, key), in_mark)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(node["items"], item, (*path, index), in_mark)
+        elif in_mark:
+            marked.add(path)
+
+    walk(schema, snapshot, (), False)
+    return marked
+
+
+def leaves(value, path: tuple = ()) -> dict[tuple, object]:
+    """Every value in a written snapshot that isn't an object or a list, by its path."""
+    if isinstance(value, dict):
+        return {p: v for key, item in value.items() for p, v in leaves(item, (*path, key)).items()}
+    if isinstance(value, list):
+        return {p: v for i, item in enumerate(value) for p, v in leaves(item, (*path, i)).items()}
+    return {path: value}
+
+
+def where(path: tuple) -> str:
+    """A path as the field it's in, without list positions: hitters[].position."""
+    return "".join("[]" if isinstance(step, int) else f".{step}" for step in path).lstrip(".")
+
+
+def part(path: tuple) -> str:
+    """The part of the snapshot a path is in: a top-level field, or a hitter's field."""
+    return where(path[:3] if path[0] == "hitters" else path[:1])
+
+
+def build_from(raw: Path, out_dir: Path) -> dict:
+    """The snapshot built from source files already written to `raw`."""
+    build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    return json.loads((out_dir / "snapshot.json").read_text())
+
+
+def savant_fed_sources(root: Path) -> SourceFiles:
+    """A shortstop with Lahman lines for 2023–25 and Savant's for 2026, and fielding and
+    baserunning in every season Savant covers. Almost as many of his 2026 outs came at
+    second base, so a few more would move him there."""
+    sources = SourceFiles(root).person("fielder01", "Pat", "Fielder")
+    for season in (2023, 2024, 2025):
+        sources.batting("fielder01", season, G=145, AB=520, H=135, doubles=26, triples=3,
+                        HR=16, BB=52, SO=115, HBP=5, SF=4)
+    sources.savant_batting("fielder01", 2026, G=150, AB=540, H=142, doubles=28, triples=2,
+                           HR=20, BB=60, SO=120, HBP=6, SF=5)
+    for season, outs in [(2024, {"SS": 3000}), (2025, {"SS": 3000}),
+                         (2026, {"SS": 2000, "2B": 1900})]:
+        sources.fielding("fielder01", season, outs, runs=3.0)
+        sources.baserunning("fielder01", season, 1.5)
+    return sources
+
+
+def change_savant_files(raw: Path) -> None:
+    """Changes every Savant file. Each batter hits more home runs: a tenth more in 2026, and
+    one more in 2024 and 2025, which the overlap check allows. Each fielder gets a tenth
+    more outs at catcher, 200 more at second base and a run more Fielding Run Value, and
+    each runner a run more baserunning run value."""
+
+    def more(row: dict, column: str, by: float) -> None:
+        row[column] = str(float(row[column] or 0) + by).removesuffix(".0")
+
+    def batting(header, rows):
+        for row in rows:
+            home_runs = max(1, round(int(row["home_run"]) / 10)) if row["year"] == "2026" else 1
+            for column in ("ab", "pa", "hit", "home_run"):
+                more(row, column, home_runs)
+        return header, rows
+
+    def fielding(header, rows):
+        for row in rows:
+            at_catcher = round(int(row["outs_2"]) / 10)
+            for column, by in [("outs_2", at_catcher), ("outs_4", 200),
+                               ("outs_total", at_catcher + 200), ("total_runs", 1)]:
+                more(row, column, by)
+        return header, rows
+
+    def baserunning(header, rows):
+        for row in rows:
+            more(row, "runner_runs_tot", 1)
+        return header, rows
+
+    for season in (2024, 2025, 2026):
+        rewrite_csv(raw / "savant" / f"batting-{season}.csv", batting)
+        rewrite_csv(raw / "savant" / f"fielding-run-value-{season}.csv", fielding)
+        rewrite_csv(raw / "savant" / f"baserunning-run-value-{season}.csv", baserunning)
+
+
+def test_every_value_savants_files_change_is_marked_mlbam_in_the_schema(tmp_path):
+    raw = savant_fed_sources(tmp_path / "raw").write()
+    before = leaves(build_from(raw, tmp_path / "before"))
+    change_savant_files(raw)
+    after = build_from(raw, tmp_path / "after")
+    schema = json.loads((tmp_path / "after" / "snapshot.schema.json").read_text())
+
+    changed = {path for path, value in leaves(after).items() if before.get(path) != value}
+
+    # The changes reach every part of the snapshot Savant's files feed.
+    assert {part(path) for path in changed} == {
+        "league", "war_inputs", "hitters[].position", "hitters[].seasons",
+        "hitters[].projection", "backtest",
+    }
+    assert sorted({where(path) for path in changed - mlbam_marked(schema, after)}) == []
+
+
+def test_lahmans_lines_and_every_name_and_id_are_not_marked_mlbam(tmp_path):
+    # They're CC BY-SA. Marking them © MLBAM would take Lahman's data out of its
+    # share-alike license.
+    out_dir = tmp_path / "out"
+    snapshot = build_snapshot(savant_fed_sources(tmp_path / "raw"), out_dir)
+    marked = mlbam_marked(json.loads((out_dir / "snapshot.schema.json").read_text()), snapshot)
+
+    def marks(path: tuple, row: dict) -> set[bool]:
+        """Whether each of the row's values is marked: {True}, {False}, or both if mixed."""
+        return {(*path, *within) in marked for within in leaves(row)}
+
+    [hitter] = snapshot["hitters"]
+    assert {row["season"]: marks(("hitters", 0, "seasons", i), row)
+            for i, row in enumerate(hitter["seasons"])} == {
+        2024: {False}, 2025: {False}, 2026: {True},
+    }
+    assert {row["season"]: marks(("league", i), row)
+            for i, row in enumerate(snapshot["league"])} == {
+        2024: {False}, 2025: {False}, 2026: {True},
+    }
+    assert {key: ("hitters", 0, key) in marked for key in ("mlbam_id", "lahman_id", "name")} == {
+        "mlbam_id": False, "lahman_id": False, "name": False,
+    }
+
+
+# The raw-data guard: CI fails if one of these columns reaches the client bundle (ADR-0005).
+RAW_COLUMNS = Path(__file__).resolve().parents[2] / "app" / "scripts" / "raw-columns.txt"
+
+
+def guarded_columns() -> set[str]:
+    return {line for line in RAW_COLUMNS.read_text().splitlines()
+            if line and not line.startswith("#")}
+
+
+def distinctive(column: str) -> bool:
+    """Whether a raw column's name couldn't be one the board writes itself: two or more
+    words, joined by an underscore or a comma or run together in camel case, and at least
+    five characters. Short and one-word names, such as ab, HR and name, are the board's
+    words too."""
+    return len(column) >= 5 and bool(re.search(r"_|, |[a-z][A-Z]", column))
+
+
+def test_the_raw_data_guard_looks_for_the_columns_of_every_file_the_build_reads(tmp_path):
+    raw = one_hitter_sources(tmp_path / "raw").write()
+    out_dir = tmp_path / "out"
+    build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    guarded = guarded_columns()
+
+    unguarded = {}
+    for name in written_manifest(out_dir)["source_sha256"]:
+        with (raw / name).open(newline="", encoding="utf-8-sig") as f:
+            columns = {column for column in next(csv.reader(f)) if distinctive(column)}
+        if not columns or columns - guarded:
+            unguarded[name] = sorted(columns - guarded) or "no column the guard could look for"
+
+    assert unguarded == {}
