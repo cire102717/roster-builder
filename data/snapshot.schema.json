@@ -664,7 +664,7 @@
     },
     "WarInputs": {
       "additionalProperties": false,
-      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the replacement level and\nthe standard positional adjustments.",
+      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the framing factor, the\nreplacement level and the standard positional adjustments.",
       "properties": {
         "runs_per_nine_innings": {
           "title": "Runs Per Nine Innings",

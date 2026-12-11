@@ -54,8 +54,8 @@ export interface SavantLeagueContext {
 }
 /**
  * What every hitter's Projected WAR (approx.) is worked out with: the latest season's
- * run environment, how fielding and baserunning are regressed, the replacement level and
- * the standard positional adjustments.
+ * run environment, how fielding and baserunning are regressed, the framing factor, the
+ * replacement level and the standard positional adjustments.
  */
 export interface WarInputs {
   runs_per_nine_innings: number;
