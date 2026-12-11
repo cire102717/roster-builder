@@ -4,18 +4,23 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Position } from '../src/positions.ts'
-import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, shownRows, spokenRows } from './routes.tsx'
 
+/** What the hitting percentiles read in a projected line. */
+type Hitting = Pick<ProjectedSeason, 'pa' | 'ab' | 'doubles' | 'triples' | 'hr' | 'bb' | 'so' | 'woba'>
+
 /** A hitter as the pipeline writes one, with only what the percentiles read picked by hand:
- * their position, their PA in the latest season (none for no line at all), and the value in
- * their projection for the season after it. The rest is a plausible line for a full season. */
+ * their position, their PA in the latest season (none for no line at all), and the value and
+ * hitting in their projection for the season after it. The rest is filler, the same for every
+ * hitter, that the percentiles don't read. */
 function hitter(
   mlbam_id: number,
   name: string,
   position: Position,
   latestPa: number | null,
   value: { war: number; batting: number; baserunning: number; fielding: number; position: number; replacement: number },
+  hitting: Hitting,
   latestSeason = 2026,
 ): Hitter {
   return {
@@ -36,10 +41,10 @@ function hitter(
       baserunning_runs_per_full_season: value.baserunning,
       fielding_runs_per_full_season: value.fielding,
       seasons: [
-        { season: latestSeason + 1, age: 28, pa: 560, ab: 495, r: 66, h: 128, doubles: 26, triples: 2.5, hr: 17,
-          rbi: 66, sb: 9, cs: 3, bb: 48, so: 115, ibb: 3, hbp: 6, sh: 1, sf: 4, gidp: 9.5, woba: 0.318,
-          batting_runs: value.batting, baserunning_runs: value.baserunning, fielding_runs: value.fielding,
-          positional_runs: value.position, replacement_runs: value.replacement, war: value.war },
+        { season: latestSeason + 1, age: 28, ...hitting, r: 66, h: 128, rbi: 66, sb: 9, cs: 3, ibb: 3, hbp: 6,
+          sh: 1, sf: 4, gidp: 9.5, batting_runs: value.batting, baserunning_runs: value.baserunning,
+          fielding_runs: value.fielding, positional_runs: value.position, replacement_runs: value.replacement,
+          war: value.war },
       ],
     },
   }
@@ -47,19 +52,37 @@ function hitter(
 
 /** The sample's hitters, in a snapshot of `latestSeason`. Three are regulars, one of them a
  * DH, so fielders' peers are two. Ben has exactly the 250 PA a regular needs, and Eli is one
- * short. Fay has no line in the latest season. Neither Eli nor Fay is anyone's peer. */
+ * short. Fay has no line in the latest season. Neither Eli nor Fay is anyone's peer.
+ *
+ * Their hitting, worked out by hand:
+ *
+ * | Hitter | wOBA | K%: SO ÷ PA      | BB%: BB ÷ PA   | ISO: (2B + 2 × 3B + 3 × HR) ÷ AB |
+ * | ------ | ---- | ---------------- | -------------- | -------------------------------- |
+ * | Ana    | .350 | 90 ÷ 600, 15.0   | 60 ÷ 600, 10.0 | (30 + 6 + 72) ÷ 525, .206        |
+ * | Ben    | .328 | 86.8 ÷ 400, 21.7 | 50 ÷ 400, 12.5 | (24 + 2 + 51) ÷ 360, .214        |
+ * | Dee    | .340 | 165 ÷ 580, 28.4  | 70 ÷ 580, 12.1 | (20 + 0 + 105) ÷ 500, .250       |
+ * | Eli    | .300 | 60 ÷ 300, 20.0   | 21 ÷ 300, 7.0  | (12 + 2 + 18) ÷ 270, .119        |
+ * | Fay    | .345 | 37.5 ÷ 250, 15.0 | 30 ÷ 250, 12.0 | (10 + 8 + 9) ÷ 225, .120         |
+ *
+ * Ranked by counts instead of rates, the order would differ: Ben has the fewest strikeouts and
+ * walks, and Ana more extra bases than Ben. */
 function hittersIn(latestSeason: number): Hitter[] {
   return [
     hitter(1, 'Ana Ace', 'SS', 600,
-      { war: 5, batting: 20, baserunning: -1, fielding: 6, position: 6.4, replacement: 18 }, latestSeason),
+      { war: 5, batting: 20, baserunning: -1, fielding: 6, position: 6.4, replacement: 18 },
+      { pa: 600, ab: 525, doubles: 30, triples: 3, hr: 24, bb: 60, so: 90, woba: 0.35 }, latestSeason),
     hitter(2, 'Ben Bat', '1B', 250,
-      { war: 2, batting: 15, baserunning: 2, fielding: -2, position: -10.6, replacement: 16.9 }, latestSeason),
+      { war: 2, batting: 15, baserunning: 2, fielding: -2, position: -10.6, replacement: 16.9 },
+      { pa: 400, ab: 360, doubles: 24, triples: 1, hr: 17, bb: 50, so: 86.8, woba: 0.328 }, latestSeason),
     hitter(3, 'Dee Hammer', 'DH', 500,
-      { war: 2, batting: 12, baserunning: 0, fielding: 0, position: -12.8, replacement: 15 }, latestSeason),
+      { war: 2, batting: 12, baserunning: 0, fielding: 0, position: -12.8, replacement: 15 },
+      { pa: 580, ab: 500, doubles: 20, triples: 0, hr: 35, bb: 70, so: 165, woba: 0.34 }, latestSeason),
     hitter(4, 'Eli Bench', 'LF', 249,
-      { war: 0.5, batting: 1, baserunning: 1, fielding: 1, position: -2.4, replacement: 8 }, latestSeason),
+      { war: 0.5, batting: 1, baserunning: 1, fielding: 1, position: -2.4, replacement: 8 },
+      { pa: 300, ab: 270, doubles: 12, triples: 1, hr: 6, bb: 21, so: 60, woba: 0.3 }, latestSeason),
     hitter(5, 'Fay Rookie', 'CF', null,
-      { war: 0.9, batting: -2, baserunning: 3, fielding: 7, position: 1, replacement: 7 }, latestSeason),
+      { war: 0.9, batting: -2, baserunning: 3, fielding: 7, position: 1, replacement: 7 },
+      { pa: 250, ab: 225, doubles: 10, triples: 4, hr: 3, bb: 30, so: 37.5, woba: 0.345 }, latestSeason),
   ]
 }
 
@@ -90,9 +113,10 @@ const SAMPLE = sample()
 const PERCENTILES_2026 = 'Percentiles among regulars (250+ PA in 2026)'
 
 // Ana's projection, ranked among the three regulars: Ana, Ben and Dee. Ana is counted as a tie
-// with Ana's own value. The best Projected WAR (approx.) and batting are (2 + ½) ÷ 3, 83.3, so
-// the 83rd percentile. The worst baserunning is ½ ÷ 3, 16.7, so the 17th. Fielding is ranked
-// against Ben's alone: (1 + ½) ÷ 2, the 75th. Position and Replacement aren't ranked.
+// with Ana's own value. The best Projected WAR (approx.), batting and wOBA, and the lowest K%,
+// are (2 + ½) ÷ 3, 83.3, so the 83rd percentile. The worst baserunning, BB% and ISO are ½ ÷ 3,
+// 16.7, so the 17th. Fielding is ranked against Ben's alone: (1 + ½) ÷ 2, the 75th. Position and
+// Replacement aren't ranked.
 // Counting Eli would make the best (3 + ½) ÷ 4, the 88th; leaving Ben out, (1 + ½) ÷ 2, the 75th.
 const ANA_SPOKEN = [
   'Value',
@@ -102,6 +126,11 @@ const ANA_SPOKEN = [
   'Fielding, 6.0, 75th percentile',
   'Position, 6.4',
   'Replacement, 18.0',
+  'Hitting',
+  'wOBA, .350, 83rd percentile',
+  'K%, 15.0%, 83rd percentile',
+  'BB%, 10.0%, 17th percentile',
+  'ISO, .206, 17th percentile',
 ]
 
 test("the player card ranks the value in a regular's projection among the regulars", async () => {
@@ -122,6 +151,11 @@ test('the card shows each percentile as a number, beside its value', async () =>
     'Fielding, 6.0, 75',
     'Position, 6.4',
     'Replacement, 18.0',
+    'Hitting',
+    'wOBA, .350, 83',
+    'K%, 15.0%, 83',
+    'BB%, 10.0%, 17',
+    'ISO, .206, 17',
   ])
 })
 
@@ -133,6 +167,46 @@ test('hitters with the same value get the same percentile, each tie counting hal
   expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
   choose(board, 'Dee Hammer')
   expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
+})
+
+test('rates that look the same on the card rank the same', async () => {
+  // Ben's K%, BB% and ISO, 60.08 ÷ 400, 40.08 ÷ 400 and (24 + 2 + 3 × 16.03) ÷ 360, are a touch
+  // above Ana's, but the card shows them alike: 15.0%, 10.0% and .206. Each pair ties, below or
+  // above Dee's: (1 + ½ + ½) ÷ 3 and (½ + ½) ÷ 3. Ranked unrounded, Ana's K% would be the 83rd
+  // and Ben's the 50th.
+  const board = await openBoard({
+    ...SAMPLE,
+    hitters: SAMPLE.hitters.map((hitter) =>
+      hitter.name === 'Ben Bat'
+        ? {
+            ...hitter,
+            projection: {
+              ...hitter.projection,
+              seasons: hitter.projection.seasons.map((line) => ({ ...line, so: 60.08, bb: 40.08, hr: 16.03 })),
+            },
+          }
+        : hitter,
+    ),
+  })
+
+  for (const name of ['Ana Ace', 'Ben Bat']) {
+    choose(board, name)
+    expect(['K%', 'BB%', 'ISO'].map(spokenRow)).toEqual([
+      'K%, 15.0%, 67th percentile',
+      'BB%, 10.0%, 33rd percentile',
+      'ISO, .206, 33rd percentile',
+    ])
+  }
+})
+
+test('the lowest strikeout rate ranks highest, so a higher percentile is always better', async () => {
+  const board = await openBoard(SAMPLE)
+
+  // Ana's K% is the regulars' lowest, and Dee's the highest. Ben strikes out fewer times than
+  // Ana, but in fewer PA.
+  expect(spokenRow('K%')).toBe('K%, 15.0%, 83rd percentile')
+  choose(board, 'Dee Hammer')
+  expect(spokenRow('K%')).toBe('K%, 28.4%, 17th percentile')
 })
 
 test("a DH's fielding isn't ranked", async () => {
@@ -149,6 +223,12 @@ test("a DH's fielding isn't ranked", async () => {
     "Fielding, —, Doesn't field",
     'Position, -12.8',
     'Replacement, 15.0',
+    // A DH's hitting is ranked like anyone's: Dee's .340 wOBA is above Ben's .328.
+    'Hitting',
+    'wOBA, .340, 50th percentile',
+    'K%, 28.4%, 17th percentile',
+    'BB%, 12.1%, 50th percentile',
+    'ISO, .250, 83rd percentile',
   ])
 })
 
@@ -182,6 +262,12 @@ test('a hitter with fewer than 250 PA is placed among the regulars, with a note 
     'Fielding, 1.0, 50th percentile',
     'Position, -2.4',
     'Replacement, 8.0',
+    'Hitting',
+    'wOBA, .300, 0th percentile',
+    // A 20.0% K% is lower than Ben's and Dee's.
+    'K%, 20.0%, 67th percentile',
+    'BB%, 7.0%, 0th percentile',
+    'ISO, .119, 0th percentile',
   ])
   expect(playerCard().textContent).toContain(NOT_A_REGULAR_2026)
 })
@@ -200,6 +286,13 @@ test("a hitter with no line in the latest season isn't a regular", async () => {
     'Fielding, 7.0, 100th percentile',
     'Position, 1.0',
     'Replacement, 7.0',
+    // Fay's .345 wOBA is above Dee's and Ben's, Fay's 15.0% K% ties Ana's, the lowest, and
+    // Fay's 12.0% BB% is above Ana's.
+    'Hitting',
+    'wOBA, .345, 67th percentile',
+    'K%, 15.0%, 83rd percentile',
+    'BB%, 12.0%, 33rd percentile',
+    'ISO, .120, 0th percentile',
   ])
   expect(playerCard().textContent).toContain(NOT_A_REGULAR_2026)
 })

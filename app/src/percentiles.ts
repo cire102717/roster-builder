@@ -4,6 +4,7 @@
  * no React or URL in it, so v2's comparison view and v3's Brief can use it too.
  */
 
+import { baseballDecimal } from './format.ts'
 import { paIn, projectedLine } from './lines.ts'
 import { firstProjectedSeason } from './marcel.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.ts'
@@ -12,7 +13,7 @@ import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.
 export const REGULAR_MIN_PA = 250
 
 /** The groups the player card's percentile table puts its rows in. */
-export type MetricGroup = 'Value'
+export type MetricGroup = 'Value' | 'Hitting'
 
 /** One thing a hitter's projection is ranked by. */
 export interface Metric {
@@ -20,26 +21,60 @@ export interface Metric {
   label: string
   /** The group the player card shows it in. */
   group: MetricGroup
-  /** Its value in a projected season. */
+  /** Its value in a projected season, as the player card writes it: rounded to the places the
+   * card shows, so two values that look the same on the card rank the same. */
   valueIn: (line: ProjectedSeason) => number
   /** How the player card writes the value. */
   format: (value: number) => string
   /** Whether only fielders rank and are ranked by it. */
   fieldersOnly: boolean
+  /** Which way a value is better. Every percentile reads the same way: higher is better. */
+  better: 'higher' | 'lower'
 }
 
-/** Projected WAR (approx.) and the runs behind it, ranked as the projection's totals, as the
- * board ranks hitters, and written to one decimal, as the card writes them. */
-function total(label: string, valueIn: Metric['valueIn'], fieldersOnly = false): Metric {
-  return { label, group: 'Value', valueIn, format: (value) => value.toFixed(1), fieldersOnly }
+/** How the player card writes a metric's value: to `digits` places, in its own style. */
+interface Style {
+  digits: number
+  write: (value: number) => string
 }
 
-/** Every metric a projection is ranked by, in the order the player card shows them. */
+/** Wins and runs, to one decimal: 11.7. */
+const TENTHS: Style = { digits: 1, write: (value) => value.toFixed(1) }
+/** A baseball decimal, to three places: .340. */
+const BASEBALL_DECIMAL: Style = { digits: 3, write: (value) => baseballDecimal(value, 3) }
+/** A percentage, to one decimal: 21.7%. */
+const PERCENT: Style = { digits: 1, write: (value) => `${value.toFixed(1)}%` }
+
+/** A metric whose value in a line is `valueIn`, ranked as the card writes it in `style`. */
+function metric(
+  label: string,
+  group: MetricGroup,
+  style: Style,
+  valueIn: (line: ProjectedSeason) => number,
+  { fieldersOnly = false, better = 'higher' }: Partial<Pick<Metric, 'fieldersOnly' | 'better'>> = {},
+): Metric {
+  return {
+    label,
+    group,
+    valueIn: (line) => Number(valueIn(line).toFixed(style.digits)),
+    format: style.write,
+    fieldersOnly,
+    better,
+  }
+}
+
+/** Every metric a projection is ranked by, in the order the player card shows them. Projected
+ * WAR (approx.) and the runs behind it are the projection's totals, which the board ranks by. */
 const METRICS: readonly Metric[] = [
-  total('Projected WAR (approx.)', (line) => line.war),
-  total('Batting', (line) => line.batting_runs),
-  total('Baserunning', (line) => line.baserunning_runs),
-  total('Fielding', (line) => line.fielding_runs, true),
+  metric('Projected WAR (approx.)', 'Value', TENTHS, (line) => line.war),
+  metric('Batting', 'Value', TENTHS, (line) => line.batting_runs),
+  metric('Baserunning', 'Value', TENTHS, (line) => line.baserunning_runs),
+  metric('Fielding', 'Value', TENTHS, (line) => line.fielding_runs, { fieldersOnly: true }),
+  metric('wOBA', 'Hitting', BASEBALL_DECIMAL, (line) => line.woba),
+  metric('K%', 'Hitting', PERCENT, (line) => (100 * line.so) / line.pa, { better: 'lower' }),
+  // The projected line counts intentional walks among its walks, as Lahman and Savant do.
+  metric('BB%', 'Hitting', PERCENT, (line) => (100 * line.bb) / line.pa),
+  metric('ISO', 'Hitting', BASEBALL_DECIMAL, (line) => (line.doubles + 2 * line.triples + 3 * line.hr) / line.ab),
 ]
 
 /** A hitter's value for one metric, and where it ranks among their peers:
@@ -115,14 +150,14 @@ export function percentilesOf(snapshot: Snapshot, hitter: Hitter): MetricPercent
     const values = peers.get(metric)!
     return values.length === 0
       ? { metric, kind: 'unranked', value }
-      : { metric, kind: 'ranked', value, percentile: percentile(value, values) }
+      : { metric, kind: 'ranked', value, percentile: percentile(value, values, metric.better) }
   })
 }
 
-/** The share of `peers` whose value is below `value`, with equal values counting half, as a
- * whole number from 0 to 100. */
-function percentile(value: number, peers: readonly number[]): number {
-  const below = peers.filter((peer) => peer < value).length
+/** The share of `peers` whose value is worse than `value`, with equal values counting half, as
+ * a whole number from 0 to 100. Worse is below it, or above it where lower is `better`. */
+function percentile(value: number, peers: readonly number[], better: Metric['better']): number {
+  const worse = peers.filter((peer) => (better === 'higher' ? peer < value : peer > value)).length
   const equal = peers.filter((peer) => peer === value).length
-  return Math.round(((below + equal / 2) / peers.length) * 100)
+  return Math.round(((worse + equal / 2) / peers.length) * 100)
 }

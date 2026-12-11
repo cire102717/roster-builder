@@ -140,9 +140,10 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
           {season} had no PA in it.
         </li>
         <li>
-          <strong>A percentile</strong> is the share of the regulars whose value is below the hitter's, with an equal
-          value counting half, times 100 and rounded to a whole number from 0 to 100. A regular is one of the
-          regulars, so their own value counts as an equal one.
+          <strong>A percentile</strong> is the share of the regulars whose value is worse than the hitter's, with an
+          equal value counting half, times 100 and rounded to a whole number from 0 to 100. A regular is one of the
+          regulars, so their own value counts as an equal one. Values are compared as the card shows them, so two
+          that look the same are equal.
         </li>
         <li>
           <strong>Projected WAR (approx.) and its runs</strong> are ranked as the projection's totals, the same
@@ -153,6 +154,14 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
           <strong>Fielding</strong> is ranked among fielders only: the {fielders}{' '}
           {fielders === 1 ? "regular who isn't a DH" : "regulars who aren't DHs"}. A DH gets no fielding runs, and
           ranked at zero would look like an average fielder. A DH's card says "Doesn't field" instead.
+        </li>
+        <li>
+          <strong>Hitting</strong> is ranked by four rates in the projected line: wOBA; K%, SO ÷ PA; BB%, BB ÷ PA,
+          with intentional walks among the walks; and ISO, (2B + 2 × 3B + 3 × HR) ÷ AB.
+        </li>
+        <li>
+          <strong>K% is flipped:</strong> a higher strikeout rate is worse, so the lowest K% ranks highest and a
+          higher percentile is always better.
         </li>
         <li>
           <strong>A hitter who isn't a regular</strong> is placed among the regulars' projections by the same rule,

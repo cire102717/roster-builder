@@ -295,7 +295,7 @@ test('the board sorts by projected wOBA, highest first', async () => {
   ])
 })
 
-test("the player card shows the top-ranked hitter, with their Projected WAR (approx.) and the runs behind it, ranked among the regulars", async () => {
+test("the player card shows the top-ranked hitter, with their Projected WAR (approx.), the runs behind it and their hitting, ranked among the regulars", async () => {
   await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
@@ -304,6 +304,8 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
   expect(card.textContent).toContain('3.3 2027 Projected WAR (approx.)')
   // The pipeline's runs for Abrams: 32.2 in all, which at 9.82 runs per win is 3.3 wins. Each
   // is ranked against the two regulars, Abreu and Abrams himself. Durán had 91 PA in 2026.
+  // Abrams' K% is 127.7 ÷ 590.5, below Abreu's 22.8%, and his BB% 46.15 ÷ 590.5, below Abreu's
+  // 10.1%. His ISO, (28.28 + 2 × 4.26 + 3 × 22.82) ÷ 527, is .1997, above Abreu's .1989.
   const percentiles = within(card).getByRole('table', { name: 'Percentiles among regulars (250+ PA in 2026)' })
   expect(spokenRows(percentiles)).toEqual([
     'Value',
@@ -313,6 +315,11 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
     'Fielding, -9.5, 25th percentile',
     'Position, 6.4',
     'Replacement, 19.7',
+    'Hitting',
+    'wOBA, .340, 75th percentile',
+    'K%, 21.6%, 75th percentile',
+    'BB%, 7.8%, 25th percentile',
+    'ISO, .200, 75th percentile',
   ])
 })
 
