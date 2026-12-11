@@ -192,6 +192,11 @@
     accent-color: var(--primary);
   }
 
+  input[type='search'],
+  input[type='number'] {
+    @apply rounded-md border border-input bg-background px-2 py-1 type-small font-normal;
+  }
+
   th button {
     font: inherit;
     font-weight: 600;
