@@ -1,0 +1,149 @@
+/** Seam 4: the Data & Sources page, rendered whole from a sample snapshot. */
+
+import { fireEvent, screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { renderRoute, SNAPSHOT_WITHOUT_DATA, unqualifiedWar } from './routes.tsx'
+
+// The seasons as the pipeline writes them: 2024–25 from Lahman, and 2026 from Savant. The
+// page only reads where each season came from, so the numbers are left as they are.
+const LEAGUE = { runs_per_out: 0.17, woba_scale: 1.2, woba: 0.315 }
+const WEIGHTS = { ubb: 0.7, hbp: 0.7, singles: 0.9, doubles: 1.25, triples: 1.6, hr: 2.0 }
+const SAMPLE: Snapshot = {
+  ...SNAPSHOT_WITHOUT_DATA,
+  league: [
+    { season: 2024, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
+    { season: 2025, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
+    { season: 2026, ...LEAGUE, weights: WEIGHTS, source: 'savant' },
+  ],
+}
+
+test('the Data & Sources page credits the Lahman database, says what it is used for and gives its license', async () => {
+  const lahman = await openSource('Lahman Baseball Database')
+
+  expect(lahman.textContent).toContain('Adapted from the Lahman Baseball Database, © 1996–2025 SABR, donated by Sean Lahman.')
+  expect(lahman.textContent).toContain(
+    "Every hitter's batting lines for 2024–25, and for the earlier seasons the backtest projects from. Their " +
+      'names and birth years, and which players count as pitchers, from their games pitched. Where Lahman and ' +
+      "Savant cover the same season, Lahman's lines are used.",
+  )
+  expect(linkIn(lahman, 'CC BY-SA 3.0')).toBe('https://creativecommons.org/licenses/by-sa/3.0/')
+  expect(linkIn(lahman, 'Lahman Baseball Database')).toBe('https://sabr.org/lahman-database/')
+})
+
+test('the Data & Sources page credits the Chadwick register, says what it is used for and gives its license', async () => {
+  const register = await openSource('Chadwick Baseball Bureau Persons Register')
+
+  // ODC-BY's own wording for the notice it requires.
+  expect(register.textContent).toContain(
+    'Contains information from the Chadwick Baseball Bureau Persons Register, which is made available under ' +
+      'the ODC Attribution License.',
+  )
+  expect(register.textContent).toContain(
+    'Linking each player across the other sources, by their MLBAM and Baseball-Reference IDs. Also the names ' +
+      "and birth years of hitters Lahman hasn't published yet.",
+  )
+  expect(linkIn(register, 'ODC-BY 1.0')).toBe('https://opendatacommons.org/licenses/by/1-0/')
+  expect(linkIn(register, 'Chadwick Baseball Bureau Persons Register')).toBe('https://github.com/chadwickbureau/register')
+})
+
+test('the Data & Sources page credits MLB Advanced Media for Baseball Savant, says what it is used for and gives its terms', async () => {
+  const savant = await openSource('Baseball Savant')
+
+  expect(savant.textContent).toContain('Data from Baseball Savant, © MLB Advanced Media, L.P. All rights reserved.')
+  expect(savant.textContent).toContain(
+    "Each hitter's 2026 batting lines, until Lahman publishes 2026, and their position, from their outs at each " +
+      'position in 2026. Their Fielding Run Value and baserunning run value for 2024–26, which Projected WAR ' +
+      "(approx.) adds. 2026's league and run environment. Savant's 2024–25 batting lines are only compared " +
+      "with Lahman's, to prove the two agree, and give the backtest its 2025 league.",
+  )
+  expect(savant.textContent).toContain(
+    'None. The data is © MLB Advanced Media, L.P., which permits only individual, non-commercial use, and this ' +
+      'project is non-commercial.',
+  )
+  expect(linkIn(savant, 'Baseball Savant')).toBe('https://baseballsavant.mlb.com/')
+})
+
+test("the Data & Sources page explains why Savant's files are downloaded by hand", async () => {
+  const savant = await openSource('Baseball Savant')
+
+  expect(within(savant).getByRole('heading', { level: 3, name: 'Downloaded by hand' })).toBeTruthy()
+  expect(savant.textContent).toContain(
+    "MLB's terms of use forbid collecting its data with automated scripts, so nothing here does. A person " +
+      "downloads each Savant file with the site's own Download CSV button. A script opens each leaderboard with " +
+      'its filters set, then waits while they check the page and click. Automating that click would be the same ' +
+      'thing done more slowly.',
+  )
+  expect(savant.textContent).toContain(
+    "The raw files stay on the maintainer's computer. They aren't in the project's repository, and only fields " +
+      'derived from them reach this site.',
+  )
+})
+
+test("the Data & Sources page states the snapshot's license, the MLBAM exception and the code's license", async () => {
+  const licenses = await openSource('Licenses')
+
+  expect(licenses.textContent).toContain(
+    "The snapshot, the data this site serves, is licensed CC BY-SA 3.0, because it's adapted from the Lahman " +
+      'Baseball Database, which is share-alike. Fields derived even in part from MLBAM data are excluded from ' +
+      "that license, because they're © MLB Advanced Media, L.P.: 2026's lines and league, each hitter's " +
+      'position, every projection and its Projected WAR (approx.), and the backtest. The snapshot\'s schema ' +
+      'marks each of them © MLBAM.',
+  )
+  expect(licenses.textContent).toContain('The code is licensed MIT.')
+})
+
+test("the Data & Sources page says where a club's own data would plug in", async () => {
+  const ownData = await openSource("A club's own data")
+
+  expect(ownData.textContent).toContain(
+    "The pipeline reads every source at one boundary, which is where a club's own data, such as a licensed " +
+      'Statcast feed or biomechanics, would plug in. None is used here.',
+  )
+})
+
+test('the Data & Sources page says the site is not affiliated with MLB or the club it is served for', async () => {
+  const affiliation = await openSource('Not affiliated')
+
+  // The fake club, so the page reads the club profile rather than naming the real one.
+  expect(affiliation.textContent).toContain('Non-commercial; not affiliated with MLB or the Riverton Otters.')
+})
+
+test('every mention of WAR on the Data & Sources page says it is approximate', async () => {
+  renderRoute('/sources', SAMPLE)
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+
+  expect(unqualifiedWar(screen.getByRole('main').textContent!)).toEqual([])
+})
+
+test('the site navigation leads from the board to the Data & Sources page', async () => {
+  renderRoute('/', SAMPLE)
+  const navigation = await screen.findByRole('navigation', { name: 'Site' })
+
+  fireEvent.click(within(navigation).getByRole('link', { name: 'Data & Sources' }))
+
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+  expect(within(navigation).getByRole('link', { name: 'Data & Sources' }).getAttribute('aria-current')).toBe('page')
+  expect(within(navigation).getByRole('link', { name: 'Board' }).getAttribute('aria-current')).toBeNull()
+})
+
+test("every page's footer leads to the Data & Sources page", async () => {
+  renderRoute('/methodology', SAMPLE)
+  const footer = await screen.findByRole('contentinfo')
+
+  fireEvent.click(within(footer).getByRole('link', { name: 'Data & Sources' }))
+
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+})
+
+/** Opens the page and returns the section with the given heading. */
+async function openSource(heading: string) {
+  renderRoute('/sources', SAMPLE)
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+  return screen.getByRole('region', { name: heading })
+}
+
+/** Where the named link in `section` leads. */
+function linkIn(section: HTMLElement, name: string) {
+  return within(section).getByRole('link', { name }).getAttribute('href')
+}

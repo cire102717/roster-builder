@@ -1,7 +1,8 @@
 import { baseballDecimal, whole } from '../format.ts'
 import { projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
-import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import type { HitterSeason } from '../snapshot/rows.ts'
+import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 import { Reliability } from './reliability.tsx'
 
 /**

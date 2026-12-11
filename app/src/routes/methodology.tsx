@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { baseballDecimal } from '../format.ts'
+import { baseballDecimal, seasonRange } from '../format.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
-import type { Backtest, LeagueContext, WarInputs } from '../snapshot/snapshot.gen.ts'
+import type { LeagueContext } from '../snapshot/rows.ts'
+import type { Backtest, WarInputs } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -332,11 +333,6 @@ function BacktestLimits({ backtest }: { backtest: Backtest }) {
       </li>
     </>
   )
-}
-
-/** Two seasons as baseball writes a span of them: 2023–25. */
-function seasonRange(first: number, last: number): string {
-  return `${first}–${String(last % 100).padStart(2, '0')}`
 }
 
 /** The first season of MLB's ABS challenge system, which left catchers less to frame. */

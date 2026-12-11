@@ -28,7 +28,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 /**
  * Every page, with the site's navigation, how current the data is and the credits its
- * sources require (#19 adds the full sources page).
+ * sources require. The Data & Sources page gives them in full.
  */
 function RootLayout() {
   const { snapshot, club } = Route.useRouteContext()
@@ -46,6 +46,9 @@ function RootLayout() {
             </Link>
             <Link to="/methodology" className={NAV_LINK_CLASSES}>
               Methodology
+            </Link>
+            <Link to="/sources" className={NAV_LINK_CLASSES}>
+              Data &amp; Sources
             </Link>
           </nav>
         </div>
@@ -65,10 +68,13 @@ function RootLayout() {
           <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-BY 1.0</a>.
         </p>
         <p>
-          {snapshot.season} stats from <a href="https://baseballsavant.mlb.com/">Baseball Savant</a>, ©{' '}
-          {snapshot.season} MLB Advanced Media, L.P.
+          {snapshot.season} stats, and every season's fielding and baserunning run values, from{' '}
+          <a href="https://baseballsavant.mlb.com/">Baseball Savant</a>, © MLB Advanced Media, L.P.
         </p>
         <p>Non-commercial; not affiliated with MLB or the {club.name}.</p>
+        <p>
+          What each source is used for, and its license: <Link to="/sources">Data &amp; Sources</Link>.
+        </p>
       </footer>
     </>
   )

@@ -1,6 +1,7 @@
 /** A hitter's lines: each season as it happened, and Marcel's projection of each to come. */
 
-import type { Hitter, HitterSeason, ProjectedSeason } from './snapshot/snapshot.gen.ts'
+import type { HitterSeason } from './snapshot/rows.ts'
+import type { Hitter, ProjectedSeason } from './snapshot/snapshot.gen.ts'
 
 /** The hitter's line for `season` as it happened, if they played. */
 export function seasonLine(hitter: Hitter, season: number): HitterSeason | undefined {
