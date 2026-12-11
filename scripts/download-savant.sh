@@ -310,6 +310,7 @@ finish
 if (( ${#SAVED[@]} )); then
   note "moved ${#SAVED[@]} file(s) to $SAVANT_DIR: ${SAVED[*]}"
 fi
-note "Next, build the snapshot from pipeline/ with: uv run build-snapshot"
+note "Next, refresh the snapshot from pipeline/ with: uv run refresh-snapshot"
 note "It checks every Savant file's columns and season, and names any file that's wrong."
+note "Then it runs CI on the rebuilt snapshot and opens it as a data: PR once CI passes."
 printf '\n'

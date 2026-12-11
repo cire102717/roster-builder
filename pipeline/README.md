@@ -2,7 +2,9 @@
 
 Builds the snapshot the app serves from the raw source files, with the provenance manifest that records what went into it. Raw files are downloaded by hand (ADR-0001) and never committed. Only the derived snapshot, its JSON Schema and the manifest are committed (ADR-0005).
 
-## Rebuilding the snapshot
+## Refreshing the snapshot
+
+A refresh rebuilds the snapshot from updated sources and opens it as a `data:` PR, so data changes are reviewed the way code is (ADR-0005).
 
 1. Download the **Comma-delimited version** of the Lahman Baseball Database from [SABR](https://sabr.org/lahman-database/).
 2. Unzip it and put the CSV files directly in `data/raw/lahman/`.
@@ -14,14 +16,34 @@ Builds the snapshot the app serves from the raw source files, with the provenanc
    ```
 
    For each file, it opens the leaderboard with every filter set. You check the page and choose Savant's own **Download CSV**, and the wizard moves the file from your Downloads folder to `data/raw/savant/`. Nothing about the download is automated, because MLB's terms forbid automated scripts (ADR-0001). Set `SAVANT_DOWNLOADS` if your browser saves files somewhere other than `~/Downloads`.
-5. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it.
-6. From this directory, run:
+5. On `main`, with nothing uncommitted and every commit on GitHub, run from this directory:
 
    ```
-   uv run build-snapshot
+   uv run refresh-snapshot
    ```
 
-This writes `data/snapshot.json`, `data/snapshot.schema.json` and `data/manifest.json` at the repo root. It also reports how many players are unmatched and what the overlap check found.
+The refresh stops at the first step that fails, and opens a PR only if every step passes:
+
+1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json` and `data/manifest.json` at the repo root. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check) and every other check the build makes. The committed files stay as they were.
+2. **Compare.** If the snapshot is the same as the committed one apart from its build time, there's nothing to refresh, and the committed files are put back.
+3. **CI.** It commits the three files to a new `data/refresh-<date>-<time>` branch, pushes it and runs CI on it, through `ci.yml`'s manual trigger, so every check is the one a PR gets. If any check fails, it deletes the branch from GitHub and keeps it locally.
+4. **PR.** It opens a PR into `main`, titled `data: refresh the snapshot, built <date>`, with a link to the CI run and the diff summary, then goes back to `main`.
+
+A refresh changes data, not code. If the snapshot's schema changed, the app's generated types no longer match it and CI fails. A schema change comes through a pipeline PR first.
+
+### The diff summary
+
+The PR's description compares the refreshed snapshot and manifest with the committed ones:
+
+- **Hitters:** how many, and every hitter added or removed, by name and MLBAM ID. A list of more than 10 is folded away.
+- **Biggest projection changes:** the 10 hitters in both snapshots whose 2027 Projected WAR (approx.), the board's default sort, moved most, with their wOBA. A hitter whose WAR didn't move but whose wOBA did is listed after those whose WAR moved.
+- **Unmatched players:** how many, against the committed manifest.
+- **Backtest:** how many hitters were scored and each method's error.
+- **Manifest highlights:** when the snapshot was built and from which pipeline commit, which source files changed, are new or are no longer read, the schema version, and the overlap check's players and differences for each season.
+
+### Building without a PR
+
+`uv run build-snapshot` writes the same three files without a branch or a PR. It's for pipeline changes, whose PR carries the snapshot they rebuild. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it. It also reports how many players are unmatched and what the overlap check found.
 
 If the schema changed, regenerate the app's types from `app/` with `pnpm gen:types`. The app's tests fail until you do.
 
@@ -258,6 +280,7 @@ uv run pytest
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons.
 - The license marks are checked on a shortstop whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).
+- `tests/test_refresh.py` checks the diff summary on sample snapshots, built from the same sample files. A test that needs a projection or a backtest error to move by a set amount writes it into the built snapshot. It also drives the refresh with git and GitHub faked, since they're system edges: the build stopping, an unchanged snapshot and CI failing each stop it before a PR is opened.
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license

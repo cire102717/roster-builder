@@ -1,14 +1,19 @@
-"""`build-snapshot`: builds the committed snapshot from the raw source files."""
+"""`build-snapshot` builds the committed snapshot from the raw source files.
+`refresh-snapshot` rebuilds it and opens it as a `data:` PR, once CI has passed on it."""
 
 import argparse
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline.build import build
+from roster_pipeline.git_repo import GitRepo
+from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SOURCES = REPO_ROOT / "data" / "raw"
 
 
 def main() -> None:
@@ -17,7 +22,7 @@ def main() -> None:
         description="Build the snapshot, its JSON Schema and the provenance manifest "
                     "from the raw source files.",
     )
-    parser.add_argument("--sources", type=Path, default=REPO_ROOT / "data" / "raw",
+    parser.add_argument("--sources", type=Path, default=SOURCES,
                         help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
                         help="where to write the snapshot, schema and manifest (default: data)")
@@ -43,6 +48,24 @@ def main() -> None:
     if pipeline_sha.endswith("-dirty"):
         print("pipeline/ has uncommitted changes, so CI will reject this snapshot. "
               "Commit them and build again.")
+
+
+def refresh_snapshot() -> None:
+    parser = argparse.ArgumentParser(
+        prog="refresh-snapshot",
+        description="Rebuild the snapshot from the raw source files on a new branch, run CI "
+                    "on it, and open it as a data: PR with the diff summary once CI passes.",
+    )
+    parser.add_argument("--sources", type=Path, default=SOURCES,
+                        help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
+    args = parser.parse_args()
+    try:
+        url = refresh(args.sources, REPO_ROOT / "data", GitRepo(REPO_ROOT),
+                      built_at=datetime.now(UTC).replace(microsecond=0),
+                      pipeline_sha=_pipeline_sha())
+    except RefreshStopped as stopped:
+        sys.exit(f"The refresh stopped. {stopped}")
+    print(f"Opened {url}")
 
 
 def _pipeline_sha() -> str:
