@@ -15,6 +15,7 @@ export { expect }
 export const PAGES = [
   { path: '/', heading: 'Acquisition board' },
   { path: '/methodology', heading: 'Methodology' },
+  { path: '/sources', heading: 'Data & Sources' },
   { path: '/design', heading: 'Design system' },
 ] as const
 

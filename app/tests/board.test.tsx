@@ -12,7 +12,7 @@ import { cellsOf, renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 // the board doesn't show. They're listed by MLBAM ID, as the pipeline lists them.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 8,
+  schema_version: 9,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -37,7 +37,7 @@ const SAMPLE: Snapshot = {
       name: 'Rodolfo Durán',
       position: 'C',
       seasons: [
-        { season: 2026, g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
+        { season: 2026, source: 'savant', g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3, woba: 0.236 },
       ],
       projection: {
@@ -59,9 +59,9 @@ const SAMPLE: Snapshot = {
       name: 'Wilyer Abreu',
       position: 'RF',
       seasons: [
-        { season: 2025, g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
+        { season: 2025, source: 'lahman', g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8, woba: 0.333 },
-        { season: 2026, g: 157, pa: 679, ab: 597, r: 81, h: 148, doubles: 38, triples: 4, hr: 24,
+        { season: 2026, source: 'savant', g: 157, pa: 679, ab: 597, r: 81, h: 148, doubles: 38, triples: 4, hr: 24,
           rbi: 76, sb: 8, cs: 4, bb: 71, so: 141, ibb: 3, hbp: 3, sh: 1, sf: 7, gidp: 9, woba: 0.335 },
       ],
       projection: {
@@ -83,9 +83,9 @@ const SAMPLE: Snapshot = {
       name: 'CJ Abrams',
       position: 'SS',
       seasons: [
-        { season: 2025, g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
+        { season: 2025, source: 'lahman', g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
           rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5, woba: 0.323 },
-        { season: 2026, g: 152, pa: 654, ab: 579, r: 93, h: 151, doubles: 30, triples: 4, hr: 33,
+        { season: 2026, source: 'savant', g: 152, pa: 654, ab: 579, r: 93, h: 151, doubles: 30, triples: 4, hr: 33,
           rbi: 106, sb: 34, cs: 6, bb: 57, so: 158, ibb: 4, hbp: 12, sh: 0, sf: 6, gidp: 9, woba: 0.357 },
       ],
       projection: {
@@ -826,12 +826,15 @@ test('rendering the board from a copied link reproduces the view', async () => {
   expect(boardView()).toEqual(view)
 })
 
-test('the board credits Baseball Savant for the 2026 lines', async () => {
+test("the board credits Baseball Savant for the 2026 lines and every season's run values", async () => {
   await openBoard(SAMPLE)
 
   // Savant's data is MLB Advanced Media's.
   const credit = screen.getByRole('contentinfo')
-  expect(credit.textContent).toContain('2026 stats from Baseball Savant, © 2026 MLB Advanced Media, L.P.')
+  expect(credit.textContent).toContain(
+    "2026 stats, and every season's fielding and baserunning run values, from Baseball Savant, © MLB Advanced " +
+      'Media, L.P.',
+  )
   expect(within(credit).getByRole('link', { name: 'Baseball Savant' }).getAttribute('href'))
     .toBe('https://baseballsavant.mlb.com/')
 })
@@ -839,15 +842,14 @@ test('the board credits Baseball Savant for the 2026 lines', async () => {
 test("the Savant credit follows the snapshot's season", async () => {
   await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
 
-  expect(screen.getByRole('contentinfo').textContent)
-    .toContain('2027 stats from Baseball Savant, © 2027 MLB Advanced Media, L.P.')
+  expect(screen.getByRole('contentinfo').textContent).toContain("2027 stats, and every season's fielding")
 })
 
 test('the board says when its data was built and which schema version it uses', async () => {
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v8')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v9')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

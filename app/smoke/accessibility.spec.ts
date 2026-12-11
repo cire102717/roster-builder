@@ -7,7 +7,7 @@ const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
 // Pages held to WCAG AA. /design shows every color pair in use, so axe measures each one
 // as the browser renders it.
-const ACCESSIBLE_PAGES = ['/', '/methodology', '/design']
+const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design']
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {

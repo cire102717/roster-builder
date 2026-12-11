@@ -3,26 +3,31 @@
  * The pipeline's Pydantic models are the source of truth for the snapshot's shape.
  */
 
+/**
+ * The derived data the board serves, built from the sources at one point in time.
+ * It's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields
+ * and rows marked "x-copyright": "© MLBAM" are derived, even in part, from MLB Advanced
+ * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
+ */
 export interface Snapshot {
-  schema_version: 8;
+  schema_version: 9;
   built_at: string;
   season: number;
-  league: LeagueContext[];
+  league: (LahmanLeagueContext | SavantLeagueContext)[];
   war_inputs: WarInputs;
   hitters: Hitter[];
   backtest: Backtest | null;
 }
 /**
- * A season's league context, as the snapshot records it: its run environment and the
- * wOBA weights derived from it. Its league totals stay in the pipeline. The league's
- * wOBA comes from the weights as stored, as every wOBA does.
+ * A season's league context, from Lahman's lines.
  */
-export interface LeagueContext {
+export interface LahmanLeagueContext {
   season: number;
   runs_per_out: number;
   woba_scale: number;
   woba: number;
   weights: WobaWeights;
+  source: "lahman";
 }
 /**
  * What each event is worth in a season's wOBA: its run value relative to an out, times
@@ -35,6 +40,17 @@ export interface WobaWeights {
   doubles: number;
   triples: number;
   hr: number;
+}
+/**
+ * A season's league context, from Savant's lines, so © MLBAM.
+ */
+export interface SavantLeagueContext {
+  season: number;
+  runs_per_out: number;
+  woba_scale: number;
+  woba: number;
+  weights: WobaWeights;
+  source: "savant";
 }
 /**
  * What every hitter's Projected WAR (approx.) is worked out with: the latest season's
@@ -64,13 +80,13 @@ export interface Hitter {
   lahman_id: string | null;
   name: string;
   position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
-  seasons: HitterSeason[];
+  seasons: (LahmanHitterSeason | SavantHitterSeason)[];
   projection: Projection;
 }
 /**
- * A season a hitter batted in, with its wOBA by that season's weights.
+ * A season of a hitter's from Lahman.
  */
-export interface HitterSeason {
+export interface LahmanHitterSeason {
   season: number;
   g: number;
   pa: number;
@@ -91,6 +107,33 @@ export interface HitterSeason {
   sf: number;
   gidp: number;
   woba: number;
+  source: "lahman";
+}
+/**
+ * A season of a hitter's from Savant, so © MLBAM.
+ */
+export interface SavantHitterSeason {
+  season: number;
+  g: number;
+  pa: number;
+  ab: number;
+  r: number;
+  h: number;
+  doubles: number;
+  triples: number;
+  hr: number;
+  rbi: number;
+  sb: number;
+  cs: number;
+  bb: number;
+  so: number;
+  ibb: number;
+  hbp: number;
+  sh: number;
+  sf: number;
+  gidp: number;
+  woba: number;
+  source: "savant";
 }
 /**
  * Marcel's projection of a hitter, with its reliability: how much of it rests on

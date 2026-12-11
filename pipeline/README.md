@@ -59,6 +59,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Order:** hitters are listed by MLBAM ID so data PRs show clean diffs.
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
+- **Each line's source:** every season line and league context says where it came from, `"source": "lahman"` or `"source": "savant"`, so a reader can tell the snapshot's 2026 lines from its 2024–25 ones. That's what marks them [in the schema](#data-license).
 
 ## The overlap check
 
@@ -256,6 +257,7 @@ uv run pytest
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons.
+- The license marks are checked on a shortstop whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).
 - `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license
@@ -264,4 +266,18 @@ The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0]
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
 
-The 2026 lines, and every season's fielding and baserunning run values, come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them, and the project is non-commercial. #19 marks which fields derive from MLBAM data.
+The 2026 lines, and every season's fielding and baserunning run values, come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them on its Data & Sources page, and the project is non-commercial.
+
+The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, and its description says what the mark means. A mark on a field, a row or a model covers everything inside it. Anything derived even in part from Savant's files is marked, so these are:
+
+- the Savant rows in `seasons` and `league`, where `source` is `savant`
+- each hitter's `position`, from their outs in Savant's 2026 fielding file
+- each hitter's `projection`, from Savant's 2026 line and every season's run values, as well as Lahman's lines
+- `runs_per_nine_innings`, `runs_per_win` and `full_season_pa` in `war_inputs`
+- the `backtest`, scored against Savant's 2026 lines
+
+Names, MLBAM IDs and Lahman IDs come from Lahman and the register, and aren't marked. Nor are the constants in `war_inputs`.
+
+The provenance manifest has no schema to mark, and it's never served. Its Savant values are © MLBAM too: the Savant side of each overlap difference, and the names of unmatched players, which come from Savant's batting file. A pipeline test builds a sample twice, the second time with every Savant file changed, and fails if any value that changes isn't marked. Another fails if Lahman's lines, names or IDs are.
+
+Only derived fields reach the site. The app's raw-data guard fails CI if a column of any raw file the build reads is in the client bundle. A pipeline test fails if a file the build reads has a column that the guard doesn't look for ([`app/README.md`](../app/README.md#raw-data-guard)).

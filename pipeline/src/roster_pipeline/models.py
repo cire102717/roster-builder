@@ -2,9 +2,9 @@
 single source of truth for both."""
 
 from collections.abc import Iterable, Mapping
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class StrictModel(BaseModel):
@@ -17,6 +17,16 @@ class StrictModel(BaseModel):
         # The schema describes the written file, so fields with defaults are required.
         json_schema_serialization_defaults_required=True,
     )
+
+
+# The schema's mark on everything derived, even in part, from MLB Advanced Media's data:
+# Baseball Savant's files. It's © MLBAM, so the snapshot's CC BY-SA 3.0 license doesn't
+# cover it (ADR-0005). A mark on a field, a row or a model covers everything inside it.
+MLBAM = {"x-copyright": "© MLBAM"}
+
+# Where a season's lines come from. Lahman wins for every season it covers, and Savant
+# fills the seasons Lahman hasn't published yet.
+Source = Literal["lahman", "savant"]
 
 
 # A hitter's position, in the scorer's order, with DH last.
@@ -70,6 +80,20 @@ class HitterSeason(SeasonLine):
     """A season a hitter batted in, with its wOBA by that season's weights."""
 
     woba: float
+
+
+class LahmanHitterSeason(HitterSeason):
+    """A season of a hitter's from Lahman."""
+
+    source: Literal["lahman"]
+
+
+class SavantHitterSeason(HitterSeason):
+    """A season of a hitter's from Savant, so © MLBAM."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    source: Literal["savant"]
 
 
 class ProjectedLine(StrictModel):
@@ -134,10 +158,12 @@ class Hitter(StrictModel):
     # None for a hitter Lahman hasn't published a season for yet.
     lahman_id: str | None
     name: str
-    # Their primary position in the latest season.
-    position: Position
-    seasons: list[HitterSeason]
-    projection: Projection
+    # Their primary position in the latest season, by their outs in Savant's fielding file.
+    position: Position = Field(json_schema_extra=MLBAM)
+    seasons: list[Annotated[LahmanHitterSeason | SavantHitterSeason,
+                            Field(discriminator="source")]]
+    # Every projection rests on Savant's lines and run values as well as Lahman's lines.
+    projection: Projection = Field(json_schema_extra=MLBAM)
 
 
 class WobaWeights(StrictModel):
@@ -163,6 +189,20 @@ class LeagueContext(StrictModel):
     woba_scale: float
     woba: float
     weights: WobaWeights
+
+
+class LahmanLeagueContext(LeagueContext):
+    """A season's league context, from Lahman's lines."""
+
+    source: Literal["lahman"]
+
+
+class SavantLeagueContext(LeagueContext):
+    """A season's league context, from Savant's lines, so © MLBAM."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    source: Literal["savant"]
 
 
 class BacktestLeftOut(StrictModel):
@@ -211,13 +251,14 @@ class WarInputs(StrictModel):
     run environment, how fielding and baserunning are regressed, the replacement level and
     the standard positional adjustments."""
 
-    # The latest season's runs per nine innings, to three decimals.
-    runs_per_nine_innings: float
+    # The latest season's runs per nine innings, to three decimals. Its runs and innings
+    # come from Savant's files.
+    runs_per_nine_innings: float = Field(json_schema_extra=MLBAM)
     # Tango's runs per win: 1.5 x runs per nine innings + 3, to two decimals.
-    runs_per_win: float
+    runs_per_win: float = Field(json_schema_extra=MLBAM)
     # The PA one lineup spot gets in a full season of 1458 innings, the season the
     # positional adjustments are for, in the latest season's league. To one decimal.
-    full_season_pa: float
+    full_season_pa: float = Field(json_schema_extra=MLBAM)
     # The outs a team gets in the field in that full season: three an inning.
     full_season_outs: int
     # The average fielding and baserunning added to a hitter's weighted outs in the field
@@ -234,17 +275,24 @@ class WarInputs(StrictModel):
 
 
 class Snapshot(StrictModel):
+    """The derived data the board serves, built from the sources at one point in time.
+    It's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields
+    and rows marked "x-copyright": "© MLBAM" are derived, even in part, from MLB Advanced
+    Media's data in Baseball Savant's files, and that license excludes them (ADR-0005)."""
+
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[8] = 8
+    schema_version: Literal[9] = 9
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
-    league: list[LeagueContext]
+    league: list[Annotated[LahmanLeagueContext | SavantLeagueContext,
+                           Field(discriminator="source")]]
     war_inputs: WarInputs
     hitters: list[Hitter]
-    # None when no hitter could be scored, which fails CI's backtest gate.
-    backtest: Backtest | None
+    # None when no hitter could be scored, which fails CI's backtest gate. Its actuals and
+    # the league of the season before come from Savant's files.
+    backtest: Backtest | None = Field(json_schema_extra=MLBAM)
 
 
 # Why a 2026 player couldn't be linked: the register has no one with their MLBAM ID.

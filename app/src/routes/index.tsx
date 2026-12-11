@@ -18,7 +18,8 @@ import { projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { matchesName } from '../name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
-import type { Hitter, HitterSeason, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import type { HitterSeason } from '../snapshot/rows.ts'
+import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,

@@ -92,6 +92,11 @@ jobs:
         with:
           entrypoint: bash
           args: app/scripts/scan-bundle.sh app/.output/public
+      # Only derived fields may ship (ADR-0005). app/README.md#raw-data-guard explains it.
+      - name: Test the raw-data guard
+        run: bash scripts/guard-raw-data.test.sh .output/public
+      - name: Check the client bundle for raw source data
+        run: bash scripts/guard-raw-data.sh .output/public
 
   workflows:
     name: Workflow audit

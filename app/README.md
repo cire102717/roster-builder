@@ -89,7 +89,8 @@ pnpm test
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
-- Both check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
+- `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
+- All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
 - `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, or writes a color, nowhere but the club profile and the design tokens.
 - `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette stays distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide.
@@ -97,7 +98,11 @@ pnpm test
 
 ## Bundle scan
 
-CI's Bundle scan job runs `scripts/scan-bundle.sh` over the built client bundle, inside the gitleaks image pinned in `.github/workflows/ci.yml`. The script works in two stages:
+CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data.
+
+### Credentials
+
+The job runs `scripts/scan-bundle.sh` over the built client bundle, inside the gitleaks image pinned in `.github/workflows/ci.yml`. The script works in two stages:
 
 1. **The canary.** It plants a freshly generated fake key in a copy of the bundle, and fails unless gitleaks finds it. A broken scanner fails here rather than passing as a clean bundle.
 2. **The real scan.** It scans the real bundle, and fails on any key in a format gitleaks recognises.
@@ -115,6 +120,18 @@ docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash 
 
 The scan covers what CI builds. Vercel builds again with its own environment variables, and Vite inlines any `VITE_`-prefixed variable that client code reads. So never give a secret a `VITE_` name in Vercel.
 
+### Raw-data guard
+
+Only derived fields may ship (ADR-0005), so `scripts/guard-raw-data.sh` fails if any column of a raw source file is in the client bundle as a whole word. `scripts/raw-columns.txt` lists the columns, by source file. It leaves out short and one-word columns, such as `ab`, `HR` and `name`, because the snapshot and the board use the same words. The rest are enough to catch any of the raw files, whether a client module imports one as text or as parsed rows, or a raw file is copied into the site. A pipeline test fails if a file the build reads has a column of that kind that isn't listed, so add a new export's columns when the pipeline starts reading it. The guard can only find raw data that keeps its source's column names: rows renamed to short names, or a file without its header row, would pass it.
+
+Like the credentials scan, the guard proves itself before it trusts a clean result. It plants every listed column in a copy of the bundle, and fails unless it finds each one. `scripts/guard-raw-data.test.sh` tests it against copies of the built bundle: raw rows from each source, a raw file imported as text, a raw file copied into the site, a name that only contains a raw column, and a guard whose search finds nothing. CI runs it before the guard. To run both yourself, from this directory:
+
+```
+pnpm build
+bash scripts/guard-raw-data.test.sh .output/public
+bash scripts/guard-raw-data.sh .output/public
+```
+
 ## Deployment
 
 The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Previews are private (they need a Vercel login), and the production domain is public. To connect a fresh copy of the repo, run `scripts/connect-vercel.sh` from the repo root. It walks you through the Vercel dashboard and stores the one secret CI needs.
@@ -128,7 +145,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
 - A preview turns away visitors who don't have a Vercel login.
-- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, with the page's own text spacing or with the wider spacing WCAG 1.4.12 lets a reader set. The design page shows every color pair in use, so axe measures each one as the browser renders it.
+- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page, the Data & Sources page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, with the page's own text spacing or with the wider spacing WCAG 1.4.12 lets a reader set. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 
