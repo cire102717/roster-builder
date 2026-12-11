@@ -76,3 +76,95 @@ Projected WAR (approx.) now adds fielding and baserunning runs from Savant's run
 
 - **What changed:** ADR-0003 counts Fielding Run Value for every hitter. A DH gets none, whatever time they spent in the field: the DH adjustment already allows for no glove, and all their PA count at DH.
 - **Measured effect:** 107 of the 110 DHs have fielding that would count. Counted for all their PA, as a fielder's is, it would take Agustín Ramírez from 0.1 to −0.7 in 2027, and Christopher Morel from −0.4 to −0.9.
+
+## v1: projections (#21)
+
+v1 is every hitter's 2027 projection and its reliability, Projected WAR (approx.), the backtest, the board, the methodology and Data & Sources pages, and the live site at <https://roster-builder-six.vercel.app>. It's tagged `v1`. Its data was built on December 11, 2026, at schema v9.
+
+### Round 1: simulated persona reviews
+
+**These reviews are simulated.** No person did them. Claude, an AI assistant, played each persona against production, driving the site from a Playwright script, and the findings are its own. Real feedback is recorded separately, below.
+
+**The flow.** v1 has no shortlist or comparison, so the five-minute test's full flow waits for v2. Each persona went through v1's version of it, as the board prototype defined it (#16): from all hitters to a sorted, filtered view of the best options at one position.
+
+**How it's timed.** A simulated user has no stopwatch, so each run is timed with the Keystroke-Level Model (Card, Moran and Newell, 1980). Every action the script took is counted as the model's operators, at their published times: 1.1 s to point with the mouse, 0.2 s to click, 0.28 s a keystroke (an average typist), 0.4 s to move a hand between mouse and keyboard, and 1.35 s to prepare mentally for each step. The model has no operator for scrolling, so a scroll counts as two pointing actions. The time for the page to be ready is measured. The model times operating the board. Reading it and deciding take a person longer, so these times are lower bounds, not what a person would take.
+
+| Persona | Set up as | The flow | Time |
+| --- | --- | --- | --- |
+| AGM | Mouse, 1440×900 | Third basemen 30 or under in 2027, with at least 250 PA in 2026, by Projected WAR (approx.) | 12.6 s |
+| Pro Scouting Director | Keyboard only, 1440×900 | Catchers with at least 250 PA in 2026, by Projected WAR (approx.), then the top three's cards | 18.6 s |
+| Hitting Coordinator | Mouse, 1280×800 | Shortstops 26 or under in 2027, with at least 250 PA in 2026, by projected wOBA | 17.7 s |
+
+<details>
+<summary>Each run, step by step</summary>
+
+Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H, move a hand; K, keystroke; R, the page getting ready.
+
+**AGM, 12.6 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.71 |
+| Choose 3B | M P BB | 2.65 |
+| Click Minimum 2026 PA | M P BB | 2.65 |
+| Type 250 | H KKK | 1.24 |
+| Click Maximum age in 2027 | H M P BB | 3.05 |
+| Type 30 | H KK | 0.96 |
+| Check the sort in the line above the board | M | 1.35 |
+
+**Pro Scouting Director, 18.6 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.75 |
+| Tab to Minimum 2026 PA | M, 7 K | 3.31 |
+| Type 250 | KKK | 0.84 |
+| Tab to Position, then → to C | M KK | 1.91 |
+| Tab to the top catcher, past Show, Clear filters and 18 column headers | M, 21 K | 7.23 |
+| Read the top catcher's card | M | 1.35 |
+| ↓ to the second catcher | M K | 1.63 |
+| ↓ to the third | M K | 1.63 |
+
+**Hitting Coordinator, 17.7 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.58 |
+| Choose SS | M P BB | 2.65 |
+| Click Maximum age in 2027 | M P BB | 2.65 |
+| Type 26 | H KK | 0.96 |
+| Click Minimum 2026 PA | H M P BB | 3.05 |
+| Type 250 | H KKK | 1.24 |
+| Look for wOBA, which is off screen | H M | 1.75 |
+| Scroll the board right | P P | 2.20 |
+| Click wOBA | M P BB | 2.65 |
+
+</details>
+
+#### AGM
+
+- **What worked:** the board starts ranked by Projected WAR (approx.), so the flow needed no sorting. Five actions took it from 630 hitters to 26, and the line above the board confirmed the sort without looking for the arrow.
+- **What it found:**
+  - The board doesn't say which club each hitter is on, and the Nationals' own hitters are on it unmarked (#51).
+  - The methodology page says Marcel's error "would be .0296 rather than .0296" (#52).
+- **Already planned:** the shortlist and the comparison, in v2 (#2).
+
+#### Pro Scouting Director
+
+- **What worked:** every filter, the position choice and the board work by keyboard alone. ↓ took the selection and the player card down the list together.
+- **What it found:**
+  - When the board is scrolled sideways, focus on the Position and Projected WAR (approx.) headers is hidden under the pinned Hitter column. That fails WCAG 2.2 SC 2.4.11 (#53).
+  - The 21 Tabs from Position to the top catcher, 18 of them through sort buttons, were 7.2 of the run's 18.6 s (#54).
+- **Already planned:** the last five seasons, trends and the contract on the player card, in v2 (#2).
+
+#### Hitting Coordinator
+
+- **What worked:** sorting by wOBA kept every filter, and the Low reliability badge flagged the two shortstops with thin histories, Konnor Griffin and Cooper Pratt.
+- **What it found:** wOBA is the board's last column, off screen on a 1280×800 laptop, so sorting by it took a sideways scroll (#55).
+- **Already planned:** K% and BB% on the player card (#47), and the upside flags and development focus areas, in v3 (#2).
+
+**What changed because of it:** nothing yet. Each finding is filed as an issue labeled `needs-triage`.
+
+### Real feedback
+
+None yet. Feedback from real people is recorded here, apart from the simulated reviews.
