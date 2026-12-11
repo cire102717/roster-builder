@@ -1,14 +1,14 @@
 """Seam 1, the refresh: the committed snapshot and sample source files in; the diff summary
 and the `data:` PR out, or a refresh that stops before opening one."""
 
-import copy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from roster_pipeline import build
-from roster_pipeline.refresh import DATA_FILES, CiRun, RefreshStopped, refresh
+from roster_pipeline.build import WRITTEN_FILES
+from roster_pipeline.refresh import CiRun, RefreshStopped, refresh
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
 from source_files import SourceFiles
@@ -17,6 +17,8 @@ from source_files import SourceFiles
 COMMITTED_AT = datetime(2026, 12, 9, 17, 30, 5, tzinfo=UTC)
 REFRESHED_AT = datetime(2026, 12, 11, 9, 15, 0, tzinfo=UTC)
 PIPELINE_SHA = "0123456789abcdef0123456789abcdef01234567"
+# The branch a refresh at REFRESHED_AT pushes.
+REFRESH_BRANCH = "data/refresh-2026-12-11-091500"
 
 
 def built(sources: SourceFiles, data_dir: Path, *,
@@ -25,24 +27,14 @@ def built(sources: SourceFiles, data_dir: Path, *,
     return BuiltSnapshot.read(data_dir)
 
 
-def one_hitter(root: Path) -> SourceFiles:
-    """One hitter with a 2025 Lahman line and a 2026 Savant line."""
-    return (
-        SourceFiles(root)
-        .person("tester01", "Alex", "Tester")
-        .batting("tester01", 2025, G=150, AB=540, H=140, HR=20, BB=61)
-        .appearance("tester01", 2025, G_all=150)
-        .savant_batting("tester01", 2026, G=145, AB=520, H=135, HR=18, BB=58)
-    )
-
-
 def hitters(root: Path, names: list[str]) -> SourceFiles:
-    """A hitter for each name, with the same 2025 and 2026 lines. Their MLBAM IDs are
-    600001, 600002 and so on, in order."""
+    """A hitter for each name, with the same 2025 Lahman and 2026 Savant lines. Each one's
+    Lahman ID is their last name and 01, and their MLBAM IDs are 600001, 600002 and so on,
+    in order."""
     sources = SourceFiles(root)
-    for n, name in enumerate(names, start=1):
+    for name in names:
         first, last = name.split(" ")
-        player_id = f"hitter{n:02}"
+        player_id = f"{last.lower()}01"
         (sources.person(player_id, first, last)
          .batting(player_id, 2025, G=150, AB=540, H=140, HR=20, BB=61)
          .appearance(player_id, 2025, G_all=150)
@@ -50,23 +42,34 @@ def hitters(root: Path, names: list[str]) -> SourceFiles:
     return sources
 
 
+def one_hitter(root: Path) -> SourceFiles:
+    """Alex Tester, Lahman ID tester01 and MLBAM ID 600001."""
+    return hitters(root, ["Alex Tester"])
+
+
 def projecting(built_snapshot: BuiltSnapshot,
                first_season: dict[int, tuple[float, float]]) -> BuiltSnapshot:
     """The snapshot with each listed hitter's first projected season set to the
     Projected WAR (approx.) and wOBA given for them, by MLBAM ID."""
-    snapshot = copy.deepcopy(built_snapshot.snapshot)
-    for hitter in snapshot["hitters"]:
-        if hitter["mlbam_id"] in first_season:
-            season = hitter["projection"]["seasons"][0]
-            season["war"], season["woba"] = first_season[hitter["mlbam_id"]]
-    return BuiltSnapshot(snapshot=snapshot, manifest=built_snapshot.manifest)
+    snapshot = built_snapshot.snapshot.model_copy(deep=True)
+    for hitter in snapshot.hitters:
+        if hitter.mlbam_id in first_season:
+            season = hitter.projection.seasons[0]
+            season.war, season.woba = first_season[hitter.mlbam_id]
+    return BuiltSnapshot(snapshot, built_snapshot.manifest)
 
 
 def scoring(built_snapshot: BuiltSnapshot, **backtest) -> BuiltSnapshot:
     """The snapshot with its backtest's results set to those given."""
-    snapshot = copy.deepcopy(built_snapshot.snapshot)
-    snapshot["backtest"].update(backtest)
-    return BuiltSnapshot(snapshot=snapshot, manifest=built_snapshot.manifest)
+    snapshot = built_snapshot.snapshot.model_copy(
+        update={"backtest": built_snapshot.snapshot.backtest.model_copy(update=backtest)})
+    return BuiltSnapshot(snapshot, built_snapshot.manifest)
+
+
+def reading(built_snapshot: BuiltSnapshot, source_sha256: dict[str, str]) -> BuiltSnapshot:
+    """The build, with the manifest recording that it read these source files."""
+    return BuiltSnapshot(built_snapshot.snapshot, built_snapshot.manifest.model_copy(
+        update={"source_sha256": source_sha256}))
 
 
 @dataclass
@@ -77,30 +80,51 @@ class PullRequest:
 
 
 class FakeRepo:
-    """git and GitHub, the refresh's system edges: records what was pushed and opened."""
+    """git and GitHub, the refresh's system edges: records what was pushed, opened and
+    deleted, and whether the checkout is back on main. A step in `failing` raises what it
+    maps to, as git or gh would."""
 
-    def __init__(self, *, ci_passes: bool = True):
+    def __init__(self, *, ci_passes: bool = True,
+                 failing: dict[str, BaseException] | None = None):
         self.ci_passes = ci_passes
+        self.failing = failing or {}
+        self.on_main = True
         self.pushed: list[str] = []
-        self.dropped: list[str] = []
+        self.deleted: list[str] = []
         self.pull_requests: list[PullRequest] = []
 
     def check_ready(self) -> None:
         pass
 
     def push_branch(self, branch: str, paths: list[Path], message: str) -> None:
+        self.on_main = False
+        self._step("push_branch")
         self.pushed.append(branch)
 
     def run_ci(self, branch: str) -> CiRun:
+        self._step("run_ci")
         return CiRun(passed=self.ci_passes,
                      url="https://github.com/owner/repo/actions/runs/1")
 
-    def drop_branch(self, branch: str) -> None:
-        self.dropped.append(branch)
-
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
+        self._step("open_pull_request")
         self.pull_requests.append(PullRequest(branch, title, body))
         return "https://github.com/owner/repo/pull/50"
+
+    def delete_branch(self, branch: str) -> None:
+        self.deleted.append(branch)
+
+    def switch_to_main(self) -> None:
+        self.on_main = True
+
+    def _step(self, name: str) -> None:
+        if name in self.failing:
+            raise self.failing[name]
+
+
+def committed_files(data_dir: Path) -> dict[str, str]:
+    """The files a build writes, as they are in `data_dir`."""
+    return {name: (data_dir / name).read_text() for name in WRITTEN_FILES}
 
 
 def section(summary: str, heading: str) -> list[str]:
@@ -167,17 +191,18 @@ def test_the_biggest_changes_in_projected_war_come_first(tmp_path):
                                               "Di Defense"]), tmp_path / "data")
     committed = projecting(sample, {600001: (2.1, .320), 600002: (4.0, .350),
                                     600003: (1.0, .300), 600004: (3.0, .330)})
-    refreshed = projecting(sample, {600001: (3.4, .341), 600002: (3.2, .344),
+    refreshed = projecting(sample, {600001: (3.4, .341), 600002: (3.2, .320),
                                     600003: (1.0, .305), 600004: (3.0, .330)})
 
-    # Di Defense's projection didn't move, so she isn't listed.
+    # Bea Basher's wOBA moved more than Alex Tester's, but Alex Tester's Projected WAR
+    # (approx.) moved more, so comes first. Di Defense's projection didn't move at all.
     assert section(diff_summary(committed, refreshed), "Biggest projection changes") == [
         "2027 Projected WAR (approx.), the board's default sort, for hitters in both "
         "snapshots.",
         "| Hitter | Projected WAR (approx.) | Change | wOBA |",
         "| --- | --- | --- | --- |",
         "| Alex Tester (MLBAM 600001) | 2.1 → 3.4 | +1.3 | .320 → .341 |",
-        "| Bea Basher (MLBAM 600002) | 4.0 → 3.2 | −0.8 | .350 → .344 |",
+        "| Bea Basher (MLBAM 600002) | 4.0 → 3.2 | −0.8 | .350 → .320 |",
         "| Cy Contact (MLBAM 600003) | 1.0 → 1.0 | 0.0 | .300 → .305 |",
     ]
 
@@ -260,14 +285,12 @@ def test_the_manifest_highlights_name_source_files_new_to_the_build_or_no_longer
     # When Lahman publishes 2026 (#34), the build reads Lahman's lines for it and stops
     # reading Savant's.
     sample = built(one_hitter(tmp_path / "raw"), tmp_path / "data")
-    committed = BuiltSnapshot(sample.snapshot, {**sample.manifest, "source_sha256": {
-        "lahman/Batting.csv": "1" * 64, "savant/batting-2026.csv": "2" * 64,
-        "savant/batting-2025.csv": "3" * 64,
-    }})
-    refreshed = BuiltSnapshot(sample.snapshot, {**sample.manifest, "source_sha256": {
-        "lahman/Batting.csv": "4" * 64, "lahman/Fielding.csv": "5" * 64,
-        "savant/batting-2025.csv": "3" * 64,
-    }})
+    committed = reading(sample, {"lahman/Batting.csv": "1" * 64,
+                                 "savant/batting-2026.csv": "2" * 64,
+                                 "savant/batting-2025.csv": "3" * 64})
+    refreshed = reading(sample, {"lahman/Batting.csv": "4" * 64,
+                                 "lahman/Fielding.csv": "5" * 64,
+                                 "savant/batting-2025.csv": "3" * 64})
 
     highlights = section(diff_summary(committed, refreshed), "Manifest highlights")
 
@@ -331,9 +354,9 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
     assert url == "https://github.com/owner/repo/pull/50"
     [pull_request] = repo.pull_requests
     assert (pull_request.branch, pull_request.title) == (
-        "data/refresh-2026-12-11-0915", "data: refresh the snapshot, built 2026-12-11",
+        REFRESH_BRANCH, "data: refresh the snapshot, built 2026-12-11",
     )
-    assert repo.pushed == [pull_request.branch]
+    assert (repo.pushed, repo.deleted, repo.on_main) == ([REFRESH_BRANCH], [], True)
     body = pull_request.body.splitlines()
     assert body[0] == ("Refreshed with `uv run refresh-snapshot`. CI passed on this commit "
                        "before the PR opened: https://github.com/owner/repo/actions/runs/1")
@@ -346,17 +369,19 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
 def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):
     data_dir = tmp_path / "data"
     built(one_hitter(tmp_path / "raw-committed"), data_dir)
+    committed = committed_files(data_dir)
     sources = (one_hitter(tmp_path / "raw")
                .savant_batting("tester01", 2026, G=146, AB=524, H=136, HR=19, BB=58)).write()
     repo = FakeRepo(ci_passes=False)
 
-    with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-0915, so "
+    with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-091500, so "
                                              r"no PR was opened: https://github\.com/owner/"
                                              r"repo/actions/runs/1"):
         refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert repo.pull_requests == []
-    assert repo.dropped == ["data/refresh-2026-12-11-0915"]
+    assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
+    assert committed_files(data_dir) == committed
 
 
 def _overlap_mismatch(sources: SourceFiles) -> Path:
@@ -379,7 +404,7 @@ def test_a_build_that_stops_stops_the_refresh_before_anything_is_pushed(
         tmp_path, break_sources, stopped_by):
     data_dir = tmp_path / "data"
     built(one_hitter(tmp_path / "raw-committed"), data_dir)
-    committed = {name: (data_dir / name).read_text() for name in DATA_FILES}
+    committed = committed_files(data_dir)
     repo = FakeRepo()
 
     with pytest.raises(RefreshStopped, match=rf"The build stopped(.|\n)*{stopped_by}"):
@@ -387,20 +412,64 @@ def test_a_build_that_stops_stops_the_refresh_before_anything_is_pushed(
                 built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert (repo.pushed, repo.pull_requests) == ([], [])
-    assert {name: (data_dir / name).read_text() for name in DATA_FILES} == committed
+    assert committed_files(data_dir) == committed
 
 
-def test_a_refresh_that_changes_nothing_but_the_build_time_stops_and_keeps_the_committed_files(
+def test_a_refresh_that_changes_nothing_but_the_build_stops_and_keeps_the_committed_files(
         tmp_path):
     data_dir = tmp_path / "data"
     built(one_hitter(tmp_path / "raw-committed"), data_dir)
-    committed = {name: (data_dir / name).read_text() for name in DATA_FILES}
+    committed = committed_files(data_dir)
     repo = FakeRepo()
 
-    with pytest.raises(RefreshStopped, match=r"The refreshed snapshot is the same as the "
-                                             r"committed one, so there's nothing to refresh\."):
+    with pytest.raises(RefreshStopped, match=r"The refreshed snapshot and manifest are the "
+                                             r"same as the committed ones, so there's nothing "
+                                             r"to refresh\."):
         refresh(one_hitter(tmp_path / "raw").write(), data_dir, repo,
                 built_at=REFRESHED_AT, pipeline_sha="f" * 40)
 
     assert (repo.pushed, repo.pull_requests) == ([], [])
-    assert {name: (data_dir / name).read_text() for name in DATA_FILES} == committed
+    assert committed_files(data_dir) == committed
+
+
+@pytest.mark.parametrize("failing_step, failure", [
+    ("push_branch", RefreshStopped("`git push --quiet --set-upstream` failed:\nno network")),
+    ("run_ci", RefreshStopped("`gh workflow run` failed:\nHTTP 422")),
+    # Ctrl-C while CI runs.
+    ("run_ci", KeyboardInterrupt()),
+    ("open_pull_request", RefreshStopped("`gh pr create` failed:\nHTTP 502")),
+])
+def test_anything_going_wrong_after_the_build_leaves_no_branch_and_the_committed_files(
+        tmp_path, failing_step, failure):
+    # Otherwise the next refresh finds itself on the data/ branch and won't start.
+    data_dir = tmp_path / "data"
+    built(one_hitter(tmp_path / "raw-committed"), data_dir)
+    committed = committed_files(data_dir)
+    sources = (one_hitter(tmp_path / "raw")
+               .savant_batting("tester01", 2026, G=146, AB=524, H=136, HR=19, BB=58)).write()
+    repo = FakeRepo(failing={failing_step: failure})
+
+    with pytest.raises(type(failure)):
+        refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+
+    assert repo.pull_requests == []
+    assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
+    assert committed_files(data_dir) == committed
+
+
+def test_a_refresh_that_changes_only_the_manifest_still_opens_a_pr(tmp_path):
+    # Lahman's release adds someone from 1955: the snapshot is the same, but the committed
+    # manifest would no longer trace it to the files it's built from.
+    data_dir = tmp_path / "data"
+    built(one_hitter(tmp_path / "raw-committed"), data_dir)
+    sources = (one_hitter(tmp_path / "raw")
+               .person("oldtimer01", "Ollie", "Oldtimer", registered=False)
+               .batting("oldtimer01", 1955, G=120, AB=400, H=110)).write()
+    repo = FakeRepo()
+
+    refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+
+    [pull_request] = repo.pull_requests
+    body = pull_request.body.splitlines()
+    assert "No hitter's 2027 projection moved." in body
+    assert "Source files changed: `lahman/Batting.csv`, `lahman/People.csv`." in body

@@ -49,22 +49,29 @@ class GitRepo:
         run_id = _run_id(started) or self._listed_run(branch, sha)
         url = self._run("gh", "run", "view", run_id, "--json", "url", "--jq", ".url")
         print(f"CI is running on {branch}: {url}")
-        # Not captured, so the checks' progress shows as they run.
-        watched = subprocess.run(["gh", "run", "watch", run_id, "--exit-status", "--compact",
-                                  "--interval", "10"], cwd=self.root)
-        return CiRun(passed=watched.returncode == 0, url=url)
-
-    def drop_branch(self, branch: str) -> None:
-        """Deletes the branch from GitHub, and goes back to main. The local branch is kept, so
-        what CI failed on can still be looked at."""
-        self._run("git", "push", "--quiet", "origin", "--delete", branch)
-        self._run("git", "switch", "--quiet", "main")
+        # Not captured, so the checks' progress shows as they run. Its exit status can't
+        # tell a failed check from a lost connection, so the run's conclusion decides.
+        subprocess.run(["gh", "run", "watch", run_id, "--compact", "--interval", "10"],
+                       cwd=self.root)
+        conclusion = self._run("gh", "run", "view", run_id, "--json", "status,conclusion",
+                               "--jq", '"\\(.status) \\(.conclusion)"')
+        if not conclusion.startswith("completed "):
+            raise RefreshStopped(f"CI hasn't finished on {branch}, so no PR was opened: {url}")
+        return CiRun(passed=conclusion == "completed success", url=url)
 
     def open_pull_request(self, branch: str, title: str, body: str) -> str:
         url = self._run("gh", "pr", "create", "--base", "main", "--head", branch,
                         "--title", title, "--body-file", "-", stdin=body)
-        self._run("git", "switch", "--quiet", "main")
         return url.splitlines()[-1]
+
+    def delete_branch(self, branch: str) -> None:
+        try:
+            self._run("git", "push", "--quiet", "origin", "--delete", branch)
+        except RefreshStopped:
+            print(f"If {branch} is on GitHub, delete it with: git push origin --delete {branch}")
+
+    def switch_to_main(self) -> None:
+        self._run("git", "switch", "--quiet", "main")
 
     def _listed_run(self, branch: str, sha: str) -> str:
         """The ID of the CI run just started on the branch's commit, once GitHub lists it."""
@@ -77,8 +84,7 @@ class GitRepo:
                 return run_id
             time.sleep(3)
         raise RefreshStopped(f"CI was started on {branch}, but GitHub hasn't listed the run "
-                             f"after {RUN_LISTED_WITHIN_SECONDS} seconds, so no PR was opened. "
-                             f"Delete the branch with: git push origin --delete {branch}")
+                             f"after {RUN_LISTED_WITHIN_SECONDS} seconds, so no PR was opened.")
 
     def _run(self, *command: str, stdin: str | None = None) -> str:
         try:

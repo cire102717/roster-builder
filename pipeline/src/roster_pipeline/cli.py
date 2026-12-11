@@ -22,8 +22,7 @@ def main() -> None:
         description="Build the snapshot, its JSON Schema and the provenance manifest "
                     "from the raw source files.",
     )
-    parser.add_argument("--sources", type=Path, default=SOURCES,
-                        help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
+    _sources_argument(parser)
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
                         help="where to write the snapshot, schema and manifest (default: data)")
     args = parser.parse_args()
@@ -56,8 +55,7 @@ def refresh_snapshot() -> None:
         description="Rebuild the snapshot from the raw source files on a new branch, run CI "
                     "on it, and open it as a data: PR with the diff summary once CI passes.",
     )
-    parser.add_argument("--sources", type=Path, default=SOURCES,
-                        help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
+    _sources_argument(parser)
     args = parser.parse_args()
     try:
         url = refresh(args.sources, REPO_ROOT / "data", GitRepo(REPO_ROOT),
@@ -66,6 +64,11 @@ def refresh_snapshot() -> None:
     except RefreshStopped as stopped:
         sys.exit(f"The refresh stopped. {stopped}")
     print(f"Opened {url}")
+
+
+def _sources_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--sources", type=Path, default=SOURCES,
+                        help="directory holding lahman/, chadwick/ and savant/ (default: data/raw)")
 
 
 def _pipeline_sha() -> str:

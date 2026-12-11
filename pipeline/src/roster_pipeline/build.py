@@ -43,6 +43,12 @@ LAST_PROJECTED = SAVANT_SEASON + 6
 # baserunning are weighted over too.
 MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
 
+# The files a build writes into its output directory, which are all a refresh commits.
+SNAPSHOT_FILE = "snapshot.json"
+SCHEMA_FILE = "snapshot.schema.json"
+MANIFEST_FILE = "manifest.json"
+WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE)
+
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
 LahmanLines = dict[int, dict[str, SeasonLine]]
@@ -98,11 +104,9 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
         overlap_check=overlap_check,
     )
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "snapshot.json").write_text(snapshot.model_dump_json(indent=2) + "\n")
-    (out_dir / "snapshot.schema.json").write_text(
-        json.dumps(snapshot_schema(), indent=2) + "\n"
-    )
-    (out_dir / "manifest.json").write_text(manifest.model_dump_json(indent=2) + "\n")
+    (out_dir / SNAPSHOT_FILE).write_text(snapshot.model_dump_json(indent=2) + "\n")
+    (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
+    (out_dir / MANIFEST_FILE).write_text(manifest.model_dump_json(indent=2) + "\n")
     return snapshot, manifest
 
 

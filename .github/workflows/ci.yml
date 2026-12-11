@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # `uv run refresh-snapshot` runs CI on its data/ branch before it opens the PR, and opens
-  # one only if every check passes (pipeline/README.md#refreshing-the-snapshot).
+  # `uv run refresh-snapshot` runs this workflow on its data/ branch before it opens the PR,
+  # and opens one only if every job passes (pipeline/README.md#refreshing-the-snapshot).
   workflow_dispatch:
 
 # Each job asks for the least it needs.
