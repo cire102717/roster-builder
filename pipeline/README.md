@@ -276,6 +276,8 @@ The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, 
 - `runs_per_nine_innings`, `runs_per_win` and `full_season_pa` in `war_inputs`
 - the `backtest`, scored against Savant's 2026 lines
 
-Names, MLBAM IDs and Lahman IDs come from Lahman and the register, and aren't marked. Nor are the constants in `war_inputs`. A pipeline test builds a sample twice, the second time with every Savant file changed, and fails if any value that changes isn't marked. Another fails if Lahman's lines, names or IDs are.
+Names, MLBAM IDs and Lahman IDs come from Lahman and the register, and aren't marked. Nor are the constants in `war_inputs`.
+
+The provenance manifest has no schema to mark, and it's never served. Its Savant values are © MLBAM too: the Savant side of each overlap difference, and the names of unmatched players, which come from Savant's batting file. A pipeline test builds a sample twice, the second time with every Savant file changed, and fails if any value that changes isn't marked. Another fails if Lahman's lines, names or IDs are.
 
 Only derived fields reach the site. The app's raw-data guard fails CI if a column of any raw file the build reads is in the client bundle. A pipeline test fails if a file the build reads has a column that the guard doesn't look for ([`app/README.md`](../app/README.md#raw-data-guard)).

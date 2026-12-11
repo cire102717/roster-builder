@@ -44,7 +44,9 @@ const REAL_CLUB = [
   ...Object.values(committedClub.colors).filter((color) => color.toUpperCase() !== '#FFFFFF'),
 ].map((mention) => new RegExp(`(?<![\\w#])${mention}(?!\\w)`, 'i'))
 
-test.each(['/', '/methodology', '/sources', '/design'])("%s shows nothing of the real club when it's served for another", async (path) => {
+const PAGES = ['/', '/methodology', '/sources', '/design']
+
+test.each(PAGES)("%s shows nothing of the real club when it's served for another", async (path) => {
   renderRoute(path, SNAPSHOT_WITHOUT_DATA, FAKE_CLUB)
   await screen.findByRole('heading', { level: 1 })
 

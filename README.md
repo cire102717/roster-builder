@@ -10,7 +10,7 @@ The board is prepared for one club, currently the Washington Nationals, describe
 
 The board's snapshot is built from the Lahman Baseball Database, the Chadwick register and Baseball Savant's leaderboard exports. [`pipeline/README.md`](pipeline/README.md) covers downloading the Savant files with the `scripts/download-savant.sh` wizard and rebuilding the snapshot. The site's Data & Sources page credits each source, with what it's used for and its license.
 
-The snapshot (`data/snapshot.json`) is licensed CC BY-SA 3.0, except the fields derived from MLB Advanced Media's data, which are © MLBAM. Its schema marks each of them ([`pipeline/README.md`](pipeline/README.md#data-license)). The code is licensed MIT.
+The snapshot (`data/snapshot.json`) is licensed CC BY-SA 3.0, except the fields derived from MLB Advanced Media's data, which are © MLBAM. Its schema marks each of them ([`pipeline/README.md`](pipeline/README.md#data-license)). The code is licensed MIT ([`LICENSE`](LICENSE)).
 
 ## Deployment
 

@@ -1338,10 +1338,11 @@ def savant_fed_sources(root: Path) -> SourceFiles:
 
 
 def change_savant_files(raw: Path) -> None:
-    """Changes every Savant file. Each batter hits more home runs: a tenth more in 2026, and
-    one more in 2024 and 2025, which the overlap check allows. Each fielder gets a tenth
-    more outs at catcher, 200 more at second base and a run more Fielding Run Value, and
-    each runner a run more baserunning run value."""
+    """Changes every Savant file. Everyone in the batting files hits more home runs: a tenth
+    more in 2026, and one more in 2024 and 2025, which the overlap check allows. Everyone in
+    the fielding files gets a tenth more outs at catcher, 200 more at second base and a run
+    more Fielding Run Value, and everyone in the baserunning files a run more baserunning
+    run value."""
 
     def more(row: dict, column: str, by: float) -> None:
         row[column] = str(float(row[column] or 0) + by).removesuffix(".0")
