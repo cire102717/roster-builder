@@ -51,6 +51,10 @@ _Avoid_: candidate, prospect
 The ranked view of the pool, which can be widened to all hitters. Hitters outside the pool show no surplus value.
 _Avoid_: dashboard, leaderboard, table
 
+**Player card**:
+The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: the projection, its reliability and the runs behind Projected WAR (approx.). v2 adds their last five seasons, the contract and the surplus breakdown.
+_Avoid_: detail panel, profile
+
 **Shortlist**:
 The roughly 20 targets the AGM narrows the board down to.
 _Avoid_: watchlist, short list

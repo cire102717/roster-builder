@@ -33,8 +33,12 @@ const CLUB = [
   { name: 'club', from: 'primary', use: "The club's color: the header and footer" },
   { name: 'club-foreground', from: 'on_primary', use: 'Text and focus rings on the club color' },
   { name: 'club-accent', from: 'accent', use: 'The stripe under the header' },
-  { name: 'primary', from: 'primary', use: 'Links and primary buttons: the club color' },
-  { name: 'primary-foreground', from: 'on_primary', use: 'Text on primary' },
+  {
+    name: 'primary',
+    from: 'primary',
+    use: "Links, primary buttons and the board's row for the hitter on the player card: the club color",
+  },
+  { name: 'primary-foreground', from: 'on_primary', use: 'Text and focus rings on primary' },
   { name: 'ring', from: 'accent', use: 'Focus rings on the page: the club accent' },
 ] as const satisfies ReadonlyArray<{ name: string; from: keyof ClubProfile['colors']; use: string }>
 

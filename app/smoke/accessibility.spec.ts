@@ -5,9 +5,9 @@ import { expect, test } from './deployment.ts'
 // WCAG 2.1 levels A and AA. AA includes text contrast of at least 4.5:1 (1.4.3).
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
-// Pages held to WCAG AA so far. The board joins them with #17. /design shows every color
-// pair in use, so axe measures each one as the browser renders it.
-const ACCESSIBLE_PAGES = ['/methodology', '/design']
+// Pages held to WCAG AA. /design shows every color pair in use, so axe measures each one
+// as the browser renders it.
+const ACCESSIBLE_PAGES = ['/', '/methodology', '/design']
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {
@@ -25,11 +25,22 @@ for (const path of ACCESSIBLE_PAGES) {
 
   test(`${path} can be used entirely by keyboard`, async ({ page }) => {
     await page.goto(path)
-    // Everything Tab can reach: a tabindex of -1 takes an element out of the order.
+    // Everything Tab can reach. A tabindex of -1 takes an element out of the order, as it
+    // does the board's hitters but the one on the player card. Of a group of radio buttons,
+    // Tab reaches only the checked one.
     const controls = await page
       .locator(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
-          'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        [
+          'a[href]',
+          'button:not([disabled])',
+          'input:not([disabled]):not([type="radio"])',
+          'input[type="radio"]:checked:not([disabled])',
+          'select:not([disabled])',
+          'textarea:not([disabled])',
+          '[tabindex]',
+        ]
+          .map((selector) => `${selector}:not([tabindex="-1"])`)
+          .join(', '),
       )
       .evaluateAll((elements) => elements.map((element) => element.outerHTML))
 
@@ -55,6 +66,45 @@ test('the methodology page leads back to the board by keyboard', async ({ page }
 
   await expect(page.getByRole('heading', { level: 1, name: 'Acquisition board' })).toBeVisible()
 })
+
+// The header's height depends on the font, which differs by platform, and on any spacing
+// the reader adds to text. WCAG 1.4.12 sets the spacing a page must withstand.
+const TEXT_SPACING = [
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
+  'p { margin-bottom: 2em !important; }',
+].join(' ')
+
+for (const [spacing, css] of [
+  ['the page sets', undefined],
+  ['WCAG 1.4.12 allows', TEXT_SPACING],
+] as const) {
+  test(`moving through the board by keyboard never hides the focused hitter under the board's header, with the text spacing ${spacing}`, async ({
+    page,
+  }) => {
+    // WCAG 2.2, 2.4.11: the header stays on screen as the board scrolls, so a hitter scrolled
+    // into view by focus can land beneath it.
+    await page.goto('/')
+    // The arrow keys move through the hitters once the app has loaded. Before that, they only scroll.
+    await page.waitForLoadState('networkidle')
+    if (css) await page.addStyleTag({ content: css })
+    await page.locator('tbody [aria-current="true"]').focus()
+    for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown')
+
+    // Back up one hitter at a time, past where rows start to scroll in under the header.
+    const hidden = []
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press('ArrowUp')
+      const { hitter, rowTop, headerBottom } = await page.evaluate(() => ({
+        hitter: document.activeElement?.textContent,
+        rowTop: document.activeElement!.closest('tr')!.getBoundingClientRect().top,
+        headerBottom: document.querySelector('thead th[aria-sort]')!.getBoundingClientRect().bottom,
+      }))
+      if (rowTop < headerBottom - 1) hidden.push(hitter)
+    }
+
+    expect(hidden).toEqual([])
+  })
+}
 
 /** The focused element, and whether it shows a focus ring. */
 function focused(page: Page) {
