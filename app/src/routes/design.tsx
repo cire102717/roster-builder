@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { AA_MINIMUM, type ColorToken, colorPairs, colorTokens, DATA_PALETTE } from '../design/tokens.ts'
+import { AA_MINIMUM, type ColorToken, colorPairs, colorTokens, DATA_PALETTE, PERCENTILE_SCALE } from '../design/tokens.ts'
 import { TYPE_SCALE } from '../design/type-scale.ts'
 
 export const Route = createFileRoute('/design')({
@@ -142,6 +142,19 @@ function Design() {
           Color is never the only cue: each series is also labeled.
         </p>
         <TokenTable caption="Data palette" tokens={DATA_PALETTE} />
+      </section>
+
+      <section aria-labelledby="percentile-scale">
+        <h2 id="percentile-scale">Percentile scale</h2>
+        <p>
+          The player card's percentile bars are drawn in nine steps, each an equal band of 0 to 100: from data-1's
+          blue for the lowest, through a grey in the middle, to data-2's vermillion for the highest. The steps between
+          are evenly spaced in CIELAB, on each side of the grey. Like the data palette, the scale is the same for every club. Each step stands
+          out at least 3:1 on the page, and a test checks that the bottom, middle and top still look distinct with
+          protanopia, deuteranopia and tritanopia. Color is never the only cue: each bar ends in a white dot ringed in
+          its step, with the percentile on it in the text color.
+        </p>
+        <TokenTable caption="Percentile scale" tokens={PERCENTILE_SCALE} />
       </section>
     </main>
   )

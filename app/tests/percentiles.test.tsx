@@ -3,6 +3,7 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, shownRows, spokenRows } from './routes.tsx'
@@ -157,6 +158,79 @@ test('the card shows each percentile as a number, beside its value', async () =>
     'BB%, 10.0%, 17',
     'ISO, .206, 17',
   ])
+})
+
+test('every ranked row has a bar filled to its percentile, and the plain rows have none', async () => {
+  const board = await openBoard(SAMPLE)
+
+  expect(filledTo(percentileTable())).toEqual([
+    'Value',
+    'Projected WAR (approx.), filled to 83%',
+    'Batting, filled to 83%',
+    'Baserunning, filled to 17%',
+    'Fielding, filled to 75%',
+    'Position',
+    'Replacement',
+    'Hitting',
+    'wOBA, filled to 83%',
+    'K%, filled to 83%',
+    'BB%, filled to 17%',
+    'ISO, filled to 17%',
+  ])
+
+  // A DH's fielding has no percentile, so no bar.
+  choose(board, 'Dee Hammer')
+  expect(filledTo(percentileTable()).slice(1, 5)).toEqual([
+    'Projected WAR (approx.), filled to 33%',
+    'Batting, filled to 17%',
+    'Baserunning, filled to 50%',
+    'Fielding',
+  ])
+})
+
+test('each bar is drawn in the step of the scale its percentile falls in, from blue through grey to vermillion', async () => {
+  const board = await openBoard(SAMPLE)
+
+  // Nine steps in equal bands of 0 to 100, each about 11 wide: 0 to 11 is the first, 45 to 55
+  // the fifth, in the middle, and 89 to 100 the ninth. 33 is the top of the third step, 67 the
+  // bottom of the seventh.
+  choose(board, 'Fay Rookie')
+  expect(drawnIn(percentileTable())).toEqual([
+    'Value',
+    'Projected WAR (approx.), step 1',
+    'Batting, step 1',
+    'Baserunning, step 9',
+    'Fielding, step 9',
+    'Position',
+    'Replacement',
+    'Hitting',
+    'wOBA, step 7',
+    'K%, step 8',
+    'BB%, step 3',
+    'ISO, step 1',
+  ])
+  // The bottom step is data-1's blue, and the top data-2's vermillion: Fay's Projected WAR
+  // (approx.) is at the 0th percentile, and Fay's baserunning the 100th.
+  expect(colorsOf('Projected WAR (approx.)')).toEqual({ fill: '#0072B2', ring: '#0072B2' })
+  expect(colorsOf('Baserunning')).toEqual({ fill: '#D55E00', ring: '#D55E00' })
+
+  choose(board, 'Dee Hammer')
+  expect(drawnIn(percentileTable())).toEqual([
+    'Value',
+    'Projected WAR (approx.), step 3',
+    'Batting, step 2',
+    'Baserunning, step 5',
+    'Fielding',
+    'Position',
+    'Replacement',
+    'Hitting',
+    'wOBA, step 5',
+    'K%, step 2',
+    'BB%, step 5',
+    'ISO, step 8',
+  ])
+  // The middle step is a grey: Dee's baserunning is at the 50th.
+  expect(colorsOf('Baserunning')).toEqual({ fill: '#71717A', ring: '#71717A' })
 })
 
 test('hitters with the same value get the same percentile, each tie counting half', async () => {
@@ -366,6 +440,67 @@ function playerCard() {
 /** The player card's percentile table, by its caption. */
 function percentileTable(caption = PERCENTILES_2026) {
   return within(playerCard()).getByRole('table', { name: caption })
+}
+
+/** Each row of a percentile table by its label, with how far its bar is filled if it has one. */
+function filledTo(table: HTMLElement) {
+  return barRows(table, (bar) => `filled to ${bar.fill.style.width}`)
+}
+
+/** Each row of a percentile table by its label, with the step of the percentile scale its bar
+ * is drawn in if it has one: the step that both its fill and its marker's ring are painted in. */
+function drawnIn(table: HTMLElement) {
+  return barRows(table, (bar) => {
+    const [fill, ring] = Object.values(colorsOfBar(bar)).map((color) => {
+      const step = PERCENTILE_SCALE.findIndex(({ value }) => value === color)
+      return step === -1 ? color : `step ${step + 1}`
+    })
+    return fill === ring ? fill! : `fill in ${fill}, ring in ${ring}`
+  })
+}
+
+/** The colors the bar in the percentile table's row for `label` is painted with. */
+function colorsOf(label: string) {
+  const row = within(percentileTable())
+    .getAllByRole('row')
+    .find((row) => row.firstElementChild!.textContent === label)!
+  return colorsOfBar(barIn(row)!)
+}
+
+/** The colors a sighted reader sees `bar` in, as #RRGGBB: its fill's, and its marker's ring's. */
+function colorsOfBar({ fill, marker }: NonNullable<ReturnType<typeof barIn>>) {
+  return { fill: hex(getComputedStyle(fill).backgroundColor), ring: hex(getComputedStyle(marker).borderTopColor) }
+}
+
+/** A computed color, rgb(r, g, b), as #RRGGBB, or as it is if it isn't one. */
+function hex(color: string) {
+  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1)
+  return channels
+    ? `#${channels.map((channel) => Number(channel).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+    : color
+}
+
+/** Each row of a percentile table by its label, with what `describe` says of its bar if it has
+ * one. */
+function barRows(table: HTMLElement, describe: (bar: NonNullable<ReturnType<typeof barIn>>) => string) {
+  return within(table)
+    .getAllByRole('row')
+    .map((row) => {
+      const label = row.firstElementChild!.textContent
+      const bar = barIn(row)
+      return bar ? `${label}, ${describe(bar)}` : label
+    })
+}
+
+/** The percentile bar a sighted reader sees in `row`, if it has one: its fill, whose length is
+ * the percentile, and the marker at its end, which holds the number. The bar is hidden from
+ * assistive technology and has no role, so it's found as what's hidden in the row. */
+function barIn(row: HTMLElement) {
+  const bar = row.querySelector<HTMLElement>('[aria-hidden="true"]')
+  if (!bar) return undefined
+  const fill = bar.querySelector<HTMLElement>('[style*="width"]')!
+  const marker = within(bar).getByText(/^\d+$/)
+  return { fill, marker }
 }
 
 /** The percentile table's row for `label`, as assistive technology reads it. */

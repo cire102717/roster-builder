@@ -29,6 +29,15 @@
   --color-data-2: var(--data-2);
   --color-data-3: var(--data-3);
   --color-data-4: var(--data-4);
+  --color-percentile-1: var(--percentile-1);
+  --color-percentile-2: var(--percentile-2);
+  --color-percentile-3: var(--percentile-3);
+  --color-percentile-4: var(--percentile-4);
+  --color-percentile-5: var(--percentile-5);
+  --color-percentile-6: var(--percentile-6);
+  --color-percentile-7: var(--percentile-7);
+  --color-percentile-8: var(--percentile-8);
+  --color-percentile-9: var(--percentile-9);
 }
 
 /*

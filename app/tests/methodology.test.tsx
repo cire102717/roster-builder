@@ -280,6 +280,8 @@ test("the methodology page explains percentiles among regulars with the snapshot
       'counted as one of them, so every card is ranked against the same group. Their card says so.',
     'These are percentiles of projections: where Marcel expects each hitter to rank in 2027, not where they ' +
       "ranked in 2026. Savant's percentile rankings, which look alike, rank a season's results.",
+    'The colors run from blue for the lowest percentiles, through grey around the 50th, to vermillion for the ' +
+      'highest, in nine equal bands of 0 to 100. Each bar carries its number too, so color is never the only cue.',
   ]) {
     expect(section.textContent).toContain(sentence)
   }
