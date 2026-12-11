@@ -100,7 +100,7 @@ pnpm test
 
 ## Bundle scan
 
-CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data.
+CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data. The smoke tests scan each deployment for credentials as well.
 
 ### Credentials
 
@@ -124,7 +124,9 @@ docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash 
 
 CI's scan covers what CI builds, but Vercel builds the site again with its own environment variables, and Vite inlines any `VITE_`-prefixed variable that client code reads. So the [smoke tests](#smoke-tests) scan what each deployment ships, too.
 
-`smoke/bundle.spec.ts` visits every page in `PAGES` and collects what the deployment serves: each page, whose inline scripts carry the data the server sends, and every same-origin script and stylesheet the page loads. It fetches them through the deployment fixture, so private previews work, and it fails if it misses the page or anything the page names. The Smoke workflow then runs `scripts/scan-bundle.sh` over the collection, in the gitleaks image CI pins, canary included. Any finding fails the Smoke tests check, and the scan runs even if a smoke test failed. It runs without the bypass secret, and the test fails on, and leaves out of the scan, any file the deployment served with the secret in it.
+`smoke/bundle.spec.ts` visits every page in `PAGES` and collects what the deployment serves: each page, whose inline scripts carry the data the server sends, and every same-origin script and stylesheet the page loads. It fetches them through the deployment fixture, so private previews work, and it fails if it misses the page or anything the page names. The Smoke workflow then runs `scripts/scan-bundle.sh` over the collection, in the gitleaks image CI pins, canary included. Any finding fails the Smoke tests check. The test saves each file as the pages load, and the scan runs even if a smoke test failed, so a failure can't keep what was collected from being scanned.
+
+The scan runs without the bypass secret. If the deployment serves a file with the secret in its body or its path, the test leaves that file out of the scan and fails.
 
 Only what the pages load is collected. Code split off to load later, such as with React's `lazy`, is only scanned if one of the pages loads it, so never give a secret a `VITE_` name in Vercel. To scan a deployment yourself, with Docker running, from this directory (add the bypass secret for a preview, as in [Smoke tests](#smoke-tests)):
 
