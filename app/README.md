@@ -66,7 +66,7 @@ TanStack Router generates `src/routeTree.gen.ts` from the files in `src/routes/`
 
 ## The board's URL
 
-The board keeps its view in its URL, so a link to it reproduces what its sender saw. Only what differs from the default view is written, so the unfiltered board is just `/`. `PARAMS` in `src/routes/index.tsx` reads each one.
+The board keeps its view in its URL, so a link to it reproduces what its sender saw. Only what differs from the default view is written, so the unfiltered board is just `/`. `src/board-link.ts` reads each parameter. The router keeps every value as text, as written, rather than guessing at types, so a search for `true` stays a search.
 
 | Parameter | What it does | Example |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `position` | Shows one position. | `position=SS` |
 | `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
-| `sort` | Sorts by a column: `name`, `position`, `war`, `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
+| `sort` | Sorts by a column: `name`, `position`, `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
 

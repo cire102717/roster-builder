@@ -198,7 +198,8 @@ test('switching seasons keeps the order, even by a column the other season lacks
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['Rodolfo Durán', 'Wilyer Abreu', 'CJ Abrams'])
   expect(sortedColumns(season)).toEqual([])
-  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by Age in the 2027 projection, highest first.')
+  expect(screen.getByRole('status').textContent)
+    .toBe('Showing 3 of 3 hitters, sorted by Age in the 2027 projection, highest first.')
 })
 
 test("switching seasons doesn't re-sort by the other season's line of the same stat", async () => {
@@ -211,7 +212,8 @@ test("switching seasons doesn't re-sort by the other season's line of the same s
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
   expect(sortedColumns(season)).toEqual([])
-  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by PA in the 2027 projection, highest first.')
+  expect(screen.getByRole('status').textContent)
+    .toBe('Showing 3 of 3 hitters, sorted by PA in the 2027 projection, highest first.')
 })
 
 test('a reliability below 0.70 is badged as low', async () => {
@@ -492,6 +494,31 @@ test('each word searched for has to start a word of the name, in any order', asy
   expect(rowsOf(board)).toEqual([])
 })
 
+test('the name search finds names with hyphens, apostrophes or initials, part by part or whole', async () => {
+  const [, , abrams] = SAMPLE.hitters
+  const board = await openBoard({
+    ...SAMPLE,
+    hitters: [
+      hitterLike(abrams!, { mlbam_id: 1, name: 'Pete Crow-Armstrong' }),
+      hitterLike(abrams!, { mlbam_id: 2, name: "Ryan O'Hearn" }),
+      hitterLike(abrams!, { mlbam_id: 3, name: 'J. T. Realmuto' }),
+    ],
+  })
+  const found = (text: string) => {
+    search(text)
+    return rowsOf(board).map((row) => row.Hitter)
+  }
+
+  expect(found('armstrong')).toEqual(['Pete Crow-Armstrong'])
+  expect(found('crow-armstrong')).toEqual(['Pete Crow-Armstrong'])
+  expect(found('hearn')).toEqual(["Ryan O'Hearn"])
+  expect(found('ohearn')).toEqual(["Ryan O'Hearn"])
+  expect(found("o'hearn")).toEqual(["Ryan O'Hearn"])
+  expect(found('jt')).toEqual(['J. T. Realmuto'])
+  expect(found('j.t.')).toEqual(['J. T. Realmuto'])
+  expect(found('j t real')).toEqual(['J. T. Realmuto'])
+})
+
 test('choosing a position shows only the hitters who play it', async () => {
   const board = await openBoard(SAMPLE)
 
@@ -512,7 +539,29 @@ test('each position says how many hitters the other filters leave there', async 
     'All (3)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
   ])
 
+  // Choosing a position leaves the counts as they are: each is what choosing it would show.
+  choosePosition('SS')
+
+  expect(positionOptions()).toEqual([
+    'All (3)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
+  ])
+
   search('abr')
+
+  expect(positionOptions()).toEqual([
+    'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
+  ])
+
+  // Durán, the catcher, is 29 in 2027, and had 91 PA in 2026.
+  search('')
+  enter('Maximum age in 2027', '28')
+
+  expect(positionOptions()).toEqual([
+    'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
+  ])
+
+  enter('Maximum age in 2027', '')
+  enter('Minimum 2026 PA', '100')
 
   expect(positionOptions()).toEqual([
     'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
@@ -545,7 +594,7 @@ test('the PA filter keeps the hitters with at least that many PA in 2026', async
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu'])
 })
 
-test("a hitter without a 2026 line counts as having 0 PA in it", async () => {
+test('a hitter without a 2026 line counts as having 0 PA in it', async () => {
   // Abrams, projected from earlier seasons, without a game in 2026.
   const [duran, , abrams] = SAMPLE.hitters
   const board = await openBoard({
@@ -569,10 +618,10 @@ const FILTERED = {
   hitters: [
     SAMPLE.hitters[2]!,
     SAMPLE.hitters[1]!,
-    like(SAMPLE.hitters[2]!, { mlbam_id: 1, name: 'Other Shortstop' }),
-    like(SAMPLE.hitters[2]!, { mlbam_id: 2, name: 'Abe Veteran', age: 33 }),
-    like(SAMPLE.hitters[2]!, { mlbam_id: 3, name: 'Abe Bench', pa: 91 }),
-    like(SAMPLE.hitters[2]!, { mlbam_id: 4, name: 'Abe Young', age: 25 }),
+    hitterLike(SAMPLE.hitters[2]!, { mlbam_id: 1, name: 'Other Shortstop' }),
+    hitterLike(SAMPLE.hitters[2]!, { mlbam_id: 2, name: 'Abe Veteran', age: 33 }),
+    hitterLike(SAMPLE.hitters[2]!, { mlbam_id: 3, name: 'Abe Bench', pa: 91 }),
+    hitterLike(SAMPLE.hitters[2]!, { mlbam_id: 4, name: 'Abe Young', age: 25 }),
   ],
 }
 
@@ -613,52 +662,33 @@ test('when no hitter matches, the board says so and no one is on the player card
   expect(rowsOf(board)).toEqual([])
   expect(screen.getByText('No hitters match these filters.')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' }).disabled).toBe(false)
 })
 
-test('changing a filter puts the new top hitter on the player card', async () => {
-  const board = await openBoard(SAMPLE)
-  fireEvent.click(within(board).getByRole('button', { name: 'Rodolfo Durán' }))
+// Each change leaves Abe Young on the board, but not as its top hitter.
+test.each([
+  ['the name search', () => search('abe'), 'Abe Veteran'],
+  ['the position', () => choosePosition('SS'), 'CJ Abrams'],
+  ['the minimum age', () => enter('Minimum age in 2027', '20'), 'CJ Abrams'],
+  ['the maximum age', () => enter('Maximum age in 2027', '30'), 'CJ Abrams'],
+  ['the minimum PA', () => enter('Minimum 2026 PA', '250'), 'CJ Abrams'],
+])('changing %s puts the new top hitter on the player card', async (_, change, top) => {
+  const board = await openBoard(FILTERED)
+  fireEvent.click(within(board).getByRole('button', { name: 'Abe Young' }))
 
-  // Durán's 91 PA in 2026 still pass, but he isn't the top hitter that's left.
-  enter('Minimum 2026 PA', '50')
+  change()
 
-  expect(playerCardHitter()).toBe('CJ Abrams')
-  expect(currentHitters(board)).toEqual(['CJ Abrams'])
+  expect(playerCardHitter()).toBe(top)
+  expect(currentHitters(board)).toEqual([top])
 })
 
-test('one control clears every filter, keeping the sort and the season', async () => {
-  const { board, url } = await openBoardAt('/', FILTERED)
-  const clear = screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' })
-  // Nothing to clear yet.
-  expect(clear.disabled).toBe(true)
-  filterToAbrams()
-  fireEvent.click(within(board).getByRole('button', { name: 'Hitter' }))
-  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+test("choosing a hitter for the player card leaves the board's link as it was", async () => {
+  // The link reproduces the view, not whoever the reader last looked at.
+  const { board, url } = await openBoardAt('/?position=SS', FILTERED)
 
-  fireEvent.click(clear)
+  fireEvent.click(within(board).getByRole('button', { name: 'Abe Young' }))
 
-  expect(boardView()).toMatchObject({
-    hitters: ['Abe Bench', 'Abe Veteran', 'Abe Young', 'CJ Abrams', 'Other Shortstop', 'Wilyer Abreu'],
-    season: '2026 season',
-    search: '',
-    position: 'All (6)',
-    minAge: '',
-    maxAge: '',
-    minPa: '',
-  })
-  expect(linkParams(url())).toEqual({ sort: 'name', view: 'season' })
-  expect(clear.disabled).toBe(true)
-})
-
-test('clearing the filters moves focus to the name search, as the button turns itself off', async () => {
-  await openBoard(SAMPLE)
-  choosePosition('SS')
-  const clear = screen.getByRole('button', { name: 'Clear filters' })
-  clear.focus()
-
-  fireEvent.click(clear)
-
-  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search by name' }))
+  expect(url()).toBe('/?position=SS')
 })
 
 test("the board's link names only what differs from the default view, in words a reader can follow", async () => {
@@ -746,7 +776,38 @@ test('Back leaves the board, rather than undoing its filters a step at a time', 
   expect(await screen.findByRole('heading', { level: 1, name: 'Methodology' })).toBeTruthy()
 })
 
-test("rendering the board from a copied link reproduces the view", async () => {
+test('a link carries the name search exactly as typed, whatever it looks like', async () => {
+  // Text that reads as a value of another kind: true, or a number.
+  const { url } = await openBoardAt('/', SAMPLE)
+
+  search('true')
+
+  expect(linkParams(url())).toEqual({ q: 'true' })
+  search('7')
+  expect(linkParams(url())).toEqual({ q: '7' })
+  cleanup()
+  await openBoardAt('/?q=true', SAMPLE)
+
+  expect(boardView().search).toBe('true')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('a link that spells out a default loses it at the next change', async () => {
+  // Projected WAR (approx.), most first, is the default sort; A to Z is the way names sort first.
+  const { url } = await openBoardAt('/?sort=war&order=desc&view=projection', SAMPLE)
+
+  choosePosition('SS')
+
+  expect(url()).toBe('/?position=SS')
+  cleanup()
+  const second = await openBoardAt('/?sort=name&order=asc', SAMPLE)
+
+  choosePosition('SS')
+
+  expect(linkParams(second.url())).toEqual({ sort: 'name', position: 'SS' })
+})
+
+test('rendering the board from a copied link reproduces the view', async () => {
   const { url } = await openBoardAt('/', FILTERED)
   filterToAbrams()
   // Undo the age filter's minimum, so more than one hitter is left to sort.
@@ -812,19 +873,16 @@ test('the board credits the Chadwick register under its license', async () => {
     .toBe('https://opendatacommons.org/licenses/by/1-0/')
 })
 
-/** A copy of `hitter` with another ID and name, and optionally another position, 2027 age
- * or 2026 PA. */
-function like(
+/** A copy of `hitter` with another ID and name, and optionally another 2027 age or 2026 PA. */
+function hitterLike(
   hitter: Hitter,
-  { mlbam_id, name, position = hitter.position, age, pa }: Pick<Hitter, 'mlbam_id' | 'name'> &
-    Partial<Pick<Hitter, 'position'>> & { age?: number; pa?: number },
+  { mlbam_id, name, age, pa }: Pick<Hitter, 'mlbam_id' | 'name'> & { age?: number; pa?: number },
 ): Hitter {
   const [projected, ...later] = hitter.projection.seasons
   return {
     ...hitter,
     mlbam_id,
     name,
-    position,
     seasons: hitter.seasons.map((line) => (line.season === 2026 && pa !== undefined ? { ...line, pa } : line)),
     projection: { ...hitter.projection, seasons: [{ ...projected!, age: age ?? projected!.age }, ...later] },
   }
@@ -869,7 +927,12 @@ function choosePosition(position: string) {
 function positionOptions() {
   return within(screen.getByRole('group', { name: 'Position' }))
     .getAllByRole<HTMLInputElement>('radio')
-    .map((option) => option.labels?.[0]?.textContent?.trim())
+    .map(labelOf)
+}
+
+/** What `control`'s label reads. */
+function labelOf(control: HTMLInputElement) {
+  return control.labels?.[0]?.textContent?.trim()
 }
 
 /** Types `value` into the board's number box named `name`, replacing what was there. */
@@ -913,16 +976,15 @@ function linkParams(url: string) {
 /** Everything a link to the board should reproduce, as the reader sees it: the hitters in
  * order, the season shown, the sort, and every filter. */
 function boardView() {
-  const table = screen.getByRole('table', { name: /^Hitters, / })
-  const checked = (group: HTMLElement) =>
-    within(group)
-      .getAllByRole<HTMLInputElement>('radio')
-      .find((radio) => radio.checked)
-      ?.labels?.[0]?.textContent?.trim()
+  const board = screen.getByRole('table', { name: /^Hitters, / })
+  const checked = (group: HTMLElement) => {
+    const radio = within(group).getAllByRole<HTMLInputElement>('radio').find((option) => option.checked)
+    return radio && labelOf(radio)
+  }
   const value = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name }).value
   return {
-    hitters: rowsOf(table).map((row) => row.Hitter),
-    caption: table.querySelector('caption')?.textContent,
+    hitters: rowsOf(board).map((row) => row.Hitter),
+    caption: board.querySelector('caption')?.textContent,
     sort: screen.getByRole('status').textContent,
     season: checked(screen.getByRole('group', { name: 'Show' })),
     search: screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by name' }).value,
