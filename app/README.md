@@ -42,9 +42,10 @@ The router takes the club alongside the snapshot (`createAppRouter` in `src/rout
 
 ## Design system
 
-- **Tokens.** Every color is a token in `src/design/tokens.ts`: the neutrals, the club's colors and the roles they play, and the data palette. The root route writes them into the page's head as CSS variables. `src/styles.css` maps each one to Tailwind utilities, such as `bg-club` and `text-muted-foreground`, and removes Tailwind's own palette. A new token goes in both places; a test fails if `styles.css` is missing one. No color is written anywhere else; `tests/club.test.tsx` fails if one is.
+- **Tokens.** Every color is a token in `src/design/tokens.ts`: the neutrals, the club's colors and the roles they play, the data palette and the percentile scale. The root route writes them into the page's head as CSS variables. `src/styles.css` maps each one to Tailwind utilities, such as `bg-club` and `text-muted-foreground`, and removes Tailwind's own palette. A new token goes in both places; a test fails if `styles.css` is missing one. No color is written anywhere else; `tests/club.test.tsx` fails if one is.
 - **Contrast.** `colorPairs` lists each color in use with the surface it sits on. Text needs 4.5:1 and what isn't text, such as a focus ring or a chart mark, 3:1. A new color, or a new place a color is used, needs a pair. A test fails if the source paints text or a surface with a token that has no pair, though it can't tell which surface the text sits on: axe checks that on the pages in `ACCESSIBLE_PAGES`.
 - **The data palette** is four of Okabe and Ito's colors for color-blind readers, the same for every club. Charts use it and nothing else, and they label every series, so color is never the only cue.
+- **The percentile scale** is nine steps from `data-1`'s blue through a grey to `data-2`'s vermillion, each an equal band of 0 to 100, also the same for every club. `percentileStep` picks a percentile's step, and the player card's bars paint with its CSS variable. A step chosen as the page runs can't be read from the source, so the test that reads where the source paints can't see the bars. Instead, `colorPairs` pairs every step against the page, and the card's tests fail if a bar is painted in anything but a step. A bar's number sits on a white dot in the text color, so it's never colored text.
 - **Type.** Six roles, each a utility in `styles.css` (`type-title` to `type-label`), listed in `src/design/type-scale.ts`.
 - **Components** come from [shadcn/ui](https://ui.shadcn.com) and live in `src/components/ui/`. Add one with the CLI, pinned to the version `components.json` was made with:
 
@@ -58,7 +59,7 @@ The router takes the club alongside the snapshot (`createAppRouter` in `src/rout
   - Remove its `outline-none` and `focus-visible:ring` classes, so it shows the site's focus outline, which meets 3:1 on every surface.
   - Give any new place it paints a color a pair in `colorPairs`.
   - The CLI may also add packages, such as an icon set or fonts, and imports to `styles.css`. Keep only what the component uses.
-- **`/design`** shows all of it: the tokens, every pair's contrast, the type scale, the components and the data palette. It's the maintainer's page, so nothing links to it; go to `/design`. Check a new view against it.
+- **`/design`** shows all of it: the tokens, every pair's contrast, the type scale, the components, the data palette and the percentile scale. It's the maintainer's page, so nothing links to it; go to `/design`. Check a new view against it.
 
 ## Routes
 
@@ -88,12 +89,12 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
-- `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`.
+- `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
 - `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, or writes a color, nowhere but the club profile and the design tokens.
-- `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette stays distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
+- `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
 

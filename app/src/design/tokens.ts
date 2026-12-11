@@ -56,10 +56,37 @@ export const DATA_PALETTE = [
   { name: 'data-4', value: '#CC79A7', use: 'Reddish purple: the fourth series' },
 ] as const
 
+/**
+ * The percentile scale: the colors a percentile bar is drawn in, lowest first. It runs from
+ * data-1's blue through a grey, in the middle, to data-2's vermillion, so low and high are
+ * told apart with any color vision. The steps between are evenly spaced in CIELAB, on each
+ * side of the grey. Each stands out at least 3:1 on the page, which Savant's light grey middle
+ * doesn't. They're the same for every club, as the data palette is.
+ */
+export const PERCENTILE_SCALE = [
+  { name: 'percentile-1', value: '#0072B2', use: 'Percentiles 0 to 11, the lowest: data-1, the blue' },
+  { name: 'percentile-2', value: '#3D72A4', use: 'Percentiles 12 to 22' },
+  { name: 'percentile-3', value: '#547196', use: 'Percentiles 23 to 33' },
+  { name: 'percentile-4', value: '#647188', use: 'Percentiles 34 to 44' },
+  { name: 'percentile-5', value: '#71717A', use: 'Percentiles 45 to 55, the middle: a grey' },
+  { name: 'percentile-6', value: '#916E62', use: 'Percentiles 56 to 66' },
+  { name: 'percentile-7', value: '#AB6A49', use: 'Percentiles 67 to 77' },
+  { name: 'percentile-8', value: '#C1642D', use: 'Percentiles 78 to 88' },
+  { name: 'percentile-9', value: '#D55E00', use: 'Percentiles 89 to 100, the highest: data-2, the vermillion' },
+] as const
+
+/** The step of the percentile scale `percentile`, from 0 to 100, is drawn in. The steps split
+ * 0 to 100 into equal bands. */
+export function percentileStep(percentile: number): ColorToken {
+  const steps = PERCENTILE_SCALE.length
+  return PERCENTILE_SCALE[Math.min(steps - 1, Math.floor((percentile * steps) / 100))]!
+}
+
 export type TokenName =
   | (typeof NEUTRAL)[number]['name']
   | (typeof CLUB)[number]['name']
   | (typeof DATA_PALETTE)[number]['name']
+  | (typeof PERCENTILE_SCALE)[number]['name']
 
 /** WCAG AA's minimum contrast: 4.5:1 for text (1.4.3), and 3:1 for what isn't text but
  * has to be seen, such as a focus ring, a control's edge or a chart mark (1.4.11). */
@@ -74,14 +101,19 @@ export interface ColorPair {
 }
 
 /** The interface's tokens for `club`: the neutrals, then the club's colors and the roles
- * they play. The data palette is separate. */
+ * they play. The data palette and the percentile scale are separate. */
 export function colorTokens(club: ClubProfile): ColorToken[] {
   return [...NEUTRAL, ...CLUB.map(({ name, from, use }) => ({ name, value: club.colors[from], use }))]
 }
 
+/** Every token for `club`: the interface's, the data palette's and the percentile scale's. */
+export function allColorTokens(club: ClubProfile): ColorToken[] {
+  return [...colorTokens(club), ...DATA_PALETTE, ...PERCENTILE_SCALE]
+}
+
 /** Each color in use, with what it sits on, for `club`. */
 export function colorPairs(club: ClubProfile): ColorPair[] {
-  const tokens = new Map([...colorTokens(club), ...DATA_PALETTE].map((token) => [token.name, token]))
+  const tokens = new Map(allColorTokens(club).map((token) => [token.name, token]))
   const pair = (color: TokenName, on: TokenName, kind: ColorPair['kind']): ColorPair => {
     const [foreground, background] = [tokens.get(color)!, tokens.get(on)!]
     return { color: foreground, on: background, kind, ratio: contrastRatio(foreground.value, background.value) }
@@ -100,13 +132,16 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('ring', 'muted', 'non-text'),
     pair('input', 'background', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
+    // A percentile bar's fill and its marker's ring. The fill covers the track, which is
+    // decorative, so the fill is seen against the page; the ring against the white dot it rings
+    // and the page around it. The number on the marker is foreground on background.
+    ...PERCENTILE_SCALE.map(({ name }) => pair(name, 'background', 'non-text')),
   ]
 }
 
-/** Every token for `club`, the data palette's included, as the CSS variables the
- * stylesheet paints with. */
+/** Every token for `club`, as the CSS variables the stylesheet paints with. */
 export function tokenStylesheet(club: ClubProfile): string {
-  return `:root { ${[...colorTokens(club), ...DATA_PALETTE].map(({ name, value }) => `--${name}: ${value};`).join(' ')} }`
+  return `:root { ${allColorTokens(club).map(({ name, value }) => `--${name}: ${value};`).join(' ')} }`
 }
 
 /**

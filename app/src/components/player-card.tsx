@@ -1,3 +1,4 @@
+import { percentileStep } from '../design/tokens.ts'
 import { baseballDecimal, ordinal, whole } from '../format.ts'
 import { projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
@@ -185,13 +186,45 @@ function PercentileCells({ ranked }: { ranked: MetricPercentile }) {
         <>
           <td>{ranked.metric.format(ranked.value)}</td>
           <td>
-            {/* The number is for the eye; assistive technology reads it as an ordinal. */}
-            <span aria-hidden="true">{ranked.percentile}</span>
+            {/* The bar is for the eye; assistive technology reads the percentile as an ordinal. */}
+            <PercentileBar percentile={ranked.percentile} />
             <span className="sr-only">{ordinal(ranked.percentile)} percentile</span>
           </td>
         </>
       )
   }
+}
+
+/** A percentile drawn as a bar: a track filled to it, ending in a marker that holds the
+ * number. It's hidden from assistive technology, which reads the row's percentile as text.
+ *
+ * The fill and the marker's ring take the percentile's step of the scale, each 3:1 or more on
+ * the page. The marker is a white dot with the number in the text color, so the number reads
+ * at 4.5:1 whatever the step, as Savant's white number on the step's color wouldn't. */
+function PercentileBar({ percentile }: { percentile: number }) {
+  // A step is chosen by the percentile, so it's painted by its variable rather than a utility
+  // whose name Tailwind would have to find written out.
+  const stepColor = `var(--${percentileStep(percentile).name})`
+  return (
+    // The bar is as tall as the marker, so the row makes room for it and markers in neighboring
+    // rows never overlap. The margins leave room for the marker, which is centered on the fill's
+    // end, at 0 or 100.
+    <span aria-hidden="true" className="mx-4 inline-flex h-8 w-32 items-center align-middle">
+      <span className="h-2 w-full rounded-full bg-muted">
+        <span
+          className="relative block h-full rounded-full"
+          style={{ width: `${percentile}%`, backgroundColor: stepColor }}
+        >
+          <span
+            className="absolute top-1/2 right-0 flex size-8 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-background type-label text-foreground"
+            style={{ borderColor: stepColor }}
+          >
+            {percentile}
+          </span>
+        </span>
+      </span>
+    </span>
+  )
 }
 
 // The counts the card sets side by side, from a season line or a projection.

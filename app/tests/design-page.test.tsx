@@ -43,6 +43,17 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
     { Pair: 'data-3 on background', Sample: '', Contrast: '3.42:1', 'AA needs': '3:1' },
     { Pair: 'data-4 on background', Sample: '', Contrast: '3.06:1', 'AA needs': '3:1' },
+    // A percentile bar's fill and its marker's ring, on the page. The number on the marker is
+    // foreground on background, above.
+    { Pair: 'percentile-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-2 on background', Sample: '', Contrast: '5.07:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-3 on background', Sample: '', Contrast: '5.02:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-4 on background', Sample: '', Contrast: '4.93:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-5 on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-6 on background', Sample: '', Contrast: '4.55:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-7 on background', Sample: '', Contrast: '4.29:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-8 on background', Sample: '', Contrast: '4.09:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-9 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
   ])
 })
 
@@ -89,6 +100,28 @@ test('the design page shows the data palette, the same whatever the club', async
       { Token: '--data-2', Value: '#D55E00', Use: 'Vermillion: the second series' },
       { Token: '--data-3', Value: '#009E73', Use: 'Bluish green: the third series' },
       { Token: '--data-4', Value: '#CC79A7', Use: 'Reddish purple: the fourth series' },
+    ])
+    cleanup()
+  }
+})
+
+test('the design page shows the percentile scale, the same whatever the club', async () => {
+  for (const club of [FAKE_CLUB, committedClub]) {
+    await openDesign(club)
+
+    // Nine steps in equal bands of 0 to 100, from data-1's blue through a grey to data-2's
+    // vermillion.
+    const section = screen.getByRole('region', { name: 'Percentile scale' })
+    expect(rowsOf(within(section).getByRole('table', { name: 'Percentile scale' }))).toEqual([
+      { Token: '--percentile-1', Value: '#0072B2', Use: 'Percentiles 0 to 11, the lowest: data-1, the blue' },
+      { Token: '--percentile-2', Value: '#3D72A4', Use: 'Percentiles 12 to 22' },
+      { Token: '--percentile-3', Value: '#547196', Use: 'Percentiles 23 to 33' },
+      { Token: '--percentile-4', Value: '#647188', Use: 'Percentiles 34 to 44' },
+      { Token: '--percentile-5', Value: '#71717A', Use: 'Percentiles 45 to 55, the middle: a grey' },
+      { Token: '--percentile-6', Value: '#916E62', Use: 'Percentiles 56 to 66' },
+      { Token: '--percentile-7', Value: '#AB6A49', Use: 'Percentiles 67 to 77' },
+      { Token: '--percentile-8', Value: '#C1642D', Use: 'Percentiles 78 to 88' },
+      { Token: '--percentile-9', Value: '#D55E00', Use: 'Percentiles 89 to 100, the highest: data-2, the vermillion' },
     ])
     cleanup()
   }

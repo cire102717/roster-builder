@@ -172,6 +172,11 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
           {projected}, not where they ranked in {season}. Savant's percentile rankings, which look alike, rank a
           season's results.
         </li>
+        <li>
+          <strong>The colors</strong> run from blue for the lowest percentiles, through grey around the 50th, to
+          vermillion for the highest, in nine equal bands of 0 to 100. Each bar carries its number too, so color is
+          never the only cue.
+        </li>
       </ul>
     </>
   )
