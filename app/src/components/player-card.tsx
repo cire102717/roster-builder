@@ -204,19 +204,23 @@ function PercentileCells({ ranked }: { ranked: MetricPercentile }) {
 function PercentileBar({ percentile }: { percentile: number }) {
   // A step is chosen by the percentile, so it's painted by its variable rather than a utility
   // whose name Tailwind would have to find written out.
-  const step = `var(--${percentileStep(percentile).name})`
+  const stepColor = `var(--${percentileStep(percentile).name})`
   return (
-    // The margins leave room for the marker, which is centered on the fill's end, at 0 or 100.
-    <span aria-hidden="true" className="relative mx-4 inline-block h-2 w-32 rounded-full bg-muted align-middle">
-      <span
-        className="absolute inset-y-0 left-0 rounded-full"
-        style={{ width: `${percentile}%`, backgroundColor: step }}
-      >
+    // The bar is as tall as the marker, so the row makes room for it and markers in neighboring
+    // rows never overlap. The margins leave room for the marker, which is centered on the fill's
+    // end, at 0 or 100.
+    <span aria-hidden="true" className="mx-4 inline-flex h-8 w-32 items-center align-middle">
+      <span className="h-2 w-full rounded-full bg-muted">
         <span
-          className="absolute top-1/2 right-0 flex size-8 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-background type-label text-foreground"
-          style={{ borderColor: step }}
+          className="relative block h-full rounded-full"
+          style={{ width: `${percentile}%`, backgroundColor: stepColor }}
         >
-          {percentile}
+          <span
+            className="absolute top-1/2 right-0 flex size-8 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-background type-label text-foreground"
+            style={{ borderColor: stepColor }}
+          >
+            {percentile}
+          </span>
         </span>
       </span>
     </span>

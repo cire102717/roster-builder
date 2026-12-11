@@ -3,7 +3,7 @@
 
 import { expect, test } from 'vitest'
 import { committedClub } from '../src/club.ts'
-import { colorPairs, colorTokens, contrastRatio, DATA_PALETTE, PERCENTILE_SCALE } from '../src/design/tokens.ts'
+import { allColorTokens, colorPairs, contrastRatio, DATA_PALETTE, PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import { TYPE_SCALE } from '../src/design/type-scale.ts'
 import { closestPair, difference, type Vision } from './color-vision.ts'
 import { FAKE_CLUB } from './fake-club.ts'
@@ -38,8 +38,12 @@ test.each([
 test('every color the source paints text or a surface with is checked against what it sits on', () => {
   // A color can be used without a pair being added for it. Read where the source paints
   // text and surfaces, through Tailwind utilities or CSS, and check each has one.
+  //
+  // A percentile bar's step is chosen as the page runs, so this can't read it from the source.
+  // Instead the player card's tests fail if a bar is painted in anything but a step of the
+  // scale, and every step is paired. A step painted here by name, as text or a surface, is read.
   const pairs = colorPairs(FAKE_CLUB)
-  const names = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE, ...PERCENTILE_SCALE].map(({ name }) => name)
+  const names = allColorTokens(FAKE_CLUB).map(({ name }) => name)
   // Longest first, so text-muted-foreground isn't read as text-muted.
   const token = `(${names.sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`
   const source = sourceFiles().map(({ text }) => text).join('\n')
@@ -59,7 +63,7 @@ test('styles.css turns every token into Tailwind utilities, and has a utility fo
   // Tailwind reads its theme from CSS at build time, so the tokens and the type scale are
   // listed there too. This keeps the lists in step.
   const css = sourceFiles().find(({ path }) => path.endsWith('styles.css'))!.text
-  const tokens = [...colorTokens(FAKE_CLUB), ...DATA_PALETTE, ...PERCENTILE_SCALE]
+  const tokens = allColorTokens(FAKE_CLUB)
 
   expect(tokens.filter(({ name }) => !css.includes(`--color-${name}: var(--${name});`)).map(({ name }) => name))
     .toEqual([])
@@ -78,25 +82,23 @@ test('color differences match the published worked examples', () => {
   expect(difference([50, 2.5, 0], [73, 25, -18])).toBeCloseTo(27.1492, 4)
 })
 
-test.each<[string, Vision | undefined]>([
+/** Full color vision, then each kind of color blindness, by name. */
+const VISIONS: Array<[string, Vision | undefined]> = [
   ['full color vision', undefined],
   ['protanopia', 'protanopia'],
   ['deuteranopia', 'deuteranopia'],
   ['tritanopia', 'tritanopia'],
-])('every pair of data colors looks distinct with %s', (_, vision) => {
+]
+
+test.each(VISIONS)('every pair of data colors looks distinct with %s', (_, vision) => {
   const { pair, difference } = closestPair(DATA_PALETTE.map(({ value }) => value), vision)
 
   expect(difference, `${pair.join(' and ')} are the closest`).toBeGreaterThanOrEqual(DISTINCT)
 })
 
-test.each<[string, Vision | undefined]>([
-  ['full color vision', undefined],
-  ['protanopia', 'protanopia'],
-  ['deuteranopia', 'deuteranopia'],
-  ['tritanopia', 'tritanopia'],
-])("the percentile scale's bottom, middle and top look distinct with %s", (_, vision) => {
-  // Low, average and high must tell apart at a glance. Neighboring steps needn't: the number on
-  // each bar says which it is.
+test.each(VISIONS)("the percentile scale's bottom, middle and top look distinct with %s", (_, vision) => {
+  // Low, average and high must be told apart at a glance. Neighboring steps needn't be: the
+  // number on each bar says which it is.
   const steps = [PERCENTILE_SCALE[0], PERCENTILE_SCALE[4], PERCENTILE_SCALE[8]].map(({ value }) => value)
   const { pair, difference } = closestPair(steps, vision)
 

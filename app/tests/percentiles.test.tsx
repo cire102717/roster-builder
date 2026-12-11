@@ -468,7 +468,7 @@ function colorsOf(label: string) {
 }
 
 /** The colors a sighted reader sees `bar` in, as #RRGGBB: its fill's, and its marker's ring's. */
-function colorsOfBar({ fill, marker }: NonNullable<ReturnType<typeof barIn>>) {
+function colorsOfBar({ fill, marker }: Bar) {
   return { fill: hex(getComputedStyle(fill).backgroundColor), ring: hex(getComputedStyle(marker).borderTopColor) }
 }
 
@@ -482,7 +482,7 @@ function hex(color: string) {
 
 /** Each row of a percentile table by its label, with what `describe` says of its bar if it has
  * one. */
-function barRows(table: HTMLElement, describe: (bar: NonNullable<ReturnType<typeof barIn>>) => string) {
+function barRows(table: HTMLElement, describe: (bar: Bar) => string) {
   return within(table)
     .getAllByRole('row')
     .map((row) => {
@@ -492,10 +492,16 @@ function barRows(table: HTMLElement, describe: (bar: NonNullable<ReturnType<type
     })
 }
 
-/** The percentile bar a sighted reader sees in `row`, if it has one: its fill, whose length is
- * the percentile, and the marker at its end, which holds the number. The bar is hidden from
+/** A percentile bar's fill, whose length is the percentile, and the marker at its end, which
+ * holds the number. */
+interface Bar {
+  fill: HTMLElement
+  marker: HTMLElement
+}
+
+/** The percentile bar a sighted reader sees in `row`, if it has one. The bar is hidden from
  * assistive technology and has no role, so it's found as what's hidden in the row. */
-function barIn(row: HTMLElement) {
+function barIn(row: HTMLElement): Bar | undefined {
   const bar = row.querySelector<HTMLElement>('[aria-hidden="true"]')
   if (!bar) return undefined
   const fill = bar.querySelector<HTMLElement>('[style*="width"]')!
