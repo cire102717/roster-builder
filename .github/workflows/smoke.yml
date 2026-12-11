@@ -63,6 +63,19 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Smoke-test the deployment
+        id: smoke
         run: pnpm smoke
         env:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      # The smoke tests collect what the deployment ships into test-results/deployed-bundle
+      # (smoke/bundle.spec.ts). The scan runs whenever they did, even if one failed, so a
+      # failing page can't hide a key. Like CI's Bundle scan, it runs in the gitleaks image,
+      # from the repo root, and the bypass secret isn't passed to it. Renovate's GitHub
+      # Actions PR moves this digest along with ci.yml's. app/README.md#bundle-scan
+      # explains the scan.
+      - name: Scan the deployed client bundle for credentials
+        if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          entrypoint: bash
+          args: app/scripts/scan-bundle.sh app/test-results/deployed-bundle

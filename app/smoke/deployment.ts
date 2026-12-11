@@ -22,8 +22,13 @@ export const PAGES = [
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
 export const isPreview = /preview/i.test(process.env.DEPLOYMENT_ENVIRONMENT ?? '')
 
+/** Vercel's automation bypass secret, which lets the tests reach private previews. Never log it or save it. */
+export function bypassSecret(): string | undefined {
+  return process.env.VERCEL_AUTOMATION_BYPASS_SECRET || undefined
+}
+
 function deploymentHeaders(): Record<string, string> {
-  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+  const secret = bypassSecret()
   return {
     // Keeps the Vercel Toolbar off previews, so the page under test is only the app.
     'x-vercel-skip-toolbar': '1',
@@ -31,7 +36,7 @@ function deploymentHeaders(): Record<string, string> {
   }
 }
 
-function originOf(baseURL: string | undefined): string {
+export function originOf(baseURL: string | undefined): string {
   if (!baseURL) throw new Error('baseURL is not set')
   return new URL(baseURL).origin
 }
