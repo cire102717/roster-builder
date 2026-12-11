@@ -155,6 +155,14 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
           ranked at zero would look like an average fielder. A DH's card says "Doesn't field" instead.
         </li>
         <li>
+          <strong>Hitting</strong> is ranked by four rates in the projected line: wOBA; K%, SO ÷ PA; BB%, BB ÷ PA,
+          with intentional walks among the walks; and ISO, (2B + 2 × 3B + 3 × HR) ÷ AB.
+        </li>
+        <li>
+          <strong>K% is flipped:</strong> a strikeout rate counts as below the hitter's when it's higher, so the
+          lowest K% ranks highest and a higher percentile is always better.
+        </li>
+        <li>
           <strong>A hitter who isn't a regular</strong> is placed among the regulars' projections by the same rule,
           without being counted as one of them, so every card is ranked against the same group. Their card says so.
         </li>

@@ -5,6 +5,11 @@ export function baseballDecimal(value: number, digits: number): string {
   return value.toFixed(digits).replace(/^0\./, '.')
 }
 
+/** A share as a percentage to `digits` places: 21.7%. */
+export function percentage(value: number, digits: number): string {
+  return `${(value * 100).toFixed(digits)}%`
+}
+
 /** A whole number, rounded as Tango's published projections are: a half goes to the even number. */
 export function whole(value: number | undefined): number | undefined {
   if (value === undefined) {
