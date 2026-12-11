@@ -9,7 +9,7 @@ import { renderRoute, shownRows, spokenRows } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what the percentiles read picked by hand:
  * their position, their PA in the latest season (none for no line at all), and the value in
- * their projection for the season after it. The rest is a plausible everyday line. */
+ * their projection for the season after it. The rest is a plausible line for a full season. */
 function hitter(
   mlbam_id: number,
   name: string,
@@ -45,9 +45,9 @@ function hitter(
   }
 }
 
-// Three regulars, one of them a DH, so fielders' peers are two. Ben has exactly the 250 PA a
-// regular needs, and Eli is one short. Fay has no line in the latest season. Neither Eli nor
-// Fay is anyone's peer.
+/** The sample's hitters, in a snapshot of `latestSeason`. Three are regulars, one of them a
+ * DH, so fielders' peers are two. Ben has exactly the 250 PA a regular needs, and Eli is one
+ * short. Fay has no line in the latest season. Neither Eli nor Fay is anyone's peer. */
 function hittersIn(latestSeason: number): Hitter[] {
   return [
     hitter(1, 'Ana Ace', 'SS', 600,
@@ -204,6 +204,17 @@ test("a hitter with no line in the latest season isn't a regular", async () => {
   expect(playerCard().textContent).toContain(NOT_A_REGULAR_2026)
 })
 
+test('with no peers to rank against, a value is shown but not ranked', async () => {
+  // Dee is the only regular, and a DH, so Eli's fielding has no fielders to rank against.
+  const [, , dee, eli] = SAMPLE.hitters
+  const board = await openBoard({ ...SAMPLE, hitters: [dee!, eli!] })
+
+  choose(board, 'Eli Bench')
+
+  expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 0.5, 0th percentile')
+  expect(spokenRow('Fielding')).toBe('Fielding, 1.0, Not ranked')
+})
+
 test("a regular's card has no note", async () => {
   const board = await openBoard(SAMPLE)
 
@@ -254,6 +265,7 @@ function choose(board: HTMLElement, name: string) {
   fireEvent.click(within(board).getByRole('button', { name }))
 }
 
+/** The player card. */
 function playerCard() {
   return screen.getByRole('region', { name: 'Player card' })
 }

@@ -1,7 +1,7 @@
 import { baseballDecimal, ordinal, whole } from '../format.ts'
 import { projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
-import { isRegular, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
+import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import { Reliability } from './reliability.tsx'
@@ -15,7 +15,7 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
   const latestSeason = snapshot.season
   const projectedSeason = firstProjectedSeason(latestSeason)
   const projected = projectedLine(hitter, projectedSeason)
-  const ranks = percentilesOf(snapshot, hitter)
+  const percentiles = percentilesOf(snapshot, hitter)
   const last = seasonLine(hitter, latestSeason)
   // The longest bar is the hitter's best season, or one win if none reaches it.
   const scale = Math.max(1, ...hitter.projection.seasons.map(({ war }) => war))
@@ -32,47 +32,9 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
             {projected.war.toFixed(1)}{' '}
             <span className="type-small font-normal">{projectedSeason} Projected WAR (approx.)</span>
           </p>
-          <table>
-            <caption>
-              Percentiles among regulars ({REGULAR_MIN_PA}+ PA in {latestSeason})
-            </caption>
-            <tbody>
-              <tr>
-                <th scope="rowgroup" colSpan={3}>
-                  Value
-                </th>
-              </tr>
-              {ranks?.map(({ metric, value, percentile }) => (
-                <tr key={metric.label}>
-                  <th scope="row">{metric.label}</th>
-                  <td>{value === null ? '—' : metric.format(value)}</td>
-                  <td>
-                    {percentile === null ? (
-                      "Doesn't field"
-                    ) : (
-                      // The number is for the eye; assistive technology reads it as an ordinal.
-                      <>
-                        <span aria-hidden="true">{percentile}</span>
-                        <span className="sr-only">{ordinal(percentile)} percentile</span>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {/* Not ranked, so the runs still visibly add up to Projected WAR (approx.). */}
-              {(
-                [
-                  ['Position', projected.positional_runs],
-                  ['Replacement', projected.replacement_runs],
-                ] as const
-              ).map(([label, runs]) => (
-                <tr key={label}>
-                  <th scope="row">{label}</th>
-                  <td>{runs.toFixed(1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {percentiles && (
+            <PercentileTable percentiles={percentiles} line={projected} latestSeason={latestSeason} />
+          )}
           {!isRegular(hitter, latestSeason) && (
             <p className="type-small text-muted-foreground">
               Not a regular: fewer than {REGULAR_MIN_PA} PA in {latestSeason}. This projection is placed among the
@@ -146,6 +108,90 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
       </table>
     </section>
   )
+}
+
+/** The rows the percentile table shows in each group without ranking them. Position and
+ * Replacement aren't ranked, so the runs still visibly add up to Projected WAR (approx.). */
+const UNRANKED: Partial<Record<MetricGroup, ReadonlyArray<readonly [string, (line: ProjectedSeason) => number]>>> = {
+  Value: [
+    ['Position', (line) => line.positional_runs],
+    ['Replacement', (line) => line.replacement_runs],
+  ],
+}
+
+/** The hitter's projection ranked among the regulars', a group of rows at a time, each group in
+ * the order its first metric comes. */
+function PercentileTable({
+  percentiles,
+  line,
+  latestSeason,
+}: {
+  percentiles: MetricPercentile[]
+  line: ProjectedSeason
+  latestSeason: number
+}) {
+  const groups = [...new Set(percentiles.map(({ metric }) => metric.group))]
+  return (
+    <table>
+      <caption>
+        Percentiles among regulars ({REGULAR_MIN_PA}+ PA in {latestSeason})
+      </caption>
+      {groups.map((group) => (
+        <tbody key={group}>
+          <tr>
+            <th scope="rowgroup" colSpan={3}>
+              {group}
+            </th>
+          </tr>
+          {percentiles
+            .filter(({ metric }) => metric.group === group)
+            .map((ranked) => (
+              <tr key={ranked.metric.label}>
+                <th scope="row">{ranked.metric.label}</th>
+                <PercentileCells ranked={ranked} />
+              </tr>
+            ))}
+          {UNRANKED[group]?.map(([label, valueIn]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{valueIn(line).toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  )
+}
+
+/** A ranked row's value and percentile cells. */
+function PercentileCells({ ranked }: { ranked: MetricPercentile }) {
+  switch (ranked.kind) {
+    case 'doesntField':
+      return (
+        <>
+          <td>—</td>
+          <td>Doesn't field</td>
+        </>
+      )
+    case 'unranked':
+      return (
+        <>
+          <td>{ranked.metric.format(ranked.value)}</td>
+          <td>Not ranked</td>
+        </>
+      )
+    case 'ranked':
+      return (
+        <>
+          <td>{ranked.metric.format(ranked.value)}</td>
+          <td>
+            {/* The number is for the eye; assistive technology reads it as an ordinal. */}
+            <span aria-hidden="true">{ranked.percentile}</span>
+            <span className="sr-only">{ordinal(ranked.percentile)} percentile</span>
+          </td>
+        </>
+      )
+  }
 }
 
 // The counts the card sets side by side, from a season line or a projection.

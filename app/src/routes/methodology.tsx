@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseballDecimal, seasonRange } from '../format.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
-import { REGULAR_MIN_PA, regularsOf } from '../percentiles.ts'
+import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 
@@ -126,8 +126,7 @@ function Methodology() {
 function Percentiles({ snapshot }: { snapshot: Snapshot }) {
   const { season, hitters } = snapshot
   const projected = firstProjectedSeason(season)
-  const regulars = regularsOf(snapshot)
-  const fielders = regulars.filter((hitter) => hitter.position !== 'DH').length
+  const { regulars, fielders } = peerCounts(snapshot)
   return (
     <>
       <p>
@@ -136,7 +135,7 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
       </p>
       <ul>
         <li>
-          <strong>Regulars</strong> are hitters with at least {REGULAR_MIN_PA} PA in {season}: {regulars.length} of
+          <strong>Regulars</strong> are hitters with at least {REGULAR_MIN_PA} PA in {season}: {regulars} of
           the {hitters.length} {hitters.length === 1 ? 'hitter' : 'hitters'} on the board. A hitter with no line for{' '}
           {season} had no PA in it.
         </li>
