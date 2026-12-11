@@ -168,3 +168,24 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 ### Real feedback
 
 None yet. Feedback from real people is recorded here, apart from the simulated reviews.
+
+## Catchers' framing before ABS (#41)
+
+Projected WAR (approx.) now scales catchers' framing from before the ABS challenge system, as set out in [`pipeline/README.md`](pipeline/README.md#framing-before-abs). There's one departure from ADR-0003.
+
+### Catchers' framing from before ABS is scaled down
+
+- **What changed:** ADR-0003 counts Savant's Fielding Run Value as published. A catcher's fielding in 2024 and 2025, the seasons before ABS, now counts their framing at 0.73 of its value: `total_runs − (1 − 0.73) × framing_runs`. The factor is the standard deviation of catchers' framing runs in 2026 over their standard deviation in 2024 and 2025 pooled, 3.49 ÷ 4.78. Framing since ABS counts as published, and so does all of a non-catcher's fielding. Each build works the factor out again, so a refresh that adds an ABS season updates it. The snapshot's schema goes to v10, for the factor in `war_inputs`.
+- **Measured effect:** against framing counted in full, 74 of the 92 catchers' fielding moves. 21 move by a run or more over a full season, and 2 by 3 runs or more. 36 move by 0.1 wins or more in 2027, 20 of them on under a run of fielding, because Projected WAR (approx.) is rounded to 0.1. Willson Contreras, a first baseman in 2026, caught in 2024, so his fielding moves too, from +1.0 to +1.2, with his 2.4 wins unchanged.
+
+  | Catcher | Fielding a full season, before | After | 2027 Projected WAR (approx.), before | After |
+  | --- | --- | --- | --- | --- |
+  | Patrick Bailey | +24.5 | +20.0 | 2.5 | 2.2 |
+  | Alejandro Kirk | +22.3 | +19.1 | 3.5 | 3.3 |
+  | Austin Hedges | +11.3 | +8.6 | 1.3 | 1.1 |
+  | Edgar Quero | −15.6 | −13.1 | 0.5 | 0.7 |
+  | Austin Wells | +12.9 | +10.9 | 2.7 | 2.5 |
+  | Will Smith | −6.0 | −4.1 | 2.5 | 2.6 |
+
+- **Against leaving it out:** leaving 2024–25 framing out instead would have moved 54 catchers by a run or more and 29 by 3 runs or more, and taken Bailey to +7.8 and 1.4 wins. It would also have thrown away two of the three seasons of evidence for a skill that holds steady from season to season.
+- **Backtest, before and after:** none possible. The backtest scores projected wOBA, which fielding doesn't touch. Marcel's error is .0296 before and after.

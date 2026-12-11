@@ -1,6 +1,6 @@
 {
-  "schema_version": 9,
-  "built_at": "2026-12-11T12:34:48Z",
+  "schema_version": 10,
+  "built_at": "2026-12-11T20:55:08Z",
   "season": 2026,
   "league": [
     {
@@ -56,6 +56,7 @@
     "full_season_outs": 4374,
     "fielding_regression_outs": 10935,
     "baserunning_regression_pa": 1200,
+    "pre_abs_framing_factor": 0.73,
     "replacement_runs_per_600_pa": 20.0,
     "positional_adjustments": [
       {
@@ -1413,7 +1414,7 @@
       "projection": {
         "reliability": 0.18,
         "baserunning_runs_per_full_season": 0.0,
-        "fielding_runs_per_full_season": 3.2,
+        "fielding_runs_per_full_season": 3.1,
         "seasons": [
           {
             "season": 2027,
@@ -2169,7 +2170,7 @@
       "projection": {
         "reliability": 0.66,
         "baserunning_runs_per_full_season": -2.1,
-        "fielding_runs_per_full_season": -7.8,
+        "fielding_runs_per_full_season": -7.0,
         "seasons": [
           {
             "season": 2027,
@@ -2194,10 +2195,10 @@
             "woba": 0.286,
             "batting_runs": -6.6,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
-            "war": 0.3
+            "war": 0.4
           },
           {
             "season": 2028,
@@ -2222,10 +2223,10 @@
             "woba": 0.277,
             "batting_runs": -8.6,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
-            "war": 0.1
+            "war": 0.2
           },
           {
             "season": 2029,
@@ -2250,10 +2251,10 @@
             "woba": 0.268,
             "batting_runs": -10.5,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
-            "war": -0.1
+            "war": -0.0
           },
           {
             "season": 2030,
@@ -2278,10 +2279,10 @@
             "woba": 0.259,
             "batting_runs": -12.5,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
-            "war": -0.3
+            "war": -0.2
           },
           {
             "season": 2031,
@@ -2306,7 +2307,7 @@
             "woba": 0.249,
             "batting_runs": -14.7,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
             "war": -0.5
@@ -2334,10 +2335,10 @@
             "woba": 0.237,
             "batting_runs": -17.4,
             "baserunning_runs": -0.8,
-            "fielding_runs": -3.0,
+            "fielding_runs": -2.7,
             "positional_runs": 4.8,
             "replacement_runs": 8.8,
-            "war": -0.8
+            "war": -0.7
           }
         ]
       }
@@ -3429,7 +3430,7 @@
       "projection": {
         "reliability": 0.72,
         "baserunning_runs_per_full_season": -2.2,
-        "fielding_runs_per_full_season": -4.4,
+        "fielding_runs_per_full_season": -5.0,
         "seasons": [
           {
             "season": 2027,
@@ -3454,10 +3455,10 @@
             "woba": 0.301,
             "batting_runs": -4.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 1.0
+            "war": 0.9
           },
           {
             "season": 2028,
@@ -3482,7 +3483,7 @@
             "woba": 0.294,
             "batting_runs": -5.9,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": 0.8
@@ -3510,7 +3511,7 @@
             "woba": 0.285,
             "batting_runs": -8.4,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": 0.5
@@ -3538,10 +3539,10 @@
             "woba": 0.275,
             "batting_runs": -11.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 0.3
+            "war": 0.2
           },
           {
             "season": 2031,
@@ -3566,7 +3567,7 @@
             "woba": 0.265,
             "batting_runs": -13.8,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": -0.0
@@ -3594,7 +3595,7 @@
             "woba": 0.255,
             "batting_runs": -16.5,
             "baserunning_runs": -1.0,
-            "fielding_runs": -2.1,
+            "fielding_runs": -2.4,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": -0.3
@@ -3681,7 +3682,7 @@
       "projection": {
         "reliability": 0.63,
         "baserunning_runs_per_full_season": -1.5,
-        "fielding_runs_per_full_season": -8.9,
+        "fielding_runs_per_full_season": -8.1,
         "seasons": [
           {
             "season": 2027,
@@ -3706,7 +3707,7 @@
             "woba": 0.31,
             "batting_runs": -1.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 1.0
@@ -3734,7 +3735,7 @@
             "woba": 0.302,
             "batting_runs": -3.4,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 0.8
@@ -3762,7 +3763,7 @@
             "woba": 0.291,
             "batting_runs": -6.1,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 0.5
@@ -3790,10 +3791,10 @@
             "woba": 0.281,
             "batting_runs": -8.6,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": 0.2
+            "war": 0.3
           },
           {
             "season": 2031,
@@ -3818,10 +3819,10 @@
             "woba": 0.271,
             "batting_runs": -11.0,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": -0.0
+            "war": 0.0
           },
           {
             "season": 2032,
@@ -3846,10 +3847,10 @@
             "woba": 0.261,
             "batting_runs": -13.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": -3.8,
+            "fielding_runs": -3.5,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": -0.3
+            "war": -0.2
           }
         ]
       }
@@ -4437,7 +4438,7 @@
       "projection": {
         "reliability": 0.72,
         "baserunning_runs_per_full_season": -2.5,
-        "fielding_runs_per_full_season": 6.0,
+        "fielding_runs_per_full_season": 5.4,
         "seasons": [
           {
             "season": 2027,
@@ -4462,7 +4463,7 @@
             "woba": 0.267,
             "batting_runs": -14.2,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
             "war": 0.6
@@ -4490,10 +4491,10 @@
             "woba": 0.259,
             "batting_runs": -16.5,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
-            "war": 0.4
+            "war": 0.3
           },
           {
             "season": 2029,
@@ -4518,7 +4519,7 @@
             "woba": 0.251,
             "batting_runs": -18.8,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
             "war": 0.1
@@ -4546,7 +4547,7 @@
             "woba": 0.242,
             "batting_runs": -21.5,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
             "war": -0.2
@@ -4574,7 +4575,7 @@
             "woba": 0.234,
             "batting_runs": -23.8,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
             "war": -0.4
@@ -4602,7 +4603,7 @@
             "woba": 0.224,
             "batting_runs": -26.8,
             "baserunning_runs": -1.3,
-            "fielding_runs": 3.1,
+            "fielding_runs": 2.8,
             "positional_runs": 6.4,
             "replacement_runs": 11.8,
             "war": -0.7
@@ -5697,7 +5698,7 @@
       "projection": {
         "reliability": 0.74,
         "baserunning_runs_per_full_season": -4.3,
-        "fielding_runs_per_full_season": 3.8,
+        "fielding_runs_per_full_season": 3.3,
         "seasons": [
           {
             "season": 2027,
@@ -5722,7 +5723,7 @@
             "woba": 0.289,
             "batting_runs": -7.6,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
             "war": 1.0
@@ -5750,10 +5751,10 @@
             "woba": 0.28,
             "batting_runs": -10.2,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.8
+            "war": 0.7
           },
           {
             "season": 2029,
@@ -5778,7 +5779,7 @@
             "woba": 0.271,
             "batting_runs": -12.8,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
             "war": 0.5
@@ -5806,10 +5807,10 @@
             "woba": 0.263,
             "batting_runs": -15.0,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.3
+            "war": 0.2
           },
           {
             "season": 2031,
@@ -5834,10 +5835,10 @@
             "woba": 0.253,
             "batting_runs": -17.9,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": -0.0
+            "war": -0.1
           },
           {
             "season": 2032,
@@ -5862,7 +5863,7 @@
             "woba": 0.243,
             "batting_runs": -20.8,
             "baserunning_runs": -2.2,
-            "fielding_runs": 1.9,
+            "fielding_runs": 1.7,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
             "war": -0.3
@@ -6957,7 +6958,7 @@
       "projection": {
         "reliability": 0.43,
         "baserunning_runs_per_full_season": -0.3,
-        "fielding_runs_per_full_season": -0.8,
+        "fielding_runs_per_full_season": 0.0,
         "seasons": [
           {
             "season": 2027,
@@ -6982,7 +6983,7 @@
             "woba": 0.286,
             "batting_runs": -5.6,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
             "war": 0.6
@@ -7010,7 +7011,7 @@
             "woba": 0.28,
             "batting_runs": -6.8,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
             "war": 0.5
@@ -7038,7 +7039,7 @@
             "woba": 0.272,
             "batting_runs": -8.3,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
             "war": 0.3
@@ -7066,7 +7067,7 @@
             "woba": 0.264,
             "batting_runs": -9.8,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
             "war": 0.2
@@ -7094,10 +7095,10 @@
             "woba": 0.255,
             "batting_runs": -11.5,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
-            "war": -0.0
+            "war": 0.0
           },
           {
             "season": 2032,
@@ -7122,7 +7123,7 @@
             "woba": 0.245,
             "batting_runs": -13.4,
             "baserunning_runs": -0.1,
-            "fielding_runs": -0.3,
+            "fielding_runs": 0.0,
             "positional_runs": 4.2,
             "replacement_runs": 7.6,
             "war": -0.2
@@ -7965,7 +7966,7 @@
       "projection": {
         "reliability": 0.83,
         "baserunning_runs_per_full_season": -3.0,
-        "fielding_runs_per_full_season": 1.0,
+        "fielding_runs_per_full_season": 1.2,
         "seasons": [
           {
             "season": 2027,
@@ -7990,7 +7991,7 @@
             "woba": 0.356,
             "batting_runs": 17.3,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 2.4
@@ -8018,7 +8019,7 @@
             "woba": 0.349,
             "batting_runs": 14.3,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 2.1
@@ -8046,7 +8047,7 @@
             "woba": 0.341,
             "batting_runs": 10.8,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 1.8
@@ -8074,7 +8075,7 @@
             "woba": 0.332,
             "batting_runs": 6.9,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 1.4
@@ -8102,7 +8103,7 @@
             "woba": 0.322,
             "batting_runs": 2.6,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 0.9
@@ -8130,7 +8131,7 @@
             "woba": 0.311,
             "batting_runs": -2.2,
             "baserunning_runs": -2.3,
-            "fielding_runs": 0.8,
+            "fielding_runs": 0.9,
             "positional_runs": -9.5,
             "replacement_runs": 17.5,
             "war": 0.4
@@ -9225,7 +9226,7 @@
       "projection": {
         "reliability": 0.83,
         "baserunning_runs_per_full_season": 0.5,
-        "fielding_runs_per_full_season": -4.4,
+        "fielding_runs_per_full_season": -3.0,
         "seasons": [
           {
             "season": 2027,
@@ -9250,10 +9251,10 @@
             "woba": 0.296,
             "batting_runs": -8.1,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": 1.5
+            "war": 1.6
           },
           {
             "season": 2028,
@@ -9278,10 +9279,10 @@
             "woba": 0.289,
             "batting_runs": -10.9,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": 1.2
+            "war": 1.3
           },
           {
             "season": 2029,
@@ -9306,10 +9307,10 @@
             "woba": 0.281,
             "batting_runs": -14.2,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": 0.8
+            "war": 0.9
           },
           {
             "season": 2030,
@@ -9334,10 +9335,10 @@
             "woba": 0.273,
             "batting_runs": -17.4,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": 0.5
+            "war": 0.6
           },
           {
             "season": 2031,
@@ -9362,10 +9363,10 @@
             "woba": 0.264,
             "batting_runs": -21.1,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": 0.1
+            "war": 0.2
           },
           {
             "season": 2032,
@@ -9390,10 +9391,10 @@
             "woba": 0.254,
             "batting_runs": -25.1,
             "baserunning_runs": 0.4,
-            "fielding_runs": -3.1,
+            "fielding_runs": -2.1,
             "positional_runs": 8.8,
             "replacement_runs": 16.3,
-            "war": -0.3
+            "war": -0.2
           }
         ]
       }
@@ -10485,7 +10486,7 @@
       "projection": {
         "reliability": 0.67,
         "baserunning_runs_per_full_season": -2.0,
-        "fielding_runs_per_full_season": 11.3,
+        "fielding_runs_per_full_season": 8.6,
         "seasons": [
           {
             "season": 2027,
@@ -10510,10 +10511,10 @@
             "woba": 0.281,
             "batting_runs": -9.8,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 1.3
+            "war": 1.1
           },
           {
             "season": 2028,
@@ -10538,10 +10539,10 @@
             "woba": 0.275,
             "batting_runs": -11.5,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2029,
@@ -10566,10 +10567,10 @@
             "woba": 0.268,
             "batting_runs": -13.4,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 0.9
+            "war": 0.8
           },
           {
             "season": 2030,
@@ -10594,10 +10595,10 @@
             "woba": 0.262,
             "batting_runs": -15.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 0.7
+            "war": 0.6
           },
           {
             "season": 2031,
@@ -10622,10 +10623,10 @@
             "woba": 0.254,
             "batting_runs": -17.3,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 0.5
+            "war": 0.4
           },
           {
             "season": 2032,
@@ -10650,10 +10651,10 @@
             "woba": 0.245,
             "batting_runs": -19.8,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.6,
+            "fielding_runs": 4.3,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 0.2
+            "war": 0.1
           }
         ]
       }
@@ -11493,7 +11494,7 @@
       "projection": {
         "reliability": 0.43,
         "baserunning_runs_per_full_season": 0.5,
-        "fielding_runs_per_full_season": 0.6,
+        "fielding_runs_per_full_season": 1.4,
         "seasons": [
           {
             "season": 2027,
@@ -11518,7 +11519,7 @@
             "woba": 0.275,
             "batting_runs": -7.9,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
             "war": 0.5
@@ -11546,7 +11547,7 @@
             "woba": 0.27,
             "batting_runs": -8.9,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
             "war": 0.4
@@ -11574,7 +11575,7 @@
             "woba": 0.265,
             "batting_runs": -9.8,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
             "war": 0.3
@@ -11602,10 +11603,10 @@
             "woba": 0.258,
             "batting_runs": -11.2,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
-            "war": 0.1
+            "war": 0.2
           },
           {
             "season": 2031,
@@ -11630,7 +11631,7 @@
             "woba": 0.252,
             "batting_runs": -12.3,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
             "war": 0.0
@@ -11658,10 +11659,10 @@
             "woba": 0.244,
             "batting_runs": -13.9,
             "baserunning_runs": 0.2,
-            "fielding_runs": 0.2,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.8,
-            "war": -0.2
+            "war": -0.1
           }
         ]
       }
@@ -14517,7 +14518,7 @@
       "projection": {
         "reliability": 0.44,
         "baserunning_runs_per_full_season": -1.2,
-        "fielding_runs_per_full_season": -1.9,
+        "fielding_runs_per_full_season": -2.1,
         "seasons": [
           {
             "season": 2027,
@@ -14542,10 +14543,10 @@
             "woba": 0.3,
             "batting_runs": -3.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
-            "war": 0.9
+            "war": 0.8
           },
           {
             "season": 2028,
@@ -14570,7 +14571,7 @@
             "woba": 0.293,
             "batting_runs": -4.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": 0.7
@@ -14598,7 +14599,7 @@
             "woba": 0.287,
             "batting_runs": -5.9,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": 0.6
@@ -14626,7 +14627,7 @@
             "woba": 0.279,
             "batting_runs": -7.6,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": 0.4
@@ -14654,10 +14655,10 @@
             "woba": 0.271,
             "batting_runs": -9.2,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
-            "war": 0.3
+            "war": 0.2
           },
           {
             "season": 2032,
@@ -14682,7 +14683,7 @@
             "woba": 0.262,
             "batting_runs": -11.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": 0.1
@@ -17014,7 +17015,7 @@
       "projection": {
         "reliability": 0.71,
         "baserunning_runs_per_full_season": -0.7,
-        "fielding_runs_per_full_season": 14.2,
+        "fielding_runs_per_full_season": 13.6,
         "seasons": [
           {
             "season": 2027,
@@ -17039,10 +17040,10 @@
             "woba": 0.297,
             "batting_runs": -5.8,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
-            "war": 2.1
+            "war": 2.0
           },
           {
             "season": 2028,
@@ -17067,7 +17068,7 @@
             "woba": 0.295,
             "batting_runs": -6.4,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
             "war": 2.0
@@ -17095,7 +17096,7 @@
             "woba": 0.292,
             "batting_runs": -7.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
             "war": 1.9
@@ -17123,10 +17124,10 @@
             "woba": 0.287,
             "batting_runs": -8.8,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
-            "war": 1.8
+            "war": 1.7
           },
           {
             "season": 2031,
@@ -17151,7 +17152,7 @@
             "woba": 0.282,
             "batting_runs": -10.4,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
             "war": 1.6
@@ -17179,7 +17180,7 @@
             "woba": 0.276,
             "batting_runs": -12.2,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.6,
+            "fielding_runs": 7.3,
             "positional_runs": 6.7,
             "replacement_runs": 12.3,
             "war": 1.4
@@ -19511,7 +19512,7 @@
       "projection": {
         "reliability": 0.59,
         "baserunning_runs_per_full_season": 0.0,
-        "fielding_runs_per_full_season": 14.8,
+        "fielding_runs_per_full_season": 13.7,
         "seasons": [
           {
             "season": 2027,
@@ -19536,7 +19537,7 @@
             "woba": 0.28,
             "batting_runs": -9.1,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 1.4
@@ -19564,7 +19565,7 @@
             "woba": 0.273,
             "batting_runs": -10.9,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 1.2
@@ -19592,7 +19593,7 @@
             "woba": 0.265,
             "batting_runs": -13.0,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 1.0
@@ -19620,7 +19621,7 @@
             "woba": 0.258,
             "batting_runs": -14.8,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 0.8
@@ -19648,7 +19649,7 @@
             "woba": 0.249,
             "batting_runs": -17.1,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 0.6
@@ -19676,7 +19677,7 @@
             "woba": 0.239,
             "batting_runs": -19.7,
             "baserunning_runs": 0.0,
-            "fielding_runs": 6.8,
+            "fielding_runs": 6.3,
             "positional_runs": 5.7,
             "replacement_runs": 10.6,
             "war": 0.3
@@ -20725,7 +20726,7 @@
       "projection": {
         "reliability": 0.69,
         "baserunning_runs_per_full_season": -3.4,
-        "fielding_runs_per_full_season": 7.3,
+        "fielding_runs_per_full_season": 5.7,
         "seasons": [
           {
             "season": 2027,
@@ -20750,10 +20751,10 @@
             "woba": 0.277,
             "batting_runs": -9.9,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": 0.8
+            "war": 0.7
           },
           {
             "season": 2028,
@@ -20778,10 +20779,10 @@
             "woba": 0.272,
             "batting_runs": -11.1,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": 0.7
+            "war": 0.6
           },
           {
             "season": 2029,
@@ -20806,10 +20807,10 @@
             "woba": 0.266,
             "batting_runs": -12.6,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": 0.5
+            "war": 0.4
           },
           {
             "season": 2030,
@@ -20834,10 +20835,10 @@
             "woba": 0.258,
             "batting_runs": -14.7,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": 0.3
+            "war": 0.2
           },
           {
             "season": 2031,
@@ -20862,10 +20863,10 @@
             "woba": 0.249,
             "batting_runs": -17.0,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": 0.1
+            "war": -0.0
           },
           {
             "season": 2032,
@@ -20890,10 +20891,10 @@
             "woba": 0.241,
             "batting_runs": -19.1,
             "baserunning_runs": -1.5,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.5,
             "positional_runs": 5.6,
             "replacement_runs": 10.3,
-            "war": -0.1
+            "war": -0.2
           }
         ]
       }
@@ -20977,7 +20978,7 @@
       "projection": {
         "reliability": 0.5,
         "baserunning_runs_per_full_season": -1.1,
-        "fielding_runs_per_full_season": 2.8,
+        "fielding_runs_per_full_season": 1.5,
         "seasons": [
           {
             "season": 2027,
@@ -21002,10 +21003,10 @@
             "woba": 0.291,
             "batting_runs": -4.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
-            "war": 0.8
+            "war": 0.7
           },
           {
             "season": 2028,
@@ -21030,7 +21031,7 @@
             "woba": 0.288,
             "batting_runs": -5.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
             "war": 0.7
@@ -21058,7 +21059,7 @@
             "woba": 0.283,
             "batting_runs": -6.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
             "war": 0.6
@@ -21086,7 +21087,7 @@
             "woba": 0.279,
             "batting_runs": -7.0,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
             "war": 0.5
@@ -21114,7 +21115,7 @@
             "woba": 0.273,
             "batting_runs": -8.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
             "war": 0.4
@@ -21142,7 +21143,7 @@
             "woba": 0.266,
             "batting_runs": -9.5,
             "baserunning_runs": -0.4,
-            "fielding_runs": 0.9,
+            "fielding_runs": 0.5,
             "positional_runs": 4.2,
             "replacement_runs": 7.7,
             "war": 0.3
@@ -22214,7 +22215,7 @@
       "projection": {
         "reliability": 0.23,
         "baserunning_runs_per_full_season": -0.4,
-        "fielding_runs_per_full_season": 3.1,
+        "fielding_runs_per_full_season": 3.0,
         "seasons": [
           {
             "season": 2027,
@@ -22718,7 +22719,7 @@
       "projection": {
         "reliability": 0.44,
         "baserunning_runs_per_full_season": -2.1,
-        "fielding_runs_per_full_season": -1.6,
+        "fielding_runs_per_full_season": -1.1,
         "seasons": [
           {
             "season": 2027,
@@ -22743,7 +22744,7 @@
             "woba": 0.313,
             "batting_runs": -0.6,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 1.2
@@ -22771,7 +22772,7 @@
             "woba": 0.31,
             "batting_runs": -1.3,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 1.1
@@ -22799,7 +22800,7 @@
             "woba": 0.307,
             "batting_runs": -1.9,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 1.0
@@ -22827,7 +22828,7 @@
             "woba": 0.303,
             "batting_runs": -2.8,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.9
@@ -22855,7 +22856,7 @@
             "woba": 0.296,
             "batting_runs": -4.2,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.8
@@ -22883,7 +22884,7 @@
             "woba": 0.29,
             "batting_runs": -5.5,
             "baserunning_runs": -0.8,
-            "fielding_runs": -0.6,
+            "fielding_runs": -0.4,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.7
@@ -23703,7 +23704,7 @@
       "projection": {
         "reliability": 0.42,
         "baserunning_runs_per_full_season": 1.0,
-        "fielding_runs_per_full_season": 6.0,
+        "fielding_runs_per_full_season": 4.6,
         "seasons": [
           {
             "season": 2027,
@@ -23728,7 +23729,7 @@
             "woba": 0.289,
             "batting_runs": -5.7,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 1.0
@@ -23756,7 +23757,7 @@
             "woba": 0.285,
             "batting_runs": -6.6,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.9
@@ -23784,7 +23785,7 @@
             "woba": 0.281,
             "batting_runs": -7.4,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.8
@@ -23812,7 +23813,7 @@
             "woba": 0.276,
             "batting_runs": -8.4,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.7
@@ -23840,10 +23841,10 @@
             "woba": 0.269,
             "batting_runs": -10.0,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
-            "war": 0.6
+            "war": 0.5
           },
           {
             "season": 2032,
@@ -23868,7 +23869,7 @@
             "woba": 0.262,
             "batting_runs": -11.5,
             "baserunning_runs": 0.4,
-            "fielding_runs": 2.2,
+            "fielding_runs": 1.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.4
@@ -24207,7 +24208,7 @@
       "projection": {
         "reliability": 0.73,
         "baserunning_runs_per_full_season": -2.4,
-        "fielding_runs_per_full_season": -11.6,
+        "fielding_runs_per_full_season": -10.6,
         "seasons": [
           {
             "season": 2027,
@@ -24232,7 +24233,7 @@
             "woba": 0.289,
             "batting_runs": -6.8,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.3
@@ -24260,7 +24261,7 @@
             "woba": 0.282,
             "batting_runs": -8.6,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.1
@@ -24288,7 +24289,7 @@
             "woba": 0.273,
             "batting_runs": -10.8,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": -0.1
@@ -24316,10 +24317,10 @@
             "woba": 0.265,
             "batting_runs": -12.9,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
-            "war": -0.4
+            "war": -0.3
           },
           {
             "season": 2031,
@@ -24344,10 +24345,10 @@
             "woba": 0.256,
             "batting_runs": -15.1,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
-            "war": -0.6
+            "war": -0.5
           },
           {
             "season": 2032,
@@ -24372,10 +24373,10 @@
             "woba": 0.248,
             "batting_runs": -17.1,
             "baserunning_runs": -1.1,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.7,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
-            "war": -0.8
+            "war": -0.7
           }
         ]
       }
@@ -25421,7 +25422,7 @@
       "projection": {
         "reliability": 0.23,
         "baserunning_runs_per_full_season": -0.4,
-        "fielding_runs_per_full_season": -1.8,
+        "fielding_runs_per_full_season": -2.1,
         "seasons": [
           {
             "season": 2027,
@@ -27437,7 +27438,7 @@
       "projection": {
         "reliability": 0.44,
         "baserunning_runs_per_full_season": -0.6,
-        "fielding_runs_per_full_season": -2.3,
+        "fielding_runs_per_full_season": -1.9,
         "seasons": [
           {
             "season": 2027,
@@ -27462,10 +27463,10 @@
             "woba": 0.293,
             "batting_runs": -4.8,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
-            "war": 0.7
+            "war": 0.8
           },
           {
             "season": 2028,
@@ -27490,7 +27491,7 @@
             "woba": 0.284,
             "batting_runs": -6.8,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.5
@@ -27518,7 +27519,7 @@
             "woba": 0.276,
             "batting_runs": -8.4,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.4
@@ -27546,7 +27547,7 @@
             "woba": 0.267,
             "batting_runs": -10.3,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": 0.2
@@ -27574,10 +27575,10 @@
             "woba": 0.258,
             "batting_runs": -12.2,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
-            "war": -0.0
+            "war": 0.0
           },
           {
             "season": 2032,
@@ -27602,7 +27603,7 @@
             "woba": 0.248,
             "batting_runs": -14.3,
             "baserunning_runs": -0.2,
-            "fielding_runs": -0.9,
+            "fielding_runs": -0.7,
             "positional_runs": 4.6,
             "replacement_runs": 8.5,
             "war": -0.2
@@ -28193,7 +28194,7 @@
       "projection": {
         "reliability": 0.74,
         "baserunning_runs_per_full_season": -1.4,
-        "fielding_runs_per_full_season": -9.1,
+        "fielding_runs_per_full_season": -7.5,
         "seasons": [
           {
             "season": 2027,
@@ -28218,10 +28219,10 @@
             "woba": 0.309,
             "batting_runs": -2.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 1.1
+            "war": 1.2
           },
           {
             "season": 2028,
@@ -28246,10 +28247,10 @@
             "woba": 0.306,
             "batting_runs": -2.9,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 1.0
+            "war": 1.1
           },
           {
             "season": 2029,
@@ -28274,10 +28275,10 @@
             "woba": 0.301,
             "batting_runs": -4.3,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.8
+            "war": 0.9
           },
           {
             "season": 2030,
@@ -28302,10 +28303,10 @@
             "woba": 0.295,
             "batting_runs": -6.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.7
+            "war": 0.8
           },
           {
             "season": 2031,
@@ -28330,10 +28331,10 @@
             "woba": 0.29,
             "batting_runs": -7.4,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.5
+            "war": 0.6
           },
           {
             "season": 2032,
@@ -28358,10 +28359,10 @@
             "woba": 0.283,
             "batting_runs": -9.4,
             "baserunning_runs": -0.7,
-            "fielding_runs": -4.6,
+            "fielding_runs": -3.8,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.3
+            "war": 0.4
           }
         ]
       }
@@ -28949,7 +28950,7 @@
       "projection": {
         "reliability": 0.3,
         "baserunning_runs_per_full_season": -0.4,
-        "fielding_runs_per_full_season": 0.4,
+        "fielding_runs_per_full_season": 0.2,
         "seasons": [
           {
             "season": 2027,
@@ -29705,7 +29706,7 @@
       "projection": {
         "reliability": 0.41,
         "baserunning_runs_per_full_season": -1.2,
-        "fielding_runs_per_full_season": 9.3,
+        "fielding_runs_per_full_season": 9.1,
         "seasons": [
           {
             "season": 2027,
@@ -34195,7 +34196,7 @@
       "projection": {
         "reliability": 0.51,
         "baserunning_runs_per_full_season": 0.3,
-        "fielding_runs_per_full_season": -0.7,
+        "fielding_runs_per_full_season": -1.8,
         "seasons": [
           {
             "season": 2027,
@@ -34220,7 +34221,7 @@
             "woba": 0.298,
             "batting_runs": -3.6,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.9
@@ -34248,7 +34249,7 @@
             "woba": 0.293,
             "batting_runs": -4.7,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.8
@@ -34276,7 +34277,7 @@
             "woba": 0.289,
             "batting_runs": -5.5,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.7
@@ -34304,7 +34305,7 @@
             "woba": 0.285,
             "batting_runs": -6.3,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.6
@@ -34332,7 +34333,7 @@
             "woba": 0.278,
             "batting_runs": -7.7,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.5
@@ -34360,7 +34361,7 @@
             "woba": 0.271,
             "batting_runs": -9.2,
             "baserunning_runs": 0.1,
-            "fielding_runs": -0.2,
+            "fielding_runs": -0.6,
             "positional_runs": 4.5,
             "replacement_runs": 8.2,
             "war": 0.3
@@ -36211,7 +36212,7 @@
       "projection": {
         "reliability": 0.74,
         "baserunning_runs_per_full_season": -2.3,
-        "fielding_runs_per_full_season": -12.7,
+        "fielding_runs_per_full_season": -11.8,
         "seasons": [
           {
             "season": 2027,
@@ -36236,10 +36237,10 @@
             "woba": 0.302,
             "batting_runs": -3.9,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
-            "war": 0.6
+            "war": 0.7
           },
           {
             "season": 2028,
@@ -36264,10 +36265,10 @@
             "woba": 0.299,
             "batting_runs": -4.7,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
-            "war": 0.5
+            "war": 0.6
           },
           {
             "season": 2029,
@@ -36292,7 +36293,7 @@
             "woba": 0.296,
             "batting_runs": -5.5,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
             "war": 0.5
@@ -36320,10 +36321,10 @@
             "woba": 0.291,
             "batting_runs": -6.9,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
-            "war": 0.3
+            "war": 0.4
           },
           {
             "season": 2031,
@@ -36348,7 +36349,7 @@
             "woba": 0.285,
             "batting_runs": -8.6,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
             "war": 0.2
@@ -36376,10 +36377,10 @@
             "woba": 0.28,
             "batting_runs": -10.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.8,
             "positional_runs": 6.1,
             "replacement_runs": 11.3,
-            "war": 0.0
+            "war": 0.1
           }
         ]
       }
@@ -37975,7 +37976,7 @@
       "projection": {
         "reliability": 0.78,
         "baserunning_runs_per_full_season": -4.2,
-        "fielding_runs_per_full_season": -6.2,
+        "fielding_runs_per_full_season": -4.9,
         "seasons": [
           {
             "season": 2027,
@@ -38000,10 +38001,10 @@
             "woba": 0.297,
             "batting_runs": -6.4,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
-            "war": 0.8
+            "war": 0.9
           },
           {
             "season": 2028,
@@ -38028,10 +38029,10 @@
             "woba": 0.296,
             "batting_runs": -6.7,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
-            "war": 0.8
+            "war": 0.9
           },
           {
             "season": 2029,
@@ -38056,10 +38057,10 @@
             "woba": 0.294,
             "batting_runs": -7.4,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
-            "war": 0.7
+            "war": 0.8
           },
           {
             "season": 2030,
@@ -38084,10 +38085,10 @@
             "woba": 0.292,
             "batting_runs": -8.0,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
-            "war": 0.7
+            "war": 0.8
           },
           {
             "season": 2031,
@@ -38112,10 +38113,10 @@
             "woba": 0.288,
             "batting_runs": -9.4,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
-            "war": 0.5
+            "war": 0.6
           },
           {
             "season": 2032,
@@ -38140,7 +38141,7 @@
             "woba": 0.283,
             "batting_runs": -11.1,
             "baserunning_runs": -2.5,
-            "fielding_runs": -3.6,
+            "fielding_runs": -2.9,
             "positional_runs": 7.3,
             "replacement_runs": 13.5,
             "war": 0.4
@@ -38937,7 +38938,7 @@
       "projection": {
         "reliability": 0.87,
         "baserunning_runs_per_full_season": -2.5,
-        "fielding_runs_per_full_season": 0.8,
+        "fielding_runs_per_full_season": 0.5,
         "seasons": [
           {
             "season": 2027,
@@ -38962,10 +38963,10 @@
             "woba": 0.337,
             "batting_runs": 10.1,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
-            "war": 4.0
+            "war": 3.9
           },
           {
             "season": 2028,
@@ -38990,10 +38991,10 @@
             "woba": 0.335,
             "batting_runs": 9.2,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
-            "war": 3.9
+            "war": 3.8
           },
           {
             "season": 2029,
@@ -39018,10 +39019,10 @@
             "woba": 0.331,
             "batting_runs": 7.3,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
-            "war": 3.7
+            "war": 3.6
           },
           {
             "season": 2030,
@@ -39046,7 +39047,7 @@
             "woba": 0.328,
             "batting_runs": 5.8,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
             "war": 3.5
@@ -39074,7 +39075,7 @@
             "woba": 0.322,
             "batting_runs": 2.9,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
             "war": 3.2
@@ -39102,10 +39103,10 @@
             "woba": 0.317,
             "batting_runs": 0.5,
             "baserunning_runs": -2.1,
-            "fielding_runs": 0.7,
+            "fielding_runs": 0.4,
             "positional_runs": 10.6,
             "replacement_runs": 19.5,
-            "war": 3.0
+            "war": 2.9
           }
         ]
       }
@@ -39166,7 +39167,7 @@
       "projection": {
         "reliability": 0.35,
         "baserunning_runs_per_full_season": -0.6,
-        "fielding_runs_per_full_season": 1.3,
+        "fielding_runs_per_full_season": 1.2,
         "seasons": [
           {
             "season": 2027,
@@ -39191,7 +39192,7 @@
             "woba": 0.29,
             "batting_runs": -5.2,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.8
@@ -39219,7 +39220,7 @@
             "woba": 0.286,
             "batting_runs": -6.0,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.7
@@ -39247,7 +39248,7 @@
             "woba": 0.282,
             "batting_runs": -6.8,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.6
@@ -39275,7 +39276,7 @@
             "woba": 0.277,
             "batting_runs": -7.8,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.5
@@ -39303,7 +39304,7 @@
             "woba": 0.271,
             "batting_runs": -9.0,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.4
@@ -39331,7 +39332,7 @@
             "woba": 0.265,
             "batting_runs": -10.2,
             "baserunning_runs": -0.2,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.4,
             "positional_runs": 4.4,
             "replacement_runs": 8.1,
             "war": 0.3
@@ -40861,7 +40862,7 @@
       "projection": {
         "reliability": 0.25,
         "baserunning_runs_per_full_season": -0.4,
-        "fielding_runs_per_full_season": 5.3,
+        "fielding_runs_per_full_season": 4.4,
         "seasons": [
           {
             "season": 2027,
@@ -40886,10 +40887,10 @@
             "woba": 0.286,
             "batting_runs": -5.3,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
-            "war": 0.8
+            "war": 0.7
           },
           {
             "season": 2028,
@@ -40914,7 +40915,7 @@
             "woba": 0.285,
             "batting_runs": -5.5,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
             "war": 0.7
@@ -40942,7 +40943,7 @@
             "woba": 0.282,
             "batting_runs": -6.0,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
             "war": 0.7
@@ -40970,7 +40971,7 @@
             "woba": 0.279,
             "batting_runs": -6.5,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
             "war": 0.6
@@ -40998,7 +40999,7 @@
             "woba": 0.274,
             "batting_runs": -7.4,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
             "war": 0.5
@@ -41026,10 +41027,10 @@
             "woba": 0.27,
             "batting_runs": -8.1,
             "baserunning_runs": -0.1,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.4,
             "positional_runs": 3.9,
             "replacement_runs": 7.2,
-            "war": 0.5
+            "war": 0.4
           }
         ]
       }
@@ -43358,7 +43359,7 @@
       "projection": {
         "reliability": 0.7,
         "baserunning_runs_per_full_season": -1.9,
-        "fielding_runs_per_full_season": -6.3,
+        "fielding_runs_per_full_season": -5.4,
         "seasons": [
           {
             "season": 2027,
@@ -43383,10 +43384,10 @@
             "woba": 0.321,
             "batting_runs": 1.2,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": 1.3
+            "war": 1.4
           },
           {
             "season": 2028,
@@ -43411,7 +43412,7 @@
             "woba": 0.319,
             "batting_runs": 0.7,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 1.3
@@ -43439,7 +43440,7 @@
             "woba": 0.314,
             "batting_runs": -0.5,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 1.2
@@ -43467,10 +43468,10 @@
             "woba": 0.309,
             "batting_runs": -1.7,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": 1.0
+            "war": 1.1
           },
           {
             "season": 2031,
@@ -43495,7 +43496,7 @@
             "woba": 0.304,
             "batting_runs": -3.0,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
             "war": 0.9
@@ -43523,10 +43524,10 @@
             "woba": 0.297,
             "batting_runs": -4.7,
             "baserunning_runs": -0.8,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.3,
             "positional_runs": 5.4,
             "replacement_runs": 9.9,
-            "war": 0.7
+            "war": 0.8
           }
         ]
       }
@@ -43610,7 +43611,7 @@
       "projection": {
         "reliability": 0.86,
         "baserunning_runs_per_full_season": -2.5,
-        "fielding_runs_per_full_season": 4.3,
+        "fielding_runs_per_full_season": 2.6,
         "seasons": [
           {
             "season": 2027,
@@ -43635,10 +43636,10 @@
             "woba": 0.337,
             "batting_runs": 9.2,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 3.9
+            "war": 3.8
           },
           {
             "season": 2028,
@@ -43663,10 +43664,10 @@
             "woba": 0.334,
             "batting_runs": 7.9,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 3.8
+            "war": 3.6
           },
           {
             "season": 2029,
@@ -43691,10 +43692,10 @@
             "woba": 0.33,
             "batting_runs": 6.2,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 3.6
+            "war": 3.5
           },
           {
             "season": 2030,
@@ -43719,10 +43720,10 @@
             "woba": 0.325,
             "batting_runs": 4.0,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 3.4
+            "war": 3.2
           },
           {
             "season": 2031,
@@ -43747,10 +43748,10 @@
             "woba": 0.319,
             "batting_runs": 1.3,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 3.1
+            "war": 3.0
           },
           {
             "season": 2032,
@@ -43775,10 +43776,10 @@
             "woba": 0.312,
             "batting_runs": -1.8,
             "baserunning_runs": -1.9,
-            "fielding_runs": 3.3,
+            "fielding_runs": 2.0,
             "positional_runs": 9.7,
             "replacement_runs": 17.9,
-            "war": 2.8
+            "war": 2.6
           }
         ]
       }
@@ -43862,7 +43863,7 @@
       "projection": {
         "reliability": 0.75,
         "baserunning_runs_per_full_season": -1.2,
-        "fielding_runs_per_full_season": 1.9,
+        "fielding_runs_per_full_season": 1.5,
         "seasons": [
           {
             "season": 2027,
@@ -43887,10 +43888,10 @@
             "woba": 0.291,
             "batting_runs": -7.9,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
-            "war": 1.3
+            "war": 1.2
           },
           {
             "season": 2028,
@@ -43915,7 +43916,7 @@
             "woba": 0.289,
             "batting_runs": -8.5,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.2
@@ -43943,10 +43944,10 @@
             "woba": 0.285,
             "batting_runs": -9.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2030,
@@ -43971,7 +43972,7 @@
             "woba": 0.28,
             "batting_runs": -11.4,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 0.9
@@ -43999,7 +44000,7 @@
             "woba": 0.275,
             "batting_runs": -13.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 0.7
@@ -44027,7 +44028,7 @@
             "woba": 0.269,
             "batting_runs": -14.9,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 0.5
@@ -44870,7 +44871,7 @@
       "projection": {
         "reliability": 0.81,
         "baserunning_runs_per_full_season": -2.6,
-        "fielding_runs_per_full_season": -9.2,
+        "fielding_runs_per_full_season": -7.9,
         "seasons": [
           {
             "season": 2027,
@@ -44895,10 +44896,10 @@
             "woba": 0.325,
             "batting_runs": 3.5,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 2.0
+            "war": 2.1
           },
           {
             "season": 2028,
@@ -44923,10 +44924,10 @@
             "woba": 0.321,
             "batting_runs": 1.9,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 1.8
+            "war": 1.9
           },
           {
             "season": 2029,
@@ -44951,10 +44952,10 @@
             "woba": 0.317,
             "batting_runs": 0.4,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 1.7
+            "war": 1.8
           },
           {
             "season": 2030,
@@ -44979,10 +44980,10 @@
             "woba": 0.312,
             "batting_runs": -1.6,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 1.5
+            "war": 1.6
           },
           {
             "season": 2031,
@@ -45007,10 +45008,10 @@
             "woba": 0.307,
             "batting_runs": -3.5,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 1.3
+            "war": 1.4
           },
           {
             "season": 2032,
@@ -45035,10 +45036,10 @@
             "woba": 0.3,
             "batting_runs": -6.2,
             "baserunning_runs": -1.8,
-            "fielding_runs": -6.2,
+            "fielding_runs": -5.4,
             "positional_runs": 8.5,
             "replacement_runs": 15.6,
-            "war": 1.0
+            "war": 1.1
           }
         ]
       }
@@ -45122,7 +45123,7 @@
       "projection": {
         "reliability": 0.18,
         "baserunning_runs_per_full_season": 0.4,
-        "fielding_runs_per_full_season": 1.6,
+        "fielding_runs_per_full_season": 1.0,
         "seasons": [
           {
             "season": 2027,
@@ -45147,7 +45148,7 @@
             "woba": 0.305,
             "batting_runs": -1.9,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
             "war": 1.0
@@ -45175,7 +45176,7 @@
             "woba": 0.302,
             "batting_runs": -2.5,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
             "war": 0.9
@@ -45203,7 +45204,7 @@
             "woba": 0.298,
             "batting_runs": -3.2,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
             "war": 0.8
@@ -45231,7 +45232,7 @@
             "woba": 0.294,
             "batting_runs": -3.9,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
             "war": 0.8
@@ -45259,7 +45260,7 @@
             "woba": 0.289,
             "batting_runs": -4.7,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
             "war": 0.7
@@ -45287,10 +45288,10 @@
             "woba": 0.282,
             "batting_runs": -6.0,
             "baserunning_runs": 0.1,
-            "fielding_runs": 0.5,
+            "fielding_runs": 0.3,
             "positional_runs": 3.8,
             "replacement_runs": 7.1,
-            "war": 0.6
+            "war": 0.5
           }
         ]
       }
@@ -48833,7 +48834,7 @@
       "projection": {
         "reliability": 0.51,
         "baserunning_runs_per_full_season": 1.1,
-        "fielding_runs_per_full_season": -5.8,
+        "fielding_runs_per_full_season": -5.4,
         "seasons": [
           {
             "season": 2027,
@@ -48858,10 +48859,10 @@
             "woba": 0.297,
             "batting_runs": -5.0,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
-            "war": 0.9
+            "war": 1.0
           },
           {
             "season": 2028,
@@ -48886,7 +48887,7 @@
             "woba": 0.292,
             "batting_runs": -6.3,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
             "war": 0.8
@@ -48914,10 +48915,10 @@
             "woba": 0.286,
             "batting_runs": -7.9,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
-            "war": 0.6
+            "war": 0.7
           },
           {
             "season": 2030,
@@ -48942,7 +48943,7 @@
             "woba": 0.281,
             "batting_runs": -9.2,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
             "war": 0.5
@@ -48970,7 +48971,7 @@
             "woba": 0.274,
             "batting_runs": -11.0,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
             "war": 0.3
@@ -48998,10 +48999,10 @@
             "woba": 0.267,
             "batting_runs": -12.8,
             "baserunning_runs": 0.5,
-            "fielding_runs": -2.7,
+            "fielding_runs": -2.5,
             "positional_runs": 5.8,
             "replacement_runs": 10.6,
-            "war": 0.1
+            "war": 0.2
           }
         ]
       }
@@ -50597,7 +50598,7 @@
       "projection": {
         "reliability": 0.48,
         "baserunning_runs_per_full_season": -1.7,
-        "fielding_runs_per_full_season": 9.1,
+        "fielding_runs_per_full_season": 9.7,
         "seasons": [
           {
             "season": 2027,
@@ -50622,7 +50623,7 @@
             "woba": 0.276,
             "batting_runs": -8.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.8
@@ -50650,7 +50651,7 @@
             "woba": 0.276,
             "batting_runs": -8.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.8
@@ -50678,10 +50679,10 @@
             "woba": 0.275,
             "batting_runs": -8.8,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
-            "war": 0.7
+            "war": 0.8
           },
           {
             "season": 2030,
@@ -50706,7 +50707,7 @@
             "woba": 0.274,
             "batting_runs": -9.0,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.7
@@ -50734,7 +50735,7 @@
             "woba": 0.271,
             "batting_runs": -9.6,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.7
@@ -50762,7 +50763,7 @@
             "woba": 0.267,
             "batting_runs": -10.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": 3.4,
+            "fielding_runs": 3.6,
             "positional_runs": 4.7,
             "replacement_runs": 8.6,
             "war": 0.6
@@ -51353,7 +51354,7 @@
       "projection": {
         "reliability": 0.7,
         "baserunning_runs_per_full_season": -2.2,
-        "fielding_runs_per_full_season": 0.2,
+        "fielding_runs_per_full_season": 0.6,
         "seasons": [
           {
             "season": 2027,
@@ -51378,7 +51379,7 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.7
@@ -51406,7 +51407,7 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.7
@@ -51434,7 +51435,7 @@
             "woba": 0.315,
             "batting_runs": -0.3,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.6
@@ -51462,7 +51463,7 @@
             "woba": 0.313,
             "batting_runs": -0.8,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.6
@@ -51490,7 +51491,7 @@
             "woba": 0.31,
             "batting_runs": -1.7,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.5
@@ -51518,7 +51519,7 @@
             "woba": 0.307,
             "batting_runs": -2.5,
             "baserunning_runs": -1.1,
-            "fielding_runs": 0.1,
+            "fielding_runs": 0.3,
             "positional_runs": 6.1,
             "replacement_runs": 11.2,
             "war": 1.4
@@ -52086,7 +52087,7 @@
       "projection": {
         "reliability": 0.26,
         "baserunning_runs_per_full_season": -1.3,
-        "fielding_runs_per_full_season": 1.5,
+        "fielding_runs_per_full_season": 1.6,
         "seasons": [
           {
             "season": 2027,
@@ -53598,7 +53599,7 @@
       "projection": {
         "reliability": 0.73,
         "baserunning_runs_per_full_season": -1.7,
-        "fielding_runs_per_full_season": 9.1,
+        "fielding_runs_per_full_season": 8.5,
         "seasons": [
           {
             "season": 2027,
@@ -53623,7 +53624,7 @@
             "woba": 0.287,
             "batting_runs": -9.2,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.5
@@ -53651,10 +53652,10 @@
             "woba": 0.286,
             "batting_runs": -9.5,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
-            "war": 1.5
+            "war": 1.4
           },
           {
             "season": 2029,
@@ -53679,7 +53680,7 @@
             "woba": 0.284,
             "batting_runs": -10.2,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.4
@@ -53707,7 +53708,7 @@
             "woba": 0.281,
             "batting_runs": -11.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.3
@@ -53735,7 +53736,7 @@
             "woba": 0.278,
             "batting_runs": -12.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.2
@@ -53763,7 +53764,7 @@
             "woba": 0.274,
             "batting_runs": -13.3,
             "baserunning_runs": -1.0,
-            "fielding_runs": 5.1,
+            "fielding_runs": 4.8,
             "positional_runs": 7.0,
             "replacement_runs": 12.9,
             "war": 1.1
@@ -54102,7 +54103,7 @@
       "projection": {
         "reliability": 0.76,
         "baserunning_runs_per_full_season": -1.3,
-        "fielding_runs_per_full_season": 8.7,
+        "fielding_runs_per_full_season": 8.8,
         "seasons": [
           {
             "season": 2027,
@@ -54127,7 +54128,7 @@
             "woba": 0.289,
             "batting_runs": -8.1,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
             "war": 1.5
@@ -54155,7 +54156,7 @@
             "woba": 0.285,
             "batting_runs": -9.3,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
             "war": 1.4
@@ -54183,10 +54184,10 @@
             "woba": 0.281,
             "batting_runs": -10.5,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
-            "war": 1.2
+            "war": 1.3
           },
           {
             "season": 2030,
@@ -54211,7 +54212,7 @@
             "woba": 0.276,
             "batting_runs": -12.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
             "war": 1.1
@@ -54239,7 +54240,7 @@
             "woba": 0.27,
             "batting_runs": -13.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
             "war": 0.9
@@ -54267,7 +54268,7 @@
             "woba": 0.263,
             "batting_runs": -15.9,
             "baserunning_runs": -0.7,
-            "fielding_runs": 4.6,
+            "fielding_runs": 4.7,
             "positional_runs": 6.6,
             "replacement_runs": 12.2,
             "war": 0.7
@@ -55339,7 +55340,7 @@
       "projection": {
         "reliability": 0.58,
         "baserunning_runs_per_full_season": -1.1,
-        "fielding_runs_per_full_season": -0.1,
+        "fielding_runs_per_full_season": -0.5,
         "seasons": [
           {
             "season": 2027,
@@ -55364,7 +55365,7 @@
             "woba": 0.282,
             "batting_runs": -6.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
             "war": 0.5
@@ -55392,10 +55393,10 @@
             "woba": 0.28,
             "batting_runs": -6.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
-            "war": 0.5
+            "war": 0.4
           },
           {
             "season": 2029,
@@ -55420,7 +55421,7 @@
             "woba": 0.278,
             "batting_runs": -7.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
             "war": 0.4
@@ -55448,10 +55449,10 @@
             "woba": 0.274,
             "batting_runs": -7.8,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
-            "war": 0.4
+            "war": 0.3
           },
           {
             "season": 2031,
@@ -55476,7 +55477,7 @@
             "woba": 0.27,
             "batting_runs": -8.6,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
             "war": 0.3
@@ -55504,7 +55505,7 @@
             "woba": 0.266,
             "batting_runs": -9.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": -0.0,
+            "fielding_runs": -0.2,
             "positional_runs": 4.1,
             "replacement_runs": 7.6,
             "war": 0.2
@@ -56599,7 +56600,7 @@
       "projection": {
         "reliability": 0.73,
         "baserunning_runs_per_full_season": 0.1,
-        "fielding_runs_per_full_season": 2.5,
+        "fielding_runs_per_full_season": 1.8,
         "seasons": [
           {
             "season": 2027,
@@ -56624,10 +56625,10 @@
             "woba": 0.292,
             "batting_runs": -5.7,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2028,
@@ -56652,10 +56653,10 @@
             "woba": 0.293,
             "batting_runs": -5.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2029,
@@ -56680,10 +56681,10 @@
             "woba": 0.293,
             "batting_runs": -5.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2030,
@@ -56708,10 +56709,10 @@
             "woba": 0.293,
             "batting_runs": -5.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2031,
@@ -56736,7 +56737,7 @@
             "woba": 0.29,
             "batting_runs": -6.2,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
             "war": 1.0
@@ -56764,7 +56765,7 @@
             "woba": 0.287,
             "batting_runs": -6.9,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.1,
+            "fielding_runs": 0.8,
             "positional_runs": 5.3,
             "replacement_runs": 9.7,
             "war": 0.9
@@ -58867,7 +58868,7 @@
       "projection": {
         "reliability": 0.67,
         "baserunning_runs_per_full_season": -0.1,
-        "fielding_runs_per_full_season": 3.9,
+        "fielding_runs_per_full_season": 2.6,
         "seasons": [
           {
             "season": 2027,
@@ -58892,10 +58893,10 @@
             "woba": 0.281,
             "batting_runs": -8.7,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.9
+            "war": 0.8
           },
           {
             "season": 2028,
@@ -58920,10 +58921,10 @@
             "woba": 0.278,
             "batting_runs": -9.4,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.8
+            "war": 0.7
           },
           {
             "season": 2029,
@@ -58948,10 +58949,10 @@
             "woba": 0.274,
             "batting_runs": -10.4,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.7
+            "war": 0.6
           },
           {
             "season": 2030,
@@ -58976,10 +58977,10 @@
             "woba": 0.269,
             "batting_runs": -11.6,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.6
+            "war": 0.5
           },
           {
             "season": 2031,
@@ -59004,10 +59005,10 @@
             "woba": 0.262,
             "batting_runs": -13.4,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.4
+            "war": 0.3
           },
           {
             "season": 2032,
@@ -59032,10 +59033,10 @@
             "woba": 0.257,
             "batting_runs": -14.6,
             "baserunning_runs": -0.0,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.1,
             "positional_runs": 5.4,
             "replacement_runs": 10.0,
-            "war": 0.3
+            "war": 0.2
           }
         ]
       }
@@ -59875,7 +59876,7 @@
       "projection": {
         "reliability": 0.46,
         "baserunning_runs_per_full_season": -2.5,
-        "fielding_runs_per_full_season": -8.3,
+        "fielding_runs_per_full_season": -8.8,
         "seasons": [
           {
             "season": 2027,
@@ -59900,10 +59901,10 @@
             "woba": 0.285,
             "batting_runs": -6.3,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
-            "war": 0.3
+            "war": 0.2
           },
           {
             "season": 2028,
@@ -59928,10 +59929,10 @@
             "woba": 0.28,
             "batting_runs": -7.4,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
-            "war": 0.2
+            "war": 0.1
           },
           {
             "season": 2029,
@@ -59956,7 +59957,7 @@
             "woba": 0.276,
             "batting_runs": -8.2,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": 0.1
@@ -59984,7 +59985,7 @@
             "woba": 0.272,
             "batting_runs": -9.0,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": -0.0
@@ -60012,7 +60013,7 @@
             "woba": 0.267,
             "batting_runs": -10.0,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": -0.1
@@ -60040,7 +60041,7 @@
             "woba": 0.26,
             "batting_runs": -11.5,
             "baserunning_runs": -0.9,
-            "fielding_runs": -3.0,
+            "fielding_runs": -3.2,
             "positional_runs": 4.5,
             "replacement_runs": 8.3,
             "war": -0.3
@@ -61387,7 +61388,7 @@
       "projection": {
         "reliability": 0.82,
         "baserunning_runs_per_full_season": -1.9,
-        "fielding_runs_per_full_season": 10.0,
+        "fielding_runs_per_full_season": 9.6,
         "seasons": [
           {
             "season": 2027,
@@ -61412,10 +61413,10 @@
             "woba": 0.314,
             "batting_runs": -0.7,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
-            "war": 2.8
+            "war": 2.7
           },
           {
             "season": 2028,
@@ -61440,7 +61441,7 @@
             "woba": 0.313,
             "batting_runs": -1.1,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
             "war": 2.7
@@ -61468,7 +61469,7 @@
             "woba": 0.312,
             "batting_runs": -1.5,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
             "war": 2.7
@@ -61496,7 +61497,7 @@
             "woba": 0.308,
             "batting_runs": -2.9,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
             "war": 2.5
@@ -61524,7 +61525,7 @@
             "woba": 0.305,
             "batting_runs": -4.0,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
             "war": 2.4
@@ -61552,7 +61553,7 @@
             "woba": 0.3,
             "batting_runs": -5.9,
             "baserunning_runs": -1.2,
-            "fielding_runs": 6.4,
+            "fielding_runs": 6.1,
             "positional_runs": 8.0,
             "replacement_runs": 14.7,
             "war": 2.2
@@ -63151,7 +63152,7 @@
       "projection": {
         "reliability": 0.26,
         "baserunning_runs_per_full_season": -2.1,
-        "fielding_runs_per_full_season": 1.1,
+        "fielding_runs_per_full_season": 0.7,
         "seasons": [
           {
             "season": 2027,
@@ -63176,7 +63177,7 @@
             "woba": 0.29,
             "batting_runs": -4.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
             "war": 0.6
@@ -63204,7 +63205,7 @@
             "woba": 0.29,
             "batting_runs": -4.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
             "war": 0.6
@@ -63232,7 +63233,7 @@
             "woba": 0.288,
             "batting_runs": -5.1,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
             "war": 0.6
@@ -63260,10 +63261,10 @@
             "woba": 0.286,
             "batting_runs": -5.5,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
-            "war": 0.6
+            "war": 0.5
           },
           {
             "season": 2031,
@@ -63288,7 +63289,7 @@
             "woba": 0.282,
             "batting_runs": -6.2,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
             "war": 0.5
@@ -63316,7 +63317,7 @@
             "woba": 0.277,
             "batting_runs": -7.2,
             "baserunning_runs": -0.7,
-            "fielding_runs": 0.4,
+            "fielding_runs": 0.2,
             "positional_runs": 4.0,
             "replacement_runs": 7.4,
             "war": 0.4
@@ -63403,7 +63404,7 @@
       "projection": {
         "reliability": 0.83,
         "baserunning_runs_per_full_season": -0.9,
-        "fielding_runs_per_full_season": -7.3,
+        "fielding_runs_per_full_season": -6.2,
         "seasons": [
           {
             "season": 2027,
@@ -63428,7 +63429,7 @@
             "woba": 0.34,
             "batting_runs": 9.7,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
             "war": 3.0
@@ -63456,10 +63457,10 @@
             "woba": 0.337,
             "batting_runs": 8.5,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
-            "war": 2.8
+            "war": 2.9
           },
           {
             "season": 2029,
@@ -63484,10 +63485,10 @@
             "woba": 0.334,
             "batting_runs": 7.2,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
-            "war": 2.7
+            "war": 2.8
           },
           {
             "season": 2030,
@@ -63512,7 +63513,7 @@
             "woba": 0.331,
             "batting_runs": 6.0,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
             "war": 2.6
@@ -63540,10 +63541,10 @@
             "woba": 0.325,
             "batting_runs": 3.6,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
-            "war": 2.3
+            "war": 2.4
           },
           {
             "season": 2032,
@@ -63568,10 +63569,10 @@
             "woba": 0.319,
             "batting_runs": 1.2,
             "baserunning_runs": -0.6,
-            "fielding_runs": -5.1,
+            "fielding_runs": -4.4,
             "positional_runs": 8.8,
             "replacement_runs": 16.2,
-            "war": 2.1
+            "war": 2.2
           }
         ]
       }
@@ -63655,7 +63656,7 @@
       "projection": {
         "reliability": 0.65,
         "baserunning_runs_per_full_season": -0.9,
-        "fielding_runs_per_full_season": -10.2,
+        "fielding_runs_per_full_season": -9.1,
         "seasons": [
           {
             "season": 2027,
@@ -63680,10 +63681,10 @@
             "woba": 0.317,
             "batting_runs": 0.3,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 1.2
+            "war": 1.3
           },
           {
             "season": 2028,
@@ -63708,7 +63709,7 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": 1.2
@@ -63736,10 +63737,10 @@
             "woba": 0.314,
             "batting_runs": -0.5,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 1.1
+            "war": 1.2
           },
           {
             "season": 2030,
@@ -63764,7 +63765,7 @@
             "woba": 0.312,
             "batting_runs": -1.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
             "war": 1.1
@@ -63792,10 +63793,10 @@
             "woba": 0.307,
             "batting_runs": -2.4,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 0.9
+            "war": 1.0
           },
           {
             "season": 2032,
@@ -63820,10 +63821,10 @@
             "woba": 0.303,
             "batting_runs": -3.5,
             "baserunning_runs": -0.4,
-            "fielding_runs": -4.8,
+            "fielding_runs": -4.3,
             "positional_runs": 5.9,
             "replacement_runs": 10.9,
-            "war": 0.8
+            "war": 0.9
           }
         ]
       }
@@ -64159,7 +64160,7 @@
       "projection": {
         "reliability": 0.7,
         "baserunning_runs_per_full_season": -0.7,
-        "fielding_runs_per_full_season": 3.0,
+        "fielding_runs_per_full_season": 2.8,
         "seasons": [
           {
             "season": 2027,
@@ -64184,7 +64185,7 @@
             "woba": 0.296,
             "batting_runs": -4.9,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 1.1
@@ -64212,7 +64213,7 @@
             "woba": 0.292,
             "batting_runs": -5.8,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 1.0
@@ -64240,7 +64241,7 @@
             "woba": 0.286,
             "batting_runs": -7.3,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 0.9
@@ -64268,7 +64269,7 @@
             "woba": 0.281,
             "batting_runs": -8.5,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 0.8
@@ -64296,7 +64297,7 @@
             "woba": 0.274,
             "batting_runs": -10.2,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 0.6
@@ -64324,7 +64325,7 @@
             "woba": 0.266,
             "batting_runs": -12.2,
             "baserunning_runs": -0.3,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.3,
             "replacement_runs": 9.8,
             "war": 0.4
@@ -64411,7 +64412,7 @@
       "projection": {
         "reliability": 0.81,
         "baserunning_runs_per_full_season": -1.2,
-        "fielding_runs_per_full_season": 12.9,
+        "fielding_runs_per_full_season": 10.9,
         "seasons": [
           {
             "season": 2027,
@@ -64436,10 +64437,10 @@
             "woba": 0.306,
             "batting_runs": -3.6,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.7
+            "war": 2.5
           },
           {
             "season": 2028,
@@ -64464,10 +64465,10 @@
             "woba": 0.306,
             "batting_runs": -3.6,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.7
+            "war": 2.5
           },
           {
             "season": 2029,
@@ -64492,10 +64493,10 @@
             "woba": 0.305,
             "batting_runs": -4.0,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.6
+            "war": 2.5
           },
           {
             "season": 2030,
@@ -64520,10 +64521,10 @@
             "woba": 0.303,
             "batting_runs": -4.7,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.6
+            "war": 2.4
           },
           {
             "season": 2031,
@@ -64548,10 +64549,10 @@
             "woba": 0.3,
             "batting_runs": -5.8,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.5
+            "war": 2.3
           },
           {
             "season": 2032,
@@ -64576,10 +64577,10 @@
             "woba": 0.297,
             "batting_runs": -6.9,
             "baserunning_runs": -0.8,
-            "fielding_runs": 8.2,
+            "fielding_runs": 6.9,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.3
+            "war": 2.2
           }
         ]
       }
@@ -65373,7 +65374,7 @@
       "projection": {
         "reliability": 0.8,
         "baserunning_runs_per_full_season": -2.5,
-        "fielding_runs_per_full_season": -6.0,
+        "fielding_runs_per_full_season": -4.1,
         "seasons": [
           {
             "season": 2027,
@@ -65398,10 +65399,10 @@
             "woba": 0.347,
             "batting_runs": 9.8,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 2.5
+            "war": 2.6
           },
           {
             "season": 2028,
@@ -65426,10 +65427,10 @@
             "woba": 0.344,
             "batting_runs": 8.8,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 2.4
+            "war": 2.5
           },
           {
             "season": 2029,
@@ -65454,10 +65455,10 @@
             "woba": 0.337,
             "batting_runs": 6.6,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 2.2
+            "war": 2.3
           },
           {
             "season": 2030,
@@ -65482,10 +65483,10 @@
             "woba": 0.331,
             "batting_runs": 4.7,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 2.0
+            "war": 2.1
           },
           {
             "season": 2031,
@@ -65510,10 +65511,10 @@
             "woba": 0.324,
             "batting_runs": 2.5,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 1.8
+            "war": 1.9
           },
           {
             "season": 2032,
@@ -65538,10 +65539,10 @@
             "woba": 0.317,
             "batting_runs": 0.3,
             "baserunning_runs": -1.4,
-            "fielding_runs": -3.3,
+            "fielding_runs": -2.3,
             "positional_runs": 6.9,
             "replacement_runs": 12.7,
-            "war": 1.5
+            "war": 1.6
           }
         ]
       }
@@ -76185,7 +76186,7 @@
       "projection": {
         "reliability": 0.8,
         "baserunning_runs_per_full_season": -2.2,
-        "fielding_runs_per_full_season": 24.5,
+        "fielding_runs_per_full_season": 20.0,
         "seasons": [
           {
             "season": 2027,
@@ -76210,10 +76211,10 @@
             "woba": 0.285,
             "batting_runs": -10.7,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.5
+            "war": 2.2
           },
           {
             "season": 2028,
@@ -76238,10 +76239,10 @@
             "woba": 0.285,
             "batting_runs": -10.7,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.5
+            "war": 2.2
           },
           {
             "season": 2029,
@@ -76266,10 +76267,10 @@
             "woba": 0.283,
             "batting_runs": -11.4,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.4
+            "war": 2.1
           },
           {
             "season": 2030,
@@ -76294,10 +76295,10 @@
             "woba": 0.282,
             "batting_runs": -11.7,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.4
+            "war": 2.1
           },
           {
             "season": 2031,
@@ -76322,10 +76323,10 @@
             "woba": 0.28,
             "batting_runs": -12.4,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.3
+            "war": 2.0
           },
           {
             "season": 2032,
@@ -76350,10 +76351,10 @@
             "woba": 0.276,
             "batting_runs": -13.7,
             "baserunning_runs": -1.3,
-            "fielding_runs": 14.8,
+            "fielding_runs": 12.1,
             "positional_runs": 7.6,
             "replacement_runs": 13.9,
-            "war": 2.2
+            "war": 1.9
           }
         ]
       }
@@ -76941,7 +76942,7 @@
       "projection": {
         "reliability": 0.8,
         "baserunning_runs_per_full_season": -5.0,
-        "fielding_runs_per_full_season": 22.3,
+        "fielding_runs_per_full_season": 19.1,
         "seasons": [
           {
             "season": 2027,
@@ -76966,10 +76967,10 @@
             "woba": 0.325,
             "batting_runs": 3.0,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.5
+            "war": 3.3
           },
           {
             "season": 2028,
@@ -76994,10 +76995,10 @@
             "woba": 0.325,
             "batting_runs": 3.0,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.5
+            "war": 3.3
           },
           {
             "season": 2029,
@@ -77022,10 +77023,10 @@
             "woba": 0.323,
             "batting_runs": 2.3,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.4
+            "war": 3.2
           },
           {
             "season": 2030,
@@ -77050,10 +77051,10 @@
             "woba": 0.32,
             "batting_runs": 1.3,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.3
+            "war": 3.1
           },
           {
             "season": 2031,
@@ -77078,10 +77079,10 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.2
+            "war": 3.0
           },
           {
             "season": 2032,
@@ -77106,10 +77107,10 @@
             "woba": 0.312,
             "batting_runs": -1.3,
             "baserunning_runs": -2.9,
-            "fielding_runs": 13.1,
+            "fielding_runs": 11.3,
             "positional_runs": 7.4,
             "replacement_runs": 13.6,
-            "war": 3.0
+            "war": 2.9
           }
         ]
       }
@@ -77193,7 +77194,7 @@
       "projection": {
         "reliability": 0.81,
         "baserunning_runs_per_full_season": -0.6,
-        "fielding_runs_per_full_season": 9.6,
+        "fielding_runs_per_full_season": 8.6,
         "seasons": [
           {
             "season": 2027,
@@ -77218,10 +77219,10 @@
             "woba": 0.357,
             "batting_runs": 17.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
-            "war": 5.1
+            "war": 5.0
           },
           {
             "season": 2028,
@@ -77246,7 +77247,7 @@
             "woba": 0.359,
             "batting_runs": 18.0,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
             "war": 5.1
@@ -77274,7 +77275,7 @@
             "woba": 0.359,
             "batting_runs": 18.0,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
             "war": 5.1
@@ -77302,10 +77303,10 @@
             "woba": 0.358,
             "batting_runs": 17.6,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
-            "war": 5.1
+            "war": 5.0
           },
           {
             "season": 2031,
@@ -77330,10 +77331,10 @@
             "woba": 0.356,
             "batting_runs": 16.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
-            "war": 5.0
+            "war": 4.9
           },
           {
             "season": 2032,
@@ -77358,7 +77359,7 @@
             "woba": 0.352,
             "batting_runs": 15.1,
             "baserunning_runs": -0.4,
-            "fielding_runs": 7.0,
+            "fielding_runs": 6.3,
             "positional_runs": 9.1,
             "replacement_runs": 16.8,
             "war": 4.8
@@ -79621,7 +79622,7 @@
       "projection": {
         "reliability": 0.83,
         "baserunning_runs_per_full_season": -1.8,
-        "fielding_runs_per_full_season": -5.0,
+        "fielding_runs_per_full_season": -4.3,
         "seasons": [
           {
             "season": 2027,
@@ -79646,7 +79647,7 @@
             "woba": 0.319,
             "batting_runs": 1.1,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.0
@@ -79674,10 +79675,10 @@
             "woba": 0.318,
             "batting_runs": 0.7,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 1.9
+            "war": 2.0
           },
           {
             "season": 2029,
@@ -79702,7 +79703,7 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 1.9
@@ -79730,7 +79731,7 @@
             "woba": 0.314,
             "batting_runs": -0.7,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 1.8
@@ -79758,10 +79759,10 @@
             "woba": 0.31,
             "batting_runs": -2.2,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 1.6
+            "war": 1.7
           },
           {
             "season": 2032,
@@ -79786,10 +79787,10 @@
             "woba": 0.305,
             "batting_runs": -4.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -3.2,
+            "fielding_runs": -2.7,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 1.4
+            "war": 1.5
           }
         ]
       }
@@ -82095,7 +82096,7 @@
       "projection": {
         "reliability": 0.59,
         "baserunning_runs_per_full_season": -1.6,
-        "fielding_runs_per_full_season": 0.3,
+        "fielding_runs_per_full_season": 0.2,
         "seasons": [
           {
             "season": 2027,
@@ -87020,7 +87021,7 @@
       "projection": {
         "reliability": 0.11,
         "baserunning_runs_per_full_season": 0.0,
-        "fielding_runs_per_full_season": -2.3,
+        "fielding_runs_per_full_season": -2.5,
         "seasons": [
           {
             "season": 2027,
@@ -87045,7 +87046,7 @@
             "woba": 0.297,
             "batting_runs": -3.3,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
             "war": 0.7
@@ -87073,7 +87074,7 @@
             "woba": 0.297,
             "batting_runs": -3.3,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
             "war": 0.7
@@ -87101,7 +87102,7 @@
             "woba": 0.296,
             "batting_runs": -3.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
             "war": 0.7
@@ -87129,10 +87130,10 @@
             "woba": 0.295,
             "batting_runs": -3.7,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
-            "war": 0.7
+            "war": 0.6
           },
           {
             "season": 2031,
@@ -87157,7 +87158,7 @@
             "woba": 0.293,
             "batting_runs": -4.0,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
             "war": 0.6
@@ -87185,7 +87186,7 @@
             "woba": 0.288,
             "batting_runs": -4.9,
             "baserunning_runs": 0.0,
-            "fielding_runs": -0.7,
+            "fielding_runs": -0.8,
             "positional_runs": 3.8,
             "replacement_runs": 7.0,
             "war": 0.5
@@ -93823,7 +93824,7 @@
       "projection": {
         "reliability": 0.81,
         "baserunning_runs_per_full_season": -1.8,
-        "fielding_runs_per_full_season": -6.7,
+        "fielding_runs_per_full_season": -5.8,
         "seasons": [
           {
             "season": 2027,
@@ -93848,10 +93849,10 @@
             "woba": 0.335,
             "batting_runs": 6.7,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 2.4
+            "war": 2.5
           },
           {
             "season": 2028,
@@ -93876,10 +93877,10 @@
             "woba": 0.333,
             "batting_runs": 6.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 2.3
+            "war": 2.4
           },
           {
             "season": 2029,
@@ -93904,10 +93905,10 @@
             "woba": 0.33,
             "batting_runs": 5.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 2.2
+            "war": 2.3
           },
           {
             "season": 2030,
@@ -93932,10 +93933,10 @@
             "woba": 0.327,
             "batting_runs": 3.9,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 2.1
+            "war": 2.2
           },
           {
             "season": 2031,
@@ -93960,10 +93961,10 @@
             "woba": 0.322,
             "batting_runs": 2.1,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 1.9
+            "war": 2.0
           },
           {
             "season": 2032,
@@ -93988,10 +93989,10 @@
             "woba": 0.316,
             "batting_runs": 0.0,
             "baserunning_runs": -1.1,
-            "fielding_runs": -4.2,
+            "fielding_runs": -3.6,
             "positional_runs": 7.8,
             "replacement_runs": 14.3,
-            "war": 1.7
+            "war": 1.8
           }
         ]
       }
@@ -94075,7 +94076,7 @@
       "projection": {
         "reliability": 0.71,
         "baserunning_runs_per_full_season": -1.9,
-        "fielding_runs_per_full_season": 1.4,
+        "fielding_runs_per_full_season": 1.9,
         "seasons": [
           {
             "season": 2027,
@@ -94100,7 +94101,7 @@
             "woba": 0.269,
             "batting_runs": -14.6,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
             "war": 0.5
@@ -94128,7 +94129,7 @@
             "woba": 0.269,
             "batting_runs": -14.6,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
             "war": 0.5
@@ -94156,10 +94157,10 @@
             "woba": 0.268,
             "batting_runs": -14.9,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
-            "war": 0.4
+            "war": 0.5
           },
           {
             "season": 2030,
@@ -94184,7 +94185,7 @@
             "woba": 0.266,
             "batting_runs": -15.5,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
             "war": 0.4
@@ -94212,7 +94213,7 @@
             "woba": 0.264,
             "batting_runs": -16.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
             "war": 0.3
@@ -94240,7 +94241,7 @@
             "woba": 0.261,
             "batting_runs": -17.1,
             "baserunning_runs": -1.0,
-            "fielding_runs": 0.8,
+            "fielding_runs": 1.0,
             "positional_runs": 6.8,
             "replacement_runs": 12.6,
             "war": 0.2
@@ -95953,7 +95954,7 @@
       "projection": {
         "reliability": 0.8,
         "baserunning_runs_per_full_season": -3.8,
-        "fielding_runs_per_full_season": -13.2,
+        "fielding_runs_per_full_season": -12.3,
         "seasons": [
           {
             "season": 2027,
@@ -95978,10 +95979,10 @@
             "woba": 0.294,
             "batting_runs": -7.0,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
-            "war": 0.3
+            "war": 0.4
           },
           {
             "season": 2028,
@@ -96006,7 +96007,7 @@
             "woba": 0.295,
             "batting_runs": -6.7,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
             "war": 0.4
@@ -96034,7 +96035,7 @@
             "woba": 0.295,
             "batting_runs": -6.7,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
             "war": 0.4
@@ -96062,10 +96063,10 @@
             "woba": 0.294,
             "batting_runs": -7.0,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
-            "war": 0.3
+            "war": 0.4
           },
           {
             "season": 2031,
@@ -96090,10 +96091,10 @@
             "woba": 0.293,
             "batting_runs": -7.3,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
-            "war": 0.3
+            "war": 0.4
           },
           {
             "season": 2032,
@@ -96118,10 +96119,10 @@
             "woba": 0.29,
             "batting_runs": -8.2,
             "baserunning_runs": -2.1,
-            "fielding_runs": -7.3,
+            "fielding_runs": -6.8,
             "positional_runs": 6.9,
             "replacement_runs": 12.8,
-            "war": 0.2
+            "war": 0.3
           }
         ]
       }
@@ -98908,7 +98909,7 @@
       "projection": {
         "reliability": 0.78,
         "baserunning_runs_per_full_season": -1.9,
-        "fielding_runs_per_full_season": -3.0,
+        "fielding_runs_per_full_season": -3.1,
         "seasons": [
           {
             "season": 2027,
@@ -98933,7 +98934,7 @@
             "woba": 0.327,
             "batting_runs": 4.0,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.4
@@ -98961,7 +98962,7 @@
             "woba": 0.331,
             "batting_runs": 5.4,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.5
@@ -98989,7 +98990,7 @@
             "woba": 0.333,
             "batting_runs": 6.2,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.6
@@ -99017,7 +99018,7 @@
             "woba": 0.333,
             "batting_runs": 6.2,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.6
@@ -99045,7 +99046,7 @@
             "woba": 0.332,
             "batting_runs": 5.8,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
             "war": 2.6
@@ -99073,10 +99074,10 @@
             "woba": 0.329,
             "batting_runs": 4.7,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.9,
+            "fielding_runs": -2.0,
             "positional_runs": 7.9,
             "replacement_runs": 14.6,
-            "war": 2.5
+            "war": 2.4
           }
         ]
       }
@@ -101290,7 +101291,7 @@
       "projection": {
         "reliability": 0.46,
         "baserunning_runs_per_full_season": -1.6,
-        "fielding_runs_per_full_season": -7.4,
+        "fielding_runs_per_full_season": -7.3,
         "seasons": [
           {
             "season": 2027,
@@ -101315,7 +101316,7 @@
             "woba": 0.331,
             "batting_runs": 3.5,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.5
@@ -101343,7 +101344,7 @@
             "woba": 0.333,
             "batting_runs": 4.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.5
@@ -101371,7 +101372,7 @@
             "woba": 0.333,
             "batting_runs": 4.0,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.5
@@ -101399,7 +101400,7 @@
             "woba": 0.332,
             "batting_runs": 3.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.5
@@ -101427,7 +101428,7 @@
             "woba": 0.331,
             "batting_runs": 3.5,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.5
@@ -101455,7 +101456,7 @@
             "woba": 0.327,
             "batting_runs": 2.6,
             "baserunning_runs": -0.7,
-            "fielding_runs": -3.1,
+            "fielding_runs": -3.0,
             "positional_runs": 5.2,
             "replacement_runs": 9.5,
             "war": 1.4
@@ -107199,7 +107200,7 @@
       "projection": {
         "reliability": 0.49,
         "baserunning_runs_per_full_season": 0.0,
-        "fielding_runs_per_full_season": 3.1,
+        "fielding_runs_per_full_season": 3.0,
         "seasons": [
           {
             "season": 2027,
@@ -107224,10 +107225,10 @@
             "woba": 0.297,
             "batting_runs": -4.4,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
-            "war": 1.2
+            "war": 1.1
           },
           {
             "season": 2028,
@@ -107252,7 +107253,7 @@
             "woba": 0.296,
             "batting_runs": -4.6,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
             "war": 1.1
@@ -107280,7 +107281,7 @@
             "woba": 0.294,
             "batting_runs": -5.1,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
             "war": 1.1
@@ -107308,7 +107309,7 @@
             "woba": 0.292,
             "batting_runs": -5.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
             "war": 1.0
@@ -107336,7 +107337,7 @@
             "woba": 0.288,
             "batting_runs": -6.5,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
             "war": 0.9
@@ -107364,7 +107365,7 @@
             "woba": 0.284,
             "batting_runs": -7.4,
             "baserunning_runs": 0.0,
-            "fielding_runs": 1.3,
+            "fielding_runs": 1.2,
             "positional_runs": 5.1,
             "replacement_runs": 9.3,
             "war": 0.8
@@ -109696,7 +109697,7 @@
       "projection": {
         "reliability": 0.73,
         "baserunning_runs_per_full_season": -1.4,
-        "fielding_runs_per_full_season": 3.5,
+        "fielding_runs_per_full_season": 3.1,
         "seasons": [
           {
             "season": 2027,
@@ -109721,7 +109722,7 @@
             "woba": 0.288,
             "batting_runs": -7.9,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
             "war": 1.1
@@ -109749,10 +109750,10 @@
             "woba": 0.287,
             "batting_runs": -8.2,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
-            "war": 1.1
+            "war": 1.0
           },
           {
             "season": 2029,
@@ -109777,7 +109778,7 @@
             "woba": 0.285,
             "batting_runs": -8.7,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
             "war": 1.0
@@ -109805,7 +109806,7 @@
             "woba": 0.282,
             "batting_runs": -9.6,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
             "war": 0.9
@@ -109833,7 +109834,7 @@
             "woba": 0.278,
             "batting_runs": -10.7,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
             "war": 0.8
@@ -109861,7 +109862,7 @@
             "woba": 0.274,
             "batting_runs": -11.8,
             "baserunning_runs": -0.7,
-            "fielding_runs": 1.7,
+            "fielding_runs": 1.5,
             "positional_runs": 6.2,
             "replacement_runs": 11.5,
             "war": 0.7
@@ -110681,7 +110682,7 @@
       "projection": {
         "reliability": 0.8,
         "baserunning_runs_per_full_season": -1.5,
-        "fielding_runs_per_full_season": -1.2,
+        "fielding_runs_per_full_season": -1.0,
         "seasons": [
           {
             "season": 2027,
@@ -110706,10 +110707,10 @@
             "woba": 0.354,
             "batting_runs": 17.4,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
-            "war": 4.4
+            "war": 4.5
           },
           {
             "season": 2028,
@@ -110734,7 +110735,7 @@
             "woba": 0.359,
             "batting_runs": 19.6,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
             "war": 4.7
@@ -110762,7 +110763,7 @@
             "woba": 0.361,
             "batting_runs": 20.6,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
             "war": 4.8
@@ -110790,7 +110791,7 @@
             "woba": 0.361,
             "batting_runs": 20.6,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
             "war": 4.8
@@ -110818,7 +110819,7 @@
             "woba": 0.36,
             "batting_runs": 20.1,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
             "war": 4.7
@@ -110846,7 +110847,7 @@
             "woba": 0.358,
             "batting_runs": 19.2,
             "baserunning_runs": -1.2,
-            "fielding_runs": -1.0,
+            "fielding_runs": -0.8,
             "positional_runs": 10.0,
             "replacement_runs": 18.4,
             "war": 4.6
@@ -111139,7 +111140,7 @@
       "projection": {
         "reliability": 0.61,
         "baserunning_runs_per_full_season": 0.5,
-        "fielding_runs_per_full_season": -7.0,
+        "fielding_runs_per_full_season": -6.3,
         "seasons": [
           {
             "season": 2027,
@@ -111164,7 +111165,7 @@
             "woba": 0.321,
             "batting_runs": 1.4,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
             "war": 1.6
@@ -111192,10 +111193,10 @@
             "woba": 0.325,
             "batting_runs": 2.5,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 1.7
+            "war": 1.8
           },
           {
             "season": 2029,
@@ -111220,7 +111221,7 @@
             "woba": 0.327,
             "batting_runs": 3.1,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
             "war": 1.8
@@ -111248,7 +111249,7 @@
             "woba": 0.327,
             "batting_runs": 3.1,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
             "war": 1.8
@@ -111276,10 +111277,10 @@
             "woba": 0.326,
             "batting_runs": 2.8,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
-            "war": 1.7
+            "war": 1.8
           },
           {
             "season": 2032,
@@ -111304,7 +111305,7 @@
             "woba": 0.324,
             "batting_runs": 2.3,
             "baserunning_runs": 0.2,
-            "fielding_runs": -3.5,
+            "fielding_runs": -3.1,
             "positional_runs": 6.2,
             "replacement_runs": 11.4,
             "war": 1.7
@@ -115422,7 +115423,7 @@
       "projection": {
         "reliability": 0.78,
         "baserunning_runs_per_full_season": -3.6,
-        "fielding_runs_per_full_season": 2.1,
+        "fielding_runs_per_full_season": 2.0,
         "seasons": [
           {
             "season": 2027,
@@ -115447,10 +115448,10 @@
             "woba": 0.336,
             "batting_runs": 8.5,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
-            "war": 3.5
+            "war": 3.4
           },
           {
             "season": 2028,
@@ -115475,10 +115476,10 @@
             "woba": 0.336,
             "batting_runs": 8.5,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
-            "war": 3.5
+            "war": 3.4
           },
           {
             "season": 2029,
@@ -115503,7 +115504,7 @@
             "woba": 0.335,
             "batting_runs": 8.1,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
             "war": 3.4
@@ -115531,7 +115532,7 @@
             "woba": 0.334,
             "batting_runs": 7.7,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
             "war": 3.4
@@ -115559,7 +115560,7 @@
             "woba": 0.33,
             "batting_runs": 6.0,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
             "war": 3.2
@@ -115587,7 +115588,7 @@
             "woba": 0.327,
             "batting_runs": 4.7,
             "baserunning_runs": -2.7,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 9.3,
             "replacement_runs": 17.2,
             "war": 3.1
@@ -117300,7 +117301,7 @@
       "projection": {
         "reliability": 0.5,
         "baserunning_runs_per_full_season": -0.8,
-        "fielding_runs_per_full_season": 3.7,
+        "fielding_runs_per_full_season": 3.5,
         "seasons": [
           {
             "season": 2027,
@@ -117325,7 +117326,7 @@
             "woba": 0.282,
             "batting_runs": -8.5,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.8
@@ -117353,7 +117354,7 @@
             "woba": 0.285,
             "batting_runs": -7.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.9
@@ -117381,7 +117382,7 @@
             "woba": 0.287,
             "batting_runs": -7.2,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 1.0
@@ -117409,7 +117410,7 @@
             "woba": 0.287,
             "batting_runs": -7.2,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 1.0
@@ -117437,7 +117438,7 @@
             "woba": 0.286,
             "batting_runs": -7.5,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.9
@@ -117465,7 +117466,7 @@
             "woba": 0.285,
             "batting_runs": -7.7,
             "baserunning_runs": -0.4,
-            "fielding_runs": 1.6,
+            "fielding_runs": 1.5,
             "positional_runs": 5.5,
             "replacement_runs": 10.1,
             "war": 0.9
@@ -117781,7 +117782,7 @@
       "projection": {
         "reliability": 0.61,
         "baserunning_runs_per_full_season": -0.3,
-        "fielding_runs_per_full_season": -4.4,
+        "fielding_runs_per_full_season": -4.3,
         "seasons": [
           {
             "season": 2027,
@@ -123598,7 +123599,7 @@
       "projection": {
         "reliability": 0.81,
         "baserunning_runs_per_full_season": 0.4,
-        "fielding_runs_per_full_season": 14.1,
+        "fielding_runs_per_full_season": 13.3,
         "seasons": [
           {
             "season": 2027,
@@ -123623,10 +123624,10 @@
             "woba": 0.319,
             "batting_runs": 1.4,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
-            "war": 4.2
+            "war": 4.1
           },
           {
             "season": 2028,
@@ -123651,7 +123652,7 @@
             "woba": 0.318,
             "batting_runs": 0.9,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
             "war": 4.1
@@ -123679,10 +123680,10 @@
             "woba": 0.317,
             "batting_runs": 0.5,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
-            "war": 4.1
+            "war": 4.0
           },
           {
             "season": 2030,
@@ -123707,10 +123708,10 @@
             "woba": 0.314,
             "batting_runs": -0.9,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
-            "war": 4.0
+            "war": 3.9
           },
           {
             "season": 2031,
@@ -123735,10 +123736,10 @@
             "woba": 0.31,
             "batting_runs": -2.7,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
-            "war": 3.8
+            "war": 3.7
           },
           {
             "season": 2032,
@@ -123763,10 +123764,10 @@
             "woba": 0.306,
             "batting_runs": -4.5,
             "baserunning_runs": 0.3,
-            "fielding_runs": 11.2,
+            "fielding_runs": 10.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.3,
-            "war": 3.6
+            "war": 3.5
           }
         ]
       }
@@ -125384,7 +125385,7 @@
       "projection": {
         "reliability": 0.67,
         "baserunning_runs_per_full_season": -2.1,
-        "fielding_runs_per_full_season": -6.7,
+        "fielding_runs_per_full_season": -6.5,
         "seasons": [
           {
             "season": 2027,
@@ -125409,7 +125410,7 @@
             "woba": 0.312,
             "batting_runs": -1.4,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 1.5
@@ -125437,7 +125438,7 @@
             "woba": 0.321,
             "batting_runs": 1.7,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 1.8
@@ -125465,7 +125466,7 @@
             "woba": 0.329,
             "batting_runs": 4.4,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 2.1
@@ -125493,7 +125494,7 @@
             "woba": 0.335,
             "batting_runs": 6.4,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 2.3
@@ -125521,7 +125522,7 @@
             "woba": 0.339,
             "batting_runs": 7.8,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 2.4
@@ -125549,7 +125550,7 @@
             "woba": 0.341,
             "batting_runs": 8.5,
             "baserunning_runs": -1.3,
-            "fielding_runs": -4.0,
+            "fielding_runs": -3.9,
             "positional_runs": 7.4,
             "replacement_runs": 13.7,
             "war": 2.5
@@ -133605,7 +133606,7 @@
       "projection": {
         "reliability": 0.83,
         "baserunning_runs_per_full_season": -2.4,
-        "fielding_runs_per_full_season": -1.9,
+        "fielding_runs_per_full_season": -2.0,
         "seasons": [
           {
             "season": 2027,
@@ -133630,7 +133631,7 @@
             "woba": 0.344,
             "batting_runs": 12.6,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
             "war": 3.8
@@ -133658,7 +133659,7 @@
             "woba": 0.344,
             "batting_runs": 12.6,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
             "war": 3.8
@@ -133686,10 +133687,10 @@
             "woba": 0.343,
             "batting_runs": 12.2,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
-            "war": 3.8
+            "war": 3.7
           },
           {
             "season": 2030,
@@ -133714,7 +133715,7 @@
             "woba": 0.341,
             "batting_runs": 11.3,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
             "war": 3.7
@@ -133742,7 +133743,7 @@
             "woba": 0.339,
             "batting_runs": 10.4,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
             "war": 3.6
@@ -133770,7 +133771,7 @@
             "woba": 0.334,
             "batting_runs": 8.1,
             "baserunning_runs": -1.9,
-            "fielding_runs": -1.5,
+            "fielding_runs": -1.6,
             "positional_runs": 9.9,
             "replacement_runs": 18.2,
             "war": 3.3
@@ -136238,7 +136239,7 @@
       "projection": {
         "reliability": 0.69,
         "baserunning_runs_per_full_season": -2.9,
-        "fielding_runs_per_full_season": -15.6,
+        "fielding_runs_per_full_season": -13.1,
         "seasons": [
           {
             "season": 2027,
@@ -136263,10 +136264,10 @@
             "woba": 0.305,
             "batting_runs": -3.2,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.5
+            "war": 0.7
           },
           {
             "season": 2028,
@@ -136291,10 +136292,10 @@
             "woba": 0.311,
             "batting_runs": -1.4,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.7
+            "war": 0.9
           },
           {
             "season": 2029,
@@ -136319,10 +136320,10 @@
             "woba": 0.318,
             "batting_runs": 0.6,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 0.9
+            "war": 1.1
           },
           {
             "season": 2030,
@@ -136347,10 +136348,10 @@
             "woba": 0.322,
             "batting_runs": 1.7,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 1.0
+            "war": 1.2
           },
           {
             "season": 2031,
@@ -136375,10 +136376,10 @@
             "woba": 0.324,
             "batting_runs": 2.3,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 1.1
+            "war": 1.2
           },
           {
             "season": 2032,
@@ -136403,10 +136404,10 @@
             "woba": 0.324,
             "batting_runs": 2.3,
             "baserunning_runs": -1.5,
-            "fielding_runs": -7.9,
+            "fielding_runs": -6.6,
             "positional_runs": 6.3,
             "replacement_runs": 11.6,
-            "war": 1.1
+            "war": 1.2
           }
         ]
       }
