@@ -9,6 +9,7 @@ dependencies = [
 
 [project.scripts]
 build-snapshot = "roster_pipeline.cli:main"
+refresh-snapshot = "roster_pipeline.cli:refresh_snapshot"
 
 [build-system]
 requires = ["uv_build>=0.10.4,<0.11.0"]
