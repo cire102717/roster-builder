@@ -167,7 +167,10 @@ function Board() {
         <div className="relative lg:min-h-96">
           {/* Scrolling to a focused hitter leaves room for the header, so it never hides them
               (WCAG 2.2, 2.4.11). */}
-          <div className="max-h-[70vh] scroll-pt-16 overflow-auto border lg:absolute lg:inset-0 lg:max-h-none">
+          <div
+            ref={keepClearOfHeader}
+            className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none"
+          >
             <table className="w-full">
               <caption>
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
@@ -227,6 +230,19 @@ function Board() {
       </div>
     </main>
   )
+}
+
+/** Keeps the board's top scroll padding as tall as its header, which stays on screen as it
+ * scrolls. The header's height depends on the font, which differs by platform, and on any
+ * spacing the reader adds to text, so it's measured rather than set. */
+function keepClearOfHeader(board: HTMLDivElement | null) {
+  const header = board?.querySelector('thead')
+  if (!board || !header) return
+  const observer = new ResizeObserver(() => {
+    board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
+  })
+  observer.observe(header)
+  return () => observer.disconnect()
 }
 
 /** A column of numbers, the most first on the first click. A hitter without one sorts as

@@ -67,29 +67,44 @@ test('the methodology page leads back to the board by keyboard', async ({ page }
   await expect(page.getByRole('heading', { level: 1, name: 'Acquisition board' })).toBeVisible()
 })
 
-test("moving through the board by keyboard never hides the focused hitter under the board's header", async ({ page }) => {
-  // WCAG 2.2, 2.4.11: the header stays on screen as the board scrolls, so a hitter scrolled
-  // into view by focus can land beneath it.
-  await page.goto('/')
-  // The arrow keys move through the hitters once the app has loaded. Before that, they only scroll.
-  await page.waitForLoadState('networkidle')
-  await page.locator('tbody [aria-current="true"]').focus()
-  for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown')
+// The header's height depends on the font, which differs by platform, and on any spacing
+// the reader adds to text. WCAG 1.4.12 sets the spacing a page must withstand.
+const TEXT_SPACING = [
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
+  'p { margin-bottom: 2em !important; }',
+].join(' ')
 
-  // Back up one hitter at a time, past where rows start to scroll in under the header.
-  const hidden = []
-  for (let step = 0; step < 40; step++) {
-    await page.keyboard.press('ArrowUp')
-    const { hitter, rowTop, headerBottom } = await page.evaluate(() => ({
-      hitter: document.activeElement?.textContent,
-      rowTop: document.activeElement!.closest('tr')!.getBoundingClientRect().top,
-      headerBottom: document.querySelector('thead th[aria-sort]')!.getBoundingClientRect().bottom,
-    }))
-    if (rowTop < headerBottom - 1) hidden.push(hitter)
-  }
+for (const [spacing, css] of [
+  ['the page sets', undefined],
+  ['WCAG 1.4.12 allows', TEXT_SPACING],
+] as const) {
+  test(`moving through the board by keyboard never hides the focused hitter under the board's header, with the text spacing ${spacing}`, async ({
+    page,
+  }) => {
+    // WCAG 2.2, 2.4.11: the header stays on screen as the board scrolls, so a hitter scrolled
+    // into view by focus can land beneath it.
+    await page.goto('/')
+    // The arrow keys move through the hitters once the app has loaded. Before that, they only scroll.
+    await page.waitForLoadState('networkidle')
+    if (css) await page.addStyleTag({ content: css })
+    await page.locator('tbody [aria-current="true"]').focus()
+    for (let i = 0; i < 4; i++) await page.keyboard.press('PageDown')
 
-  expect(hidden).toEqual([])
-})
+    // Back up one hitter at a time, past where rows start to scroll in under the header.
+    const hidden = []
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press('ArrowUp')
+      const { hitter, rowTop, headerBottom } = await page.evaluate(() => ({
+        hitter: document.activeElement?.textContent,
+        rowTop: document.activeElement!.closest('tr')!.getBoundingClientRect().top,
+        headerBottom: document.querySelector('thead th[aria-sort]')!.getBoundingClientRect().bottom,
+      }))
+      if (rowTop < headerBottom - 1) hidden.push(hitter)
+    }
+
+    expect(hidden).toEqual([])
+  })
+}
 
 /** The focused element, and whether it shows a focus ring. */
 function focused(page: Page) {

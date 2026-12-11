@@ -112,7 +112,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page serves the security headers.
 - A preview turns away visitors who don't have a Vercel login.
-- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header. The design page shows every color pair in use, so axe measures each one as the browser renders it.
+- Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page and the design page. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, with the page's own text spacing or with the wider spacing WCAG 1.4.12 lets a reader set. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 

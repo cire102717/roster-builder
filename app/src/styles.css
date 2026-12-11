@@ -202,10 +202,13 @@
     cursor: pointer;
   }
 
-  /* A hitter's name on the board is a button, but it reads as the row's name. */
+  /* A hitter's name on the board is a button, but it reads as the row's name. Scrolling to
+     it when it takes focus also brings the cell's padding into view, which holds its focus
+     ring, so neither the ring nor the row ends up under the board's header. */
   th[scope='row'] button {
     font-weight: inherit;
     text-align: left;
+    scroll-margin-block: 0.25rem;
   }
 
   /* The hitter on the player card has their row in the club color, so their focus ring
