@@ -146,6 +146,20 @@ test("each hitter's 2026 team comes right after their position, whichever season
   expect(headersOf(season).slice(0, 3)).toEqual(['Hitter', 'Position', TEAM_2026])
 })
 
+test('wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
+  // wOBA is the board's one rate, and the stat the backtest scores Marcel on, so it leads the
+  // stats rather than trailing them off screen (#55).
+  const projection = await openBoard(SAMPLE)
+  expect(headersOf(projection)).toEqual(['Hitter', 'Position', TEAM_2026, WAR_2027, 'Age', 'Reliability',
+    'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
+
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(headersOf(season)).toEqual(['Hitter', 'Position', TEAM_2026, WAR_2027,
+    'wOBA', 'G', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
+})
+
 test('Projected WAR (approx.) can be negative', async () => {
   const [, abreu] = SAMPLE.hitters
   const [projected] = abreu!.projection.seasons

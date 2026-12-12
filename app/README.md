@@ -160,9 +160,10 @@ Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check five things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check six things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
+- On a 1280×800 laptop, the board shows its wOBA column without being scrolled sideways, in both views.
 - Every page serves the security headers.
 - What the deployment ships has no credentials in a format gitleaks recognises (see [Credentials in each deployment](#credentials-in-each-deployment)).
 - A preview turns away visitors who don't have a Vercel login.

@@ -167,6 +167,7 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
 - The board shows each hitter's 2026 team right after their position, and marks the club's own "(ours)" (#51). The team is the one Savant's 2026 baserunning file lists them under, which the methodology page explains.
 - When Marcel as published and the board's Marcel have the same error at the four decimals shown, the methodology page says Marcel as published's error "would be the same, .0296", rather than printing .0296 on both sides of "rather than" (#52).
+- wOBA leads the board's stats: right after Reliability in the 2027 projection, and first in the 2026 season (#55). At 1280×800 its header now starts at x=694 in the projection and x=554 in the season, inside the board's visible area, which ends at x=838, so sorting by it no longer takes a sideways scroll.
 
 ### Real feedback
 
