@@ -26,7 +26,7 @@ test('the board lists hitters', async ({ page }) => {
 })
 
 test('on a 1280×800 laptop, the board shows wOBA without scrolling sideways, in both views', async ({ page }) => {
-  // #55: wOBA leads the stats in both views.
+  // wOBA leads the stats in both views, where a laptop shows it.
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   // Choosing the season shown takes the app to have loaded.

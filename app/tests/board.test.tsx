@@ -147,7 +147,7 @@ test("each hitter's 2026 team comes right after their position, whichever season
 })
 
 test('wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
-  // #55: wOBA leads the stats, rather than trailing them off screen on a laptop.
+  // wOBA leads the stats, rather than trailing them off screen on a laptop.
   const projection = await openBoard(SAMPLE)
   expect(headersOf(projection)).toEqual(['Hitter', 'Position', TEAM_2026, WAR_2027, 'Age', 'Reliability',
     'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])

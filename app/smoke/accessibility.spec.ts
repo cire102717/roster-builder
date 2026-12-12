@@ -109,13 +109,13 @@ for (const [spacing, css] of [
     page,
   }) => {
     // WCAG 2.2, 2.4.11: the Hitter column stays on screen as the board scrolls sideways, so a
-    // header scrolled into view by focus can land beneath it (#53). As in the review that
+    // header scrolled into view by focus can land beneath it. As in the review that
     // found it, at 1440×900.
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     await page.waitForLoadState('networkidle')
     if (css) await page.addStyleTag({ content: css })
-    const headers = page.getByRole('table', { name: /^Hitters, / }).locator('thead button')
+    const headers = boardOf(page).locator('thead button')
     const count = await headers.count()
 
     // Back from the last header, which scrolls the board all the way across, to the first.
@@ -126,7 +126,7 @@ for (const [spacing, css] of [
       hidden.push(...(await hiddenFocus(page)))
     }
     // Then forward again, from the first, with the board scrolled all the way across.
-    await page.getByRole('table', { name: /^Hitters, / }).evaluate((table) => {
+    await boardOf(page).evaluate((table) => {
       table.parentElement!.scrollLeft = table.parentElement!.scrollWidth
     })
     for (let step = 1; step < count; step++) {
@@ -145,21 +145,23 @@ test("clicking a column header that's half under the pinned Hitter column sorts 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   // Position comes right after the Hitter column, so the board can always scroll it under.
-  const header = page.getByRole('table', { name: /^Hitters, / }).getByRole('columnheader', { name: 'Position' })
-  const { covered, x, y, onItsName } = await header.evaluate((cell) => {
-    const hitterColumn = cell.parentElement!.firstElementChild!
-    const { left, width } = cell.getBoundingClientRect()
-    cell.closest('table')!.parentElement!.scrollLeft += left + width / 2 - hitterColumn.getBoundingClientRect().right
+  const header = boardOf(page).getByRole('columnheader', { name: 'Position' })
+  const { shareCovered, x, y, onItsName } = await header.evaluate((columnHeader) => {
+    // The header row's first cell.
+    const hitterHeader = columnHeader.parentElement!.firstElementChild!
+    const { left, width } = columnHeader.getBoundingClientRect()
+    columnHeader.closest('table')!.parentElement!.scrollLeft += left + width / 2 - hitterHeader.getBoundingClientRect().right
     // Just clear of the Hitter column, where the shown part of its name starts.
-    const name = cell.querySelector('button')!.getBoundingClientRect()
-    const point = { x: hitterColumn.getBoundingClientRect().right + 2, y: (name.top + name.bottom) / 2 }
+    const name = columnHeader.querySelector('button')!
+    const { top, bottom } = name.getBoundingClientRect()
+    const point = { x: hitterHeader.getBoundingClientRect().right + 2, y: (top + bottom) / 2 }
     return {
-      covered: (hitterColumn.getBoundingClientRect().right - cell.getBoundingClientRect().left) / width,
+      shareCovered: (hitterHeader.getBoundingClientRect().right - columnHeader.getBoundingClientRect().left) / width,
       ...point,
-      onItsName: document.elementFromPoint(point.x, point.y) === cell.querySelector('button'),
+      onItsName: document.elementFromPoint(point.x, point.y) === name,
     }
   })
-  expect({ covered: Math.round(covered * 10) / 10, onItsName }).toEqual({ covered: 0.5, onItsName: true })
+  expect({ shareCovered: Math.round(shareCovered * 10) / 10, onItsName }).toEqual({ shareCovered: 0.5, onItsName: true })
 
   await page.mouse.click(x, y)
 
@@ -172,16 +174,22 @@ test("clicking a column header that's half under the pinned Hitter column sorts 
 function hiddenFocus(page: Page) {
   return page.evaluate(() => {
     const button = document.activeElement!
-    const header = button.closest('th')!
-    const hitterColumn = header.parentElement!.firstElementChild!
-    if (header === hitterColumn) return []
+    const columnHeader = button.closest('th')!
+    // The header row's first cell.
+    const hitterHeader = columnHeader.parentElement!.firstElementChild!
+    if (columnHeader === hitterHeader) return []
     const { left, right, top, bottom } = button.getBoundingClientRect()
     const middle = (top + bottom) / 2
     const points = { 'left edge': left + 1, middle: (left + right) / 2, 'right edge': right - 1 }
     return Object.entries(points)
-      .filter(([, x]) => document.elementFromPoint(x, middle)?.closest('th') === hitterColumn)
-      .map(([point]) => `${header.textContent}, ${point}`)
+      .filter(([, x]) => document.elementFromPoint(x, middle)?.closest('th') === hitterHeader)
+      .map(([point]) => `${columnHeader.textContent}, ${point}`)
   })
+}
+
+/** The board, whichever season it shows. */
+function boardOf(page: Page) {
+  return page.getByRole('table', { name: /^Hitters, / })
 }
 
 /** The focused element, and whether it shows a focus ring. */
