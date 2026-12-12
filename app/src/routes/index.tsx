@@ -182,6 +182,8 @@ function Board() {
   }
   const buttons = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
+  // Focus goes to a hitter's name on the board.
+  const focusHitter = (hitter: Hitter) => buttons.current.get(hitter.mlbam_id)?.focus()
   // The arrow keys move through the hitters, taking focus and the player card with them.
   const moveFrom = (index: number) => (event: KeyboardEvent) => {
     const rowFor: Record<string, number> = {
@@ -197,7 +199,7 @@ function Board() {
     event.preventDefault()
     const next = hitters[Math.max(0, Math.min(hitters.length - 1, row))]!
     setChosen(next.mlbam_id)
-    buttons.current.get(next.mlbam_id)?.focus()
+    focusHitter(next)
   }
   // A column's first click sorts it its own way (most first, or A to Z); the next click
   // reverses it. Either way, the player card moves to the new top hitter.
@@ -298,7 +300,7 @@ function Board() {
             onClick={(event) => {
               // Focus moves without the link changing, so Back still leaves the board.
               event.preventDefault()
-              buttons.current.get(current.mlbam_id)?.focus()
+              focusHitter(current)
             }}
           >
             Skip to hitters
