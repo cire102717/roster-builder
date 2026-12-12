@@ -408,7 +408,36 @@ function keepClearOfHeader(board: HTMLDivElement | null) {
     board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
   })
   observer.observe(header)
-  return () => observer.disconnect()
+  const pinned = header.querySelector('th')
+  let frame = 0
+  const revealSortButton = (event: FocusEvent) => {
+    const button = event.target
+    if (!(button instanceof HTMLButtonElement) || !header.contains(button) ||
+        !pinned || pinned.contains(button)) return
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => {
+      if (document.activeElement !== button) return
+      // After the browser's own focus scroll, account for the pinned column covering
+      // the board. Only adjust the horizontal position and leave focus where it is.
+      const visibleLeft = pinned.getBoundingClientRect().right
+      const visibleRight = board.getBoundingClientRect().left + board.clientLeft + board.clientWidth
+      const bounds = button.getBoundingClientRect()
+      const inset = 2
+      if (bounds.width > visibleRight - visibleLeft - 2 * inset) {
+        board.scrollLeft += (bounds.left + bounds.right - visibleLeft - visibleRight) / 2
+      } else if (bounds.left < visibleLeft + inset) {
+        board.scrollLeft += bounds.left - visibleLeft - inset
+      } else if (bounds.right > visibleRight - inset) {
+        board.scrollLeft += bounds.right - visibleRight + inset
+      }
+    })
+  }
+  header.addEventListener('focusin', revealSortButton)
+  return () => {
+    observer.disconnect()
+    header.removeEventListener('focusin', revealSortButton)
+    cancelAnimationFrame(frame)
+  }
 }
 
 /** A column of numbers, the most first on the first click. A hitter without one sorts as

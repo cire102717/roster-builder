@@ -106,6 +106,42 @@ for (const [spacing, css] of [
   })
 }
 
+for (const width of [390, 1440]) {
+  for (const withTextSpacing of [false, true]) {
+    test(`sort focus stays clear of the pinned hitter column at ${width}px (text spacing: ${withTextSpacing})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/')
+      await page.waitForLoadState('networkidle')
+      if (withTextSpacing) await page.addStyleTag({ content: TEXT_SPACING })
+      const headers = page.locator('main table thead button')
+      const count = await headers.count()
+      expect(count).toBeGreaterThan(2)
+      await headers.first().focus()
+      const hidden = []
+      for (const key of ['Tab', 'Shift+Tab']) {
+        for (let step = 1; step < count; step++) {
+          const index = key === 'Tab' ? step : count - 1 - step
+          const header = headers.nth(index)
+          await page.keyboard.press(key)
+          await expect(header).toBeFocused()
+          const visible = await header.evaluate((button) => new Promise<boolean>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              const rect = button.getBoundingClientRect()
+              const y = rect.top + rect.height / 2
+              resolve([0.15, 0.5, 0.85].some((x) => {
+                const top = document.elementFromPoint(rect.left + rect.width * x, y)
+                return top !== null && button.contains(top)
+              }))
+            }))
+          }))
+          if (!visible) hidden.push(`${key}: ${await header.innerText()}`)
+        }
+      }
+      expect(hidden).toEqual([])
+    })
+  }
+}
+
 /** The focused element, and whether it shows a focus ring. */
 function focused(page: Page) {
   return page.evaluate(() => {
