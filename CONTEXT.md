@@ -144,6 +144,10 @@ The runs a full season at a position is worth against the average position, scal
 **Replacement level**:
 What a player a club can always find for the minimum salary would produce: 20 runs below average for every 600 PA.
 
+**Framing factor**:
+What a run of a catcher's framing from before the ABS challenge system counts for in their fielding: the standard deviation of catchers' framing runs since ABS over their standard deviation before it. Each build works it out again.
+_Avoid_: framing discount, ABS adjustment
+
 **Percentile**:
 Where a value in a hitter's projection ranks among the regulars' projections: the share of regulars whose value is worse, with equal values counting half, from 0 to 100. Values are compared as the player card shows them, so two that look the same are equal. Higher is always better, so for K%, where a lower value is better, worse means higher. A DH's fielding isn't ranked, and DHs aren't counted among fielders.
 _Avoid_: rank, percentile rank

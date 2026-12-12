@@ -313,7 +313,7 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 9 | 9 |",
+        "| Schema version | 10 | 10 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",

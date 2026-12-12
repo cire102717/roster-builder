@@ -8,7 +8,7 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 9,
+  schema_version: 10,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -28,6 +28,7 @@ const SAMPLE: Snapshot = {
     full_season_outs: 4374,
     fielding_regression_outs: 10935,
     baserunning_regression_pa: 1200,
+    pre_abs_framing_factor: 0.73,
     replacement_runs_per_600_pa: 20,
     positional_adjustments: [
       { position: 'C', runs: 12.5 }, { position: '1B', runs: -12.5 }, { position: '2B', runs: 2.5 },
@@ -199,27 +200,40 @@ test('the methodology page says how a season missing from Savant\'s files counts
   )
 })
 
-test("the methodology page names only the seasons whose framing came before the ABS challenge system", async () => {
+test("the methodology page says catchers' framing from before ABS counts for the snapshot's factor", async () => {
+  await openMethodology({ ...SAMPLE, war_inputs: { ...SAMPLE.war_inputs, pre_abs_framing_factor: 0.6 } })
+
+  expect(screen.getByRole('main').textContent).toContain(
+    "the DH adjustment already allows for no glove. Catchers' framing in 2024 and 2025, before MLB's ABS " +
+      "challenge system, counts for 0.60 of its runs. That's the framing factor: framing has been worth less " +
+      "since, and the standard deviation of catchers' framing runs in 2026 was 0.60 times that in 2024 and 2025.",
+  )
+})
+
+test('the methodology page names only the seasons whose framing came before the ABS challenge system', async () => {
   // A 2027 snapshot weighs 2025-27, and only 2025 came before ABS. A 2028 snapshot's
-  // seasons all came after it, so the limit goes.
+  // seasons all came after it, so there's no framing to scale.
   await openMethodology({ ...SAMPLE, season: 2027 })
   expect(screen.getByRole('main').textContent).toContain(
-    "Catchers' fielding counts their framing in 2025, before the ABS challenge system.",
+    "Catchers' framing in 2025, before MLB's ABS challenge system, counts for 0.73 of its runs. That's the " +
+      "framing factor: framing has been worth less since, and the standard deviation of catchers' framing runs " +
+      'in 2026 and 2027 was 0.73 times that in 2025.',
   )
   cleanup()
 
   await openMethodology({ ...SAMPLE, season: 2028 })
-  expect(screen.getByRole('main').textContent).not.toContain('before the ABS challenge system')
+  expect(screen.getByRole('main').textContent).not.toContain('ABS challenge system')
 })
 
-test("the methodology page says catchers' framing comes partly from before the ABS challenge system", async () => {
+test('the methodology page says the framing factor rests on the seasons since ABS alone', async () => {
   await openMethodology(SAMPLE)
 
-  expect(screen.getByRole('main').textContent).toContain(
-    "Catchers' fielding counts their framing in 2024 and 2025, before the ABS challenge system. In 2026, " +
-      'its first season, the best and worst framers were about half as far apart as in 2025, so a catcher\'s ' +
-      'fielding may be overstated, good or bad.',
+  const page = screen.getByRole('main').textContent
+  expect(page).toContain(
+    "The framing factor comes from 2026 alone, so part of the fall in framing's spread may be that " +
+      "season's luck rather than ABS.",
   )
+  expect(page).not.toContain('may be overstated, good or bad')
 })
 
 test("the methodology page says what one position for each hitter can cost", async () => {

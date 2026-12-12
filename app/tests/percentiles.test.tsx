@@ -90,7 +90,7 @@ function hittersIn(latestSeason: number): Hitter[] {
 /** A snapshot of `latestSeason` with the sample's five hitters. */
 function sample(latestSeason = 2026): Snapshot {
   return {
-    schema_version: 9,
+    schema_version: 10,
     built_at: '2026-12-11T12:00:00Z',
     season: latestSeason,
     league: [],
@@ -101,6 +101,7 @@ function sample(latestSeason = 2026): Snapshot {
       full_season_outs: 4374,
       fielding_regression_outs: 10935,
       baserunning_regression_pa: 1200,
+      pre_abs_framing_factor: 0.73,
       replacement_runs_per_600_pa: 20,
       positional_adjustments: [],
     },

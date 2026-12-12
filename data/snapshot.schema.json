@@ -664,7 +664,7 @@
     },
     "WarInputs": {
       "additionalProperties": false,
-      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the replacement level and\nthe standard positional adjustments.",
+      "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the framing factor, the\nreplacement level and the standard positional adjustments.",
       "properties": {
         "runs_per_nine_innings": {
           "title": "Runs Per Nine Innings",
@@ -693,6 +693,11 @@
           "title": "Baserunning Regression Pa",
           "type": "integer"
         },
+        "pre_abs_framing_factor": {
+          "title": "Pre Abs Framing Factor",
+          "type": "number",
+          "x-copyright": "\u00a9 MLBAM"
+        },
         "replacement_runs_per_600_pa": {
           "title": "Replacement Runs Per 600 Pa",
           "type": "number"
@@ -712,6 +717,7 @@
         "full_season_outs",
         "fielding_regression_outs",
         "baserunning_regression_pa",
+        "pre_abs_framing_factor",
         "replacement_runs_per_600_pa",
         "positional_adjustments"
       ],
@@ -763,8 +769,8 @@
   "description": "The derived data the board serves, built from the sources at one point in time.\nIt's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields\nand rows marked \"x-copyright\": \"\u00a9 MLBAM\" are derived, even in part, from MLB Advanced\nMedia's data in Baseball Savant's files, and that license excludes them (ADR-0005).",
   "properties": {
     "schema_version": {
-      "const": 9,
-      "default": 9,
+      "const": 10,
+      "default": 10,
       "title": "Schema Version",
       "type": "integer"
     },

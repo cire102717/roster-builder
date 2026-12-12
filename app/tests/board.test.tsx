@@ -12,7 +12,7 @@ import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 // the board doesn't show. They're listed by MLBAM ID, as the pipeline lists them.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 const SAMPLE: Snapshot = {
-  schema_version: 9,
+  schema_version: 10,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -23,6 +23,7 @@ const SAMPLE: Snapshot = {
     full_season_outs: 4374,
     fielding_regression_outs: 10935,
     baserunning_regression_pa: 1200,
+    pre_abs_framing_factor: 0.73,
     replacement_runs_per_600_pa: 20,
     positional_adjustments: [
       { position: 'C', runs: 12.5 }, { position: '1B', runs: -12.5 }, { position: '2B', runs: 2.5 },
@@ -860,7 +861,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v9')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v10')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {
