@@ -318,10 +318,10 @@ function Board() {
           scrolls within it, so the two end on one line. On a narrow one, the card goes under. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="relative lg:min-h-96">
-          {/* Scrolling to a focused hitter leaves room for the header, so it never hides them
-              (WCAG 2.2, 2.4.11). */}
+          {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
+              on screen as the board scrolls (WCAG 2.2, 2.4.11). */}
           <div
-            ref={keepClearOfHeader}
+            ref={keepFocusClearOfPinned}
             className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none"
           >
             <table className="w-full">
@@ -423,17 +423,37 @@ function typedNumber(text: string, was: number | undefined) {
   return text === '' ? undefined : (wholeNumber(text) ?? was)
 }
 
-/** Keeps the board's top scroll padding as tall as its header, which stays on screen as it
- * scrolls. The header's height depends on the font, which differs by platform, and on any
- * spacing the reader adds to text, so it's measured rather than set. */
-function keepClearOfHeader(board: HTMLDivElement | null) {
+/** Keeps focus on the board clear of its header and its Hitter column, which both stay on
+ * screen as it scrolls (WCAG 2.2, 2.4.11).
+ * - **The header.** The board's top scroll padding is kept as tall as the header, so a hitter
+ *   scrolled into view by focus lands below it. The header's height depends on the font, which
+ *   differs by platform, and on any spacing the reader adds to text, so it's measured rather
+ *   than set.
+ * - **The Hitter column.** A column header that takes keyboard focus is scrolled sideways just
+ *   clear of the Hitter column's header. The browser scrolls a focused element into view only
+ *   when too little of it shows, and a header under the Hitter column counts as showing, so
+ *   scroll padding can't do it. Focus from a click is left alone, so the header never moves
+ *   out from under the pointer before the click lands. */
+function keepFocusClearOfPinned(board: HTMLDivElement | null) {
   const header = board?.querySelector('thead')
-  if (!board || !header) return
+  const hitterHeader = header?.querySelector('th')
+  if (!board || !header || !hitterHeader) return
   const observer = new ResizeObserver(() => {
     board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
   })
   observer.observe(header)
-  return () => observer.disconnect()
+  const scrollClearOfHitterColumn = ({ target }: FocusEvent) => {
+    if (!(target instanceof Element) || !target.matches(':focus-visible')) return
+    const columnHeader = target.closest('th')
+    if (!columnHeader || !header.contains(columnHeader) || columnHeader === hitterHeader) return
+    const under = hitterHeader.getBoundingClientRect().right - columnHeader.getBoundingClientRect().left
+    if (under > 0) board.scrollLeft -= under
+  }
+  board.addEventListener('focusin', scrollClearOfHitterColumn)
+  return () => {
+    observer.disconnect()
+    board.removeEventListener('focusin', scrollClearOfHitterColumn)
+  }
 }
 
 /** A column of numbers, the most first on the first click. A hitter without one sorts as

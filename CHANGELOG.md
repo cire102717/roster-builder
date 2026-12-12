@@ -167,6 +167,7 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
 - The board shows each hitter's 2026 team right after their position, and marks the club's own "(ours)" (#51). The team is the one Savant's 2026 baserunning file lists them under, which the methodology page explains.
 - When Marcel as published and the board's Marcel have the same error at the four decimals shown, the methodology page says Marcel as published's error "would be the same, .0296", rather than printing .0296 on both sides of "rather than" (#52).
+- A column header that takes keyboard focus is scrolled clear of the pinned Hitter column, so focus is never hidden under it, whichever way it moves and however far the board is scrolled sideways (#53). The browser only scrolls a focused element into view when too little of it shows, and a header under the Hitter column counts as showing, so the board does the scrolling. Focus from a click is left alone, so a click on a half-hidden header still sorts.
 - wOBA leads the board's stats: right after Reliability in the 2027 projection, and first in the 2026 season (#55). Measured at 1280×800 in Chrome, on a local production build, its header now starts at x=694 in the projection and x=554 in the season, inside the board's visible area, which ends at x=838, so sorting by it no longer takes a sideways scroll. A smoke test checks it on every deployment.
 
 ### Real feedback
