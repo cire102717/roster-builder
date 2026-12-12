@@ -309,6 +309,51 @@ test("the methodology page's count of regulars follows the snapshot", async () =
   expect(section.textContent).toContain("Fielding is ranked among fielders only: the 1 regular who isn't a DH.")
 })
 
+test("the methodology page says where each hitter's 2026 club comes from, and which a traded hitter shows", async () => {
+  // Two hitters Savant's baserunning file leaves out, and one of the club's own. The page is
+  // served for the fake club, the Riverton Otters.
+  await openMethodology({
+    ...SAMPLE,
+    hitters: [
+      hitterWith(1, 'SS', 600),
+      hitterWith(2, 'C', 40, null),
+      hitterWith(3, 'DH', 52, null),
+      hitterWith(4, 'LF', 300, 'RIV'),
+    ],
+  })
+
+  const section = screen.getByRole('region', { name: "Each hitter's 2026 club" })
+  for (const sentence of [
+    "A hitter's 2026 club is the team Savant's 2026 baserunning file lists them under. Savant's batting file " +
+      "doesn't give one.",
+    'Savant lists a hitter traded during the season under the last team they batted for, so they show the team ' +
+      'they were traded to.',
+    "It's their club at the end of 2026, not now. A free agent has left theirs since, and a hitter traded since " +
+      'still shows the club they were traded from.',
+    "2 of the 4 hitters on the board aren't in the baserunning file, none with more than 52 PA in 2026, so their " +
+      'club shows as Unknown.',
+    'Hitters Savant lists under RIV, the Riverton Otters, are marked (ours) on the board.',
+  ]) {
+    expect(section.textContent).toContain(sentence)
+  }
+})
+
+test("the methodology page's count of hitters without a club follows the snapshot", async () => {
+  await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'SS', 600), hitterWith(2, 'DH', 12, null)] })
+
+  expect(screen.getByRole('region', { name: "Each hitter's 2026 club" }).textContent).toContain(
+    "1 of the 2 hitters on the board isn't in the baserunning file, with 12 PA in 2026, so their club shows as " +
+      'Unknown.',
+  )
+  cleanup()
+
+  await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'SS', 600)] })
+
+  const section = screen.getByRole('region', { name: "Each hitter's 2026 club" })
+  expect(section.textContent).toContain('Every hitter on the board is in the baserunning file.')
+  expect(section.textContent).not.toContain('Unknown')
+})
+
 test('every mention of WAR on the methodology page says it is approximate', async () => {
   // ADR-0003: nobody should mistake it for FanGraphs' or Baseball-Reference's WAR.
   await openMethodology(SAMPLE)
@@ -334,15 +379,20 @@ test('the site navigation leads from the board to the methodology page and back'
   await screen.findByRole('heading', { level: 1, name: 'Acquisition board' })
 })
 
-/** A hitter at `position` with `pa` in 2026, or no 2026 line for null, and nothing else the
- * methodology page reads. */
-function hitterWith(mlbam_id: number, position: Hitter['position'], pa: number | null): Hitter {
+/** A hitter at `position` with `pa` in 2026, or no 2026 line for null, listed under `team`,
+ * and nothing else the methodology page reads. */
+function hitterWith(
+  mlbam_id: number,
+  position: Hitter['position'],
+  pa: number | null,
+  team: string | null = 'SEA',
+): Hitter {
   return {
     mlbam_id,
     lahman_id: null,
     name: `Hitter ${mlbam_id}`,
     position,
-    team: null,
+    team,
     seasons:
       pa === null
         ? []
