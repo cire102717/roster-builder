@@ -1,6 +1,6 @@
 {
-  "schema_version": 10,
-  "built_at": "2026-12-11T21:15:29Z",
+  "schema_version": 11,
+  "built_at": "2026-12-12T14:10:29Z",
   "season": 2026,
   "league": [
     {
@@ -103,6 +103,7 @@
       "lahman_id": "mccutan01",
       "name": "Andrew McCutchen",
       "position": "DH",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -355,6 +356,7 @@
       "lahman_id": "santaca01",
       "name": "Carlos Santana",
       "position": "1B",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -607,6 +609,7 @@
       "lahman_id": "rojasmi02",
       "name": "Miguel Rojas",
       "position": "2B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -859,6 +862,7 @@
       "lahman_id": "phamth01",
       "name": "Tommy Pham",
       "position": "DH",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -1111,6 +1115,7 @@
       "lahman_id": "goldspa01",
       "name": "Paul Goldschmidt",
       "position": "1B",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -1363,6 +1368,7 @@
       "lahman_id": "leonsa01",
       "name": "Sandy Leon",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -1592,6 +1598,7 @@
       "lahman_id": "altuvjo01",
       "name": "Jose Altuve",
       "position": "2B",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -1844,6 +1851,7 @@
       "lahman_id": "martest01",
       "name": "Starling Marte",
       "position": "DH",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -2096,6 +2104,7 @@
       "lahman_id": "darnatr01",
       "name": "Travis d'Arnaud",
       "position": "C",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -2348,6 +2357,7 @@
       "lahman_id": "freemfr01",
       "name": "Freddie Freeman",
       "position": "1B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -2600,6 +2610,7 @@
       "lahman_id": "stantmi03",
       "name": "Giancarlo Stanton",
       "position": "DH",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -2852,6 +2863,7 @@
       "lahman_id": "perezsa02",
       "name": "Salvador Perez",
       "position": "DH",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -3104,6 +3116,7 @@
       "lahman_id": "ozunama01",
       "name": "Marcell Ozuna",
       "position": "DH",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -3356,6 +3369,7 @@
       "lahman_id": "higasky01",
       "name": "Kyle Higashioka",
       "position": "C",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -3608,6 +3622,7 @@
       "lahman_id": "mccanja02",
       "name": "James McCann",
       "position": "C",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -3860,6 +3875,7 @@
       "lahman_id": "semiema01",
       "name": "Marcus Semien",
       "position": "2B",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -4112,6 +4128,7 @@
       "lahman_id": "springe01",
       "name": "George Springer",
       "position": "DH",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -4364,6 +4381,7 @@
       "lahman_id": "vazquch01",
       "name": "Christian Vazquez",
       "position": "C",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -4616,6 +4634,7 @@
       "lahman_id": "vargail01",
       "name": "Ildemaro Vargas",
       "position": "1B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -4868,6 +4887,7 @@
       "lahman_id": "grichra01",
       "name": "Randal Grichuk",
       "position": "DH",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -5120,6 +5140,7 @@
       "lahman_id": "troutmi01",
       "name": "Mike Trout",
       "position": "CF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -5372,6 +5393,7 @@
       "lahman_id": "harpebr03",
       "name": "Bryce Harper",
       "position": "1B",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -5624,6 +5646,7 @@
       "lahman_id": "diazel01",
       "name": "Elias Diaz",
       "position": "C",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -5876,6 +5899,7 @@
       "lahman_id": "suareeu01",
       "name": "Eugenio Suarez",
       "position": "DH",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -6128,6 +6152,7 @@
       "lahman_id": "arenano01",
       "name": "Nolan Arenado",
       "position": "3B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -6380,6 +6405,7 @@
       "lahman_id": "farmeky01",
       "name": "Kyle Farmer",
       "position": "DH",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -6632,6 +6658,7 @@
       "lahman_id": "hernaen02",
       "name": "Enrique Hernandez",
       "position": "3B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -6884,6 +6911,7 @@
       "lahman_id": "mailelu01",
       "name": "Luke Maile",
       "position": "C",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -7136,6 +7164,7 @@
       "lahman_id": "muncyma01",
       "name": "Max Muncy",
       "position": "3B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -7388,6 +7417,7 @@
       "lahman_id": "walkech02",
       "name": "Christian Walker",
       "position": "1B",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -7640,6 +7670,7 @@
       "lahman_id": "yastrmi01",
       "name": "Mike Yastrzemski",
       "position": "LF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -7892,6 +7923,7 @@
       "lahman_id": "contrwi01",
       "name": "Willson Contreras",
       "position": "1B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -8144,6 +8176,7 @@
       "lahman_id": "casteni01",
       "name": "Nick Castellanos",
       "position": "RF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -8396,6 +8429,7 @@
       "lahman_id": "judgeaa01",
       "name": "Aaron Judge",
       "position": "RF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -8648,6 +8682,7 @@
       "lahman_id": "machama01",
       "name": "Manny Machado",
       "position": "3B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -8900,6 +8935,7 @@
       "lahman_id": "pederjo01",
       "name": "Joc Pederson",
       "position": "DH",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -9152,6 +9188,7 @@
       "lahman_id": "realmjt01",
       "name": "J. T. Realmuto",
       "position": "C",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -9404,6 +9441,7 @@
       "lahman_id": "yelicch01",
       "name": "Christian Yelich",
       "position": "DH",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -9656,6 +9694,7 @@
       "lahman_id": "bogaexa01",
       "name": "Xander Bogaerts",
       "position": "SS",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -9908,6 +9947,7 @@
       "lahman_id": "polanjo01",
       "name": "Jorge Polanco",
       "position": "DH",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -10160,6 +10200,7 @@
       "lahman_id": "baezja01",
       "name": "Javier Baez",
       "position": "SS",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -10412,6 +10453,7 @@
       "lahman_id": "hedgeau01",
       "name": "Austin Hedges",
       "position": "C",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -10664,6 +10706,7 @@
       "lahman_id": "lindofr01",
       "name": "Francisco Lindor",
       "position": "SS",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -10916,6 +10959,7 @@
       "lahman_id": "slateau01",
       "name": "Austin Slater",
       "position": "RF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -11168,6 +11212,7 @@
       "lahman_id": "storytr01",
       "name": "Trevor Story",
       "position": "SS",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -11420,6 +11465,7 @@
       "lahman_id": "stubbga01",
       "name": "Garrett Stubbs",
       "position": "C",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -11672,6 +11718,7 @@
       "lahman_id": "sanchga02",
       "name": "Gary Sanchez",
       "position": "DH",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -11924,6 +11971,7 @@
       "lahman_id": "keplema01",
       "name": "Max Kepler",
       "position": "LF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -12176,6 +12224,7 @@
       "lahman_id": "candeje01",
       "name": "Jeimer Candelario",
       "position": "3B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -12428,6 +12477,7 @@
       "lahman_id": "uriasra01",
       "name": "Ramon Urias",
       "position": "3B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -12680,6 +12730,7 @@
       "lahman_id": "belljo02",
       "name": "Josh Bell",
       "position": "DH",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -12932,6 +12983,7 @@
       "lahman_id": "bettsmo01",
       "name": "Mookie Betts",
       "position": "SS",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -13184,6 +13236,7 @@
       "lahman_id": "caratvi01",
       "name": "Victor Caratini",
       "position": "C",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -13436,6 +13489,7 @@
       "lahman_id": "garciar01",
       "name": "Aramis Garcia",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -13688,6 +13742,7 @@
       "lahman_id": "arciaor01",
       "name": "Orlando Arcia",
       "position": "SS",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -13940,6 +13995,7 @@
       "lahman_id": "hernate01",
       "name": "Teoscar Hernandez",
       "position": "LF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -14192,6 +14248,7 @@
       "lahman_id": "marteke01",
       "name": "Ketel Marte",
       "position": "2B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -14444,6 +14501,7 @@
       "lahman_id": "haaseer01",
       "name": "Eric Haase",
       "position": "C",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -14696,6 +14754,7 @@
       "lahman_id": "nimmobr01",
       "name": "Brandon Nimmo",
       "position": "RF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -14948,6 +15007,7 @@
       "lahman_id": "turnetr01",
       "name": "Trea Turner",
       "position": "SS",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -15200,6 +15260,7 @@
       "lahman_id": "ramirjo01",
       "name": "Jose Ramirez",
       "position": "3B",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -15452,6 +15513,7 @@
       "lahman_id": "bregmal01",
       "name": "Alex Bregman",
       "position": "3B",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -15704,6 +15766,7 @@
       "lahman_id": "kellyca02",
       "name": "Carson Kelly",
       "position": "C",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -15956,6 +16019,7 @@
       "lahman_id": "seageco01",
       "name": "Corey Seager",
       "position": "SS",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -16208,6 +16272,7 @@
       "lahman_id": "refsnro01",
       "name": "Rob Refsnyder",
       "position": "DH",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -16460,6 +16525,7 @@
       "lahman_id": "menesjo01",
       "name": "Joey Meneses",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -16689,6 +16755,7 @@
       "lahman_id": "andujmi01",
       "name": "Miguel Andujar",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -16941,6 +17008,7 @@
       "lahman_id": "torrelu01",
       "name": "Luis Torrens",
       "position": "C",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -17193,6 +17261,7 @@
       "lahman_id": "swansda01",
       "name": "Dansby Swanson",
       "position": "SS",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -17445,6 +17514,7 @@
       "lahman_id": "correca01",
       "name": "Carlos Correa",
       "position": "SS",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -17697,6 +17767,7 @@
       "lahman_id": "tayloty01",
       "name": "Tyrone Taylor",
       "position": "LF",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -17949,6 +18020,7 @@
       "lahman_id": "buxtoby01",
       "name": "Byron Buxton",
       "position": "CF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -18201,6 +18273,7 @@
       "lahman_id": "wardta01",
       "name": "Taylor Ward",
       "position": "LF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -18453,6 +18526,7 @@
       "lahman_id": "wisdopa01",
       "name": "Patrick Wisdom",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -18682,6 +18756,7 @@
       "lahman_id": "olsonma02",
       "name": "Matt Olson",
       "position": "1B",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -18934,6 +19009,7 @@
       "lahman_id": "waltodo01",
       "name": "Donovan Walton",
       "position": "2B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -19186,6 +19262,7 @@
       "lahman_id": "mateojo01",
       "name": "Jorge Mateo",
       "position": "SS",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -19438,6 +19515,7 @@
       "lahman_id": "heinety01",
       "name": "Tyler Heineman",
       "position": "C",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -19690,6 +19768,7 @@
       "lahman_id": "velazan01",
       "name": "Andrew Velazquez",
       "position": "SS",
+      "team": "KC",
       "seasons": [
         {
           "season": 2026,
@@ -19896,6 +19975,7 @@
       "lahman_id": "alonspe01",
       "name": "Pete Alonso",
       "position": "1B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -20148,6 +20228,7 @@
       "lahman_id": "confomi01",
       "name": "Michael Conforto",
       "position": "DH",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -20400,6 +20481,7 @@
       "lahman_id": "fraziad01",
       "name": "Adam Frazier",
       "position": "DH",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -20652,6 +20734,7 @@
       "lahman_id": "trevijo01",
       "name": "Jose Trevino",
       "position": "C",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -20904,6 +20987,7 @@
       "lahman_id": "mcguire01",
       "name": "Reese McGuire",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -21156,6 +21240,7 @@
       "lahman_id": "solerjo01",
       "name": "Jorge Soler",
       "position": "DH",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -21408,6 +21493,7 @@
       "lahman_id": "sosaed01",
       "name": "Edmundo Sosa",
       "position": "LF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -21660,6 +21746,7 @@
       "lahman_id": "ibanean01",
       "name": "Andy Ibanez",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -21912,6 +21999,7 @@
       "lahman_id": "croneja01",
       "name": "Jake Cronenworth",
       "position": "2B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -22164,6 +22252,7 @@
       "lahman_id": "navarbr01",
       "name": "Brian Navarreto",
       "position": "C",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2025,
@@ -22393,6 +22482,7 @@
       "lahman_id": "azocajo01",
       "name": "Jose Azocar",
       "position": "DH",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -22645,6 +22735,7 @@
       "lahman_id": "peredjh01",
       "name": "Jhonny Pereda",
       "position": "C",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -22897,6 +22988,7 @@
       "lahman_id": "bauerja01",
       "name": "Jake Bauers",
       "position": "1B",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -23149,6 +23241,7 @@
       "lahman_id": "bellico01",
       "name": "Cody Bellinger",
       "position": "LF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -23401,6 +23494,7 @@
       "lahman_id": "crawfjp01",
       "name": "J. P. Crawford",
       "position": "SS",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -23653,6 +23747,7 @@
       "lahman_id": "escarjc01",
       "name": "J. C. Escarra",
       "position": "C",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2025,
@@ -23882,6 +23977,7 @@
       "lahman_id": "fraleja01",
       "name": "Jake Fraley",
       "position": "RF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -24134,6 +24230,7 @@
       "lahman_id": "garvemi01",
       "name": "Mitch Garver",
       "position": "C",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -24386,6 +24483,7 @@
       "lahman_id": "heimjo01",
       "name": "Jonah Heim",
       "position": "C",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -24638,6 +24736,7 @@
       "lahman_id": "mancitr01",
       "name": "Trey Mancini",
       "position": "1B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2026,
@@ -24844,6 +24943,7 @@
       "lahman_id": "mcmahry01",
       "name": "Ryan McMahon",
       "position": "3B",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -25096,6 +25196,7 @@
       "lahman_id": "oneilty01",
       "name": "Tyler O'Neill",
       "position": "RF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -25348,6 +25449,7 @@
       "lahman_id": "robinch03",
       "name": "Chuckie Robinson",
       "position": "C",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -25600,6 +25702,7 @@
       "lahman_id": "smithdo02",
       "name": "Dominic Smith",
       "position": "DH",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -25852,6 +25955,7 @@
       "lahman_id": "tellero01",
       "name": "Rowdy Tellez",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -26104,6 +26208,7 @@
       "lahman_id": "whiteel04",
       "name": "Eli White",
       "position": "RF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -26356,6 +26461,7 @@
       "lahman_id": "wilsowe01",
       "name": "Weston Wilson",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -26608,6 +26714,7 @@
       "lahman_id": "sirijo01",
       "name": "Jose Siri",
       "position": "LF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -26860,6 +26967,7 @@
       "lahman_id": "rosaram01",
       "name": "Amed Rosario",
       "position": "3B",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -27112,6 +27220,7 @@
       "lahman_id": "adamewi01",
       "name": "Willy Adames",
       "position": "SS",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -27364,6 +27473,7 @@
       "lahman_id": "wynnsau01",
       "name": "Austin Wynns",
       "position": "C",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -27616,6 +27726,7 @@
       "lahman_id": "beninan01",
       "name": "Andrew Benintendi",
       "position": "DH",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -27868,6 +27979,7 @@
       "lahman_id": "dubonma01",
       "name": "Mauricio Dubon",
       "position": "LF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -28120,6 +28232,7 @@
       "lahman_id": "janseda01",
       "name": "Danny Jansen",
       "position": "C",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -28372,6 +28485,7 @@
       "lahman_id": "kineris01",
       "name": "Isiah Kiner-Falefa",
       "position": "2B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -28624,6 +28738,7 @@
       "lahman_id": "mcneije01",
       "name": "Jeff McNeil",
       "position": "2B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -28876,6 +28991,7 @@
       "lahman_id": "trompch01",
       "name": "Chadwick Tromp",
       "position": "C",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -29128,6 +29244,7 @@
       "lahman_id": "albieoz01",
       "name": "Ozzie Albies",
       "position": "2B",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -29380,6 +29497,7 @@
       "lahman_id": "roblevi01",
       "name": "Victor Robles",
       "position": "RF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -29632,6 +29750,7 @@
       "lahman_id": "sanchal04",
       "name": "Ali Sanchez",
       "position": "C",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -29884,6 +30003,7 @@
       "lahman_id": "deverra01",
       "name": "Rafael Devers",
       "position": "1B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -30136,6 +30256,7 @@
       "lahman_id": "naylojo01",
       "name": "Josh Naylor",
       "position": "1B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -30388,6 +30509,7 @@
       "lahman_id": "uriaslu01",
       "name": "Luis Urias",
       "position": "2B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -30640,6 +30762,7 @@
       "lahman_id": "arraelu01",
       "name": "Luis Arraez",
       "position": "2B",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -30892,6 +31015,7 @@
       "lahman_id": "jimenel02",
       "name": "Eloy Jimenez",
       "position": "DH",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -31121,6 +31245,7 @@
       "lahman_id": "torregl01",
       "name": "Gleyber Torres",
       "position": "2B",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -31373,6 +31498,7 @@
       "lahman_id": "castrwi01",
       "name": "Willi Castro",
       "position": "2B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -31625,6 +31751,7 @@
       "lahman_id": "diazya01",
       "name": "Yandy Diaz",
       "position": "DH",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -31877,6 +32004,7 @@
       "lahman_id": "delacbr01",
       "name": "Bryan De La Cruz",
       "position": "RF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -32129,6 +32257,7 @@
       "lahman_id": "rengilu01",
       "name": "Luis Rengifo",
       "position": "3B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -32381,6 +32510,7 @@
       "lahman_id": "pozoyo01",
       "name": "Yohel Pozo",
       "position": "DH",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2025,
@@ -32610,6 +32740,7 @@
       "lahman_id": "monasan01",
       "name": "Andruw Monasterio",
       "position": "SS",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -32862,6 +32993,7 @@
       "lahman_id": "chapmma01",
       "name": "Matt Chapman",
       "position": "3B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -33114,6 +33246,7 @@
       "lahman_id": "faircst01",
       "name": "Stuart Fairchild",
       "position": "DH",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -33366,6 +33499,7 @@
       "lahman_id": "graytr01",
       "name": "Tristan Gray",
       "position": "SS",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -33618,6 +33752,7 @@
       "lahman_id": "hillde01",
       "name": "Derek Hill",
       "position": "DH",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -33870,6 +34005,7 @@
       "lahman_id": "hoskirh01",
       "name": "Rhys Hoskins",
       "position": "DH",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -34122,6 +34258,7 @@
       "lahman_id": "jacksal02",
       "name": "Alex Jackson",
       "position": "C",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -34374,6 +34511,7 @@
       "lahman_id": "joeco01",
       "name": "Connor Joe",
       "position": "RF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -34626,6 +34764,7 @@
       "lahman_id": "mckinza01",
       "name": "Zach McKinstry",
       "position": "RF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -34878,6 +35017,7 @@
       "lahman_id": "mullice01",
       "name": "Cedric Mullins",
       "position": "CF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -35130,6 +35270,7 @@
       "lahman_id": "ohearry01",
       "name": "Ryan O'Hearn",
       "position": "1B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -35382,6 +35523,7 @@
       "lahman_id": "schwaky01",
       "name": "Kyle Schwarber",
       "position": "DH",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -35634,6 +35776,7 @@
       "lahman_id": "smithpa04",
       "name": "Pavin Smith",
       "position": "DH",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -35886,6 +36029,7 @@
       "lahman_id": "thomala02",
       "name": "Lane Thomas",
       "position": "CF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -36138,6 +36282,7 @@
       "lahman_id": "wongco01",
       "name": "Connor Wong",
       "position": "C",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -36390,6 +36535,7 @@
       "lahman_id": "laurera01",
       "name": "Ramon Laureano",
       "position": "LF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -36642,6 +36788,7 @@
       "lahman_id": "sheetga01",
       "name": "Gavin Sheets",
       "position": "1B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -36894,6 +37041,7 @@
       "lahman_id": "moncayo01",
       "name": "Yoan Moncada",
       "position": "3B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -37146,6 +37294,7 @@
       "lahman_id": "ohtansh01",
       "name": "Shohei Ohtani",
       "position": "DH",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -37398,6 +37547,7 @@
       "lahman_id": "brujavi01",
       "name": "Vidal Brujan",
       "position": "DH",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -37650,6 +37800,7 @@
       "lahman_id": "acunaro01",
       "name": "Ronald Acuña",
       "position": "RF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -37902,6 +38053,7 @@
       "lahman_id": "ruizke01",
       "name": "Keibert Ruiz",
       "position": "C",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -38154,6 +38306,7 @@
       "lahman_id": null,
       "name": "Rodolfo Durán",
       "position": "C",
+      "team": "SD",
       "seasons": [
         {
           "season": 2026,
@@ -38360,6 +38513,7 @@
       "lahman_id": "sanchje02",
       "name": "Jesus Sanchez",
       "position": "LF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -38612,6 +38766,7 @@
       "lahman_id": "rivasle01",
       "name": "Leo Rivas",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -38864,6 +39019,7 @@
       "lahman_id": "contrwi02",
       "name": "William Contreras",
       "position": "C",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -39116,6 +39272,7 @@
       "lahman_id": "servebr01",
       "name": "Brian Serven",
       "position": "C",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -39345,6 +39502,7 @@
       "lahman_id": "varshda01",
       "name": "Daulton Varsho",
       "position": "CF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -39597,6 +39755,7 @@
       "lahman_id": "jonesja08",
       "name": "Jahmai Jones",
       "position": "DH",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -39849,6 +40008,7 @@
       "lahman_id": "perkibl01",
       "name": "Blake Perkins",
       "position": "DH",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -40101,6 +40261,7 @@
       "lahman_id": "nootbla01",
       "name": "Lars Nootbaar",
       "position": "LF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -40353,6 +40514,7 @@
       "lahman_id": null,
       "name": "Bryan Torres",
       "position": "LF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2026,
@@ -40559,6 +40721,7 @@
       "lahman_id": "hoernni01",
       "name": "Nico Hoerner",
       "position": "2B",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -40811,6 +40974,7 @@
       "lahman_id": "sengeha01",
       "name": "Hayden Senger",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -41040,6 +41204,7 @@
       "lahman_id": "rileyau01",
       "name": "Austin Riley",
       "position": "3B",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -41292,6 +41457,7 @@
       "lahman_id": "lockrbr01",
       "name": "Brandon Lockridge",
       "position": "LF",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -41544,6 +41710,7 @@
       "lahman_id": "madrini01",
       "name": "Nick Madrigal",
       "position": "2B",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -41773,6 +41940,7 @@
       "lahman_id": "larnatr01",
       "name": "Trevor Larnach",
       "position": "LF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -42025,6 +42193,7 @@
       "lahman_id": "mountry01",
       "name": "Ryan Mountcastle",
       "position": "DH",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -42277,6 +42446,7 @@
       "lahman_id": "hayeske01",
       "name": "Ke'Bryan Hayes",
       "position": "3B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -42529,6 +42699,7 @@
       "lahman_id": "tuckeky01",
       "name": "Kyle Tucker",
       "position": "RF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -42781,6 +42952,7 @@
       "lahman_id": "camerda01",
       "name": "Daz Cameron",
       "position": "LF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -43033,6 +43205,7 @@
       "lahman_id": "indiajo01",
       "name": "Jonathan India",
       "position": "2B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -43285,6 +43458,7 @@
       "lahman_id": "bartjo01",
       "name": "Joey Bart",
       "position": "C",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -43537,6 +43711,7 @@
       "lahman_id": "raleica01",
       "name": "Cal Raleigh",
       "position": "C",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -43789,6 +43964,7 @@
       "lahman_id": "forteni01",
       "name": "Nick Fortes",
       "position": "C",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -44041,6 +44217,7 @@
       "lahman_id": "grishtr01",
       "name": "Trent Grisham",
       "position": "CF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -44293,6 +44470,7 @@
       "lahman_id": "vierlma01",
       "name": "Matt Vierling",
       "position": "CF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -44545,6 +44723,7 @@
       "lahman_id": "gonzaro01",
       "name": "Romy Gonzalez",
       "position": "DH",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -44797,6 +44976,7 @@
       "lahman_id": "stephty01",
       "name": "Tyler Stephenson",
       "position": "C",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -45049,6 +45229,7 @@
       "lahman_id": "salazce01",
       "name": "César Salazar",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -45301,6 +45482,7 @@
       "lahman_id": "manguja01",
       "name": "Jake Mangum",
       "position": "CF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -45530,6 +45712,7 @@
       "lahman_id": "lowena01",
       "name": "Nathaniel Lowe",
       "position": "DH",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -45782,6 +45965,7 @@
       "lahman_id": "happia01",
       "name": "Ian Happ",
       "position": "LF",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -46034,6 +46218,7 @@
       "lahman_id": "francty01",
       "name": "Ty France",
       "position": "1B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -46286,6 +46471,7 @@
       "lahman_id": "lowebr01",
       "name": "Brandon Lowe",
       "position": "2B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -46538,6 +46724,7 @@
       "lahman_id": "baderha01",
       "name": "Harrison Bader",
       "position": "CF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -46790,6 +46977,7 @@
       "lahman_id": "haggesa01",
       "name": "Sam Haggerty",
       "position": "DH",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -47042,6 +47230,7 @@
       "lahman_id": "mooredy01",
       "name": "Dylan Moore",
       "position": "DH",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -47294,6 +47483,7 @@
       "lahman_id": "strawmy01",
       "name": "Myles Straw",
       "position": "CF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -47546,6 +47736,7 @@
       "lahman_id": "isbelky01",
       "name": "Kyle Isbel",
       "position": "CF",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -47798,6 +47989,7 @@
       "lahman_id": "higgipj01",
       "name": "P. J. Higgins",
       "position": "C",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -48004,6 +48196,7 @@
       "lahman_id": "bohmal01",
       "name": "Alec Bohm",
       "position": "3B",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -48256,6 +48449,7 @@
       "lahman_id": "lukesna01",
       "name": "Nathan Lukes",
       "position": "RF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -48508,6 +48702,7 @@
       "lahman_id": "wadela01",
       "name": "LaMonte Wade",
       "position": "LF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -48760,6 +48955,7 @@
       "lahman_id": "sullibr01",
       "name": "Brett Sullivan",
       "position": "C",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -49012,6 +49208,7 @@
       "lahman_id": "mccarja02",
       "name": "Jake McCarthy",
       "position": "LF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -49264,6 +49461,7 @@
       "lahman_id": "clemeko01",
       "name": "Kody Clemens",
       "position": "2B",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -49516,6 +49714,7 @@
       "lahman_id": "coningr01",
       "name": "Griffin Conine",
       "position": "RF",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -49768,6 +49967,7 @@
       "lahman_id": "penaje02",
       "name": "Jeremy Peña",
       "position": "SS",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -50020,6 +50220,7 @@
       "lahman_id": "tatisfe02",
       "name": "Fernando Tatis",
       "position": "RF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -50272,6 +50473,7 @@
       "lahman_id": "guerrvl02",
       "name": "Vladimir Guerrero",
       "position": "1B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -50524,6 +50726,7 @@
       "lahman_id": "marchra01",
       "name": "Rafael Marchan",
       "position": "C",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -50776,6 +50979,7 @@
       "lahman_id": "sotoju01",
       "name": "Juan Soto",
       "position": "LF",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -51028,6 +51232,7 @@
       "lahman_id": "taverle01",
       "name": "Leody Taveras",
       "position": "CF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -51280,6 +51485,7 @@
       "lahman_id": "amayami01",
       "name": "Miguel Amaya",
       "position": "C",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -51532,6 +51738,7 @@
       "lahman_id": "cabreos01",
       "name": "Oswaldo Cabrera",
       "position": "3B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -51784,6 +51991,7 @@
       "lahman_id": "cruzon01",
       "name": "Oneil Cruz",
       "position": "CF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -52036,6 +52244,7 @@
       "lahman_id": "riverse01",
       "name": "Sebastian Rivero",
       "position": "C",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2025,
@@ -52265,6 +52474,7 @@
       "lahman_id": "chishja01",
       "name": "Jazz Chisholm",
       "position": "2B",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -52517,6 +52727,7 @@
       "lahman_id": "fermijo01",
       "name": "José Fermín",
       "position": "3B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -52769,6 +52980,7 @@
       "lahman_id": "ruizes01",
       "name": "Esteury Ruiz",
       "position": "RF",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -53021,6 +53233,7 @@
       "lahman_id": "gimenan01",
       "name": "Andres Gimenez",
       "position": "SS",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -53273,6 +53486,7 @@
       "lahman_id": "chapaan01",
       "name": "Andrés Chaparro",
       "position": "DH",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -53525,6 +53739,7 @@
       "lahman_id": "narvaca01",
       "name": "Carlos Narváez",
       "position": "C",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -53777,6 +53992,7 @@
       "lahman_id": "arandjo01",
       "name": "Jonathan Aranda",
       "position": "1B",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -54029,6 +54245,7 @@
       "lahman_id": "fermifr01",
       "name": "Freddy Fermin",
       "position": "C",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -54281,6 +54498,7 @@
       "lahman_id": "corteca01",
       "name": "Carlos Cortes",
       "position": "RF",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2025,
@@ -54510,6 +54728,7 @@
       "lahman_id": "lowejo01",
       "name": "Josh Lowe",
       "position": "LF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -54762,6 +54981,7 @@
       "lahman_id": "hamilda03",
       "name": "David Hamilton",
       "position": "3B",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -55014,6 +55234,7 @@
       "lahman_id": "moniami01",
       "name": "Mickey Moniak",
       "position": "LF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -55266,6 +55487,7 @@
       "lahman_id": "rortvbe01",
       "name": "Ben Rortvedt",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -55518,6 +55740,7 @@
       "lahman_id": "adelljo01",
       "name": "Jo Adell",
       "position": "RF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -55770,6 +55993,7 @@
       "lahman_id": "bensowi01",
       "name": "Will Benson",
       "position": "RF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -56022,6 +56246,7 @@
       "lahman_id": "bichebo01",
       "name": "Bo Bichette",
       "position": "3B",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -56274,6 +56499,7 @@
       "lahman_id": "trammta01",
       "name": "Taylor Trammell",
       "position": "LF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -56526,6 +56752,7 @@
       "lahman_id": "naylobo01",
       "name": "Bo Naylor",
       "position": "C",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -56778,6 +57005,7 @@
       "lahman_id": "julieed01",
       "name": "Edouard Julien",
       "position": "2B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -57030,6 +57258,7 @@
       "lahman_id": "encarje01",
       "name": "Jerar Encarnacion",
       "position": "DH",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -57282,6 +57511,7 @@
       "lahman_id": "morelch01",
       "name": "Christopher Morel",
       "position": "DH",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -57534,6 +57764,7 @@
       "lahman_id": "garciad02",
       "name": "Adolis Garcia",
       "position": "RF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -57786,6 +58017,7 @@
       "lahman_id": "gurrilo01",
       "name": "Lourdes Gurriel",
       "position": "LF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -58038,6 +58270,7 @@
       "lahman_id": "myersda01",
       "name": "Dane Myers",
       "position": "CF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -58290,6 +58523,7 @@
       "lahman_id": "rookebr01",
       "name": "Brent Rooker",
       "position": "DH",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -58542,6 +58776,7 @@
       "lahman_id": "arozara01",
       "name": "Randy Arozarena",
       "position": "LF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -58794,6 +59029,7 @@
       "lahman_id": "rogerja03",
       "name": "Jake Rogers",
       "position": "C",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -59046,6 +59282,7 @@
       "lahman_id": "bledajj01",
       "name": "JJ Bleday",
       "position": "LF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -59298,6 +59535,7 @@
       "lahman_id": "steersp01",
       "name": "Spencer Steer",
       "position": "1B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -59550,6 +59788,7 @@
       "lahman_id": "viladry01",
       "name": "Ryan Vilade",
       "position": "RF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -59802,6 +60041,7 @@
       "lahman_id": "kniznan01",
       "name": "Andrew Knizner",
       "position": "C",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -60054,6 +60294,7 @@
       "lahman_id": "reynobr01",
       "name": "Bryan Reynolds",
       "position": "LF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -60306,6 +60547,7 @@
       "lahman_id": "martiau01",
       "name": "Austin Martin",
       "position": "RF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -60558,6 +60800,7 @@
       "lahman_id": "vientma01",
       "name": "Mark Vientos",
       "position": "1B",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -60810,6 +61053,7 @@
       "lahman_id": "lewisro02",
       "name": "Royce Lewis",
       "position": "1B",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -61062,6 +61306,7 @@
       "lahman_id": "turanbr02",
       "name": "Brice Turang",
       "position": "2B",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -61314,6 +61559,7 @@
       "lahman_id": "rutscad01",
       "name": "Adley Rutschman",
       "position": "C",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -61566,6 +61812,7 @@
       "lahman_id": "rojasjo01",
       "name": "Josh Rojas",
       "position": "3B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -61818,6 +62065,7 @@
       "lahman_id": "kreidry01",
       "name": "Ryan Kreidler",
       "position": "SS",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -62070,6 +62318,7 @@
       "lahman_id": "mitchga01",
       "name": "Garrett Mitchell",
       "position": "CF",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -62322,6 +62571,7 @@
       "lahman_id": "melenmj01",
       "name": "MJ Melendez",
       "position": "DH",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -62574,6 +62824,7 @@
       "lahman_id": "marshbr02",
       "name": "Brandon Marsh",
       "position": "LF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -62826,6 +63077,7 @@
       "lahman_id": "stoweky01",
       "name": "Kyle Stowers",
       "position": "1B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -63078,6 +63330,7 @@
       "lahman_id": "huffsa01",
       "name": "Sam Huff",
       "position": "C",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -63330,6 +63583,7 @@
       "lahman_id": "langesh01",
       "name": "Shea Langeliers",
       "position": "C",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -63582,6 +63836,7 @@
       "lahman_id": "campulu01",
       "name": "Luis Campusano",
       "position": "C",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -63834,6 +64089,7 @@
       "lahman_id": "blissry01",
       "name": "Ryan Bliss",
       "position": "2B",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -64086,6 +64342,7 @@
       "lahman_id": "murphse01",
       "name": "Sean Murphy",
       "position": "C",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -64338,6 +64595,7 @@
       "lahman_id": "wellsau01",
       "name": "Austin Wells",
       "position": "C",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -64590,6 +64848,7 @@
       "lahman_id": "jacksje02",
       "name": "Jeremiah Jackson",
       "position": "2B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2025,
@@ -64819,6 +65078,7 @@
       "lahman_id": "edmanto01",
       "name": "Tommy Edman",
       "position": "2B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -65071,6 +65331,7 @@
       "lahman_id": "solakni01",
       "name": "Nick Solak",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -65300,6 +65561,7 @@
       "lahman_id": "smithwi05",
       "name": "Will Smith",
       "position": "C",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -65552,6 +65814,7 @@
       "lahman_id": "johnsda07",
       "name": "Daniel Johnson",
       "position": "CF",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -65804,6 +66067,7 @@
       "lahman_id": "espinsa01",
       "name": "Santiago Espinal",
       "position": "DH",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -66056,6 +66320,7 @@
       "lahman_id": "teodobr01",
       "name": "Bryce Teodosio",
       "position": "LF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -66308,6 +66573,7 @@
       "lahman_id": "gormano01",
       "name": "Nolan Gorman",
       "position": "3B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -66560,6 +66826,7 @@
       "lahman_id": "edwarxa01",
       "name": "Xavier Edwards",
       "position": "2B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -66812,6 +67079,7 @@
       "lahman_id": "johnsbr03",
       "name": "Bryce Johnson",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -67064,6 +67332,7 @@
       "lahman_id": null,
       "name": "Raynel Delgado",
       "position": "3B",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2026,
@@ -67270,6 +67539,7 @@
       "lahman_id": "taylosa03",
       "name": "Samad Taylor",
       "position": "LF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -67522,6 +67792,7 @@
       "lahman_id": "burgeja01",
       "name": "Jake Burger",
       "position": "1B",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -67774,6 +68045,7 @@
       "lahman_id": "allenni02",
       "name": "Nick Allen",
       "position": "SS",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -68026,6 +68298,7 @@
       "lahman_id": "workmga01",
       "name": "Gage Workman",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2025,
@@ -68255,6 +68528,7 @@
       "lahman_id": "schmica01",
       "name": "Casey Schmitt",
       "position": "LF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -68507,6 +68781,7 @@
       "lahman_id": "shewmbr01",
       "name": "Braden Shewmake",
       "position": "SS",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -68736,6 +69011,7 @@
       "lahman_id": "smithjo09",
       "name": "Josh Smith",
       "position": "2B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -68988,6 +69264,7 @@
       "lahman_id": "triolja01",
       "name": "Jared Triolo",
       "position": "SS",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -69240,6 +69517,7 @@
       "lahman_id": "haysau01",
       "name": "Austin Hays",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -69492,6 +69770,7 @@
       "lahman_id": "callal01",
       "name": "Alex Call",
       "position": "LF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -69744,6 +70023,7 @@
       "lahman_id": null,
       "name": "Ryan Ward",
       "position": "LF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2026,
@@ -69950,6 +70230,7 @@
       "lahman_id": "toglimi01",
       "name": "Michael Toglia",
       "position": "1B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -70202,6 +70483,7 @@
       "lahman_id": "lopezni01",
       "name": "Nicky Lopez",
       "position": "2B",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -70454,6 +70736,7 @@
       "lahman_id": "raleylu01",
       "name": "Luke Raley",
       "position": "RF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -70706,6 +70989,7 @@
       "lahman_id": "shortza01",
       "name": "Zack Short",
       "position": "SS",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -70958,6 +71242,7 @@
       "lahman_id": "mastrmi01",
       "name": "Miles Mastrobuoni",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -71210,6 +71495,7 @@
       "lahman_id": "misneka01",
       "name": "Kameron Misner",
       "position": "CF",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -71462,6 +71748,7 @@
       "lahman_id": "ravejo01",
       "name": "John Rave",
       "position": "RF",
+      "team": "KC",
       "seasons": [
         {
           "season": 2025,
@@ -71691,6 +71978,7 @@
       "lahman_id": "wallnma01",
       "name": "Matt Wallner",
       "position": "RF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -71943,6 +72231,7 @@
       "lahman_id": "alvaryo01",
       "name": "Yordan Alvarez",
       "position": "DH",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -72195,6 +72484,7 @@
       "lahman_id": "paredis01",
       "name": "Isaac Paredes",
       "position": "3B",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -72447,6 +72737,7 @@
       "lahman_id": "wallsta01",
       "name": "Taylor Walls",
       "position": "SS",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -72699,6 +72990,7 @@
       "lahman_id": "friedtj01",
       "name": "TJ Friedl",
       "position": "CF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -72951,6 +73243,7 @@
       "lahman_id": "herreiv01",
       "name": "Ivan Herrera",
       "position": "DH",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -73203,6 +73496,7 @@
       "lahman_id": "kennebu01",
       "name": "Buddy Kennedy",
       "position": "DH",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -73455,6 +73749,7 @@
       "lahman_id": null,
       "name": "Ivan Johnson",
       "position": "DH",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -73661,6 +73956,7 @@
       "lahman_id": "ramoshe02",
       "name": "Heliot Ramos",
       "position": "LF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -73913,6 +74209,7 @@
       "lahman_id": "garcilu04",
       "name": "Luis Garcia",
       "position": "1B",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -74165,6 +74462,7 @@
       "lahman_id": "rodrijo08",
       "name": "Johnathan Rodríguez",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -74417,6 +74715,7 @@
       "lahman_id": "freemty01",
       "name": "Tyler Freeman",
       "position": "RF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -74669,6 +74968,7 @@
       "lahman_id": "valerge01",
       "name": "George Valera",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -74898,6 +75198,7 @@
       "lahman_id": "butlela01",
       "name": "Lawrence Butler",
       "position": "RF",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -75150,6 +75451,7 @@
       "lahman_id": "harrimi04",
       "name": "Michael Harris",
       "position": "CF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -75402,6 +75704,7 @@
       "lahman_id": "petertr01",
       "name": "Tristan Peters",
       "position": "CF",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2025,
@@ -75631,6 +75934,7 @@
       "lahman_id": "blackty01",
       "name": "Tyler Black",
       "position": "DH",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -75883,6 +76187,7 @@
       "lahman_id": "clarkde02",
       "name": "Denzel Clarke",
       "position": "CF",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2025,
@@ -76112,6 +76417,7 @@
       "lahman_id": "bailepa01",
       "name": "Patrick Bailey",
       "position": "C",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -76364,6 +76670,7 @@
       "lahman_id": "kelenja01",
       "name": "Jarred Kelenic",
       "position": "RF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -76616,6 +76923,7 @@
       "lahman_id": "ariasga01",
       "name": "Gabriel Arias",
       "position": "3B",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -76868,6 +77176,7 @@
       "lahman_id": "kirkal01",
       "name": "Alejandro Kirk",
       "position": "C",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -77120,6 +77429,7 @@
       "lahman_id": "morenga01",
       "name": "Gabriel Moreno",
       "position": "C",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -77372,6 +77682,7 @@
       "lahman_id": "campegu01",
       "name": "Gustavo Campero",
       "position": "LF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -77624,6 +77935,7 @@
       "lahman_id": "garcima01",
       "name": "Maikel Garcia",
       "position": "3B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -77876,6 +78188,7 @@
       "lahman_id": null,
       "name": "Eliezer Alfonzo",
       "position": "C",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2026,
@@ -78082,6 +78395,7 @@
       "lahman_id": "lopezot01",
       "name": "Otto Lopez",
       "position": "SS",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -78334,6 +78648,7 @@
       "lahman_id": "perdoge01",
       "name": "Geraldo Perdomo",
       "position": "SS",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -78586,6 +78901,7 @@
       "lahman_id": "perazos02",
       "name": "Oswald Peraza",
       "position": "2B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -78838,6 +79154,7 @@
       "lahman_id": "perezwe01",
       "name": "Wenceel Pérez",
       "position": "RF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -79090,6 +79407,7 @@
       "lahman_id": "sosale01",
       "name": "Lenyn Sosa",
       "position": "2B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -79342,6 +79660,7 @@
       "lahman_id": null,
       "name": "Kazuma Okamoto",
       "position": "3B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -79548,6 +79867,7 @@
       "lahman_id": "diazya02",
       "name": "Yainer Diaz",
       "position": "C",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -79800,6 +80120,7 @@
       "lahman_id": "roberlu01",
       "name": "Luis Robert",
       "position": "CF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -80052,6 +80373,7 @@
       "lahman_id": "kimha01",
       "name": "Ha-Seong Kim",
       "position": "SS",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -80304,6 +80626,7 @@
       "lahman_id": "suzukse01",
       "name": "Seiya Suzuki",
       "position": "RF",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -80556,6 +80879,7 @@
       "lahman_id": "jungjo01",
       "name": "Josh Jung",
       "position": "3B",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -80808,6 +81132,7 @@
       "lahman_id": "jonesgr02",
       "name": "Greg Jones",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -81060,6 +81385,7 @@
       "lahman_id": "willial04",
       "name": "Alika Williams",
       "position": "SS",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -81289,6 +81615,7 @@
       "lahman_id": "delucjo01",
       "name": "Jonny DeLuca",
       "position": "RF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -81541,6 +81868,7 @@
       "lahman_id": "velazne01",
       "name": "Nelson Velazquez",
       "position": "DH",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -81770,6 +82098,7 @@
       "lahman_id": "clemeer01",
       "name": "Ernie Clement",
       "position": "2B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -82022,6 +82351,7 @@
       "lahman_id": "feduchu01",
       "name": "Hunter Feduccia",
       "position": "C",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -82274,6 +82604,7 @@
       "lahman_id": "burleal01",
       "name": "Alec Burleson",
       "position": "1B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -82526,6 +82857,7 @@
       "lahman_id": "hicklbr01",
       "name": "Brewer Hicklen",
       "position": "RF",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2024,
@@ -82778,6 +83110,7 @@
       "lahman_id": "wagamer01",
       "name": "Eric Wagaman",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -83030,6 +83363,7 @@
       "lahman_id": "cabaljo01",
       "name": "José Caballero",
       "position": "SS",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -83282,6 +83616,7 @@
       "lahman_id": "meyerja02",
       "name": "Jake Meyers",
       "position": "CF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -83534,6 +83869,7 @@
       "lahman_id": "youngja02",
       "name": "Jared Young",
       "position": "1B",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2025,
@@ -83763,6 +84099,7 @@
       "lahman_id": "schneda03",
       "name": "Davis Schneider",
       "position": "LF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -84015,6 +84352,7 @@
       "lahman_id": "kjershe01",
       "name": "Heston Kjerstad",
       "position": "DH",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -84267,6 +84605,7 @@
       "lahman_id": "stevech02",
       "name": "Chad Stevens",
       "position": "2B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -84496,6 +84835,7 @@
       "lahman_id": "parisky01",
       "name": "Kyren Paris",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -84748,6 +85088,7 @@
       "lahman_id": "rocchbr01",
       "name": "Brayan Rocchio",
       "position": "SS",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -85000,6 +85341,7 @@
       "lahman_id": "tenajo01",
       "name": "José Tena",
       "position": "DH",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -85252,6 +85594,7 @@
       "lahman_id": "pereiev01",
       "name": "Everson Pereira",
       "position": "RF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2025,
@@ -85481,6 +85824,7 @@
       "lahman_id": "rodriju01",
       "name": "Julio Rodriguez",
       "position": "CF",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -85733,6 +86077,7 @@
       "lahman_id": "mauriro01",
       "name": "Ronny Mauricio",
       "position": "SS",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2025,
@@ -85962,6 +86307,7 @@
       "lahman_id": "duranez01",
       "name": "Ezequiel Duran",
       "position": "SS",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -86214,6 +86560,7 @@
       "lahman_id": "abreuwi02",
       "name": "Wilyer Abreu",
       "position": "RF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -86466,6 +86813,7 @@
       "lahman_id": "jimenle01",
       "name": "Leo Jimenez",
       "position": "3B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -86718,6 +87066,7 @@
       "lahman_id": "alexabl01",
       "name": "Blaze Alexander",
       "position": "3B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -86970,6 +87319,7 @@
       "lahman_id": "banfiwi01",
       "name": "Will Banfield",
       "position": "C",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -87199,6 +87549,7 @@
       "lahman_id": "thomaal01",
       "name": "Alek Thomas",
       "position": "CF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -87451,6 +87802,7 @@
       "lahman_id": "wittbo02",
       "name": "Bobby Witt",
       "position": "SS",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -87703,6 +88055,7 @@
       "lahman_id": "hindsre01",
       "name": "Rece Hinds",
       "position": "RF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -87955,6 +88308,7 @@
       "lahman_id": "meadopa01",
       "name": "Parker Meadows",
       "position": "CF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -88207,6 +88561,7 @@
       "lahman_id": "seiglan01",
       "name": "Anthony Seigler",
       "position": "2B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2025,
@@ -88436,6 +88791,7 @@
       "lahman_id": null,
       "name": "Brandon Valenzuela",
       "position": "C",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -88642,6 +88998,7 @@
       "lahman_id": "vargami01",
       "name": "Miguel Vargas",
       "position": "3B",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -88894,6 +89251,7 @@
       "lahman_id": "vivasjo01",
       "name": "Jorbit Vivas",
       "position": "2B",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2025,
@@ -89123,6 +89481,7 @@
       "lahman_id": "barrojo01",
       "name": "Jorge Barrosa",
       "position": "DH",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -89375,6 +89734,7 @@
       "lahman_id": "basabos01",
       "name": "Osleivis Basabe",
       "position": "2B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -89581,6 +89941,7 @@
       "lahman_id": "meadcu01",
       "name": "Curtis Mead",
       "position": "3B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -89833,6 +90194,7 @@
       "lahman_id": null,
       "name": "Junior Perez",
       "position": "DH",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2026,
@@ -90039,6 +90401,7 @@
       "lahman_id": "tovarez01",
       "name": "Ezequiel Tovar",
       "position": "SS",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -90291,6 +90654,7 @@
       "lahman_id": "rafaece01",
       "name": "Ceddanne Rafaela",
       "position": "CF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -90543,6 +90907,7 @@
       "lahman_id": "torkesp01",
       "name": "Spencer Torkelson",
       "position": "1B",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -90795,6 +91160,7 @@
       "lahman_id": "foscuju01",
       "name": "Justin Foscue",
       "position": "DH",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -91047,6 +91413,7 @@
       "lahman_id": "loftini01",
       "name": "Nick Loftin",
       "position": "3B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -91299,6 +91666,7 @@
       "lahman_id": "schuema01",
       "name": "Max Schuemann",
       "position": "LF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -91551,6 +91919,7 @@
       "lahman_id": "mclaima01",
       "name": "Matt McLain",
       "position": "2B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2025,
@@ -91780,6 +92149,7 @@
       "lahman_id": null,
       "name": "Eduardo Valencia",
       "position": "DH",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -91986,6 +92356,7 @@
       "lahman_id": "palacri01",
       "name": "Richie Palacios",
       "position": "2B",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -92238,6 +92609,7 @@
       "lahman_id": "orneljo01",
       "name": "Jonathan Ornelas",
       "position": "2B",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -92490,6 +92862,7 @@
       "lahman_id": "bargead01",
       "name": "Addison Barger",
       "position": "RF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -92742,6 +93115,7 @@
       "lahman_id": "delcaad01",
       "name": "Adrian Del Castillo",
       "position": "DH",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -92994,6 +93368,7 @@
       "lahman_id": "helmami01",
       "name": "Michael Helman",
       "position": "CF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -93246,6 +93621,7 @@
       "lahman_id": "kwanst01",
       "name": "Steven Kwan",
       "position": "CF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -93498,6 +93874,7 @@
       "lahman_id": "duranja01",
       "name": "Jarren Duran",
       "position": "LF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -93750,6 +94127,7 @@
       "lahman_id": "jeffery01",
       "name": "Ryan Jeffers",
       "position": "C",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -94002,6 +94380,7 @@
       "lahman_id": "davishe01",
       "name": "Henry Davis",
       "position": "C",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -94254,6 +94633,7 @@
       "lahman_id": "gelofza01",
       "name": "Zack Gelof",
       "position": "3B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -94506,6 +94886,7 @@
       "lahman_id": "donovbr01",
       "name": "Brendan Donovan",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -94758,6 +95139,7 @@
       "lahman_id": null,
       "name": "Christian Franklin",
       "position": "LF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2026,
@@ -94964,6 +95346,7 @@
       "lahman_id": "stottbr01",
       "name": "Bryson Stott",
       "position": "2B",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2024,
@@ -95216,6 +95599,7 @@
       "lahman_id": null,
       "name": "TJ Rumfield",
       "position": "1B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2026,
@@ -95422,6 +95806,7 @@
       "lahman_id": null,
       "name": "B. J. Murray",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2026,
@@ -95628,6 +96013,7 @@
       "lahman_id": "cowseco01",
       "name": "Colton Cowser",
       "position": "CF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -95880,6 +96266,7 @@
       "lahman_id": "ohopplo01",
       "name": "Logan O'Hoppe",
       "position": "C",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -96132,6 +96519,7 @@
       "lahman_id": "norbyco01",
       "name": "Connor Norby",
       "position": "1B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -96384,6 +96772,7 @@
       "lahman_id": "carpeke01",
       "name": "Kerry Carpenter",
       "position": "DH",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -96636,6 +97025,7 @@
       "lahman_id": "gaspemi01",
       "name": "Mickey Gasper",
       "position": "DH",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -96888,6 +97278,7 @@
       "lahman_id": "outmaja01",
       "name": "James Outman",
       "position": "CF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -97140,6 +97531,7 @@
       "lahman_id": "pagesan01",
       "name": "Andy Pages",
       "position": "CF",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2024,
@@ -97392,6 +97784,7 @@
       "lahman_id": "hernahe01",
       "name": "Heriberto Hernandez",
       "position": "LF",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2025,
@@ -97621,6 +98014,7 @@
       "lahman_id": "fryda01",
       "name": "David Fry",
       "position": "DH",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -97873,6 +98267,7 @@
       "lahman_id": "deanju01",
       "name": "Justin Dean",
       "position": "DH",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2025,
@@ -98102,6 +98497,7 @@
       "lahman_id": "eatonna01",
       "name": "Nate Eaton",
       "position": "CF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2025,
@@ -98331,6 +98727,7 @@
       "lahman_id": "schneda04",
       "name": "Daniel Schneemann",
       "position": "3B",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -98583,6 +98980,7 @@
       "lahman_id": "marteno01",
       "name": "Noelvi Marte",
       "position": "RF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -98835,6 +99233,7 @@
       "lahman_id": "alvarfr01",
       "name": "Francisco Alvarez",
       "position": "C",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -99087,6 +99486,7 @@
       "lahman_id": "alcanke01",
       "name": "Kevin Alcántara",
       "position": "DH",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -99339,6 +99739,7 @@
       "lahman_id": "matoslu02",
       "name": "Luis Matos",
       "position": "DH",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -99591,6 +99992,7 @@
       "lahman_id": "martian02",
       "name": "Angel Martínez",
       "position": "LF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -99843,6 +100245,7 @@
       "lahman_id": "ramirag01",
       "name": "Agustín Ramírez",
       "position": "DH",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2025,
@@ -100072,6 +100475,7 @@
       "lahman_id": "acunalu01",
       "name": "Luisangel Acuña",
       "position": "SS",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -100324,6 +100728,7 @@
       "lahman_id": null,
       "name": "Victor Bericoto",
       "position": "LF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -100530,6 +100935,7 @@
       "lahman_id": "clasejo01",
       "name": "Jonatan Clase",
       "position": "LF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2024,
@@ -100782,6 +101188,7 @@
       "lahman_id": null,
       "name": "Yohendrick Pinango",
       "position": "LF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -100988,6 +101395,7 @@
       "lahman_id": "delacel01",
       "name": "Elly De La Cruz",
       "position": "SS",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -101240,6 +101648,7 @@
       "lahman_id": "rodrien01",
       "name": "Endy Rodríguez",
       "position": "C",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -101469,6 +101878,7 @@
       "lahman_id": null,
       "name": "Juan Brito",
       "position": "2B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -101675,6 +102085,7 @@
       "lahman_id": "simonro01",
       "name": "Ronny Simon",
       "position": "RF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -101904,6 +102315,7 @@
       "lahman_id": "abramcj01",
       "name": "CJ Abrams",
       "position": "SS",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -102156,6 +102568,7 @@
       "lahman_id": "greenri02",
       "name": "Riley Greene",
       "position": "LF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -102408,6 +102821,7 @@
       "lahman_id": null,
       "name": "Spencer Jones",
       "position": "CF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2026,
@@ -102614,6 +103028,7 @@
       "lahman_id": "locklty01",
       "name": "Tyler Locklear",
       "position": "1B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -102866,6 +103281,7 @@
       "lahman_id": "callity01",
       "name": "Tyler Callihan",
       "position": "RF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -103095,6 +103511,7 @@
       "lahman_id": "carroco02",
       "name": "Corbin Carroll",
       "position": "RF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2024,
@@ -103347,6 +103764,7 @@
       "lahman_id": "hendegu01",
       "name": "Gunnar Henderson",
       "position": "SS",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -103599,6 +104017,7 @@
       "lahman_id": "volpean01",
       "name": "Anthony Volpe",
       "position": "SS",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -103851,6 +104270,7 @@
       "lahman_id": "stefami01",
       "name": "Michael Stefanic",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -104103,6 +104523,7 @@
       "lahman_id": "nunezna01",
       "name": "Nasim Nuñez",
       "position": "2B",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -104355,6 +104776,7 @@
       "lahman_id": "lugoma01",
       "name": "Matthew Lugo",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -104584,6 +105006,7 @@
       "lahman_id": "batybr01",
       "name": "Brett Baty",
       "position": "3B",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2024,
@@ -104836,6 +105259,7 @@
       "lahman_id": "freemco01",
       "name": "Cody Freeman",
       "position": "3B",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2025,
@@ -105065,6 +105489,7 @@
       "lahman_id": "caissow01",
       "name": "Owen Caissie",
       "position": "RF",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2025,
@@ -105294,6 +105719,7 @@
       "lahman_id": null,
       "name": "Jesus Rodriguez",
       "position": "C",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -105500,6 +105926,7 @@
       "lahman_id": "vaughan01",
       "name": "Andrew Vaughn",
       "position": "1B",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -105752,6 +106179,7 @@
       "lahman_id": "buschmi02",
       "name": "Michael Busch",
       "position": "1B",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -106004,6 +106432,7 @@
       "lahman_id": "mesavi01",
       "name": "Victor Mesa",
       "position": "RF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2025,
@@ -106233,6 +106662,7 @@
       "lahman_id": "kossch01",
       "name": "Christian Koss",
       "position": "SS",
+      "team": "SF",
       "seasons": [
         {
           "season": 2025,
@@ -106462,6 +106892,7 @@
       "lahman_id": null,
       "name": "Travis Bazzana",
       "position": "2B",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2026,
@@ -106668,6 +107099,7 @@
       "lahman_id": "mecklwa01",
       "name": "Wade Meckler",
       "position": "LF",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2026,
@@ -106874,6 +107306,7 @@
       "lahman_id": "frelisa01",
       "name": "Sal Frelick",
       "position": "RF",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -107126,6 +107559,7 @@
       "lahman_id": "milladr01",
       "name": "Drew Millas",
       "position": "C",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -107378,6 +107812,7 @@
       "lahman_id": "pasquvi01",
       "name": "Vinnie Pasquantino",
       "position": "1B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -107630,6 +108065,7 @@
       "lahman_id": "tolbety01",
       "name": "Tyler Tolbert",
       "position": "DH",
+      "team": "KC",
       "seasons": [
         {
           "season": 2025,
@@ -107859,6 +108295,7 @@
       "lahman_id": "canzodo01",
       "name": "Dominic Canzone",
       "position": "DH",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2024,
@@ -108111,6 +108548,7 @@
       "lahman_id": "dunnol01",
       "name": "Oliver Dunn",
       "position": "DH",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -108363,6 +108801,7 @@
       "lahman_id": "colliis01",
       "name": "Isaac Collins",
       "position": "LF",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -108615,6 +109054,7 @@
       "lahman_id": "crewsdy01",
       "name": "Dylan Crews",
       "position": "RF",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -108867,6 +109307,7 @@
       "lahman_id": "doylebr02",
       "name": "Brenton Doyle",
       "position": "CF",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -109119,6 +109560,7 @@
       "lahman_id": "massemi02",
       "name": "Michael Massey",
       "position": "2B",
+      "team": "KC",
       "seasons": [
         {
           "season": 2024,
@@ -109371,6 +109813,7 @@
       "lahman_id": "sogarni01",
       "name": "Nick Sogard",
       "position": "2B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -109623,6 +110066,7 @@
       "lahman_id": "pagespe01",
       "name": "Pedro Pagés",
       "position": "C",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -109875,6 +110319,7 @@
       "lahman_id": "leebr02",
       "name": "Brooks Lee",
       "position": "3B",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2024,
@@ -110127,6 +110572,7 @@
       "lahman_id": "brennwi02",
       "name": "Will Brennan",
       "position": "DH",
+      "team": null,
       "seasons": [
         {
           "season": 2024,
@@ -110379,6 +110825,7 @@
       "lahman_id": "wiemejo01",
       "name": "Joey Wiemer",
       "position": "RF",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -110631,6 +111078,7 @@
       "lahman_id": "baldwdr01",
       "name": "Drake Baldwin",
       "position": "C",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2025,
@@ -110860,6 +111308,7 @@
       "lahman_id": "grissva01",
       "name": "Vaughn Grissom",
       "position": "1B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -111089,6 +111538,7 @@
       "lahman_id": "rushida01",
       "name": "Dalton Rushing",
       "position": "C",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2025,
@@ -111318,6 +111768,7 @@
       "lahman_id": "hernada04",
       "name": "Darell Hernaiz",
       "position": "SS",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -111570,6 +112021,7 @@
       "lahman_id": "netoza01",
       "name": "Zach Neto",
       "position": "SS",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -111822,6 +112274,7 @@
       "lahman_id": null,
       "name": "Gabriel Rincones",
       "position": "RF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2026,
@@ -112028,6 +112481,7 @@
       "lahman_id": "scottvi01",
       "name": "Victor Scott",
       "position": "CF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -112280,6 +112734,7 @@
       "lahman_id": "ortizjo06",
       "name": "Joey Ortiz",
       "position": "SS",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -112532,6 +112987,7 @@
       "lahman_id": "horwisp01",
       "name": "Spencer Horwitz",
       "position": "1B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -112784,6 +113240,7 @@
       "lahman_id": "thomaco03",
       "name": "Colby Thomas",
       "position": "DH",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2025,
@@ -113013,6 +113470,7 @@
       "lahman_id": "mccragr01",
       "name": "Grant McCray",
       "position": "LF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -113265,6 +113723,7 @@
       "lahman_id": "gilbedr01",
       "name": "Drew Gilbert",
       "position": "CF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2025,
@@ -113494,6 +113953,7 @@
       "lahman_id": "beckjo01",
       "name": "Jordan Beck",
       "position": "RF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -113746,6 +114206,7 @@
       "lahman_id": null,
       "name": "Andrew Pinckney",
       "position": "DH",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2026,
@@ -113952,6 +114413,7 @@
       "lahman_id": "beavedy01",
       "name": "Dylan Beavers",
       "position": "LF",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2025,
@@ -114181,6 +114643,7 @@
       "lahman_id": null,
       "name": "Jase Bowen",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2026,
@@ -114387,6 +114850,7 @@
       "lahman_id": "johnstr02",
       "name": "Troy Johnston",
       "position": "RF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -114616,6 +115080,7 @@
       "lahman_id": "encarch01",
       "name": "Christian Encarnacion-Strand",
       "position": "3B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -114868,6 +115333,7 @@
       "lahman_id": "harridu01",
       "name": "Dustin Harris",
       "position": "LF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -115120,6 +115586,7 @@
       "lahman_id": "paulegr01",
       "name": "Graham Pauley",
       "position": "3B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -115372,6 +115839,7 @@
       "lahman_id": "hicksli01",
       "name": "Liam Hicks",
       "position": "C",
+      "team": "TB",
       "seasons": [
         {
           "season": 2025,
@@ -115601,6 +116069,7 @@
       "lahman_id": "rittery01",
       "name": "Ryan Ritter",
       "position": "DH",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -115830,6 +116299,7 @@
       "lahman_id": "jungja01",
       "name": "Jace Jung",
       "position": "DH",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -116082,6 +116552,7 @@
       "lahman_id": "fulfobr01",
       "name": "Braxton Fulford",
       "position": "DH",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -116311,6 +116782,7 @@
       "lahman_id": "freelal01",
       "name": "Alex Freeland",
       "position": "2B",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2025,
@@ -116540,6 +117012,7 @@
       "lahman_id": "halpipe01",
       "name": "Petey Halpin",
       "position": "CF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2025,
@@ -116769,6 +117242,7 @@
       "lahman_id": "keithco01",
       "name": "Colt Keith",
       "position": "DH",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -117021,6 +117495,7 @@
       "lahman_id": null,
       "name": "Yohandy Morales",
       "position": "1B",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2026,
@@ -117227,6 +117702,7 @@
       "lahman_id": "romodr01",
       "name": "Drew Romo",
       "position": "C",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2024,
@@ -117479,6 +117955,7 @@
       "lahman_id": "soderty01",
       "name": "Tyler Soderstrom",
       "position": "LF",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -117731,6 +118208,7 @@
       "lahman_id": "teelky01",
       "name": "Kyle Teel",
       "position": "C",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2025,
@@ -117960,6 +118438,7 @@
       "lahman_id": "walkejo02",
       "name": "Jordan Walker",
       "position": "RF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -118212,6 +118691,7 @@
       "lahman_id": "winnma01",
       "name": "Masyn Winn",
       "position": "SS",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -118464,6 +118944,7 @@
       "lahman_id": "dominja01",
       "name": "Jasson Domínguez",
       "position": "RF",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -118716,6 +119197,7 @@
       "lahman_id": null,
       "name": "Emmanuel Rodriguez",
       "position": "LF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -118922,6 +119404,7 @@
       "lahman_id": "amadoad01",
       "name": "Adael Amador",
       "position": "2B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -119174,6 +119657,7 @@
       "lahman_id": null,
       "name": "Deyvison De Los Santos",
       "position": "1B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2026,
@@ -119380,6 +119864,7 @@
       "lahman_id": "garcijh01",
       "name": "Jhostynxon Garcia",
       "position": "CF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -119609,6 +120094,7 @@
       "lahman_id": "caminju01",
       "name": "Junior Caminero",
       "position": "3B",
+      "team": "TB",
       "seasons": [
         {
           "season": 2024,
@@ -119861,6 +120347,7 @@
       "lahman_id": null,
       "name": "Blaze Jordan",
       "position": "3B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2026,
@@ -120067,6 +120554,7 @@
       "lahman_id": "sanojja01",
       "name": "Javier Sanoja",
       "position": "3B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2024,
@@ -120319,6 +120807,7 @@
       "lahman_id": "crowape01",
       "name": "Pete Crow-Armstrong",
       "position": "CF",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2024,
@@ -120571,6 +121060,7 @@
       "lahman_id": "karroky01",
       "name": "Kyle Karros",
       "position": "3B",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -120800,6 +121290,7 @@
       "lahman_id": "mayoco01",
       "name": "Coby Mayo",
       "position": "3B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -121052,6 +121543,7 @@
       "lahman_id": "veenza01",
       "name": "Zac Veen",
       "position": "DH",
+      "team": "COL",
       "seasons": [
         {
           "season": 2025,
@@ -121281,6 +121773,7 @@
       "lahman_id": null,
       "name": "Daniel Susac",
       "position": "C",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -121487,6 +121980,7 @@
       "lahman_id": "muncyma02",
       "name": "Max Muncy",
       "position": "3B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2025,
@@ -121716,6 +122210,7 @@
       "lahman_id": "housebr01",
       "name": "Brady House",
       "position": "3B",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2025,
@@ -121945,6 +122440,7 @@
       "lahman_id": "lawlajo01",
       "name": "Jordan Lawlar",
       "position": "CF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2025,
@@ -122174,6 +122670,7 @@
       "lahman_id": "mayerma01",
       "name": "Marcelo Mayer",
       "position": "2B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2025,
@@ -122403,6 +122900,7 @@
       "lahman_id": null,
       "name": "Joe Mack",
       "position": "C",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2026,
@@ -122609,6 +123107,7 @@
       "lahman_id": null,
       "name": "Jared Serna",
       "position": "2B",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2026,
@@ -122815,6 +123314,7 @@
       "lahman_id": "chengts01",
       "name": "Tsung-Che Cheng",
       "position": "SS",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2025,
@@ -123044,6 +123544,7 @@
       "lahman_id": "kayfucj01",
       "name": "C. J. Kayfus",
       "position": "LF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2025,
@@ -123273,6 +123774,7 @@
       "lahman_id": "gonzani01",
       "name": "Nick Gonzales",
       "position": "3B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -123525,6 +124027,7 @@
       "lahman_id": "dingldi01",
       "name": "Dillon Dingler",
       "position": "C",
+      "team": "DET",
       "seasons": [
         {
           "season": 2024,
@@ -123777,6 +124280,7 @@
       "lahman_id": "prietce01",
       "name": "César Prieto",
       "position": "3B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2025,
@@ -124006,6 +124510,7 @@
       "lahman_id": null,
       "name": "Kyler Fedko",
       "position": "DH",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -124212,6 +124717,7 @@
       "lahman_id": null,
       "name": "Felix Reyes",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2026,
@@ -124418,6 +124924,7 @@
       "lahman_id": "chourja01",
       "name": "Jackson Chourio",
       "position": "LF",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2024,
@@ -124670,6 +125177,7 @@
       "lahman_id": null,
       "name": "Angel Genao",
       "position": "2B",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2026,
@@ -124876,6 +125384,7 @@
       "lahman_id": "guzmade01",
       "name": "Denzer Guzman",
       "position": "3B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2025,
@@ -125105,6 +125614,7 @@
       "lahman_id": "ballemo01",
       "name": "Moisés Ballesteros",
       "position": "DH",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2025,
@@ -125334,6 +125844,7 @@
       "lahman_id": "basalsa01",
       "name": "Samuel Basallo",
       "position": "C",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2025,
@@ -125563,6 +126074,7 @@
       "lahman_id": null,
       "name": "Gabriel Gonzalez",
       "position": "DH",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -125769,6 +126281,7 @@
       "lahman_id": null,
       "name": "Cole Carrigg",
       "position": "CF",
+      "team": "COL",
       "seasons": [
         {
           "season": 2026,
@@ -125975,6 +126488,7 @@
       "lahman_id": "dunnbl01",
       "name": "Blake Dunn",
       "position": "CF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2024,
@@ -126227,6 +126741,7 @@
       "lahman_id": null,
       "name": "Tommy Troy",
       "position": "LF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2026,
@@ -126433,6 +126948,7 @@
       "lahman_id": "tawati01",
       "name": "Tim Tawa",
       "position": "1B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2025,
@@ -126662,6 +127178,7 @@
       "lahman_id": "whitcsh01",
       "name": "Shay Whitcomb",
       "position": "3B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -126914,6 +127431,7 @@
       "lahman_id": "yorkeni01",
       "name": "Nick Yorke",
       "position": "3B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -127166,6 +127684,7 @@
       "lahman_id": null,
       "name": "Jacob Gonzalez",
       "position": "1B",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2026,
@@ -127372,6 +127891,7 @@
       "lahman_id": "schanno01",
       "name": "Nolan Schanuel",
       "position": "1B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2024,
@@ -127624,6 +128144,7 @@
       "lahman_id": "loperjo01",
       "name": "Joey Loperfido",
       "position": "LF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -127876,6 +128397,7 @@
       "lahman_id": null,
       "name": "LuJames Groover",
       "position": "1B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2026,
@@ -128082,6 +128604,7 @@
       "lahman_id": "carteev01",
       "name": "Evan Carter",
       "position": "CF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -128334,6 +128857,7 @@
       "lahman_id": null,
       "name": "Sterlin Thompson",
       "position": "DH",
+      "team": "COL",
       "seasons": [
         {
           "season": 2026,
@@ -128540,6 +129064,7 @@
       "lahman_id": "langfwy01",
       "name": "Wyatt Langford",
       "position": "LF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2024,
@@ -128792,6 +129317,7 @@
       "lahman_id": null,
       "name": "Abimelec Ortiz",
       "position": "DH",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2026,
@@ -128998,6 +129524,7 @@
       "lahman_id": "matthbr01",
       "name": "Brice Matthews",
       "position": "CF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2025,
@@ -129227,6 +129754,7 @@
       "lahman_id": null,
       "name": "Cooper Ingle",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2026,
@@ -129433,6 +129961,7 @@
       "lahman_id": null,
       "name": "Tanner Murray",
       "position": "LF",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2026,
@@ -129639,6 +130168,7 @@
       "lahman_id": "wagnewi01",
       "name": "Will Wagner",
       "position": "DH",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -129891,6 +130421,7 @@
       "lahman_id": "cookbi01",
       "name": "Billy Cook",
       "position": "DH",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2024,
@@ -130143,6 +130674,7 @@
       "lahman_id": "saggeth01",
       "name": "Thomas Saggese",
       "position": "SS",
+      "team": "STL",
       "seasons": [
         {
           "season": 2024,
@@ -130395,6 +130927,7 @@
       "lahman_id": "harribr02",
       "name": "Brett Harris",
       "position": "1B",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -130647,6 +131180,7 @@
       "lahman_id": null,
       "name": "Edwin Arroyo",
       "position": "2B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -130853,6 +131387,7 @@
       "lahman_id": null,
       "name": "Joshua Báez",
       "position": "LF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2026,
@@ -131059,6 +131594,7 @@
       "lahman_id": "caglija01",
       "name": "Jac Caglianone",
       "position": "RF",
+      "team": "KC",
       "seasons": [
         {
           "season": 2025,
@@ -131288,6 +131824,7 @@
       "lahman_id": null,
       "name": "Cam Cauley",
       "position": "DH",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2026,
@@ -131494,6 +132031,7 @@
       "lahman_id": "woodja03",
       "name": "James Wood",
       "position": "RF",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -131746,6 +132284,7 @@
       "lahman_id": "jenseca01",
       "name": "Carter Jensen",
       "position": "C",
+      "team": "KC",
       "seasons": [
         {
           "season": 2025,
@@ -131975,6 +132514,7 @@
       "lahman_id": "montgco01",
       "name": "Colson Montgomery",
       "position": "SS",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2025,
@@ -132204,6 +132744,7 @@
       "lahman_id": "fordha01",
       "name": "Harry Ford",
       "position": "C",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2025,
@@ -132433,6 +132974,7 @@
       "lahman_id": "moorech03",
       "name": "Christian Moore",
       "position": "2B",
+      "team": "LAA",
       "seasons": [
         {
           "season": 2025,
@@ -132662,6 +133204,7 @@
       "lahman_id": null,
       "name": "Tommy White",
       "position": "1B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2026,
@@ -132868,6 +133411,7 @@
       "lahman_id": null,
       "name": "Braden Montgomery",
       "position": "RF",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2026,
@@ -133074,6 +133618,7 @@
       "lahman_id": "lileda01",
       "name": "Daylen Lile",
       "position": "LF",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2025,
@@ -133303,6 +133848,7 @@
       "lahman_id": "osunaal02",
       "name": "Alejandro Osuna",
       "position": "LF",
+      "team": "TEX",
       "seasons": [
         {
           "season": 2025,
@@ -133532,6 +134078,7 @@
       "lahman_id": "goodmhu01",
       "name": "Hunter Goodman",
       "position": "C",
+      "team": "COL",
       "seasons": [
         {
           "season": 2024,
@@ -133784,6 +134331,7 @@
       "lahman_id": null,
       "name": "Kahlil Watson",
       "position": "RF",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2026,
@@ -133990,6 +134538,7 @@
       "lahman_id": "youngja03",
       "name": "Jacob Young",
       "position": "CF",
+      "team": "WSH",
       "seasons": [
         {
           "season": 2024,
@@ -134242,6 +134791,7 @@
       "lahman_id": null,
       "name": "Esmerlyn Valdez",
       "position": "RF",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2026,
@@ -134448,6 +134998,7 @@
       "lahman_id": null,
       "name": "Leo Bernal",
       "position": "C",
+      "team": "STL",
       "seasons": [
         {
           "season": 2026,
@@ -134654,6 +135205,7 @@
       "lahman_id": null,
       "name": "Carlos Jorge",
       "position": "CF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -134860,6 +135412,7 @@
       "lahman_id": null,
       "name": "Héctor Rodríguez",
       "position": "RF",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2026,
@@ -135066,6 +135619,7 @@
       "lahman_id": null,
       "name": "Pedro Ramírez",
       "position": "2B",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2026,
@@ -135272,6 +135826,7 @@
       "lahman_id": "crookji01",
       "name": "Jimmy Crooks",
       "position": "C",
+      "team": "STL",
       "seasons": [
         {
           "season": 2025,
@@ -135501,6 +136056,7 @@
       "lahman_id": null,
       "name": "Jose Fernandez",
       "position": "1B",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2026,
@@ -135707,6 +136263,7 @@
       "lahman_id": "willica02",
       "name": "Carson Williams",
       "position": "SS",
+      "team": "TB",
       "seasons": [
         {
           "season": 2025,
@@ -135936,6 +136493,7 @@
       "lahman_id": "ricebe01",
       "name": "Ben Rice",
       "position": "DH",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2024,
@@ -136188,6 +136746,7 @@
       "lahman_id": "queroed01",
       "name": "Edgar Quero",
       "position": "C",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2025,
@@ -136417,6 +136976,7 @@
       "lahman_id": null,
       "name": "Kenny Piper",
       "position": "DH",
+      "team": "TB",
       "seasons": [
         {
           "season": 2026,
@@ -136623,6 +137183,7 @@
       "lahman_id": "manzaky01",
       "name": "Kyle Manzardo",
       "position": "1B",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2024,
@@ -136875,6 +137436,7 @@
       "lahman_id": null,
       "name": "Ben Malgeri",
       "position": "RF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -137081,6 +137643,7 @@
       "lahman_id": "dezenza01",
       "name": "Zach Dezenzo",
       "position": "LF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2024,
@@ -137333,6 +137896,7 @@
       "lahman_id": "anthoro01",
       "name": "Roman Anthony",
       "position": "LF",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2025,
@@ -137562,6 +138126,7 @@
       "lahman_id": "smithca07",
       "name": "Cam Smith",
       "position": "RF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2025,
@@ -137791,6 +138356,7 @@
       "lahman_id": "stewasa02",
       "name": "Sal Stewart",
       "position": "1B",
+      "team": "CIN",
       "seasons": [
         {
           "season": 2025,
@@ -138020,6 +138586,7 @@
       "lahman_id": "merrija01",
       "name": "Jackson Merrill",
       "position": "CF",
+      "team": "SD",
       "seasons": [
         {
           "season": 2024,
@@ -138272,6 +138839,7 @@
       "lahman_id": "churcna01",
       "name": "Nathan Church",
       "position": "CF",
+      "team": "STL",
       "seasons": [
         {
           "season": 2025,
@@ -138501,6 +139069,7 @@
       "lahman_id": null,
       "name": "Hao-Yu Lee",
       "position": "2B",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -138707,6 +139276,7 @@
       "lahman_id": "kurtzni01",
       "name": "Nick Kurtz",
       "position": "1B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2025,
@@ -138936,6 +139506,7 @@
       "lahman_id": null,
       "name": "Kaelen Culpepper",
       "position": "SS",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -139142,6 +139713,7 @@
       "lahman_id": null,
       "name": "Carson Benge",
       "position": "RF",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2026,
@@ -139348,6 +139920,7 @@
       "lahman_id": null,
       "name": "Drew Cavanaugh",
       "position": "C",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -139554,6 +140127,7 @@
       "lahman_id": "rodenal01",
       "name": "Alan Roden",
       "position": "RF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2025,
@@ -139783,6 +140357,7 @@
       "lahman_id": null,
       "name": "Justin Crawford",
       "position": "CF",
+      "team": "PHI",
       "seasons": [
         {
           "season": 2026,
@@ -139989,6 +140564,7 @@
       "lahman_id": "youngco01",
       "name": "Cole Young",
       "position": "2B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2025,
@@ -140218,6 +140794,7 @@
       "lahman_id": "durbica01",
       "name": "Caleb Durbin",
       "position": "3B",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2025,
@@ -140447,6 +141024,7 @@
       "lahman_id": "hollija01",
       "name": "Jackson Holliday",
       "position": "2B",
+      "team": "BAL",
       "seasons": [
         {
           "season": 2024,
@@ -140699,6 +141277,7 @@
       "lahman_id": null,
       "name": "Lazaro Montes",
       "position": "DH",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2026,
@@ -140905,6 +141484,7 @@
       "lahman_id": null,
       "name": "Michael Arroyo",
       "position": "DH",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2026,
@@ -141111,6 +141691,7 @@
       "lahman_id": null,
       "name": "Nick Morabito",
       "position": "LF",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2026,
@@ -141317,6 +141898,7 @@
       "lahman_id": null,
       "name": "Brett Bateman",
       "position": "CF",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -141523,6 +142105,7 @@
       "lahman_id": null,
       "name": "Max Clark",
       "position": "CF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -141729,6 +142312,7 @@
       "lahman_id": null,
       "name": "Henry Bolte",
       "position": "CF",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2026,
@@ -141935,6 +142519,7 @@
       "lahman_id": "delauch01",
       "name": "Chase DeLauter",
       "position": "DH",
+      "team": "CLE",
       "seasons": [
         {
           "season": 2026,
@@ -142141,6 +142726,7 @@
       "lahman_id": null,
       "name": "Luis Lara",
       "position": "RF",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2026,
@@ -142347,6 +142933,7 @@
       "lahman_id": null,
       "name": "Josue De Paula",
       "position": "DH",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2026,
@@ -142553,6 +143140,7 @@
       "lahman_id": null,
       "name": "Brock Rodden",
       "position": "3B",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2026,
@@ -142759,6 +143347,7 @@
       "lahman_id": null,
       "name": "Nate Furman",
       "position": "DH",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -142965,6 +143554,7 @@
       "lahman_id": null,
       "name": "JJ Wetherholt",
       "position": "2B",
+      "team": "STL",
       "seasons": [
         {
           "season": 2026,
@@ -143171,6 +143761,7 @@
       "lahman_id": "simpsch01",
       "name": "Chandler Simpson",
       "position": "LF",
+      "team": "TB",
       "seasons": [
         {
           "season": 2025,
@@ -143400,6 +143991,7 @@
       "lahman_id": null,
       "name": "Sam Antonacci",
       "position": "LF",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2026,
@@ -143606,6 +144198,7 @@
       "lahman_id": null,
       "name": "Konnor Griffin",
       "position": "SS",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2026,
@@ -143812,6 +144405,7 @@
       "lahman_id": "florera03",
       "name": "Rafael Flores",
       "position": "C",
+      "team": "PIT",
       "seasons": [
         {
           "season": 2025,
@@ -144041,6 +144635,7 @@
       "lahman_id": "kempot01",
       "name": "Otto Kemp",
       "position": "LF",
+      "team": null,
       "seasons": [
         {
           "season": 2025,
@@ -144270,6 +144865,7 @@
       "lahman_id": "marseja01",
       "name": "Jakob Marsee",
       "position": "CF",
+      "team": "MIA",
       "seasons": [
         {
           "season": 2025,
@@ -144499,6 +145095,7 @@
       "lahman_id": null,
       "name": "Ben Ross",
       "position": "DH",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -144705,6 +145302,7 @@
       "lahman_id": null,
       "name": "Jim Jarvis",
       "position": "SS",
+      "team": "ATL",
       "seasons": [
         {
           "season": 2026,
@@ -144911,6 +145509,7 @@
       "lahman_id": "meidrch01",
       "name": "Chase Meidroth",
       "position": "2B",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2025,
@@ -145140,6 +145739,7 @@
       "lahman_id": null,
       "name": "Collin Price",
       "position": "DH",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2026,
@@ -145346,6 +145946,7 @@
       "lahman_id": "wilsoja04",
       "name": "Jacob Wilson",
       "position": "SS",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2024,
@@ -145598,6 +146199,7 @@
       "lahman_id": null,
       "name": "Walker Jenkins",
       "position": "CF",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2026,
@@ -145804,6 +146406,7 @@
       "lahman_id": null,
       "name": "Kevin McGonigle",
       "position": "SS",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -146010,6 +146613,7 @@
       "lahman_id": "eldribr01",
       "name": "Bryce Eldridge",
       "position": "DH",
+      "team": "SF",
       "seasons": [
         {
           "season": 2025,
@@ -146239,6 +146843,7 @@
       "lahman_id": "coleza01",
       "name": "Zach Cole",
       "position": "LF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2025,
@@ -146468,6 +147073,7 @@
       "lahman_id": null,
       "name": "A. J. Ewing",
       "position": "CF",
+      "team": "NYM",
       "seasons": [
         {
           "season": 2026,
@@ -146674,6 +147280,7 @@
       "lahman_id": null,
       "name": "Colt Emerson",
       "position": "SS",
+      "team": "SEA",
       "seasons": [
         {
           "season": 2026,
@@ -146880,6 +147487,7 @@
       "lahman_id": null,
       "name": "George Lombard",
       "position": "SS",
+      "team": "NYY",
       "seasons": [
         {
           "season": 2026,
@@ -147086,6 +147694,7 @@
       "lahman_id": null,
       "name": "Cooper Pratt",
       "position": "SS",
+      "team": "MIL",
       "seasons": [
         {
           "season": 2026,
@@ -147292,6 +147901,7 @@
       "lahman_id": null,
       "name": "Turner Hill",
       "position": "LF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -147498,6 +148108,7 @@
       "lahman_id": null,
       "name": "Ethan Salas",
       "position": "C",
+      "team": "SD",
       "seasons": [
         {
           "season": 2026,
@@ -147704,6 +148315,7 @@
       "lahman_id": "keasclu01",
       "name": "Luke Keaschall",
       "position": "2B",
+      "team": "MIN",
       "seasons": [
         {
           "season": 2025,
@@ -147933,6 +148545,7 @@
       "lahman_id": "shawma01",
       "name": "Matt Shaw",
       "position": "RF",
+      "team": "CHC",
       "seasons": [
         {
           "season": 2025,
@@ -148162,6 +148775,7 @@
       "lahman_id": null,
       "name": "John Peck",
       "position": "SS",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -148368,6 +148982,7 @@
       "lahman_id": null,
       "name": "Charles McAdoo",
       "position": "2B",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -148574,6 +149189,7 @@
       "lahman_id": null,
       "name": "Rikuu Nishida",
       "position": "RF",
+      "team": null,
       "seasons": [
         {
           "season": 2026,
@@ -148780,6 +149396,7 @@
       "lahman_id": "yoshima02",
       "name": "Masataka Yoshida",
       "position": "DH",
+      "team": "BOS",
       "seasons": [
         {
           "season": 2024,
@@ -149032,6 +149649,7 @@
       "lahman_id": null,
       "name": "Munetaka Murakami",
       "position": "1B",
+      "team": "CWS",
       "seasons": [
         {
           "season": 2026,
@@ -149238,6 +149856,7 @@
       "lahman_id": "kimhy02",
       "name": "Hyeseong Kim",
       "position": "SS",
+      "team": "LAD",
       "seasons": [
         {
           "season": 2025,
@@ -149467,6 +150086,7 @@
       "lahman_id": "leeju01",
       "name": "Jung Hoo Lee",
       "position": "RF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2024,
@@ -149719,6 +150339,7 @@
       "lahman_id": "willibe03",
       "name": "Ben Williamson",
       "position": "2B",
+      "team": "TB",
       "seasons": [
         {
           "season": 2025,
@@ -149948,6 +150569,7 @@
       "lahman_id": null,
       "name": "Joshua Kuroda-Grauer",
       "position": "3B",
+      "team": "ATH",
       "seasons": [
         {
           "season": 2026,
@@ -150154,6 +150776,7 @@
       "lahman_id": null,
       "name": "Jonah Cox",
       "position": "CF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -150360,6 +150983,7 @@
       "lahman_id": null,
       "name": "Scott Bandura",
       "position": "LF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -150566,6 +151190,7 @@
       "lahman_id": null,
       "name": "Brett Callahan",
       "position": "LF",
+      "team": "DET",
       "seasons": [
         {
           "season": 2026,
@@ -150772,6 +151397,7 @@
       "lahman_id": null,
       "name": "Ryan Waldschmidt",
       "position": "CF",
+      "team": "AZ",
       "seasons": [
         {
           "season": 2026,
@@ -150978,6 +151604,7 @@
       "lahman_id": null,
       "name": "Bo Davidson",
       "position": "RF",
+      "team": "SF",
       "seasons": [
         {
           "season": 2026,
@@ -151184,6 +151811,7 @@
       "lahman_id": null,
       "name": "Sean Keys",
       "position": "DH",
+      "team": "TOR",
       "seasons": [
         {
           "season": 2026,
@@ -151390,6 +152018,7 @@
       "lahman_id": null,
       "name": "Sung Mun Song",
       "position": "2B",
+      "team": "SD",
       "seasons": [
         {
           "season": 2026,
@@ -151596,6 +152225,7 @@
       "lahman_id": null,
       "name": "Lucas Spence",
       "position": "CF",
+      "team": "HOU",
       "seasons": [
         {
           "season": 2026,
