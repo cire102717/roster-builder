@@ -20,6 +20,7 @@ import { matchesName } from '../name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
@@ -93,22 +94,44 @@ const POSITION: Column = {
   cell: (hitter) => hitter.position,
 }
 
-/** The board's columns for a snapshot of `latestSeason`: Projected WAR (approx.) for the
- * season after, which both views show and the board is ranked by until another column is
- * chosen, each view's columns, and every column it can be sorted by. */
-function boardColumns(latestSeason: number) {
+/** Hitters by the team Savant lists them under in `season`, A to Z, with the club's own marked:
+ * those under `clubAbbreviation`. A hitter Savant lists under no team sorts after Z. */
+function teamColumn(season: number, clubAbbreviation: string): Column {
+  const label = `${season} team`
+  return {
+    id: 'team',
+    label,
+    name: label,
+    compare: (a, b) =>
+      a.team === null || b.team === null
+        ? Number(a.team === null) - Number(b.team === null)
+        : a.team.localeCompare(b.team, 'en'),
+    first: 'ascending',
+    reads: { ascending: 'A to Z', descending: 'Z to A' },
+    cell: ({ team }) => shownTeam(team, clubAbbreviation),
+  }
+}
+
+/** The board's columns for a snapshot of `latestSeason`, served for the club whose abbreviation
+ * is `clubAbbreviation`: each hitter's team in that season, which both views show after their
+ * position; Projected WAR (approx.) for the season after, which both views show and the board
+ * is ranked by until another column is chosen; each view's columns; and every column it can be
+ * sorted by. */
+function boardColumns(latestSeason: number, clubAbbreviation: string) {
   const projectedSeason = firstProjectedSeason(latestSeason)
+  const team = teamColumn(latestSeason, clubAbbreviation)
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
   const seasonView = [war, ...seasonColumns(latestSeason)]
-  return { war, projectionView, seasonView, sortable: [NAME, POSITION, ...projectionView, ...seasonView] }
+  return { team, war, projectionView, seasonView, sortable: [NAME, POSITION, team, ...projectionView, ...seasonView] }
 }
 
-/** The ids of the columns the board can be sorted by, which don't depend on the season. */
-const SORTS = new Set(boardColumns(0).sortable.map(({ id }) => id))
+/** The ids of the columns the board can be sorted by, which don't depend on the season or the
+ * club. */
+const SORTS = new Set(boardColumns(0, '').sortable.map(({ id }) => id))
 
 function Board() {
-  const { snapshot } = Route.useRouteContext()
+  const { snapshot, club } = Route.useRouteContext()
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
@@ -119,7 +142,7 @@ function Board() {
   const update = (changes: BoardSearch) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { war, projectionView, seasonView, sortable } = boardColumns(snapshot.season)
+  const { team, war, projectionView, seasonView, sortable } = boardColumns(snapshot.season, club.abbreviation)
   const columns = view === 'projection' ? projectionView : seasonView
   // Switching seasons keeps the order, so the sort can be by a column the other season shows.
   const columnFor = (id: string | undefined) => sortable.find((column) => column.id === id) ?? war
@@ -311,6 +334,7 @@ function Board() {
                       while it scrolls across. */}
                   {header(NAME, 'sticky top-0 left-0 z-20 text-left')}
                   {header(POSITION, 'sticky top-0 z-10')}
+                  {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
                     // Wide enough that the long Projected WAR (approx.) header takes two lines.
                     header(column, column === war ? 'sticky top-0 z-10 min-w-36' : 'sticky top-0 z-10'),
@@ -347,6 +371,7 @@ function Board() {
                       </button>
                     </th>
                     <td>{POSITION.cell(hitter)}</td>
+                    <td>{team.cell(hitter)}</td>
                     {columns.map((column) => (
                       <td key={column.id}>{column.cell(hitter)}</td>
                     ))}

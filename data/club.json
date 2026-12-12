@@ -1,5 +1,6 @@
 {
   "name": "Washington Nationals",
+  "abbreviation": "WSH",
   "colors": {
     "primary": "#14225A",
     "on_primary": "#FFFFFF",

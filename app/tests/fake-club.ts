@@ -4,5 +4,6 @@ import type { ClubProfile } from '../src/club.ts'
  * names the real club or wears its colors without reading the club profile fails. */
 export const FAKE_CLUB: ClubProfile = {
   name: 'Riverton Otters',
+  abbreviation: 'RIV',
   colors: { primary: '#0B5149', on_primary: '#FFFFFF', accent: '#B4400B' },
 }

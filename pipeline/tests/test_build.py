@@ -79,8 +79,8 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The position, projection and wOBA have tests of their own.
-    assert [{**without(without(h, "position"), "projection"),
+    # The position, team, projection and wOBA have tests of their own.
+    assert [{**without(without(without(h, "position"), "team"), "projection"),
              "seasons": [without(s, "woba") for s in h["seasons"]]}
             for h in snapshot["hitters"]] == [
         {
@@ -964,6 +964,30 @@ def test_a_tie_between_positions_goes_to_the_one_first_in_the_scorers_order(tmp_
     assert position_in_2026(tmp_path, outs={"RF": 2000, "2B": 2000, "LF": 2000}) == "2B"
 
 
+def test_a_hitters_team_is_the_one_savants_2026_baserunning_file_lists_them_under(tmp_path):
+    # Savant lists a hitter traded during a season under the last team he batted for: in
+    # 2026, Adley Rutschman under BOS, not BAL.
+    sources = (one_hitter_sources(tmp_path / "raw")
+               .played_for("tester01", 2025, "BOS")
+               .played_for("tester01", 2026, "LAD"))
+
+    [hitter] = build_snapshot(sources, tmp_path / "out")["hitters"]
+
+    assert hitter["team"] == "LAD"
+
+
+def test_a_hitter_missing_from_the_2026_baserunning_file_has_no_team(tmp_path):
+    # Savant leaves out a hitter who never had a chance to run: in 2026, 28 of the 630,
+    # none with more than 52 PA. A team from another season isn't theirs in 2026.
+    sources = (one_hitter_sources(tmp_path / "raw")
+               .played_for("tester01", 2025, "BOS")
+               .never_ran("tester01", 2026))
+
+    [hitter] = build_snapshot(sources, tmp_path / "out")["hitters"]
+
+    assert hitter["team"] is None
+
+
 def test_projected_war_shares_2026s_runs_per_win_replacement_level_and_positional_adjustments(
         tmp_path):
     snapshot = build_snapshot(sample_league(tmp_path / "raw"), tmp_path / "out")
@@ -1290,7 +1314,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 10
+    assert snapshot["schema_version"] == 11
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1353,7 +1377,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 10,
+        "snapshot_schema_version": 11,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -1475,7 +1499,8 @@ def change_savant_files(raw: Path) -> None:
     more in 2026, and one more in 2024 and 2025, which the overlap check allows. Everyone in
     the fielding files gets a tenth more outs at catcher, 200 more at second base and a run
     more Fielding Run Value, and every catcher Savant gives framing to a run more of it.
-    Everyone in the baserunning files gets a run more baserunning run value."""
+    Everyone in the baserunning files gets a run more baserunning run value, and is listed
+    under another team."""
 
     def more(row: dict, column: str, by: float) -> None:
         row[column] = str(float(row[column] or 0) + by).removesuffix(".0")
@@ -1502,6 +1527,7 @@ def change_savant_files(raw: Path) -> None:
     def baserunning(header, rows):
         for row in rows:
             more(row, "runner_runs_tot", 1)
+            row["team_name"] = "SEA" if row["team_name"] != "SEA" else "TEX"
         return header, rows
 
     for season in (2024, 2025, 2026):
@@ -1521,7 +1547,7 @@ def test_every_value_savants_files_change_is_marked_mlbam_in_the_schema(tmp_path
 
     # The changes reach every part of the snapshot Savant's files feed.
     assert {part(path) for path in changed} == {
-        "league", "war_inputs", "hitters[].position", "hitters[].seasons",
+        "league", "war_inputs", "hitters[].position", "hitters[].team", "hitters[].seasons",
         "hitters[].projection", "backtest",
     }
     assert sorted({where(path) for path in changed - mlbam_marked(schema, after)}) == []

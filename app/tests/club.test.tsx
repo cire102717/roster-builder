@@ -37,10 +37,12 @@ test("switching clubs changes the frame's name and colors", async () => {
 })
 
 // The real club, as anything hard-coded would name it: in full, by any word of its name,
-// such as its city or nickname, or by one of its colors. White is everyone's.
+// such as its city or nickname, by its abbreviation, or by one of its colors. White is
+// everyone's.
 const REAL_CLUB = [
   committedClub.name,
   ...committedClub.name.split(' '),
+  committedClub.abbreviation,
   ...Object.values(committedClub.colors).filter((color) => color.toUpperCase() !== '#FFFFFF'),
 ].map((mention) => new RegExp(`(?<![\\w#])${mention}(?!\\w)`, 'i'))
 

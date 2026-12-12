@@ -10,7 +10,7 @@
  * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
  */
 export interface Snapshot {
-  schema_version: 10;
+  schema_version: 11;
   built_at: string;
   season: number;
   league: (LahmanLeagueContext | SavantLeagueContext)[];
@@ -81,6 +81,7 @@ export interface Hitter {
   lahman_id: string | null;
   name: string;
   position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
+  team: string | null;
   seasons: (LahmanHitterSeason | SavantHitterSeason)[];
   projection: Projection;
 }

@@ -1,9 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { ClubProfile } from '../club.ts'
 import { baseballDecimal, seasonRange } from '../format.ts'
+import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
+import { OURS, UNKNOWN_TEAM } from '../teams.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -11,7 +14,7 @@ export const Route = createFileRoute('/methodology')({
 })
 
 function Methodology() {
-  const { snapshot } = Route.useRouteContext()
+  const { snapshot, club } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projected = firstProjectedSeason(snapshot.season)
   const { backtest, war_inputs: warInputs } = snapshot
@@ -85,6 +88,11 @@ function Methodology() {
         <Percentiles snapshot={snapshot} />
       </section>
 
+      <section aria-labelledby="team">
+        <h2 id="team">Each hitter's {snapshot.season} team</h2>
+        <Teams snapshot={snapshot} club={club} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -119,6 +127,37 @@ function Methodology() {
         </ul>
       </section>
     </main>
+  )
+}
+
+/** Where the board's team for each hitter comes from, with the snapshot's count of hitters it
+ * has none for, and how it marks the club's own. */
+function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
+  const { season, hitters } = snapshot
+  const unlisted = hitters.filter((hitter) => hitter.team === null)
+  const mostPa = Math.max(...unlisted.map((hitter) => paIn(hitter, season)))
+  return (
+    <>
+      <p>
+        A hitter's {season} team is the one Savant's {season} baserunning file lists them under. Savant's batting
+        file doesn't give one. Savant lists a hitter traded during the season under the last team they batted for,
+        so they show the team they were traded to.
+      </p>
+      <p>
+        It's their team at the end of {season}, not now. A free agent has left theirs since, and a hitter traded
+        since still shows the team they were traded from.
+      </p>
+      <p>
+        {unlisted.length === 0
+          ? 'Every hitter on the board is in the baserunning file.'
+          : `${unlisted.length} of the ${hitters.length} ${hitters.length === 1 ? 'hitter' : 'hitters'} on the board ${
+              unlisted.length === 1
+                ? `isn't in the baserunning file, with ${mostPa} PA`
+                : `aren't in the baserunning file, none with more than ${mostPa} PA`
+            } in ${season}, so their team shows as ${UNKNOWN_TEAM}.`}{' '}
+        Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
+      </p>
+    </>
   )
 }
 

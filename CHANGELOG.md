@@ -163,7 +163,9 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 - **What it found:** wOBA is the board's last column, off screen on a 1280×800 laptop, so sorting by it took a sideways scroll (#55).
 - **Already planned:** K% and BB% on the player card (#47), and the upside flags and development focus areas, in v3 (#2).
 
-**What changed because of it:** nothing yet. Each finding is filed as an issue labeled `needs-triage`.
+**What changed because of it:** each finding is filed as an issue labeled `needs-triage`. As each is fixed, it's listed here.
+
+- The board shows each hitter's 2026 team right after their position, and marks the club's own "(ours)" (#51). The team is the one Savant's 2026 baserunning file lists them under, which the methodology page explains.
 
 ### Real feedback
 

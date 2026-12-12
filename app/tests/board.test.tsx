@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { FAKE_CLUB } from './fake-club.ts'
 import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
@@ -11,8 +12,9 @@ import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 // later seasons are left out, and so are the league context and the backtest, which
 // the board doesn't show. They're listed by MLBAM ID, as the pipeline lists them.
 // Durán debuted in 2026, so Lahman doesn't have him yet.
+// Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 10,
+  schema_version: 11,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -37,6 +39,7 @@ const SAMPLE: Snapshot = {
       lahman_id: null,
       name: 'Rodolfo Durán',
       position: 'C',
+      team: 'SD',
       seasons: [
         { season: 2026, source: 'savant', g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3, woba: 0.236 },
@@ -59,6 +62,7 @@ const SAMPLE: Snapshot = {
       lahman_id: 'abreuwi02',
       name: 'Wilyer Abreu',
       position: 'RF',
+      team: 'BOS',
       seasons: [
         { season: 2025, source: 'lahman', g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8, woba: 0.333 },
@@ -83,6 +87,7 @@ const SAMPLE: Snapshot = {
       lahman_id: 'abramcj01',
       name: 'CJ Abrams',
       position: 'SS',
+      team: 'WSH',
       seasons: [
         { season: 2025, source: 'lahman', g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
           rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5, woba: 0.323 },
@@ -109,17 +114,18 @@ const SAMPLE: Snapshot = {
 // The same three hitters' 2027 projections as the board shows them: counts as whole
 // numbers, and wOBA to three decimals without the leading zero, as baseball writes it.
 // A half goes to the even number, as in Tango's published projections, so Abrams's
-// 590.5 PA shows as 590. Position is each hitter's in 2026.
+// 590.5 PA shows as 590. Position and team are each hitter's in 2026.
 const WAR_2027 = '2027 Projected WAR (approx.)'
+const TEAM_2026 = '2026 team'
 // The card's by-season table heads its column without a year.
 const WAR_BY_SEASON = 'Projected WAR (approx.)'
-const DURAN_2027 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR_2027]: '0.8', Age: '29',
+const DURAN_2027 = { Hitter: 'Rodolfo Durán', Position: 'C', [TEAM_2026]: 'SD', [WAR_2027]: '0.8', Age: '29',
   Reliability: '0.27 Low', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57', wOBA: '.293' }
-const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR_2027]: '2.9', Age: '28',
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [TEAM_2026]: 'BOS', [WAR_2027]: '2.9', Age: '28',
   Reliability: '0.84', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132', wOBA: '.336' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR_2027]: '3.3', Age: '27',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [WAR_2027]: '3.3', Age: '27',
   Reliability: '0.86', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128', wOBA: '.340' }
 
@@ -128,6 +134,16 @@ test('the board ranks hitters by 2027 Projected WAR (approx.), highest first, wi
 
   expect(rowsOf(board)).toEqual([ABRAMS_2027, ABREU_2027, DURAN_2027])
   expect(within(board).getByRole('columnheader', { name: WAR_2027 }).getAttribute('aria-sort')).toBe('descending')
+})
+
+test("each hitter's 2026 team comes right after their position, whichever season is shown", async () => {
+  const projection = await openBoard(SAMPLE)
+  expect(headersOf(projection).slice(0, 3)).toEqual(['Hitter', 'Position', TEAM_2026])
+
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(headersOf(season).slice(0, 3)).toEqual(['Hitter', 'Position', TEAM_2026])
 })
 
 test('Projected WAR (approx.) can be negative', async () => {
@@ -143,13 +159,13 @@ test('Projected WAR (approx.) can be negative', async () => {
 
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [WAR_2027]: '0.8', G: '38', PA: '91', AB: '82', R: '8',
-  H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [WAR_2027]: '2.9', G: '157', PA: '679', AB: '597', R: '81',
-  H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [TEAM_2026]: 'SD', [WAR_2027]: '0.8', G: '38',
+  PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [TEAM_2026]: 'BOS', [WAR_2027]: '2.9', G: '157',
+  PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
   wOBA: '.335' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [WAR_2027]: '3.3', G: '152', PA: '654', AB: '579', R: '93',
-  H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [WAR_2027]: '3.3', G: '152',
+  PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
   wOBA: '.357' }
 
 test("the board can show each hitter's 2026 line instead, still ranked by 2027 Projected WAR (approx.)", async () => {
@@ -261,6 +277,55 @@ test('the board sorts by name, A to Z, then Z to A', async () => {
 
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams'])
   expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by name, Z to A.')
+})
+
+test("the team column is named for the snapshot's season", async () => {
+  const board = await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
+
+  expect(headersOf(board).slice(0, 3)).toEqual(['Hitter', 'Position', '2027 team'])
+})
+
+test("a hitter Savant has no 2026 team for says it's unknown, rather than leaving it blank", async () => {
+  // Savant's baserunning file leaves out a hitter who never had a chance to run.
+  const [duran] = SAMPLE.hitters
+  const board = await openBoard({ ...SAMPLE, hitters: [{ ...duran!, team: null }] })
+
+  expect(rowsOf(board).map((row) => row[TEAM_2026])).toEqual(['Unknown'])
+})
+
+test("the club's own hitters are marked as ours, in words, by the club profile", async () => {
+  // Every board test serves the fake club, so Abrams's WSH is just another team.
+  const [duran, abreu, abrams] = SAMPLE.hitters
+  const ours = { ...hitterLike(abreu!, { mlbam_id: 1, name: 'Our Hitter' }), team: FAKE_CLUB.abbreviation }
+  const board = await openBoard({ ...SAMPLE, hitters: [ours, duran!, abreu!, abrams!] })
+
+  expect(Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row[TEAM_2026]]))).toEqual({
+    'CJ Abrams': 'WSH',
+    'Wilyer Abreu': 'BOS',
+    'Our Hitter': 'RIV (ours)',
+    'Rodolfo Durán': 'SD',
+  })
+})
+
+test('the board sorts by 2026 team, A to Z, then Z to A, with hitters Savant has no team for after Z', async () => {
+  const [duran, abreu, abrams] = SAMPLE.hitters
+  const unlisted = { ...hitterLike(duran!, { mlbam_id: 1, name: 'Unlisted Hitter' }), team: null }
+  const board = await openBoard({ ...SAMPLE, hitters: [unlisted, duran!, abreu!, abrams!] })
+  const team = within(board).getByRole('columnheader', { name: TEAM_2026 })
+
+  fireEvent.click(within(team).getByRole('button'))
+
+  // BOS, SD, WSH.
+  expect(rowsOf(board).map((row) => row.Hitter))
+    .toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams', 'Unlisted Hitter'])
+  expect(team.getAttribute('aria-sort')).toBe('ascending')
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 team, A to Z.')
+
+  fireEvent.click(within(team).getByRole('button'))
+
+  expect(rowsOf(board).map((row) => row.Hitter))
+    .toEqual(['Unlisted Hitter', 'CJ Abrams', 'Rodolfo Durán', 'Wilyer Abreu'])
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 team, Z to A.')
 })
 
 test('the board sorts by position in scorebook order, best Projected WAR (approx.) first at each', async () => {
@@ -861,7 +926,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v10')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v11')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {
@@ -900,6 +965,11 @@ function hitterLike(
     seasons: hitter.seasons.map((line) => (line.season === 2026 && pa !== undefined ? { ...line, pa } : line)),
     projection: { ...hitter.projection, seasons: [{ ...projected!, age: age ?? projected!.age }, ...later] },
   }
+}
+
+/** The board's column headers, in order. */
+function headersOf(board: HTMLElement) {
+  return within(board).getAllByRole('columnheader').map((header) => header.textContent)
 }
 
 /** The headers of the columns `board` is marked as sorted by. */

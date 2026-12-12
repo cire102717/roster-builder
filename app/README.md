@@ -30,7 +30,11 @@ pnpm gen:types
 
 ## The club
 
-One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined. In v1 the profile holds the club's name and three colors:
+One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined. In v1 the profile holds the club's name, its abbreviation and three colors.
+
+- `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `WSH`. A hitter whose 2026 team is the club's is marked "(ours)" on the board.
+
+The colors:
 
 - `primary`: the frame's background, behind the header and footer, and the board's row for the hitter on the player card.
 - `on_primary`: text and focus rings on the frame and on that row.
@@ -75,7 +79,7 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `position` | Shows one position. | `position=SS` |
 | `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
-| `sort` | Sorts by a column: `name`, `position`, `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
+| `sort` | Sorts by a column: `name`, `position`, `team` (each hitter's team in the latest season), `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
 
@@ -93,7 +97,7 @@ pnpm test
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
-- `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, or writes a color, nowhere but the club profile and the design tokens.
+- `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, by its name or its abbreviation, or writes a color, nowhere but the club profile and the design tokens.
 - `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide.
 - `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
