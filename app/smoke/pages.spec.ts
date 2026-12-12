@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { expect, PAGES, test } from './deployment.ts'
 
 for (const { path, heading } of PAGES) {
@@ -23,3 +24,38 @@ test('the board lists hitters', async ({ page }) => {
   const board = page.getByRole('table', { name: /^Hitters, \d{4} projection$/ })
   await expect(board.getByRole('rowheader').first()).toBeVisible()
 })
+
+test('on a 1280×800 laptop, the board shows wOBA without scrolling sideways, in both views', async ({ page }) => {
+  // #55: wOBA leads the stats in both views.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  // Choosing the season shown takes the app to have loaded.
+  await page.waitForLoadState('networkidle')
+  const wobaIn = (view: string) =>
+    page.getByRole('table', { name: new RegExp(`^Hitters, \\d{4} ${view}$`) }).getByRole('columnheader', { name: 'wOBA' })
+  const shown = { scrolled: 0, clearOfHitterColumn: true, clearOfRightEdge: true }
+
+  expect(await sidewaysPlace(wobaIn('projection'))).toEqual(shown)
+
+  await page.getByRole('radio', { name: /^\d{4} season$/ }).check()
+
+  expect(await sidewaysPlace(wobaIn('season'))).toEqual(shown)
+})
+
+/** How far the board is scrolled sideways, and whether `header` lies wholly in the part of the
+ * board that shows: right of the pinned Hitter column, which is the header row's first cell, and
+ * left of the board's right edge. The board is the table's parent, which scrolls it. */
+function sidewaysPlace(header: Locator) {
+  return header.evaluate((cell) => {
+    const board = cell.closest('table')!.parentElement!
+    const boardBox = board.getBoundingClientRect()
+    const hitterColumn = cell.parentElement!.firstElementChild!.getBoundingClientRect()
+    const { left, right } = cell.getBoundingClientRect()
+    return {
+      scrolled: board.scrollLeft,
+      // Each within a pixel, for rounding. The board's visible area starts inside its border.
+      clearOfHitterColumn: left >= hitterColumn.right - 1,
+      clearOfRightEdge: right <= boardBox.left + board.clientLeft + board.clientWidth + 1,
+    }
+  })
+}

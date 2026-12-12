@@ -477,7 +477,9 @@ function viewColumn(view: View, season: number) {
     })
 }
 
-/** Each hitter's projection for `season`, with its age, reliability and wOBA. */
+/** Each hitter's projection for `season`, with its age and reliability, then its wOBA ahead of
+ * the counts: wOBA is the board's one rate, and the stat the backtest scores Marcel on, so it
+ * leads the stats where a laptop shows it without scrolling the board sideways. */
 function projectionColumns(season: number): Column[] {
   const line = (hitter: Hitter) => projectedLine(hitter, season)
   const column = viewColumn('projection', season)
@@ -486,18 +488,18 @@ function projectionColumns(season: number): Column[] {
     column('Reliability', (hitter) => hitter.projection.reliability, (hitter) => (
       <Reliability value={hitter.projection.reliability} />
     )),
-    ...STATS.map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
     column('wOBA', (hitter) => line(hitter)?.woba, (hitter) => woba(line(hitter)?.woba)),
+    ...STATS.map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
   ]
 }
 
-/** Each hitter's line for `season`, as it happened, with its wOBA. */
+/** Each hitter's line for `season`, as it happened, with its wOBA first, as in the projection. */
 function seasonColumns(season: number): Column[] {
   const line = (hitter: Hitter) => seasonLine(hitter, season)
   const column = viewColumn('season', season)
   return [
-    ...[['G', 'g'] as const, ...STATS].map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
     column('wOBA', (hitter) => line(hitter)?.woba, (hitter) => woba(line(hitter)?.woba)),
+    ...[['G', 'g'] as const, ...STATS].map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
   ]
 }
 
