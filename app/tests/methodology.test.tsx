@@ -90,6 +90,17 @@ test("the methodology page gives the error of Marcel as published, beside the bo
   )
 })
 
+test("the methodology page says Marcel as published has the same error, when it's the same to four decimals", async () => {
+  // As in the committed snapshot, where the departure moves the error by less than .0001, the
+  // page shows .0296 for both. The pipeline rounds each error to four decimals, but these two
+  // differ as stored, so the test holds even if it stopped rounding.
+  await openMethodology({ ...SAMPLE, backtest: { ...SAMPLE.backtest!, marcel: 0.02962, marcel_as_published: 0.02958 } })
+
+  const page = screen.getByRole('main').textContent
+  expect(page).toContain("With 2025's league from Lahman, as published, Marcel's error would be the same, .0296.")
+  expect(page).not.toContain('rather than .0296')
+})
+
 test('the methodology page says so when the backtest scored no hitters', async () => {
   // CI's backtest gate fails a snapshot like this, so it never ships.
   await openMethodology({ ...SAMPLE, backtest: null })
