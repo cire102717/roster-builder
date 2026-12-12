@@ -114,8 +114,7 @@ function Methodology() {
               <>
                 {' '}
                 The backtest treats {backtest.season - 1} the same way. With {backtest.season - 1}'s league from
-                Lahman, as published, Marcel's error would be {wobaError(backtest.marcel_as_published)} rather than{' '}
-                {wobaError(backtest.marcel)}.
+                Lahman, as published, Marcel's error would be <AsPublished backtest={backtest} />.
               </>
             )}
           </li>
@@ -478,6 +477,14 @@ function listed(items: readonly (number | string)[]): string {
 /** Runs with their sign, to one decimal: +2.5, -7.5. */
 function signed(runs: number): string {
   return `${runs > 0 ? '+' : ''}${runs.toFixed(1)}`
+}
+
+/** Marcel as published's error against the board's, which is "the same" when the two
+ * look alike at the precision shown, so the page never says ".0296 rather than .0296". */
+function AsPublished({ backtest }: { backtest: Backtest }) {
+  const asPublished = wobaError(backtest.marcel_as_published)
+  const board = wobaError(backtest.marcel)
+  return asPublished === board ? <>the same, {board}</> : <>{asPublished} rather than {board}</>
 }
 
 /** An error in wOBA, to four decimals and written as wOBA is: .0296. */
