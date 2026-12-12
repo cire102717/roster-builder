@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 
@@ -483,25 +484,53 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
   expect(hittersInTabOrder(board)).toEqual(['Rodolfo Durán'])
 })
 
+// The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters,
+// right after the filters, takes the keyboard past them.
+test('with no filter set, Tab from the position filter and then Enter skip to the hitter on the player card', async () => {
+  const board = await openBoard(SAMPLE)
+  // Clear filters is off, so the position filter's choice is the last filter Tab reaches.
+  within(screen.getByRole('group', { name: 'Position' })).getByRole('radio', { checked: true }).focus()
+
+  tab()
+  expect(focusedName()).toBe('Skip to hitters')
+  follow()
+
+  expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'CJ Abrams' }))
+})
+
+test('with a filter set, Tab from Clear filters and then Enter skip to the hitter on the player card', async () => {
+  const board = await openBoard(SAMPLE)
+  // Durán had 91 PA in 2026, so this leaves Abrams and Abreu. Abreu is chosen, not top.
+  enter('Minimum 2026 PA', '250')
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  screen.getByRole('button', { name: 'Clear filters' }).focus()
+
+  tab()
+  expect(focusedName()).toBe('Skip to hitters')
+  follow()
+
+  expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+})
+
 test('↓ and ↑ move to the next and previous hitter, and the player card follows', async () => {
   const board = await openBoard(SAMPLE)
   within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
 
   press('ArrowDown')
 
-  expect(focusedHitter()).toBe('Wilyer Abreu')
+  expect(focusedName()).toBe('Wilyer Abreu')
   expect(playerCardHitter()).toBe('Wilyer Abreu')
 
   press('ArrowDown')
   // The last hitter: there's nowhere further down to go.
   press('ArrowDown')
 
-  expect(focusedHitter()).toBe('Rodolfo Durán')
+  expect(focusedName()).toBe('Rodolfo Durán')
   expect(playerCardHitter()).toBe('Rodolfo Durán')
 
   press('ArrowUp')
 
-  expect(focusedHitter()).toBe('Wilyer Abreu')
+  expect(focusedName()).toBe('Wilyer Abreu')
   expect(playerCardHitter()).toBe('Wilyer Abreu')
 })
 
@@ -519,16 +548,16 @@ test('Home and End jump to the first and last hitter, and Page Down and Page Up 
   within(board).getByRole('button', { name: 'Hitter 1' }).focus()
 
   press('PageDown')
-  expect(focusedHitter()).toBe('Hitter 11')
+  expect(focusedName()).toBe('Hitter 11')
   // Fewer than ten are left, so it stops at the last.
   press('PageDown')
-  expect(focusedHitter()).toBe('Hitter 12')
+  expect(focusedName()).toBe('Hitter 12')
   press('PageUp')
-  expect(focusedHitter()).toBe('Hitter 2')
+  expect(focusedName()).toBe('Hitter 2')
   press('End')
-  expect(focusedHitter()).toBe('Hitter 12')
+  expect(focusedName()).toBe('Hitter 12')
   press('Home')
-  expect(focusedHitter()).toBe('Hitter 1')
+  expect(focusedName()).toBe('Hitter 1')
   expect(playerCardHitter()).toBe('Hitter 1')
 })
 
@@ -751,6 +780,8 @@ test('when no hitter matches, the board says so and no one is on the player card
   expect(screen.getByText('No hitters match these filters.')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' }).disabled).toBe(false)
+  // With no hitter to skip to, there's no Skip to hitters.
+  expect(screen.queryByRole('link', { name: 'Skip to hitters' })).toBeNull()
 })
 
 // Each change leaves Abe Young on the board, but not as its top hitter.
@@ -1040,8 +1071,19 @@ function press(key: string) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key })
 }
 
+/** Moves focus as Tab does: to the next of the controls Tab can reach, in the page's order. */
+function tab() {
+  const controls = [...document.querySelectorAll<HTMLElement>(TAB_STOPS)]
+  controls[controls.indexOf(document.activeElement as HTMLElement) + 1]?.focus()
+}
+
+/** Follows the focused link, as Enter does: Enter on a link clicks it. */
+function follow() {
+  ;(document.activeElement as HTMLElement).click()
+}
+
 /** The name on whatever has focus. */
-function focusedHitter() {
+function focusedName() {
   return document.activeElement?.textContent
 }
 

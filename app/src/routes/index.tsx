@@ -182,6 +182,8 @@ function Board() {
   }
   const buttons = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
+  // Focus goes to a hitter's name on the board.
+  const focusHitter = (hitter: Hitter) => buttons.current.get(hitter.mlbam_id)?.focus()
   // The arrow keys move through the hitters, taking focus and the player card with them.
   const moveFrom = (index: number) => (event: KeyboardEvent) => {
     const rowFor: Record<string, number> = {
@@ -197,7 +199,7 @@ function Board() {
     event.preventDefault()
     const next = hitters[Math.max(0, Math.min(hitters.length - 1, row))]!
     setChosen(next.mlbam_id)
-    buttons.current.get(next.mlbam_id)?.focus()
+    focusHitter(next)
   }
   // A column's first click sorts it its own way (most first, or A to Z); the next click
   // reverses it. Either way, the player card moves to the new top hitter.
@@ -288,6 +290,22 @@ function Board() {
         >
           Clear filters
         </Button>
+        {/* The column headers come before the hitters, each a Tab stop of its own, so this takes
+            the keyboard past them to the board's one: the hitter on the player card. It shows
+            only while it has focus. Its href is for before the app has loaded. */}
+        {current && (
+          <a
+            href={`#${CURRENT_HITTER}`}
+            className="sr-only type-small focus:not-sr-only"
+            onClick={(event) => {
+              // Focus moves without the link changing, so Back still leaves the board.
+              event.preventDefault()
+              focusHitter(current)
+            }}
+          >
+            Skip to hitters
+          </a>
+        )}
       </div>
       <fieldset>
         <legend>Show</legend>
@@ -358,6 +376,7 @@ function Board() {
                     <th scope="row" className="sticky left-0 bg-inherit whitespace-nowrap">
                       <button
                         type="button"
+                        id={hitter === current ? CURRENT_HITTER : undefined}
                         aria-current={hitter === current ? 'true' : undefined}
                         // One Tab stop for the board: the hitter on the player card.
                         tabIndex={hitter === current ? 0 : -1}
@@ -387,6 +406,9 @@ function Board() {
     </main>
   )
 }
+
+// The id of the board's one Tab stop, the hitter on the player card, which Skip to hitters leads to.
+const CURRENT_HITTER = 'current-hitter'
 
 // A filter's label sits above its box.
 const FILTER_LABEL = 'flex flex-col gap-1 type-small font-medium'

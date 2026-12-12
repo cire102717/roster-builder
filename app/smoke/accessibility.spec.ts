@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from './deployment.ts'
+import { TAB_STOPS } from './tab-stops.ts'
 
 // WCAG 2.1 levels A and AA. AA includes text contrast of at least 4.5:1 (1.4.3).
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -25,23 +26,8 @@ for (const path of ACCESSIBLE_PAGES) {
 
   test(`${path} can be used entirely by keyboard`, async ({ page }) => {
     await page.goto(path)
-    // Everything Tab can reach. A tabindex of -1 takes an element out of the order, as it
-    // does the board's hitters but the one on the player card. Of a group of radio buttons,
-    // Tab reaches only the checked one.
     const controls = await page
-      .locator(
-        [
-          'a[href]',
-          'button:not([disabled])',
-          'input:not([disabled]):not([type="radio"])',
-          'input[type="radio"]:checked:not([disabled])',
-          'select:not([disabled])',
-          'textarea:not([disabled])',
-          '[tabindex]',
-        ]
-          .map((selector) => `${selector}:not([tabindex="-1"])`)
-          .join(', '),
-      )
+      .locator(TAB_STOPS)
       .evaluateAll((elements) => elements.map((element) => element.outerHTML))
 
     // Tab visits every control in the order the page reads, each with a visible focus
@@ -65,6 +51,32 @@ test('the methodology page leads back to the board by keyboard', async ({ page }
   await page.keyboard.press('Enter')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Acquisition board' })).toBeVisible()
+})
+
+test("the board's Skip to hitters link shows only while it has focus, and leads to the hitter on the player card", async ({
+  page,
+}) => {
+  // It takes the keyboard from the filters past the column headers.
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const skip = page.getByRole('link', { name: 'Skip to hitters' })
+  const width = async () => (await skip.boundingBox())?.width ?? 0
+  // Hidden, it's a single pixel, so screen readers still find it.
+  expect(await width()).toBeLessThanOrEqual(1)
+
+  // With no filter set, the position filter's choice is the last filter Tab reaches.
+  await page.getByRole('group', { name: 'Position' }).getByRole('radio', { checked: true }).focus()
+  await page.keyboard.press('Tab')
+
+  expect(await focused(page)).toEqual({ control: expect.stringContaining('Skip to hitters'), focusVisible: true })
+  expect(await width()).toBeGreaterThan(1)
+
+  const url = page.url()
+  await page.keyboard.press('Enter')
+
+  await expect(page.locator('tbody [aria-current="true"]')).toBeFocused()
+  // Focus moves without the link to the board changing, so Back still leaves it.
+  expect(page.url()).toBe(url)
 })
 
 // The header's height depends on the font, which differs by platform, and on any spacing
