@@ -97,9 +97,9 @@ const POSITION: Column = {
 /** Hitters by the team Savant lists them under in `season`, A to Z, with the club's own marked:
  * those under `clubAbbreviation`. A hitter Savant lists under no team sorts after Z. */
 function teamColumn(season: number, clubAbbreviation: string): Column {
-  const label = `${season} club`
+  const label = `${season} team`
   return {
-    id: 'club',
+    id: 'team',
     label,
     name: label,
     compare: (a, b) =>

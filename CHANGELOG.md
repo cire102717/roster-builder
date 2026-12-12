@@ -165,7 +165,7 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
 **What changed because of it:** each finding is filed as an issue labeled `needs-triage`. As each is fixed, it's listed here.
 
-- The board shows each hitter's 2026 club right after their position, and marks the club's own "(ours)" (#51). The club is the team Savant's 2026 baserunning file lists them under, which the methodology page explains.
+- The board shows each hitter's 2026 team right after their position, and marks the club's own "(ours)" (#51). The team is the one Savant's 2026 baserunning file lists them under, which the methodology page explains.
 
 ### Real feedback
 

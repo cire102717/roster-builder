@@ -88,9 +88,9 @@ function Methodology() {
         <Percentiles snapshot={snapshot} />
       </section>
 
-      <section aria-labelledby="club">
-        <h2 id="club">Each hitter's {snapshot.season} club</h2>
-        <Clubs snapshot={snapshot} club={club} />
+      <section aria-labelledby="team">
+        <h2 id="team">Each hitter's {snapshot.season} team</h2>
+        <Teams snapshot={snapshot} club={club} />
       </section>
 
       <section aria-labelledby="limits">
@@ -130,22 +130,22 @@ function Methodology() {
   )
 }
 
-/** Where the board's club for each hitter comes from, with the snapshot's count of hitters it
+/** Where the board's team for each hitter comes from, with the snapshot's count of hitters it
  * has none for, and how it marks the club's own. */
-function Clubs({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
+function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
   const { season, hitters } = snapshot
   const unlisted = hitters.filter((hitter) => hitter.team === null)
   const mostPa = Math.max(...unlisted.map((hitter) => paIn(hitter, season)))
   return (
     <>
       <p>
-        A hitter's {season} club is the team Savant's {season} baserunning file lists them under. Savant's batting
+        A hitter's {season} team is the one Savant's {season} baserunning file lists them under. Savant's batting
         file doesn't give one. Savant lists a hitter traded during the season under the last team they batted for,
         so they show the team they were traded to.
       </p>
       <p>
-        It's their club at the end of {season}, not now. A free agent has left theirs since, and a hitter traded
-        since still shows the club they were traded from.
+        It's their team at the end of {season}, not now. A free agent has left theirs since, and a hitter traded
+        since still shows the team they were traded from.
       </p>
       <p>
         {unlisted.length === 0
@@ -154,7 +154,7 @@ function Clubs({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
               unlisted.length === 1
                 ? `isn't in the baserunning file, with ${mostPa} PA`
                 : `aren't in the baserunning file, none with more than ${mostPa} PA`
-            } in ${season}, so their club shows as ${UNKNOWN_TEAM}.`}{' '}
+            } in ${season}, so their team shows as ${UNKNOWN_TEAM}.`}{' '}
         Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
       </p>
     </>
