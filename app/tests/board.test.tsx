@@ -406,6 +406,50 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
   expect(hittersInTabOrder(board)).toEqual(['Rodolfo Durán'])
 })
 
+test('the skip link keeps the selected hitter and moves keyboard focus to their name', async () => {
+  const board = await openBoard(SAMPLE)
+  const skip = screen.getByRole('link', { name: 'Skip to hitters' })
+  const target = () => document.getElementById(skip.getAttribute('href')!.slice(1))
+
+  expect(target()?.textContent).toBe('CJ Abrams')
+  expect(fireEvent.click(skip)).toBe(false)
+  expect(focusedHitter()).toBe('CJ Abrams')
+  press('ArrowDown')
+  expect(playerCardHitter()).toBe('Wilyer Abreu')
+
+  expect(target()?.textContent).toBe('Wilyer Abreu')
+  skip.focus()
+  expect(fireEvent.click(skip)).toBe(false)
+  expect(focusedHitter()).toBe('Wilyer Abreu')
+  expect(hittersInTabOrder(board)).toEqual(['Wilyer Abreu'])
+})
+
+test('the skip link follows the last enabled filter and focuses the matching hitter', async () => {
+  await openBoard(SAMPLE)
+  const skip = screen.getByRole('link', { name: 'Skip to hitters' })
+  const clear = screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' })
+  const view = screen.getByRole('group', { name: 'Show' })
+
+  expect(clear.disabled).toBe(true)
+  expect(view.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  search('duran')
+
+  expect(clear.disabled).toBe(false)
+  expect(view.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(clear.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(fireEvent.click(skip)).toBe(false)
+  expect(focusedHitter()).toBe('Rodolfo Durán')
+})
+
+test('the skip link does not offer an empty destination', async () => {
+  await openBoard(SAMPLE)
+
+  search('zzz')
+
+  expect(screen.queryByRole('link', { name: 'Skip to hitters' })).toBeNull()
+})
+
 test('↓ and ↑ move to the next and previous hitter, and the player card follows', async () => {
   const board = await openBoard(SAMPLE)
   within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
