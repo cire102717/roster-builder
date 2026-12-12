@@ -287,12 +287,14 @@ def _linked_hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
 @dataclass(frozen=True)
 class _LatestSeason:
     """What the latest season gives every hitter: the league context their projection is
-    restated against, what Projected WAR (approx.) is worked out with, and every
-    fielder's outs at each position, by MLBAM ID, for their position."""
+    restated against, what Projected WAR (approx.) is worked out with, every fielder's outs
+    at each position, by MLBAM ID, for their position, and every runner's team, by MLBAM
+    ID."""
 
     context: LeagueContext
     war_inputs: WarInputs
     fielding_outs: dict[int, dict[Position, int]]
+    teams: dict[int, str]
 
 
 def _latest_season(totals: SeasonLine, context: LeagueContext,
@@ -312,7 +314,8 @@ def _latest_season(totals: SeasonLine, context: LeagueContext,
                          war_inputs=war.inputs(totals, catchers_outs=catchers_outs,
                                                pre_abs_framing_factor=_pre_abs_framing_factor(
                                                    exports)),
-                         fielding_outs=fielding_outs)
+                         fielding_outs=fielding_outs,
+                         teams=exports.teams(SAVANT_SEASON))
 
 
 def _pre_abs_framing_factor(exports: savant.SavantExports) -> float:
@@ -377,8 +380,8 @@ class _RunValues:
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
             weights: dict[int, WobaWeights], latest: _LatestSeason,
             run_values: _RunValues) -> Hitter:
-    """The hitter as the snapshot holds them: their position, the seasons it covers, and
-    their projection.
+    """The hitter as the snapshot holds them: their position and team, the seasons it
+    covers, and their projection.
 
     `league` holds each season's league totals, for Marcel, `weights` each season's wOBA
     weights, and `run_values` each season's fielding and baserunning.
@@ -392,7 +395,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
     per_full_season = run_values.per_full_season(linked, position, latest.war_inputs)
     return Hitter(
         mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
-        position=position,
+        position=position, team=latest.teams.get(linked.mlbam_id),
         seasons=[{**line.model_dump(), "woba": linear_weights.woba(line, weights[season]),
                   "source": _source(season)}
                  for season, line in linked.lines.items() if season in SNAPSHOT_SEASONS],

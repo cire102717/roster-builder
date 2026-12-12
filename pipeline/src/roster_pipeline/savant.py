@@ -106,6 +106,13 @@ class SavantExports:
         return {int(row["player_id"]): float(row["runner_runs_tot"])
                 for row in self.baserunning_run_value[season]}
 
+    def teams(self, season: int) -> dict[int, str]:
+        """The team each runner in the season's baserunning file is listed under, by
+        Savant's abbreviation, such as WSH, by MLBAM ID. Savant lists a runner traded
+        during the season under the last team they batted for."""
+        return {int(row["player_id"]): row["team_name"]
+                for row in self.baserunning_run_value[season]}
+
     def player_names(self, season: int) -> dict[int, str]:
         """The name of everyone in the season's batting file, by MLBAM ID."""
         return {int(row["player_id"]): _first_last(row["last_name, first_name"])

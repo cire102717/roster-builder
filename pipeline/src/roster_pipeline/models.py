@@ -160,6 +160,9 @@ class Hitter(StrictModel):
     name: str
     # Their primary position in the latest season, by their outs in Savant's fielding file.
     position: Position = Field(json_schema_extra=MLBAM)
+    # The team they last batted for in the latest season, by Savant's abbreviation, such as
+    # WSH, from its baserunning file. None for a hitter it has no row for.
+    team: str | None = Field(json_schema_extra=MLBAM)
     seasons: list[Annotated[LahmanHitterSeason | SavantHitterSeason,
                             Field(discriminator="source")]]
     # Every projection rests on Savant's lines and run values as well as Lahman's lines.
@@ -287,7 +290,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[10] = 10
+    schema_version: Literal[11] = 11
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.

@@ -15,7 +15,8 @@ Savant covers 2024–26, as the wizard downloads it. Its 2024 and 2025 batting l
 copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
 overlap check passes unless a test gives a player a Savant line of their own. Each
 season's fielding and baserunning files list everyone in that season's Savant batting
-file, with no outs in the field and no runs unless a test gives them some.
+file, with no outs in the field and no runs unless a test gives them some. Everyone in a
+baserunning file played for WSH unless a test says otherwise.
 
 Each season also has the rest of the league, so that Base Runs can be fitted to a
 real league: MLB's 2025 totals, without pitchers, and its 2025 outs in the field, all at catcher.
@@ -139,6 +140,8 @@ class SourceFiles:
         self._fielding: dict[tuple[str | int, int], dict | None] = {}
         # Baserunning run values a test spelled out, by (player, season): None for no row.
         self._baserunning: dict[tuple[str | int, int], float | None] = {}
+        # The team a test gave a runner in a season's baserunning file, by (player, season).
+        self._teams: dict[tuple[str | int, int], str] = {}
 
     def person(self, player_id: str, first: str, last: str, *, bbref_id: str | None = None,
                mlbam_id: int | None | _Auto = AUTO, registered: bool = True,
@@ -231,6 +234,12 @@ class SourceFiles:
         self._baserunning[(player, year)] = runs
         return self
 
+    def played_for(self, player: str | int, year: int, team: str) -> "SourceFiles":
+        """The team the season's baserunning file lists the player under, by Savant's
+        abbreviation, such as "LAD"."""
+        self._teams[(player, year)] = team
+        return self
+
     def never_ran(self, player: str | int, year: int) -> "SourceFiles":
         """Leaves the player out of the season's baserunning file, as Savant does for a
         hitter who never had a chance to run."""
@@ -316,12 +325,15 @@ class SourceFiles:
         spelled_out = {player if isinstance(player, int) else self._mlbam_id(player): runs
                        for (player, season), runs in self._baserunning.items()
                        if season == year}
-        if stray := set(spelled_out) - {line["player_id"] for line in batting}:
+        teams = {player if isinstance(player, int) else self._mlbam_id(player): team
+                 for (player, season), team in self._teams.items() if season == year}
+        batted = {line["player_id"] for line in batting}
+        if stray := (set(spelled_out) | set(teams)) - batted:
             raise ValueError(f"Baserunning rows for players with no {year} batting line: "
                              f"{stray}")
         return [{"player_id": line["player_id"], "entity_name": line["last_name, first_name"],
-                 "team_name": "WSH", "start_year": year, "end_year": year,
-                 "runner_runs_tot": spelled_out.get(line["player_id"], 0)}
+                 "team_name": teams.get(line["player_id"], "WSH"), "start_year": year,
+                 "end_year": year, "runner_runs_tot": spelled_out.get(line["player_id"], 0)}
                 for line in batting if spelled_out.get(line["player_id"], 0) is not None]
 
     def _savant_lines(self, year: int) -> list[dict]:
