@@ -1,5 +1,5 @@
 import { createFileRoute, useLocation } from '@tanstack/react-router'
-import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
 import {
   type BoardSearch,
   DIRECTIONS,
@@ -214,7 +214,11 @@ function Board() {
       aria-sort={sortColumn.id === column.id ? direction : undefined}
       className={className}
     >
-      <button type="button" onClick={() => sortBy(column)}>
+      <button
+        type="button"
+        onClick={() => sortBy(column)}
+        onFocus={column === NAME ? undefined : scrollClearOfHitterColumn}
+      >
         {column.label}
       </button>
     </th>
@@ -318,8 +322,9 @@ function Board() {
           scrolls within it, so the two end on one line. On a narrow one, the card goes under. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="relative lg:min-h-96">
-          {/* Scrolling to a focused hitter leaves room for the header, so it never hides them
-              (WCAG 2.2, 2.4.11). */}
+          {/* Scrolling to a focused hitter leaves room for the header, so it never hides them,
+              and a focused column header is scrolled clear of the Hitter column (WCAG 2.2,
+              2.4.11). */}
           <div
             ref={keepClearOfHeader}
             className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none"
@@ -434,6 +439,19 @@ function keepClearOfHeader(board: HTMLDivElement | null) {
   })
   observer.observe(header)
   return () => observer.disconnect()
+}
+
+/** Scrolls the board sideways just far enough that the column header taking keyboard focus
+ * isn't under the Hitter column, which stays on screen as the board scrolls (WCAG 2.2, 2.4.11).
+ * The browser scrolls a focused element into view only when too little of it shows, and a
+ * header under the Hitter column counts as showing. Focus from a click is left alone, so the
+ * header never moves out from under the pointer before the click lands. */
+function scrollClearOfHitterColumn(event: FocusEvent<HTMLButtonElement>) {
+  if (!event.currentTarget.matches(':focus-visible')) return
+  const cell = event.currentTarget.closest('th')!
+  const hitterColumn = cell.parentElement!.firstElementChild!
+  const under = hitterColumn.getBoundingClientRect().right - cell.getBoundingClientRect().left
+  if (under > 0) cell.closest('table')!.parentElement!.scrollLeft -= under
 }
 
 /** A column of numbers, the most first on the first click. A hitter without one sorts as
