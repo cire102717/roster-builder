@@ -253,6 +253,29 @@ function Board() {
             </label>
           ))}
         </fieldset>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <fieldset className="mb-0">
+          <legend>Show</legend>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              checked={view === 'projection'}
+              onChange={() => update({ view: undefined })}
+            />{' '}
+            {projectedSeason} projection
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              checked={view === 'season'}
+              onChange={() => update({ view: 'season' })}
+            />{' '}
+            {snapshot.season} season
+          </label>
+        </fieldset>
         <Button
           type="button"
           variant="outline"
@@ -266,40 +289,32 @@ function Board() {
           Clear filters
         </Button>
       </div>
-      <fieldset>
-        <legend>Show</legend>
-        <label>
-          <input
-            type="radio"
-            name="view"
-            checked={view === 'projection'}
-            onChange={() => update({ view: undefined })}
-          />{' '}
-          {projectedSeason} projection
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="view"
-            checked={view === 'season'}
-            onChange={() => update({ view: 'season' })}
-          />{' '}
-          {snapshot.season} season
-        </label>
-      </fieldset>
       <p role="status" className="type-small text-muted-foreground">
         Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
         sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
       </p>
+      {current && (
+        <a
+          href="#current-hitter"
+          className="sr-only focus:not-sr-only"
+          onClick={(event) => {
+            const button = buttons.current.get(current.mlbam_id)
+            if (!button) return
+            event.preventDefault()
+            button.focus()
+          }}
+        >
+          Skip to hitters
+        </a>
+      )}
       {/* Side by side on a wide screen, where the player card sets the height and the board
           scrolls within it, so the two end on one line. On a narrow one, the card goes under. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="relative lg:min-h-96">
-          {/* Scrolling to a focused hitter leaves room for the header, so it never hides them
-              (WCAG 2.2, 2.4.11). */}
+          {/* Leave room for the sticky header even before its height can be measured. */}
           <div
             ref={keepClearOfHeader}
-            className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none"
+            className="max-h-[70vh] overflow-auto scroll-pt-[4lh] border lg:absolute lg:inset-0 lg:max-h-none"
           >
             <table className="w-full">
               <caption>
@@ -334,6 +349,7 @@ function Board() {
                     <th scope="row" className="sticky left-0 bg-inherit whitespace-nowrap">
                       <button
                         type="button"
+                        id={hitter === current ? 'current-hitter' : undefined}
                         aria-current={hitter === current ? 'true' : undefined}
                         // One Tab stop for the board: the hitter on the player card.
                         tabIndex={hitter === current ? 0 : -1}
