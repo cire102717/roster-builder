@@ -195,3 +195,19 @@ Projected WAR (approx.) now scales catchers' framing from before the ABS challen
 
 - **Against leaving it out:** leaving 2024–25 framing out instead would have moved 54 catchers by a run or more and 29 by 3 runs or more, and taken Bailey to +7.8 and 1.4 wins. It would also have thrown away two of the three seasons of evidence for a skill that holds steady from season to season.
 - **Backtest, before and after:** none possible. The backtest scores projected wOBA, which fielding doesn't touch. Marcel's error is .0296 before and after.
+
+## v1.1: round 1's findings fixed (#21)
+
+v1.1 is v1 with every finding from round 1 fixed, and what's been merged since. It's tagged `v1.1`, and it's the build real reviewers are sent. Its data was built on December 12, 2026, at schema v11. The backtest is unchanged: Marcel's error is .0296, against .0477 for 2025 repeated and .0424 for the 2023–25 average.
+
+- **Round 1's findings:** all five are fixed, as listed under v1's round 1 above:
+  - each hitter's 2026 team, with the club's own marked (#51);
+  - the methodology page's ".0296 rather than .0296" (#52);
+  - focus under the pinned Hitter column (#53);
+  - Skip to hitters (#54);
+  - wOBA where a laptop shows it (#55).
+- **The player card:** each projection's value and hitting are ranked among the regulars, as percentiles drawn as bars in a nine-step scale (#45 to #48). The methodology page explains how.
+- **Projected WAR (approx.):** catchers' framing from before ABS is scaled down (#41), as set out above.
+- **Supply chain:** the smoke tests scan what each deployment ships for credentials (#27), and pnpm's release-age exclusion for vite is gone (#28).
+
+Real feedback on v1.1 is recorded under v1's "Real feedback", above, with the build each reviewer saw.
