@@ -20,6 +20,7 @@ import { matchesName } from '../name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
@@ -93,9 +94,9 @@ const POSITION: Column = {
   cell: (hitter) => hitter.position,
 }
 
-/** Hitters by the team they last batted for in `season`, A to Z, with the club's own, whose
- * abbreviation is `ours`, marked. A hitter Savant has no team for sorts after Z. */
-function clubColumn(season: number, ours: string): Column {
+/** Hitters by the team Savant lists them under in `season`, A to Z, with the club's own marked:
+ * those under `clubAbbreviation`. A hitter Savant lists under no team sorts after Z. */
+function teamColumn(season: number, clubAbbreviation: string): Column {
   const label = `${season} club`
   return {
     id: 'club',
@@ -107,22 +108,22 @@ function clubColumn(season: number, ours: string): Column {
         : a.team.localeCompare(b.team, 'en'),
     first: 'ascending',
     reads: { ascending: 'A to Z', descending: 'Z to A' },
-    cell: ({ team }) => (team === null ? 'Unknown' : team === ours ? `${team} (ours)` : team),
+    cell: ({ team }) => shownTeam(team, clubAbbreviation),
   }
 }
 
 /** The board's columns for a snapshot of `latestSeason`, served for the club whose abbreviation
- * is `ours`: each hitter's club in that season, which both
- * views show after their position; Projected WAR (approx.) for the season after, which both
- * views show and the board is ranked by until another column is chosen; each view's columns;
- * and every column it can be sorted by. */
-function boardColumns(latestSeason: number, ours: string) {
+ * is `clubAbbreviation`: each hitter's team in that season, which both views show after their
+ * position; Projected WAR (approx.) for the season after, which both views show and the board
+ * is ranked by until another column is chosen; each view's columns; and every column it can be
+ * sorted by. */
+function boardColumns(latestSeason: number, clubAbbreviation: string) {
   const projectedSeason = firstProjectedSeason(latestSeason)
-  const club = clubColumn(latestSeason, ours)
+  const team = teamColumn(latestSeason, clubAbbreviation)
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
   const seasonView = [war, ...seasonColumns(latestSeason)]
-  return { club, war, projectionView, seasonView, sortable: [NAME, POSITION, club, ...projectionView, ...seasonView] }
+  return { team, war, projectionView, seasonView, sortable: [NAME, POSITION, team, ...projectionView, ...seasonView] }
 }
 
 /** The ids of the columns the board can be sorted by, which don't depend on the season or the
@@ -130,7 +131,7 @@ function boardColumns(latestSeason: number, ours: string) {
 const SORTS = new Set(boardColumns(0, '').sortable.map(({ id }) => id))
 
 function Board() {
-  const { snapshot, club: profile } = Route.useRouteContext()
+  const { snapshot, club } = Route.useRouteContext()
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
@@ -141,7 +142,7 @@ function Board() {
   const update = (changes: BoardSearch) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { club, war, projectionView, seasonView, sortable } = boardColumns(snapshot.season, profile.abbreviation)
+  const { team, war, projectionView, seasonView, sortable } = boardColumns(snapshot.season, club.abbreviation)
   const columns = view === 'projection' ? projectionView : seasonView
   // Switching seasons keeps the order, so the sort can be by a column the other season shows.
   const columnFor = (id: string | undefined) => sortable.find((column) => column.id === id) ?? war
@@ -333,7 +334,7 @@ function Board() {
                       while it scrolls across. */}
                   {header(NAME, 'sticky top-0 left-0 z-20 text-left')}
                   {header(POSITION, 'sticky top-0 z-10')}
-                  {header(club, 'sticky top-0 z-10')}
+                  {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
                     // Wide enough that the long Projected WAR (approx.) header takes two lines.
                     header(column, column === war ? 'sticky top-0 z-10 min-w-36' : 'sticky top-0 z-10'),
@@ -370,7 +371,7 @@ function Board() {
                       </button>
                     </th>
                     <td>{POSITION.cell(hitter)}</td>
-                    <td>{club.cell(hitter)}</td>
+                    <td>{team.cell(hitter)}</td>
                     {columns.map((column) => (
                       <td key={column.id}>{column.cell(hitter)}</td>
                     ))}

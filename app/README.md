@@ -79,7 +79,7 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `position` | Shows one position. | `position=SS` |
 | `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
-| `sort` | Sorts by a column: `name`, `position`, `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
+| `sort` | Sorts by a column: `name`, `position`, `club` (each hitter's team in the latest season), `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
 

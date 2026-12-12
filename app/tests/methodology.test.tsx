@@ -309,7 +309,7 @@ test("the methodology page's count of regulars follows the snapshot", async () =
   expect(section.textContent).toContain("Fielding is ranked among fielders only: the 1 regular who isn't a DH.")
 })
 
-test("the methodology page says where each hitter's 2026 club comes from, and which a traded hitter shows", async () => {
+test("the methodology page says where each hitter's 2026 club comes from, and which a traded one shows", async () => {
   // Two hitters Savant's baserunning file leaves out, and one of the club's own. The page is
   // served for the fake club, the Riverton Otters.
   await openMethodology({
@@ -343,6 +343,14 @@ test("the methodology page's count of hitters without a club follows the snapsho
 
   expect(screen.getByRole('region', { name: "Each hitter's 2026 club" }).textContent).toContain(
     "1 of the 2 hitters on the board isn't in the baserunning file, with 12 PA in 2026, so their club shows as " +
+      'Unknown.',
+  )
+  cleanup()
+
+  await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'DH', 12, null)] })
+
+  expect(screen.getByRole('region', { name: "Each hitter's 2026 club" }).textContent).toContain(
+    "1 of the 1 hitter on the board isn't in the baserunning file, with 12 PA in 2026, so their club shows as " +
       'Unknown.',
   )
   cleanup()

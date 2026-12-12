@@ -159,13 +159,13 @@ test('Projected WAR (approx.) can be negative', async () => {
 
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [CLUB_2026]: 'SD', [WAR_2027]: '0.8', G: '38', PA: '91', AB: '82', R: '8',
-  H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [CLUB_2026]: 'BOS', [WAR_2027]: '2.9', G: '157', PA: '679', AB: '597', R: '81',
-  H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [CLUB_2026]: 'SD', [WAR_2027]: '0.8', G: '38',
+  PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24', wOBA: '.236' }
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [CLUB_2026]: 'BOS', [WAR_2027]: '2.9', G: '157',
+  PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141',
   wOBA: '.335' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [CLUB_2026]: 'WSH', [WAR_2027]: '3.3', G: '152', PA: '654', AB: '579', R: '93',
-  H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [CLUB_2026]: 'WSH', [WAR_2027]: '3.3', G: '152',
+  PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158',
   wOBA: '.357' }
 
 test("the board can show each hitter's 2026 line instead, still ranked by 2027 Projected WAR (approx.)", async () => {
@@ -316,13 +316,15 @@ test('the board sorts by 2026 club, A to Z, then Z to A, with hitters Savant has
   fireEvent.click(within(club).getByRole('button'))
 
   // BOS, SD, WSH.
-  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams', 'Unlisted Hitter'])
+  expect(rowsOf(board).map((row) => row.Hitter))
+    .toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams', 'Unlisted Hitter'])
   expect(club.getAttribute('aria-sort')).toBe('ascending')
   expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 club, A to Z.')
 
   fireEvent.click(within(club).getByRole('button'))
 
-  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Unlisted Hitter', 'CJ Abrams', 'Rodolfo Durán', 'Wilyer Abreu'])
+  expect(rowsOf(board).map((row) => row.Hitter))
+    .toEqual(['Unlisted Hitter', 'CJ Abrams', 'Rodolfo Durán', 'Wilyer Abreu'])
   expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 club, Z to A.')
 })
 
@@ -965,12 +967,12 @@ function hitterLike(
   }
 }
 
-/** The headers of the columns `board` is marked as sorted by. */
 /** The board's column headers, in order. */
 function headersOf(board: HTMLElement) {
   return within(board).getAllByRole('columnheader').map((header) => header.textContent)
 }
 
+/** The headers of the columns `board` is marked as sorted by. */
 function sortedColumns(board: HTMLElement) {
   return within(board)
     .getAllByRole('columnheader')

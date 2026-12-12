@@ -57,9 +57,10 @@ test("the Data & Sources page credits MLBAM for Baseball Savant, with what it's 
   expect(savant.textContent).toContain('Data from Baseball Savant, © MLB Advanced Media, L.P. All rights reserved.')
   expect(savant.textContent).toContain(
     "Each hitter's 2026 batting lines, until Lahman publishes 2026, and their position, from their outs at each " +
-      'position in 2026. Their 2026 club, the team Savant lists them under for their baserunning. Their Fielding Run Value and baserunning run value for 2024–26, which Projected WAR ' +
-      "(approx.) adds. 2026's league context and run environment. Savant's 2024–25 batting lines are only " +
-      "compared with Lahman's, to prove the two agree, and give the backtest its 2025 league context.",
+      'position in 2026. Their 2026 club, the team Savant lists them under for their baserunning. Their Fielding ' +
+      'Run Value and baserunning run value for 2024–26, which Projected WAR (approx.) adds. 2026\'s league ' +
+      "context and run environment. Savant's 2024–25 batting lines are only compared with Lahman's, to prove the " +
+      'two agree, and give the backtest its 2025 league context.',
   )
   // MLBAM's terms, as its copyright notice words them.
   expect(savant.textContent).toContain(

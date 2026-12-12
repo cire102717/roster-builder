@@ -6,6 +6,7 @@ import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel
 import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
+import { OURS, UNKNOWN_TEAM } from '../teams.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -149,12 +150,12 @@ function Clubs({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
       <p>
         {unlisted.length === 0
           ? 'Every hitter on the board is in the baserunning file.'
-          : `${unlisted.length} of the ${hitters.length} hitters on the board ${
+          : `${unlisted.length} of the ${hitters.length} ${hitters.length === 1 ? 'hitter' : 'hitters'} on the board ${
               unlisted.length === 1
                 ? `isn't in the baserunning file, with ${mostPa} PA`
                 : `aren't in the baserunning file, none with more than ${mostPa} PA`
-            } in ${season}, so their club shows as Unknown.`}{' '}
-        Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked (ours) on the board.
+            } in ${season}, so their club shows as ${UNKNOWN_TEAM}.`}{' '}
+        Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
       </p>
     </>
   )

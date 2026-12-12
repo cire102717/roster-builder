@@ -307,8 +307,7 @@ class SourceFiles:
     def _fielding_rows(self, year: int, batting: list[dict]) -> list[dict]:
         """The season's fielding rows: one for everyone in its batting file, with no outs
         unless a test spelled them out."""
-        spelled_out = {player if isinstance(player, int) else self._mlbam_id(player): row
-                       for (player, season), row in self._fielding.items() if season == year}
+        spelled_out = self._in_season(self._fielding, year)
         if stray := set(spelled_out) - {line["player_id"] for line in batting}:
             raise ValueError(f"Fielding rows for players with no {year} batting line: {stray}")
         rows = []
@@ -322,11 +321,8 @@ class SourceFiles:
     def _baserunning_rows(self, year: int, batting: list[dict]) -> list[dict]:
         """The season's baserunning rows: one for everyone in its batting file, with no
         runs unless a test spelled them out."""
-        spelled_out = {player if isinstance(player, int) else self._mlbam_id(player): runs
-                       for (player, season), runs in self._baserunning.items()
-                       if season == year}
-        teams = {player if isinstance(player, int) else self._mlbam_id(player): team
-                 for (player, season), team in self._teams.items() if season == year}
+        spelled_out = self._in_season(self._baserunning, year)
+        teams = self._in_season(self._teams, year)
         batted = {line["player_id"] for line in batting}
         if stray := (set(spelled_out) | set(teams)) - batted:
             raise ValueError(f"Baserunning rows for players with no {year} batting line: "
@@ -335,6 +331,12 @@ class SourceFiles:
                  "team_name": teams.get(line["player_id"], "WSH"), "start_year": year,
                  "end_year": year, "runner_runs_tot": spelled_out.get(line["player_id"], 0)}
                 for line in batting if spelled_out.get(line["player_id"], 0) is not None]
+
+    def _in_season[T](self, spelled_out: dict[tuple[str | int, int], T],
+                      year: int) -> dict[int, T]:
+        """`spelled_out`'s values for `year`, by MLBAM ID rather than by (player, season)."""
+        return {player if isinstance(player, int) else self._mlbam_id(player): value
+                for (player, season), value in spelled_out.items() if season == year}
 
     def _savant_lines(self, year: int) -> list[dict]:
         """The season's Savant batting rows: the lines tests spelled out, and in seasons
