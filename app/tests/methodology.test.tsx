@@ -8,7 +8,7 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 10,
+  schema_version: 11,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -342,6 +342,7 @@ function hitterWith(mlbam_id: number, position: Hitter['position'], pa: number |
     lahman_id: null,
     name: `Hitter ${mlbam_id}`,
     position,
+    team: null,
     seasons:
       pa === null
         ? []
