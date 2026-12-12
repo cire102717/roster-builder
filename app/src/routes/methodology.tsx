@@ -114,7 +114,7 @@ function Methodology() {
               <>
                 {' '}
                 The backtest treats {backtest.season - 1} the same way. With {backtest.season - 1}'s league from
-                Lahman, as published, Marcel's error would be <AsPublished backtest={backtest} />.
+                Lahman, as published, Marcel's error would be <AsPublishedComparison backtest={backtest} />.
               </>
             )}
           </li>
@@ -479,12 +479,19 @@ function signed(runs: number): string {
   return `${runs > 0 ? '+' : ''}${runs.toFixed(1)}`
 }
 
-/** Marcel as published's error against the board's, which is "the same" when the two
- * look alike at the precision shown, so the page never says ".0296 rather than .0296". */
-function AsPublished({ backtest }: { backtest: Backtest }) {
-  const asPublished = wobaError(backtest.marcel_as_published)
-  const board = wobaError(backtest.marcel)
-  return asPublished === board ? <>the same, {board}</> : <>{asPublished} rather than {board}</>
+/** Marcel as published's error against the board's Marcel's. They're compared as the page
+ * shows them, so two that look the same are "the same", and the page never says ".0296 rather
+ * than .0296". */
+function AsPublishedComparison({ backtest }: { backtest: Backtest }) {
+  const asPublishedError = wobaError(backtest.marcel_as_published)
+  const boardError = wobaError(backtest.marcel)
+  return asPublishedError === boardError ? (
+    <>the same, {boardError}</>
+  ) : (
+    <>
+      {asPublishedError} rather than {boardError}
+    </>
+  )
 }
 
 /** An error in wOBA, to four decimals and written as wOBA is: .0296. */
