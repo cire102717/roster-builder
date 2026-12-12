@@ -2,6 +2,22 @@
 
 **Live site:** https://roster-builder-six.vercel.app
 
+## What's next
+
+The board ships in three releases. v1, projections, is live: every hitter's 2027 projection with its reliability, their Projected WAR (approx.), and the backtest that shows Marcel beating simple baselines. The current build is [v1.1](https://github.com/cire102717/roster-builder/releases/tag/v1.1). Two releases follow. The [requirements](docs/requirements.md) set them out, and the [spec](https://github.com/cire102717/roster-builder/issues/2) covers them story by story:
+
+- **v2: value.** Contracts, and what each target is worth against them, for a pool of about 60–80 hitters who fill a positional need.
+  - Every salary is marked sourced, with a link to its report, or estimated, with the rule behind it.
+  - Each target gets a surplus value over their contract. Each free agent gets a break-even salary instead of a guess at what they'll sign for.
+  - Whatever the next CBA could change, such as the minimum salary and the price of a win, is an assumption the AGM can change. Changing one recalculates the board at once, and the link carries it.
+  - A shortlist, a comparison of two to four hitters on shared scales, and five-season trends on the player card complete the five-minute test: from every hitter to a shortlist of 20 to a comparison, in under five minutes.
+- **v3: development.**
+  - Upside flags mark hitters whose underlying metrics run ahead of their results. Each flag lists the facts that triggered it, and the flags' hit rate is published, whatever it turns out to be.
+  - The Brief is one printable page per target, written by Claude on Amazon Bedrock. It makes the case for and against, and names two or three development focus areas.
+  - Every number in a Brief cites a fact from the snapshot, and a Brief that fails the citation check is never shown. Each ends with what it can't tell you: scouting looks, medicals and makeup.
+
+The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0008.
+
 ## The club
 
 The board is prepared for one club, currently the Washington Nationals, described by its club profile in `data/club.json`. Nothing else in the code names the club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
