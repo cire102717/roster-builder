@@ -483,6 +483,34 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
   expect(hittersInTabOrder(board)).toEqual(['Rodolfo Durán'])
 })
 
+// #54: the column headers come before the hitters, each a Tab stop of its own, so Skip to
+// hitters, right after the filters, takes the keyboard past them.
+test('with no filter set, Tab from the position filter and then Enter skip to the hitter on the player card', async () => {
+  const board = await openBoard(SAMPLE)
+  // Clear filters is off, so the position filter's choice is the last filter Tab reaches.
+  within(screen.getByRole('group', { name: 'Position' })).getByRole('radio', { checked: true }).focus()
+
+  tab()
+  expect(document.activeElement?.textContent).toBe('Skip to hitters')
+  pressEnter()
+
+  expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'CJ Abrams' }))
+})
+
+test('with a filter set, Tab from Clear filters and then Enter skip to the hitter on the player card', async () => {
+  const board = await openBoard(SAMPLE)
+  // Durán had 91 PA in 2026, so this leaves Abrams and Abreu. Abreu is chosen, not top.
+  enter('Minimum 2026 PA', '250')
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  screen.getByRole('button', { name: 'Clear filters' }).focus()
+
+  tab()
+  expect(document.activeElement?.textContent).toBe('Skip to hitters')
+  pressEnter()
+
+  expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+})
+
 test('↓ and ↑ move to the next and previous hitter, and the player card follows', async () => {
   const board = await openBoard(SAMPLE)
   within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
@@ -751,6 +779,8 @@ test('when no hitter matches, the board says so and no one is on the player card
   expect(screen.getByText('No hitters match these filters.')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' }).disabled).toBe(false)
+  // With no hitter to skip to, there's no Skip to hitters.
+  expect(screen.queryByRole('link', { name: 'Skip to hitters' })).toBeNull()
 })
 
 // Each change leaves Abe Young on the board, but not as its top hitter.
@@ -1038,6 +1068,31 @@ function enter(name: string, value: string) {
 /** Presses `key` on whatever has focus. */
 function press(key: string) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key })
+}
+
+/** Moves focus as Tab does, to the next control Tab can reach in the page's order: the same
+ * controls the smoke tests' keyboard check Tabs through. A tabindex of -1 takes an element out
+ * of the order, and of a group of radio buttons, Tab reaches only the checked one. */
+function tab() {
+  const controls = [
+    ...document.querySelectorAll<HTMLElement>(
+      [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="radio"])',
+        'input[type="radio"]:checked:not([disabled])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]',
+      ].join(', '),
+    ),
+  ].filter((control) => control.tabIndex >= 0)
+  controls[controls.indexOf(document.activeElement as HTMLElement) + 1]?.focus()
+}
+
+/** Presses Enter on whatever has focus: on a link or a button, that's a click. */
+function pressEnter() {
+  ;(document.activeElement as HTMLElement).click()
 }
 
 /** The name on whatever has focus. */
