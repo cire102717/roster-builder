@@ -1,0 +1,59 @@
+{
+  "$defs": {
+    "ClubColors": {
+      "additionalProperties": false,
+      "description": "sRGB hex colors (#RRGGBB) that frame the interface. Data never uses them.",
+      "properties": {
+        "primary": {
+          "description": "The frame's background: the header and footer.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Primary",
+          "type": "string"
+        },
+        "on_primary": {
+          "description": "Text and focus rings on the frame.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "On Primary",
+          "type": "string"
+        },
+        "accent": {
+          "description": "The stripe under the header and focus rings on the page.",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        }
+      },
+      "required": [
+        "primary",
+        "on_primary",
+        "accent"
+      ],
+      "title": "ClubColors",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The club the board is prepared for, and the only place it's defined. One deployment\nserves one club. Its name and colors frame the interface, and its abbreviation marks its\nown hitters on the board and decides which hitters are its own when its positional needs\nand the pool are worked out. The club is named in text only, never with a logo.",
+  "properties": {
+    "name": {
+      "description": "The club's full name, as the frame shows it.",
+      "title": "Name",
+      "type": "string"
+    },
+    "abbreviation": {
+      "description": "The club's abbreviation as Baseball Savant writes it, such as a hitter's team: how the board and the pipeline tell the club's own hitters.",
+      "title": "Abbreviation",
+      "type": "string"
+    },
+    "colors": {
+      "$ref": "#/$defs/ClubColors"
+    }
+  },
+  "required": [
+    "name",
+    "abbreviation",
+    "colors"
+  ],
+  "title": "ClubProfile",
+  "type": "object"
+}

@@ -16,7 +16,7 @@ copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so 
 overlap check passes unless a test gives a player a Savant line of their own. Each
 season's fielding and baserunning files list everyone in that season's Savant batting
 file, with no outs in the field and no runs unless a test gives them some. Everyone in a
-baserunning file played for WSH unless a test says otherwise.
+baserunning file played for SEA unless a test says otherwise.
 
 Each season also has the rest of the league, so that Base Runs can be fitted to a
 real league: MLB's 2025 totals, without pitchers, and its 2025 outs in the field, all at catcher.
@@ -328,7 +328,7 @@ class SourceFiles:
             raise ValueError(f"Baserunning rows for players with no {year} batting line: "
                              f"{stray}")
         return [{"player_id": line["player_id"], "entity_name": line["last_name, first_name"],
-                 "team_name": teams.get(line["player_id"], "WSH"), "start_year": year,
+                 "team_name": teams.get(line["player_id"], "SEA"), "start_year": year,
                  "end_year": year, "runner_runs_tot": spelled_out.get(line["player_id"], 0)}
                 for line in batting if spelled_out.get(line["player_id"], 0) is not None]
 

@@ -14,6 +14,15 @@ export function whole(value: number | undefined): number | undefined {
   return Math.abs(value % 1) === 0.5 && nearest % 2 !== 0 ? nearest - 1 : nearest
 }
 
+/** A median of values stored to one decimal, such as Projected WAR (approx.): to one decimal,
+ * or two when it falls halfway between two tenths. 1.4, 0.75. */
+export function medianOfTenths(value: number): string {
+  return value.toFixed(2).replace(/0$/, '')
+}
+
+/** Lists items as a sentence does: "C, 1B, and DH". */
+export const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
 /** Two seasons as baseball writes a span of them: 2023–25. */
 export function seasonRange(first: number, last: number): string {
   return `${first}–${String(last % 100).padStart(2, '0')}`

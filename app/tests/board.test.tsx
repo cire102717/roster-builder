@@ -15,7 +15,7 @@ import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 11,
+  schema_version: 12,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -34,6 +34,8 @@ const SAMPLE: Snapshot = {
       { position: 'CF', runs: 2.5 }, { position: 'RF', runs: -7.5 }, { position: 'DH', runs: -17.5 },
     ],
   },
+  upgrade_margin: 1,
+  positional_needs: [],
   hitters: [
     {
       mlbam_id: 660710,
@@ -41,6 +43,7 @@ const SAMPLE: Snapshot = {
       name: 'Rodolfo Durán',
       position: 'C',
       team: 'SD',
+      target: false,
       seasons: [
         { season: 2026, source: 'savant', g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3, woba: 0.236 },
@@ -64,6 +67,7 @@ const SAMPLE: Snapshot = {
       name: 'Wilyer Abreu',
       position: 'RF',
       team: 'BOS',
+      target: false,
       seasons: [
         { season: 2025, source: 'lahman', g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8, woba: 0.333 },
@@ -89,6 +93,7 @@ const SAMPLE: Snapshot = {
       name: 'CJ Abrams',
       position: 'SS',
       team: 'WSH',
+      target: false,
       seasons: [
         { season: 2025, source: 'lahman', g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
           rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5, woba: 0.323 },
@@ -129,6 +134,69 @@ const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [TEAM_2026]: 'BOS',
 const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [WAR_2027]: '3.3', Age: '27',
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
+
+// SAMPLE with two of the club's positional needs: catcher, where it has no hitter, and right
+// field. Abreu, a right fielder projected for 2.9, clears the club's best there by more than
+// the upgrade margin, so he's a target. Durán, a catcher projected for 0.8, falls short of it.
+const NEEDS: Snapshot = {
+  ...SAMPLE,
+  positional_needs: [
+    { position: 'C', club_best: 0, regulars_median: 1.25 },
+    { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
+  ],
+  hitters: SAMPLE.hitters.map((hitter) => ({ ...hitter, target: hitter.name === 'Wilyer Abreu' })),
+}
+
+test("the board shows each of the club's positional needs, with its best there against the regulars' median", async () => {
+  await openBoard(NEEDS)
+  const needs = screen.getByRole('table', {
+    name: 'Positional needs of the Riverton Otters, by 2027 Projected WAR (approx.)',
+  })
+
+  // A median can fall halfway between two tenths.
+  expect(rowsOf(needs)).toEqual([
+    { Position: 'C', "Club's best": '0.0', "Regulars' median": '1.25' },
+    { Position: 'RF', "Club's best": '1.1', "Regulars' median": '1.4' },
+  ])
+})
+
+test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
+  await openBoard(SAMPLE)
+
+  expect(screen.queryByRole('table', { name: /^Positional needs/ })).toBeNull()
+  expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
+})
+
+test('the positional-need filter and pool only narrow the board with the other filters, a link carries them, and Clear filters turns them off', async () => {
+  const { board, url } = await openBoardAt('/', NEEDS)
+  const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
+  const poolOnly = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Pool only' })
+  const hitters = () => rowsOf(board).map((row) => row.Hitter)
+  // Pool only is off until contracts exist (story 40 in #2).
+  expect(poolOnly().checked).toBe(false)
+
+  fireEvent.click(atNeed())
+
+  expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
+  choosePosition('C')
+  expect(hitters()).toEqual(['Rodolfo Durán'])
+  choosePosition('All')
+  fireEvent.click(poolOnly())
+  expect(hitters()).toEqual(['Wilyer Abreu'])
+  expect(linkParams(url())).toEqual({ need: 'true', pool: 'true' })
+
+  const link = url()
+  cleanup()
+  const reopened = await openBoardAt(link, NEEDS)
+
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  expect([atNeed().checked, poolOnly().checked]).toEqual([true, true])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  expect([atNeed().checked, poolOnly().checked]).toEqual([false, false])
+  expect(linkParams(reopened.url())).toEqual({})
+})
 
 test('the board ranks hitters by 2027 Projected WAR (approx.), highest first, with their projected lines', async () => {
   const board = await openBoard(SAMPLE)
@@ -968,7 +1036,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v11')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v12')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

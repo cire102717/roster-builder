@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 from roster_pipeline.build import WRITTEN_FILES, build
+from roster_pipeline.models import ClubProfile
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
 
@@ -45,9 +46,10 @@ class Repo(Protocol):
         """Move the checkout back to main. The local branch is kept."""
 
 
-def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, built_at: datetime,
-            pipeline_sha: str) -> str:
-    """Rebuild the snapshot in `data_dir` from `sources_dir` and open it as a `data:` PR.
+def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, club: ClubProfile,
+            built_at: datetime, pipeline_sha: str) -> str:
+    """Rebuild the snapshot in `data_dir` from `sources_dir` for `club` and open it as a
+    `data:` PR.
     Returns the PR's URL. Whatever stops it before the PR is opened, the checkout ends on
     main with the committed files, and the branch isn't left on GitHub."""
     repo.check_ready()
@@ -55,7 +57,7 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, built_at: datetime
     committed_files = {name: (data_dir / name).read_bytes() for name in WRITTEN_FILES}
     try:
         # The build checks every source and writes nothing unless they all pass.
-        build(sources_dir, data_dir, built_at=built_at, pipeline_sha=pipeline_sha)
+        build(sources_dir, data_dir, club=club, built_at=built_at, pipeline_sha=pipeline_sha)
     except (ValueError, FileNotFoundError) as error:
         raise RefreshStopped(f"The build stopped, so nothing was pushed.\n{error}") from error
     refreshed = BuiltSnapshot.read(data_dir)

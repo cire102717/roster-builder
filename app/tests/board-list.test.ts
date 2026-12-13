@@ -10,7 +10,8 @@ import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot
 import { SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what a test reads picked by hand: their
- * position, 2026 team and reliability, and any of their 2027 projection and their 2026 line. A
+ * position, 2026 team and reliability, whether they're a target, and any of their 2027
+ * projection and their 2026 line. A
  * `projected` of null means no 2027 projection, and a `latest` of null no 2026 line. The rest
  * is filler, the same for every hitter. */
 function hitter(
@@ -19,17 +20,19 @@ function hitter(
     position?: Hitter['position']
     team?: string | null
     reliability?: number
+    target?: boolean
     projected?: Partial<ProjectedSeason> | null
     latest?: Partial<HitterSeason> | null
   } = {},
 ): Hitter {
-  const { position = 'SS', team = 'BOS', reliability = 0.8, projected = {}, latest = {} } = picked
+  const { position = 'SS', team = 'BOS', reliability = 0.8, target = false, projected = {}, latest = {} } = picked
   return {
     mlbam_id: nextId++,
     lahman_id: null,
     name,
     position,
     team,
+    target,
     seasons:
       latest === null
         ? []
@@ -257,4 +260,34 @@ test("a sort without an order runs the column's first way: names A to Z, numbers
   expect(names(byGames.hitters)).toEqual([STONE, PIKE, QUARRY, RIDGE, UNSEEN])
   expect([byGames.sort.id, byGames.direction]).toEqual(['season-g', 'descending'])
   expect([unsorted.sort.id, unsorted.direction]).toEqual(['war', 'descending'])
+})
+
+test('the positional-need filter lists only the hitters at a positional need, and counts only them', () => {
+  const snapshot = {
+    ...snapshotOf(
+      hitter('Ann Catcher', { position: 'C' }),
+      hitter('Ben Shortstop', { position: 'SS' }),
+      hitter('Cal First', { position: '1B' }),
+    ),
+    positional_needs: [
+      { position: 'C' as const, club_best: 1.3, regulars_median: 2.2 },
+      { position: '1B' as const, club_best: 0.6, regulars_median: 1.4 },
+    ],
+  }
+  const { hitters, counts } = listHitters(snapshot, { need: true })
+
+  expect(names(hitters)).toEqual(['Ann Catcher', 'Cal First'])
+  expect(counts).toEqual({ C: 1, '1B': 1, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 0 })
+})
+
+test('pool only lists only the targets, and counts only them', () => {
+  const snapshot = snapshotOf(
+    hitter('Ann Target', { position: 'C', target: true }),
+    hitter('Ben Incumbent', { position: 'C' }),
+    hitter('Cal Target', { position: 'DH', target: true }),
+  )
+  const { hitters, counts } = listHitters(snapshot, { pool: true })
+
+  expect(names(hitters)).toEqual(['Ann Target', 'Cal Target'])
+  expect(counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 1 })
 })

@@ -88,9 +88,9 @@ function Sources() {
           The snapshot, the data this site serves, is licensed {LAHMAN.license.name}, because it's adapted from the{' '}
           {LAHMAN.name}, which is share-alike. Fields derived even in part from MLBAM data are excluded from that
           license, because they're {SAVANT.copyright}: {savantSeason}'s lines, league context and run environment,
-          each hitter's position and {savantSeason} team, every projection and its Projected WAR (approx.), and the
-          backtest. The snapshot's
-          schema marks each of them © MLBAM.
+          each hitter's position and {savantSeason} team, every projection and its Projected WAR (approx.), the
+          club's positional needs and which hitters are targets, and the backtest. The snapshot's schema marks each of
+          them © MLBAM.
         </p>
         <p>The code is licensed MIT.</p>
       </Section>

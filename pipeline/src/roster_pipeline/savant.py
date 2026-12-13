@@ -108,7 +108,7 @@ class SavantExports:
 
     def teams(self, season: int) -> dict[int, str]:
         """The team each runner in the season's baserunning file is listed under, by
-        Savant's abbreviation, such as WSH, by MLBAM ID. Savant lists a runner traded
+        Savant's abbreviation, such as LAD, by MLBAM ID. Savant lists a runner traded
         during the season under the last team they batted for."""
         return {int(row["player_id"]): row["team_name"]
                 for row in self.baserunning_run_value[season]}

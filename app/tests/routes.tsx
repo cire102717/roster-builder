@@ -10,7 +10,7 @@ import { FAKE_CLUB } from './fake-club.ts'
 /** A snapshot with no hitters, league or backtest, for pages that show none of them: the
  * frame every page shares, and the /design style guide. */
 export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
-  schema_version: 11,
+  schema_version: 12,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [],
@@ -25,6 +25,8 @@ export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
     replacement_runs_per_600_pa: 20,
     positional_adjustments: [],
   },
+  upgrade_margin: 1,
+  positional_needs: [],
   hitters: [],
   backtest: null,
 }

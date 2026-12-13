@@ -5,19 +5,16 @@ import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, whole } from '../format.ts'
+import { baseballDecimal, LIST, medianOfTenths, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
-import type { Hitter } from '../snapshot/snapshot.gen.ts'
+import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
   component: Board,
 })
-
-// "a, b, and c".
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 // How many hitters Page Down and Page Up move.
 const PAGE = 10
@@ -27,7 +24,7 @@ function Board() {
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
-  const { q = '', position, minAge, maxAge, minPa, view = 'projection' } = search
+  const { q = '', position, minAge, maxAge, minPa, need, pool, view = 'projection' } = search
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
@@ -115,6 +112,7 @@ function Board() {
           .
         </p>
       )}
+      <PositionalNeeds needs={snapshot.positional_needs} clubName={club.name} projectedSeason={projectedSeason} />
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name
@@ -141,6 +139,23 @@ function Board() {
           value={minPa}
           onChange={(value) => changeFilters({ minPa: value })}
         />
+        <label>
+          <input
+            type="checkbox"
+            checked={need === true}
+            onChange={(event) => changeFilters({ need: event.target.checked || undefined })}
+          />{' '}
+          At a positional need
+        </label>
+        {/* Off until contracts exist, when the board starts from the pool (story 40 in #2). */}
+        <label>
+          <input
+            type="checkbox"
+            checked={pool === true}
+            onChange={(event) => changeFilters({ pool: event.target.checked || undefined })}
+          />{' '}
+          Pool only
+        </label>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <fieldset className="mb-0 flex-wrap">
@@ -283,6 +298,49 @@ function Board() {
         {current && <PlayerCard hitter={current} snapshot={snapshot} />}
       </div>
     </main>
+  )
+}
+
+/** The club's positional needs, each with its best Projected WAR (approx.) there against the
+ * regulars' median (ADR-0009). */
+function PositionalNeeds({
+  needs,
+  clubName,
+  projectedSeason,
+}: {
+  needs: PositionalNeed[]
+  clubName: string
+  projectedSeason: number
+}) {
+  if (needs.length === 0) return <p>The {clubName} have no positional needs.</p>
+  return (
+    <div className="mb-4">
+      <table>
+        <caption>
+          Positional needs of the {clubName}, by {projectedSeason} Projected WAR (approx.)
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Club's best</th>
+            <th scope="col">Regulars' median</th>
+          </tr>
+        </thead>
+        <tbody>
+          {needs.map((need) => (
+            <tr key={need.position}>
+              <th scope="row">{need.position}</th>
+              <td>{need.club_best.toFixed(1)}</td>
+              <td>{medianOfTenths(need.regulars_median)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="type-small text-muted-foreground">
+        A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
+        median of regulars there. Where the club has no hitter, its best is 0, replacement level.
+      </p>
+    </div>
   )
 }
 

@@ -11,7 +11,7 @@
     "build": "vite build",
     "typecheck": "tsc",
     "test": "vitest run",
-    "gen:types": "node scripts/generate-snapshot-types.ts",
+    "gen:types": "node scripts/generate-types.ts",
     "smoke": "playwright test"
   },
   "dependencies": {

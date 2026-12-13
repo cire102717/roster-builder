@@ -1,4 +1,5 @@
-"""Seam 2: the committed snapshot, its schema and its provenance manifest."""
+"""Seam 2: the committed snapshot, its schema and its provenance manifest, and the committed
+club profile and its schema."""
 
 import json
 import re
@@ -8,8 +9,9 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
-from roster_pipeline.models import Backtest, BacktestLeftOut
+from roster_pipeline.models import Backtest, BacktestLeftOut, club_profile_schema
 
+from fake_club import FAKE_CLUB
 from source_files import SourceFiles
 
 DATA = Path(__file__).resolve().parents[2] / "data"
@@ -28,6 +30,33 @@ def test_the_committed_schema_matches_what_the_models_generate():
     committed = json.loads((DATA / "snapshot.schema.json").read_text())
 
     assert committed == snapshot_schema()
+
+
+def test_the_committed_club_profile_validates_against_the_committed_club_schema():
+    club = json.loads((DATA / "club.json").read_text())
+    schema = json.loads((DATA / "club.schema.json").read_text())
+
+    errors = [e.message for e in Draft202012Validator(schema).iter_errors(club)]
+
+    assert errors == []
+
+
+def test_the_committed_club_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "club.schema.json").read_text())
+
+    assert committed == club_profile_schema()
+
+
+def test_the_pipelines_code_names_the_club_nowhere():
+    # The club profile is the only place the club is defined, so the same pipeline serves any
+    # club. The real club's name and abbreviation come from its profile.
+    club = json.loads((DATA / "club.json").read_text())
+    source = Path(__file__).resolve().parents[1] / "src"
+
+    naming = [str(path.relative_to(source)) for path in sorted(source.rglob("*.py"))
+              if club["name"] in path.read_text() or club["abbreviation"] in path.read_text()]
+
+    assert naming == []
 
 
 def test_the_committed_manifest_is_a_valid_manifest():
@@ -71,7 +100,7 @@ def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baseline
         (sources.person(player_id, "Test", player_id)
          .batting(player_id, 2025, **stats)
          .savant_batting(player_id, 2026, **stats))
-    snapshot, _ = build(sources.write(), tmp_path / "out",
+    snapshot, _ = build(sources.write(), tmp_path / "out", club=FAKE_CLUB,
                         built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
 
     assert (snapshot.backtest.last_season_repeated,
