@@ -32,6 +32,31 @@ Source = Literal["lahman", "savant"]
 # A hitter's position, in the scorer's order, with DH last.
 Position = Literal["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"]
 
+# An sRGB color as #RRGGBB.
+HexColor = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
+
+
+class ClubColors(StrictModel):
+    """sRGB hex colors (#RRGGBB) that frame the interface. Data never uses them."""
+
+    primary: HexColor = Field(description="The frame's background: the header and footer.")
+    on_primary: HexColor = Field(description="Text and focus rings on the frame.")
+    accent: HexColor = Field(
+        description="The stripe under the header and focus rings on the page.")
+
+
+class ClubProfile(StrictModel):
+    """The club the board is prepared for, and the only place it's defined. One deployment
+    serves one club. Its name and colors frame the interface, and its abbreviation marks its
+    own hitters on the board and decides which hitters are its own when its positional needs
+    and the pool are worked out. The club is named in text only, never with a logo."""
+
+    name: str = Field(description="The club's full name, as the frame shows it.")
+    abbreviation: str = Field(
+        description="The club's abbreviation as Baseball Savant writes it, such as a hitter's "
+                    "team: how the board and the pipeline tell the club's own hitters.")
+    colors: ClubColors
+
 
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
 # the snapshot holds it, with its wOBA.
@@ -168,6 +193,22 @@ class Hitter(StrictModel):
                             Field(discriminator="source")]]
     # Every projection rests on Savant's lines and run values as well as Lahman's lines.
     projection: Projection = Field(json_schema_extra=MLBAM)
+    # Whether they're in the pool: a target. Until contracts exist, "not on the club" goes by
+    # their 2026 team.
+    target: bool = Field(default=False, json_schema_extra=MLBAM)
+
+
+class PositionalNeed(StrictModel):
+    """A position where the club's best 2027 Projected WAR (approx.) is below the median of
+    regulars there (ADR-0009), with the two figures behind it."""
+
+    position: Position
+    # The best 2027 Projected WAR (approx.) of the club's hitters at the position, regulars or
+    # not. Where the club has none, it's 0, replacement level.
+    club_best: float
+    # The median 2027 Projected WAR (approx.) of the regulars at the position, the club's
+    # own included.
+    regulars_median: float
 
 
 class WobaWeights(StrictModel):
@@ -291,13 +332,18 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[11] = 11
+    schema_version: Literal[12] = 12
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
     league: list[Annotated[LahmanLeagueContext | SavantLeagueContext,
                            Field(discriminator="source")]]
     war_inputs: WarInputs
+    # How much more 2027 Projected WAR (approx.) than the club's best at a need makes a hitter
+    # an upgrade.
+    upgrade_margin: float
+    # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
+    positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
     hitters: list[Hitter]
     # None when no hitter could be scored, which fails CI's backtest gate. Its actuals and
     # the league of the season before come from Savant's files.
@@ -358,6 +404,11 @@ class Manifest(StrictModel):
     source_sha256: dict[str, str]
     unmatched: list[UnmatchedPlayer]
     overlap_check: OverlapCheck
+
+
+def club_profile_schema() -> dict:
+    """The JSON Schema for the club profile, which the app's type is generated from."""
+    return ClubProfile.model_json_schema(mode="serialization")
 
 
 def snapshot_schema() -> dict:

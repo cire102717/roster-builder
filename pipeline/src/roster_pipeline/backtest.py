@@ -8,12 +8,9 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from roster_pipeline import linear_weights, marcel
+from roster_pipeline.pool import REGULAR_MIN_PA
 from roster_pipeline.models import (Backtest, BacktestLeftOut, ProjectedLine, SeasonLine,
                                     WobaWeights)
-
-# Hitters with fewer PA than this in the backtest's season aren't scored: the pool rules'
-# minimum.
-MIN_PA = 250
 
 
 def seasons_before(season: int) -> range:
@@ -54,7 +51,8 @@ def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLi
     else.
     """
     last = seasons_before(season)[-1]
-    eligible = [hitter for hitter in hitters if hitter.lines[season].pa >= MIN_PA]
+    # Only regulars in the backtest's season are scored, as only regulars can be targets.
+    eligible = [hitter for hitter in hitters if hitter.lines[season].pa >= REGULAR_MIN_PA]
     scored = [hitter for hitter in eligible if last in hitter.lines]
     no_seasons_before = sum(1 for hitter in eligible if not hitter.history(season))
     if not scored:
@@ -81,7 +79,7 @@ def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLi
 
     return Backtest(
         season=season,
-        min_pa=MIN_PA,
+        min_pa=REGULAR_MIN_PA,
         hitters_scored=len(scored),
         left_out=BacktestLeftOut(no_seasons_before=no_seasons_before,
                                  no_last_season=len(eligible) - len(scored) - no_seasons_before),

@@ -8,9 +8,11 @@ from pathlib import Path
 import pytest
 from roster_pipeline import build
 from roster_pipeline.build import WRITTEN_FILES
+from roster_pipeline.models import PositionalNeed
 from roster_pipeline.refresh import CiRun, RefreshStopped, refresh
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
+from fake_club import FAKE_CLUB
 from source_files import SourceFiles
 
 # The clock and the pipeline's git commit are system edges, so tests fix them.
@@ -23,7 +25,7 @@ REFRESH_BRANCH = "data/refresh-2026-12-11-091500"
 
 def built(sources: SourceFiles, data_dir: Path, *,
           built_at: datetime = COMMITTED_AT) -> BuiltSnapshot:
-    build(sources.write(), data_dir, built_at=built_at, pipeline_sha=PIPELINE_SHA)
+    build(sources.write(), data_dir, club=FAKE_CLUB, built_at=built_at, pipeline_sha=PIPELINE_SHA)
     return BuiltSnapshot.read(data_dir)
 
 
@@ -56,6 +58,19 @@ def projecting(built_snapshot: BuiltSnapshot,
         if hitter.mlbam_id in first_season:
             season = hitter.projection.seasons[0]
             season.war, season.woba = first_season[hitter.mlbam_id]
+    return BuiltSnapshot(snapshot, built_snapshot.manifest)
+
+
+def pooling(built_snapshot: BuiltSnapshot, needs: list[tuple[str, float, float]],
+            targets: set[int]) -> BuiltSnapshot:
+    """The snapshot with the club's positional needs set to those given, each a position, the
+    club's best and the regulars' median, and the hitters with the MLBAM IDs given its targets."""
+    snapshot = built_snapshot.snapshot.model_copy(update={
+        "positional_needs": [PositionalNeed(position=position, club_best=best, regulars_median=median)
+                             for position, best, median in needs],
+        "hitters": [hitter.model_copy(update={"target": hitter.mlbam_id in targets})
+                    for hitter in built_snapshot.snapshot.hitters],
+    })
     return BuiltSnapshot(snapshot, built_snapshot.manifest)
 
 
@@ -148,6 +163,27 @@ def test_a_hitter_new_to_the_snapshot_is_listed_as_added(tmp_path):
         "2 hitters, up from 1: 1 added and none removed.",
         "Added:",
         "- Rio Rookie (MLBAM 800123)",
+    ]
+
+
+def test_the_summary_compares_the_positional_needs_and_lists_the_targets_added_and_removed(tmp_path):
+    names = ["Ann Abel", "Ben Baker", "Cal Cobb"]
+    built_snapshot = built(hitters(tmp_path / "raw", names), tmp_path / "data")
+    committed = pooling(built_snapshot, [("C", 0.8, 2.2)], {600001, 600002})
+    refreshed = pooling(built_snapshot, [("C", 0.9, 2.2), ("1B", 0.0, 0.75)], {600002, 600003})
+
+    assert section(diff_summary(committed, refreshed), "Positional needs and the pool") == [
+        "2 positional needs, up from 1. Each is the club's best 2027 Projected WAR (approx.) "
+        "there, against the regulars' median:",
+        "| | Committed | Refreshed |",
+        "| --- | --- | --- |",
+        "| C | 0.8 against 2.2 | 0.9 against 2.2 |",
+        "| 1B | not a need | 0.0 against 0.75 |",
+        "2 targets, as before: 1 added and 1 removed. Each target needs a contract row.",
+        "Added:",
+        "- Cal Cobb (MLBAM 600003)",
+        "Removed:",
+        "- Ann Abel (MLBAM 600001)",
     ]
 
 
@@ -313,7 +349,7 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 11 | 11 |",
+        "| Schema version | 12 | 12 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",
@@ -349,7 +385,7 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
                .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15)).write()
     repo = FakeRepo()
 
-    url = refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+    url = refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert url == "https://github.com/owner/repo/pull/50"
     [pull_request] = repo.pull_requests
@@ -377,7 +413,7 @@ def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):
     with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-091500, so "
                                              r"no PR was opened: https://github\.com/owner/"
                                              r"repo/actions/runs/1"):
-        refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+        refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert repo.pull_requests == []
     assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
@@ -409,7 +445,7 @@ def test_a_build_that_stops_stops_the_refresh_before_anything_is_pushed(
 
     with pytest.raises(RefreshStopped, match=rf"The build stopped(.|\n)*{stopped_by}"):
         refresh(break_sources(one_hitter(tmp_path / "raw")), data_dir, repo,
-                built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+                club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert (repo.pushed, repo.pull_requests) == ([], [])
     assert committed_files(data_dir) == committed
@@ -426,7 +462,7 @@ def test_a_refresh_that_changes_nothing_but_the_build_stops_and_keeps_the_commit
                                              r"same as the committed ones, so there's nothing "
                                              r"to refresh\."):
         refresh(one_hitter(tmp_path / "raw").write(), data_dir, repo,
-                built_at=REFRESHED_AT, pipeline_sha="f" * 40)
+                club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha="f" * 40)
 
     assert (repo.pushed, repo.pull_requests) == ([], [])
     assert committed_files(data_dir) == committed
@@ -450,7 +486,7 @@ def test_anything_going_wrong_after_the_build_leaves_no_branch_and_the_committed
     repo = FakeRepo(failing={failing_step: failure})
 
     with pytest.raises(type(failure)):
-        refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+        refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert repo.pull_requests == []
     assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
@@ -467,7 +503,7 @@ def test_a_refresh_that_changes_only_the_manifest_still_opens_a_pr(tmp_path):
                .batting("oldtimer01", 1955, G=120, AB=400, H=110)).write()
     repo = FakeRepo()
 
-    refresh(sources, data_dir, repo, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+    refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     [pull_request] = repo.pull_requests
     body = pull_request.body.splitlines()

@@ -13,6 +13,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from roster_pipeline import build
 
+from fake_club import FAKE_CLUB
 from source_files import SourceFiles, rewrite_csv
 
 
@@ -23,7 +24,7 @@ PIPELINE_SHA = "0123456789abcdef0123456789abcdef01234567"
 
 def build_snapshot(sources: SourceFiles, out_dir: Path, *, built_at: datetime = BUILT_AT,
                    pipeline_sha: str = PIPELINE_SHA) -> dict:
-    build(sources.write(), out_dir, built_at=built_at, pipeline_sha=pipeline_sha)
+    build(sources.write(), out_dir, club=FAKE_CLUB, built_at=built_at, pipeline_sha=pipeline_sha)
     return json.loads((out_dir / "snapshot.json").read_text())
 
 
@@ -79,8 +80,8 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The position, team, projection and wOBA have tests of their own.
-    assert [{**without(without(without(h, "position"), "team"), "projection"),
+    # The position, team, projection, wOBA and whether they're a target have tests of their own.
+    assert [{**without(without(without(without(h, "position"), "team"), "projection"), "target"),
              "seasons": [without(s, "woba") for s in h["seasons"]]}
             for h in snapshot["hitters"]] == [
         {
@@ -200,7 +201,7 @@ def test_a_build_without_the_chadwick_register_stops(tmp_path):
         register_file.unlink()
 
     with pytest.raises(FileNotFoundError, match="chadwick/people-"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_missing_savant_file_stops_the_build_and_is_named(tmp_path):
@@ -208,7 +209,7 @@ def test_a_missing_savant_file_stops_the_build_and_is_named(tmp_path):
     (raw / "savant" / "fielding-run-value-2025.csv").unlink()
 
     with pytest.raises(ValueError, match="savant/fielding-run-value-2025.csv is missing"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 @pytest.mark.parametrize("file_name, column", [
@@ -223,7 +224,7 @@ def test_a_savant_file_missing_a_column_stops_the_build_and_is_named(tmp_path, f
                 lambda header, rows: ([c for c in header if c != column], rows))
 
     with pytest.raises(ValueError, match=f"savant/{file_name} is missing columns: {column}"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_savant_file_with_a_column_the_wizard_did_not_ask_for_stops_the_build(tmp_path):
@@ -234,7 +235,7 @@ def test_a_savant_file_with_a_column_the_wizard_did_not_ask_for_stops_the_build(
 
     with pytest.raises(ValueError, match="savant/batting-2025.csv has columns the wizard "
                                          "didn't ask for: xwoba"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_renamed_savant_column_is_reported_as_both_missing_and_unexpected(tmp_path):
@@ -243,7 +244,7 @@ def test_a_renamed_savant_column_is_reported_as_both_missing_and_unexpected(tmp_
                 lambda header, rows: (["bb" if c == "walk" else c for c in header], rows))
 
     with pytest.raises(ValueError) as stopped:
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     assert "savant/batting-2026.csv is missing columns: walk" in str(stopped.value)
     assert "savant/batting-2026.csv has columns the wizard didn't ask for: bb" in str(stopped.value)
@@ -256,7 +257,7 @@ def test_a_batting_file_from_another_season_stops_the_build_and_is_named(tmp_pat
     shutil.copy(savant / "batting-2026.csv", savant / "batting-2025.csv")
 
     with pytest.raises(ValueError, match="savant/batting-2025.csv is for 2026, not 2025"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_baserunning_file_from_another_season_stops_the_build_and_is_named(tmp_path):
@@ -268,7 +269,7 @@ def test_a_baserunning_file_from_another_season_stops_the_build_and_is_named(tmp
 
     with pytest.raises(ValueError,
                        match="savant/baserunning-run-value-2024.csv is for 2026, not 2024"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_path):
@@ -291,7 +292,7 @@ def test_a_fielding_file_from_another_season_stops_the_build_and_is_named(tmp_pa
 
     with pytest.raises(ValueError, match="savant/fielding-run-value-2024.csv has more players "
                                          "who batted in 2026 than in 2024"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_2026_fielding_file_without_catchers_stops_the_build(tmp_path):
@@ -306,7 +307,7 @@ def test_a_2026_fielding_file_without_catchers_stops_the_build(tmp_path):
                                          r"at catcher, so the league's innings can't be "
                                          r"counted for Projected WAR \(approx\.\)\. Download "
                                          r"it again with scripts/download-savant\.sh"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_every_problem_with_the_savant_files_is_reported_at_once(tmp_path):
@@ -318,7 +319,7 @@ def test_every_problem_with_the_savant_files_is_reported_at_once(tmp_path):
                 savant / "baserunning-run-value-2025.csv")
 
     with pytest.raises(ValueError) as stopped:
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     assert "savant/batting-2024.csv is missing" in str(stopped.value)
     assert "savant/baserunning-run-value-2025.csv is for 2026, not 2025" in str(stopped.value)
@@ -350,7 +351,7 @@ def test_a_lahman_player_with_11_pa_missing_from_savant_stops_the_build(tmp_path
 
     with pytest.raises(ValueError, match=r"2025 Ben Bench \(MLBAM 600002\): in Lahman with "
                                          r"11 PA, but not in Savant"):
-        build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+        build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
@@ -364,7 +365,7 @@ def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
     rewrite_csv(raw / "savant" / "batting-2025.csv",
                 lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
 
-    _, manifest = build(raw, tmp_path / "out", built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    _, manifest = build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     # The rest of the league is compared in both seasons, and Alex Tester in 2025.
     assert [s.players_compared for s in manifest.overlap_check.seasons] == [1, 2]
@@ -1314,7 +1315,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 11
+    assert snapshot["schema_version"] == 12
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1355,7 +1356,7 @@ def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(t
     assert len(savant_files) == 9, "three exports for each of three seasons"
     out_dir = tmp_path / "out"
 
-    build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    build(raw, out_dir, club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     checksums = written_manifest(out_dir)["source_sha256"]
     assert list(checksums) == [
@@ -1377,7 +1378,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 11,
+        "snapshot_schema_version": 12,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -1471,7 +1472,7 @@ def part(path: tuple) -> str:
 
 def build_from(raw: Path, out_dir: Path) -> dict:
     """The snapshot built from source files already written to `raw`."""
-    build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    build(raw, out_dir, club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
     return json.loads((out_dir / "snapshot.json").read_text())
 
 
@@ -1547,8 +1548,8 @@ def test_every_value_savants_files_change_is_marked_mlbam_in_the_schema(tmp_path
 
     # The changes reach every part of the snapshot Savant's files feed.
     assert {part(path) for path in changed} == {
-        "league", "war_inputs", "hitters[].position", "hitters[].team", "hitters[].seasons",
-        "hitters[].projection", "backtest",
+        "league", "war_inputs", "positional_needs", "hitters[].position", "hitters[].team",
+        "hitters[].seasons", "hitters[].projection", "backtest",
     }
     assert sorted({where(path) for path in changed - mlbam_marked(schema, after)}) == []
 
@@ -1598,7 +1599,7 @@ def distinctive(column: str) -> bool:
 def test_the_raw_data_guard_looks_for_the_columns_of_every_file_the_build_reads(tmp_path):
     raw = one_hitter_sources(tmp_path / "raw").write()
     out_dir = tmp_path / "out"
-    build(raw, out_dir, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    build(raw, out_dir, club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
     guarded = guarded_columns()
 
     unguarded = {}

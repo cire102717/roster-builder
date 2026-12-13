@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import backtest, linear_weights, marcel, overlap, savant, war
+from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
 from roster_pipeline.models import (
+    ClubProfile,
     Hitter,
     LeagueContext,
     Manifest,
@@ -24,6 +25,7 @@ from roster_pipeline.models import (
     UnmatchedPlayer,
     WarInputs,
     WobaWeights,
+    club_profile_schema,
     snapshot_schema,
 )
 
@@ -53,17 +55,19 @@ ABS_SEASONS = tuple(s for s in MARCEL_SEASONS if s >= ABS_CHALLENGE_FIRST_SEASON
 SNAPSHOT_FILE = "snapshot.json"
 SCHEMA_FILE = "snapshot.schema.json"
 MANIFEST_FILE = "manifest.json"
-WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE)
+CLUB_SCHEMA_FILE = "club.schema.json"
+WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE)
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
 LahmanLines = dict[int, dict[str, SeasonLine]]
 
 
-def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
+def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: datetime,
           pipeline_sha: str) -> tuple[Snapshot, Manifest]:
-    """Builds the snapshot, its schema and the provenance manifest into `out_dir`, and
-    returns the snapshot and the manifest.
+    """Builds the snapshot, its schema, the provenance manifest and the club profile's schema
+    into `out_dir`, and returns the snapshot and the manifest. `club` is the club the
+    positional needs and the pool are worked out for.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.
@@ -86,12 +90,18 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
+    hitters = [_hitter(hitter, league, weights, latest, run_values) for hitter in linked]
+    needs = pool.positional_needs(hitters, club=club.abbreviation, season=SAVANT_SEASON)
+    in_pool = pool.targets(hitters, needs, club=club.abbreviation, season=SAVANT_SEASON)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
                 for context in contexts],
         war_inputs=latest.war_inputs,
-        hitters=[_hitter(hitter, league, weights, latest, run_values) for hitter in linked],
+        upgrade_margin=pool.UPGRADE_MARGIN,
+        positional_needs=needs,
+        hitters=[hitter.model_copy(update={"target": hitter.mlbam_id in in_pool})
+                 for hitter in hitters],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
              for hitter in linked],
@@ -113,6 +123,7 @@ def build(sources_dir: Path, out_dir: Path, *, built_at: datetime,
     (out_dir / SNAPSHOT_FILE).write_text(snapshot.model_dump_json(indent=2) + "\n")
     (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
     (out_dir / MANIFEST_FILE).write_text(manifest.model_dump_json(indent=2) + "\n")
+    (out_dir / CLUB_SCHEMA_FILE).write_text(json.dumps(club_profile_schema(), indent=2) + "\n")
     return snapshot, manifest
 
 

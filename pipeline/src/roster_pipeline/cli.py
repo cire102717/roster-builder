@@ -10,10 +10,13 @@ from pathlib import Path
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline.build import build
 from roster_pipeline.git_repo import GitRepo
+from roster_pipeline.models import ClubProfile
 from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCES = REPO_ROOT / "data" / "raw"
+# The club profile, the only place the club is defined.
+CLUB_PROFILE = REPO_ROOT / "data" / "club.json"
 
 
 def main() -> None:
@@ -24,13 +27,14 @@ def main() -> None:
     )
     _sources_argument(parser)
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
-                        help="where to write the snapshot, schema and manifest (default: data)")
+                        help="where to write the snapshot, the schemas and the manifest (default: data)")
     args = parser.parse_args()
     pipeline_sha = _pipeline_sha()
-    snapshot, manifest = build(args.sources, args.out,
+    snapshot, manifest = build(args.sources, args.out, club=_club(),
                                built_at=datetime.now(UTC).replace(microsecond=0),
                                pipeline_sha=pipeline_sha)
-    print(f"Wrote snapshot.json, snapshot.schema.json and manifest.json to {args.out}")
+    print(f"Wrote snapshot.json, snapshot.schema.json, manifest.json and club.schema.json to "
+          f"{args.out}")
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
     check = manifest.overlap_check
     for season in check.seasons:
@@ -58,12 +62,17 @@ def refresh_snapshot() -> None:
     _sources_argument(parser)
     args = parser.parse_args()
     try:
-        url = refresh(args.sources, REPO_ROOT / "data", GitRepo(REPO_ROOT),
+        url = refresh(args.sources, REPO_ROOT / "data", GitRepo(REPO_ROOT), club=_club(),
                       built_at=datetime.now(UTC).replace(microsecond=0),
                       pipeline_sha=_pipeline_sha())
     except RefreshStopped as stopped:
         sys.exit(f"The refresh stopped. {stopped}")
     print(f"Opened {url}")
+
+
+def _club() -> ClubProfile:
+    """The club profile, checked against its model."""
+    return ClubProfile.model_validate_json(CLUB_PROFILE.read_text())
 
 
 def _sources_argument(parser: argparse.ArgumentParser) -> None:

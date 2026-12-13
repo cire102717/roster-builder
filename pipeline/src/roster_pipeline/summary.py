@@ -7,7 +7,14 @@ from pathlib import Path
 
 from roster_pipeline import backtest
 from roster_pipeline.build import MANIFEST_FILE, SNAPSHOT_FILE
-from roster_pipeline.models import Backtest, Hitter, Manifest, ProjectedSeason, Snapshot
+from roster_pipeline.models import (
+    Backtest,
+    Hitter,
+    Manifest,
+    PositionalNeed,
+    ProjectedSeason,
+    Snapshot,
+)
 
 # A longer list of hitters added or removed is folded away, so the rest stays in view.
 LONGEST_UNFOLDED = 10
@@ -31,11 +38,13 @@ class BuiltSnapshot:
 
 def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     """The refresh PR's diff summary, in Markdown: hitters added and removed, the biggest
-    projection changes, unmatched players, the backtest and the manifest's highlights."""
+    projection changes, the club's positional needs and the targets added to and removed from
+    the pool, unmatched players, the backtest and the manifest's highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
     lines = [
         *_hitters_section(before, after),
         *_projection_changes(before, after, refreshed.snapshot.season + 1),
+        *_pool(committed.snapshot, refreshed.snapshot),
         *_unmatched(len(committed.manifest.unmatched), len(refreshed.manifest.unmatched)),
         *_backtest(committed.snapshot.backtest, refreshed.snapshot.backtest),
         *_manifest_highlights(committed.manifest, refreshed.manifest),
@@ -65,6 +74,43 @@ def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
         return [f"{label}:", *bullets, ""]
     return [f"<details><summary>{label}: {_counted(len(hitters), 'hitter')}</summary>", "",
             *bullets, "", "</details>", ""]
+
+
+def _pool(committed: Snapshot, refreshed: Snapshot) -> list[str]:
+    """The needs, committed against refreshed, and the targets added and removed: the
+    contract rows to add and remove."""
+    was = {need.position: need for need in committed.positional_needs}
+    now = {need.position: need for need in refreshed.positional_needs}
+    positions = [*now, *(position for position in was if position not in now)]
+    before = {h.mlbam_id: h for h in committed.hitters if h.target}
+    after = {h.mlbam_id: h for h in refreshed.hitters if h.target}
+    added = [after[mlbam_id] for mlbam_id in sorted(after.keys() - before.keys())]
+    removed = [before[mlbam_id] for mlbam_id in sorted(before.keys() - after.keys())]
+    return [
+        "### Positional needs and the pool",
+        "",
+        f"{_counted(len(now), 'positional need')}, {_moved(len(was), len(now))}. Each is the "
+        f"club's best {refreshed.season + 1} Projected WAR (approx.) there, against the "
+        "regulars' median:",
+        "",
+        *_table([(position, _need(was.get(position)), _need(now.get(position)))
+                 for position in positions]),
+        "",
+        f"{_counted(len(after), 'target')}, {_moved(len(before), len(after))}: "
+        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed. Each target needs "
+        "a contract row.",
+        "",
+        *_hitter_list("Added", added),
+        *_hitter_list("Removed", removed),
+    ]
+
+
+def _need(need: PositionalNeed | None) -> str:
+    if need is None:
+        return "not a need"
+    # A median can fall halfway between two tenths, so it shows a second decimal when it has one.
+    median = f"{need.regulars_median:.2f}".removesuffix("0")
+    return f"{need.club_best:.1f} against {median}"
 
 
 @dataclass(frozen=True)
