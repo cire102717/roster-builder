@@ -186,7 +186,7 @@ class Hitter(StrictModel):
     # Their primary position in the latest season, by their outs in Savant's fielding file.
     position: Position = Field(json_schema_extra=MLBAM)
     # The team Savant's baserunning file lists them under in the latest season, by its
-    # abbreviation, such as WSH: for a hitter traded during it, the last team they batted for.
+    # abbreviation, such as LAD: for a hitter traded during it, the last team they batted for.
     # None for a hitter it has no row for.
     team: str | None = Field(json_schema_extra=MLBAM)
     seasons: list[Annotated[LahmanHitterSeason | SavantHitterSeason,
