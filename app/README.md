@@ -93,6 +93,7 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
+- `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
 - `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.

@@ -1,25 +1,14 @@
 import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
-import {
-  type BoardSearch,
-  DIRECTIONS,
-  type Direction,
-  FILTERS,
-  ORDER,
-  readLink,
-  type View,
-  wholeNumber,
-} from '../board-link.ts'
+import { type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
+import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, whole } from '../format.ts'
-import { paIn, projectedLine, seasonLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
-import { matchesName } from '../name-search.ts'
-import { POSITIONS, type Position, SCOREBOOK } from '../positions.ts'
-import type { HitterSeason } from '../snapshot/rows.ts'
-import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import { POSITIONS } from '../positions.ts'
+import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
@@ -27,108 +16,11 @@ export const Route = createFileRoute('/')({
   component: Board,
 })
 
-/** Whether `value` is from `min` to `max`. Either can be left open; when neither is, so is
- * a missing value. */
-function inRange(value: number | undefined, min: number | undefined, max: number | undefined) {
-  if (min === undefined && max === undefined) return true
-  return value !== undefined && value >= (min ?? value) && value <= (max ?? value)
-}
-
-// The counts a projection and a season line both have. A season line also has G.
-const STATS = [
-  ['PA', 'pa'],
-  ['AB', 'ab'],
-  ['R', 'r'],
-  ['H', 'h'],
-  ['2B', 'doubles'],
-  ['3B', 'triples'],
-  ['HR', 'hr'],
-  ['RBI', 'rbi'],
-  ['SB', 'sb'],
-  ['CS', 'cs'],
-  ['BB', 'bb'],
-  ['SO', 'so'],
-] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>
-
-/** One column of the board: its header, how it orders hitters, and what its cell shows. */
-interface Column {
-  /** Unique across both seasons' columns: PA is a column in each. */
-  id: string
-  label: string
-  /** What it is, wherever it's read: "PA in the 2027 projection". */
-  name: string
-  /** Orders two hitters lowest, or earliest, first. */
-  compare: (a: Hitter, b: Hitter) => number
-  /** Which way a first click sorts it: numbers most first, names A to Z. */
-  first: Direction
-  /** How each way reads: "highest first". */
-  reads: Record<Direction, string>
-  cell: (hitter: Hitter) => ReactNode
-}
-
 // "a, b, and c".
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 // How many hitters Page Down and Page Up move.
 const PAGE = 10
-
-/** Hitters by name, as it's written: first name first. */
-const NAME: Column = {
-  id: 'name',
-  label: 'Hitter',
-  name: 'name',
-  compare: (a, b) => a.name.localeCompare(b.name, 'en'),
-  first: 'ascending',
-  reads: { ascending: 'A to Z', descending: 'Z to A' },
-  cell: (hitter) => hitter.name,
-}
-
-/** Hitters by position, in scorebook order. */
-const POSITION: Column = {
-  id: 'position',
-  label: 'Position',
-  name: 'position',
-  compare: (a, b) => SCOREBOOK[a.position] - SCOREBOOK[b.position],
-  first: 'ascending',
-  reads: { ascending: 'C to DH', descending: 'DH to C' },
-  cell: (hitter) => hitter.position,
-}
-
-/** Hitters by the team Savant lists them under in `season`, A to Z, with the club's own marked:
- * those under `clubAbbreviation`. A hitter Savant lists under no team sorts after Z. */
-function teamColumn(season: number, clubAbbreviation: string): Column {
-  const label = `${season} team`
-  return {
-    id: 'team',
-    label,
-    name: label,
-    compare: (a, b) =>
-      a.team === null || b.team === null
-        ? Number(a.team === null) - Number(b.team === null)
-        : a.team.localeCompare(b.team, 'en'),
-    first: 'ascending',
-    reads: { ascending: 'A to Z', descending: 'Z to A' },
-    cell: ({ team }) => shownTeam(team, clubAbbreviation),
-  }
-}
-
-/** The board's columns for a snapshot of `latestSeason`, served for the club whose abbreviation
- * is `clubAbbreviation`: each hitter's team in that season, which both views show after their
- * position; Projected WAR (approx.) for the season after, which both views show and the board
- * is ranked by until another column is chosen; each view's columns; and every column it can be
- * sorted by. */
-function boardColumns(latestSeason: number, clubAbbreviation: string) {
-  const projectedSeason = firstProjectedSeason(latestSeason)
-  const team = teamColumn(latestSeason, clubAbbreviation)
-  const war = warColumn(projectedSeason)
-  const projectionView = [war, ...projectionColumns(projectedSeason)]
-  const seasonView = [war, ...seasonColumns(latestSeason)]
-  return { team, war, projectionView, seasonView, sortable: [NAME, POSITION, team, ...projectionView, ...seasonView] }
-}
-
-/** The ids of the columns the board can be sorted by, which don't depend on the season or the
- * club. */
-const SORTS = new Set(boardColumns(0, '').sortable.map(({ id }) => id))
 
 function Board() {
   const { snapshot, club } = Route.useRouteContext()
@@ -136,18 +28,16 @@ function Board() {
   // keystroke: the search box would lose what was just typed.
   const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
   const { q = '', position, minAge, maxAge, minPa, view = 'projection' } = search
+  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
   // each keystroke.
   const update = (changes: BoardSearch) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { team, war, projectionView, seasonView, sortable } = boardColumns(snapshot.season, club.abbreviation)
+  const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
+    boardColumns(snapshot.season)
   const columns = view === 'projection' ? projectionView : seasonView
-  // Switching seasons keeps the order, so the sort can be by a column the other season shows.
-  const columnFor = (id: string | undefined) => sortable.find((column) => column.id === id) ?? war
-  const sortColumn = columnFor(search.sort)
-  const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sortColumn.first
   // A link says only what differs from the default view, even when the link it came from
   // spelled a default out.
   const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardSearch): BoardSearch => {
@@ -159,22 +49,11 @@ function Board() {
       view: shown === 'projection' ? undefined : shown,
     }
   }
-  const sign = direction === 'ascending' ? 1 : -1
-  // Each position's count is of the hitters the other filters leave.
-  const matching = snapshot.hitters.filter(
-    (hitter) =>
-      matchesName(hitter.name, q) &&
-      inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
-      inRange(paIn(hitter, snapshot.season), minPa, undefined),
-  )
-  // Ties go to the higher Projected WAR (approx.), so a position lists its best first.
-  const hitters = matching
-    .filter((hitter) => position === undefined || hitter.position === position)
-    .sort((a, b) => sign * sortColumn.compare(a, b) || war.compare(b, a))
   // The hitter on the player card: the one chosen, or the top-ranked until someone is.
   const [chosen, setChosen] = useState<number | null>(null)
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
-  const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
+  // How many hitters All lists: those the other filters leave, at every position.
+  const countAll = POSITIONS.reduce((sum, at) => sum + counts[at], 0)
   // A new filter, like a new sort, puts the new top hitter on the player card.
   const changeFilters = (changes: BoardSearch) => {
     update(changes)
@@ -274,7 +153,7 @@ function Board() {
                 checked={position === option}
                 onChange={() => changeFilters({ position: option })}
               />{' '}
-              {option ?? 'All'} ({option === undefined ? matching.length : countAt(option)})
+              {option ?? 'All'} ({option === undefined ? countAll : counts[option]})
             </label>
           ))}
         </fieldset>
@@ -350,8 +229,8 @@ function Board() {
                 <tr>
                   {/* The header stays on screen while the board scrolls down, and the hitter's name
                       while it scrolls across. */}
-                  {header(NAME, 'sticky top-0 left-0 z-20 text-left')}
-                  {header(POSITION, 'sticky top-0 z-10')}
+                  {header(name, 'sticky top-0 left-0 z-20 text-left')}
+                  {header(positionColumn, 'sticky top-0 z-10')}
                   {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
                     // Wide enough that the long Projected WAR (approx.) header takes two lines.
@@ -389,10 +268,10 @@ function Board() {
                         {hitter.name}
                       </button>
                     </th>
-                    <td>{POSITION.cell(hitter)}</td>
-                    <td>{team.cell(hitter)}</td>
+                    <td>{hitter.position}</td>
+                    <td>{shownTeam(hitter.team, club.abbreviation)}</td>
                     {columns.map((column) => (
-                      <td key={column.id}>{column.cell(hitter)}</td>
+                      <td key={column.id}>{cell(column, hitter)}</td>
                     ))}
                   </tr>
                 ))}
@@ -478,71 +357,22 @@ function keepFocusClearOfPinned(board: HTMLDivElement | null) {
   }
 }
 
-/** A column of numbers, the most first on the first click. A hitter without one sorts as
- * the lowest. Unless it says otherwise, a cell shows its number whole. */
-function numberColumn(
-  column: Pick<Column, 'id' | 'label' | 'name'> & {
-    value: (hitter: Hitter) => number | undefined
-    cell?: (hitter: Hitter) => ReactNode
-  },
-): Column {
-  const { value, cell = (hitter) => whole(value(hitter)), ...rest } = column
-  const key = (hitter: Hitter) => value(hitter) ?? Number.NEGATIVE_INFINITY
-  return {
-    ...rest,
-    compare: (a, b) => key(a) - key(b),
-    first: 'descending',
-    reads: { descending: 'highest first', ascending: 'lowest first' },
-    cell,
+/** What `hitter`'s cell in a view's `column` shows: Projected WAR (approx.) to one decimal,
+ * the reliability badged when it's low, wOBA as baseball writes it, and every other number
+ * whole. */
+function cell(column: NumberColumn, hitter: Hitter): ReactNode {
+  const value = column.value(hitter)
+  switch (column.kind) {
+    // The snapshot stores Projected WAR (approx.) to one decimal, so this only pads: 2.0.
+    case 'war':
+      return value?.toFixed(1)
+    case 'reliability':
+      return <Reliability value={hitter.projection.reliability} />
+    case 'woba':
+      return woba(value)
+    case 'whole':
+      return whole(value)
   }
-}
-
-/** Each hitter's Projected WAR (approx.) for `season`. Always labeled approximate (ADR-0003): it's our
- * own, not FanGraphs' or Baseball-Reference's. */
-function warColumn(season: number): Column {
-  const war = (hitter: Hitter) => projectedLine(hitter, season)?.war
-  const label = `${season} Projected WAR (approx.)`
-  // The snapshot stores it to one decimal, so this only pads: 2.0.
-  return numberColumn({ id: 'war', label, name: label, value: war, cell: (hitter) => war(hitter)?.toFixed(1) })
-}
-
-/** Makes one view's columns, each named for its season: "PA in the 2027 projection". */
-function viewColumn(view: View, season: number) {
-  return (label: string, value: (hitter: Hitter) => number | undefined, cell?: (hitter: Hitter) => ReactNode) =>
-    numberColumn({
-      // As a link writes it: "projection-hr".
-      id: `${view}-${label.toLowerCase()}`,
-      label,
-      name: `${label} in the ${season} ${view}`,
-      value,
-      cell,
-    })
-}
-
-/** Each hitter's projection for `season`, with its age and reliability, then its wOBA ahead of
- * the counts: wOBA is the board's one rate, and the stat the backtest scores Marcel on, so it
- * leads the stats where a laptop shows it without scrolling the board sideways. */
-function projectionColumns(season: number): Column[] {
-  const line = (hitter: Hitter) => projectedLine(hitter, season)
-  const column = viewColumn('projection', season)
-  return [
-    column('Age', (hitter) => line(hitter)?.age),
-    column('Reliability', (hitter) => hitter.projection.reliability, (hitter) => (
-      <Reliability value={hitter.projection.reliability} />
-    )),
-    column('wOBA', (hitter) => line(hitter)?.woba, (hitter) => woba(line(hitter)?.woba)),
-    ...STATS.map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
-  ]
-}
-
-/** Each hitter's line for `season`, as it happened, with its wOBA first, as in the projection. */
-function seasonColumns(season: number): Column[] {
-  const line = (hitter: Hitter) => seasonLine(hitter, season)
-  const column = viewColumn('season', season)
-  return [
-    column('wOBA', (hitter) => line(hitter)?.woba, (hitter) => woba(line(hitter)?.woba)),
-    ...[['G', 'g'] as const, ...STATS].map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
-  ]
 }
 
 /** A wOBA as baseball writes it: .345. The snapshot stores it to three decimals, so this only
