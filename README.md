@@ -16,7 +16,7 @@ The board ships in three releases. v1, projections, is live: every hitter's 2027
   - The Brief is one printable page per target, written by Claude on Amazon Bedrock. It makes the case for and against, and names two or three development focus areas.
   - Every number in a Brief cites a fact from the snapshot, and a Brief that fails the citation check is never shown. Each ends with what it can't tell you: scouting looks, medicals and makeup.
 
-The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0008.
+The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0009.
 
 ## The club
 

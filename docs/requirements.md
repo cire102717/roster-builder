@@ -26,7 +26,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v1: projections.** Every hitter's 2027 projection and its reliability, the backtest, the board, and a live site.
 
-**v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and fill a positional need.
+**v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and project at least a win better than the club's best at a position it needs.
 
 **v3: development.** Upside flags on the board, with flagged hitters added to the pool in a reviewed data refresh. Development focus areas, and the Acquisition & Development Brief: one printable page per target that also states what it can't tell you.
 
