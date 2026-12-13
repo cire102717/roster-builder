@@ -15,7 +15,7 @@ import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
 // Durán debuted in 2026, so Lahman doesn't have him yet.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 11,
+  schema_version: 12,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -34,6 +34,8 @@ const SAMPLE: Snapshot = {
       { position: 'CF', runs: 2.5 }, { position: 'RF', runs: -7.5 }, { position: 'DH', runs: -17.5 },
     ],
   },
+  upgrade_margin: 1,
+  positional_needs: [],
   hitters: [
     {
       mlbam_id: 660710,
@@ -41,6 +43,7 @@ const SAMPLE: Snapshot = {
       name: 'Rodolfo Durán',
       position: 'C',
       team: 'SD',
+      target: false,
       seasons: [
         { season: 2026, source: 'savant', g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3, woba: 0.236 },
@@ -64,6 +67,7 @@ const SAMPLE: Snapshot = {
       name: 'Wilyer Abreu',
       position: 'RF',
       team: 'BOS',
+      target: false,
       seasons: [
         { season: 2025, source: 'lahman', g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8, woba: 0.333 },
@@ -89,6 +93,7 @@ const SAMPLE: Snapshot = {
       name: 'CJ Abrams',
       position: 'SS',
       team: 'WSH',
+      target: false,
       seasons: [
         { season: 2025, source: 'lahman', g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
           rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5, woba: 0.323 },
@@ -968,7 +973,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v11')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v12')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

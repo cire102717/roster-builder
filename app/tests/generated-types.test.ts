@@ -1,0 +1,21 @@
+// @vitest-environment node
+/** Seam 2: the app's generated types, the snapshot's and the club profile's, and the JSON
+ * Schemas the pipeline commits for them. */
+
+import { readFile } from 'node:fs/promises'
+import { relative } from 'node:path'
+import { expect, test } from 'vitest'
+import { GENERATED_TYPES } from '../scripts/generated-types.ts'
+
+test('the snapshot and the club profile each have types generated from their schema', () => {
+  expect(GENERATED_TYPES.map(({ path }) => relative('.', path))).toEqual([
+    'src/snapshot/snapshot.gen.ts',
+    'src/club.gen.ts',
+  ])
+})
+
+test.each(GENERATED_TYPES)('the committed $path matches what its schema generates', async ({ path, generate }) => {
+  const committed = await readFile(path, 'utf8')
+
+  expect(committed, 'Regenerate them with `pnpm gen:types`').toBe(await generate())
+})

@@ -30,6 +30,7 @@ function hitter(
     name,
     position,
     team,
+    target: false,
     seasons:
       latest === null
         ? []

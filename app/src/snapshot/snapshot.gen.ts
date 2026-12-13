@@ -10,11 +10,13 @@
  * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
  */
 export interface Snapshot {
-  schema_version: 11;
+  schema_version: 12;
   built_at: string;
   season: number;
   league: (LahmanLeagueContext | SavantLeagueContext)[];
   war_inputs: WarInputs;
+  upgrade_margin: number;
+  positional_needs: PositionalNeed[];
   hitters: Hitter[];
   backtest: Backtest | null;
 }
@@ -76,6 +78,15 @@ export interface PositionalAdjustment {
   position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
   runs: number;
 }
+/**
+ * A position where the club's best 2027 Projected WAR (approx.) is below the median of
+ * regulars there (ADR-0009), with the two figures behind it.
+ */
+export interface PositionalNeed {
+  position: "C" | "1B" | "2B" | "3B" | "SS" | "LF" | "CF" | "RF" | "DH";
+  club_best: number;
+  regulars_median: number;
+}
 export interface Hitter {
   mlbam_id: number;
   lahman_id: string | null;
@@ -84,6 +95,7 @@ export interface Hitter {
   team: string | null;
   seasons: (LahmanHitterSeason | SavantHitterSeason)[];
   projection: Projection;
+  target: boolean;
 }
 /**
  * A season of a hitter's from Lahman.

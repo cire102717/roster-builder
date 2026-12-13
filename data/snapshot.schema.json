@@ -143,6 +143,12 @@
         "projection": {
           "$ref": "#/$defs/Projection",
           "x-copyright": "\u00a9 MLBAM"
+        },
+        "target": {
+          "default": false,
+          "title": "Target",
+          "type": "boolean",
+          "x-copyright": "\u00a9 MLBAM"
         }
       },
       "required": [
@@ -152,7 +158,8 @@
         "position",
         "team",
         "seasons",
-        "projection"
+        "projection",
+        "target"
       ],
       "title": "Hitter",
       "type": "object"
@@ -342,6 +349,42 @@
         "runs"
       ],
       "title": "PositionalAdjustment",
+      "type": "object"
+    },
+    "PositionalNeed": {
+      "additionalProperties": false,
+      "description": "A position where the club's best 2027 Projected WAR (approx.) is below the median of\nregulars there (ADR-0009), with the two figures behind it.",
+      "properties": {
+        "position": {
+          "enum": [
+            "C",
+            "1B",
+            "2B",
+            "3B",
+            "SS",
+            "LF",
+            "CF",
+            "RF",
+            "DH"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "club_best": {
+          "title": "Club Best",
+          "type": "number"
+        },
+        "regulars_median": {
+          "title": "Regulars Median",
+          "type": "number"
+        }
+      },
+      "required": [
+        "position",
+        "club_best",
+        "regulars_median"
+      ],
+      "title": "PositionalNeed",
       "type": "object"
     },
     "ProjectedSeason": {
@@ -782,8 +825,8 @@
   "description": "The derived data the board serves, built from the sources at one point in time.\nIt's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields\nand rows marked \"x-copyright\": \"\u00a9 MLBAM\" are derived, even in part, from MLB Advanced\nMedia's data in Baseball Savant's files, and that license excludes them (ADR-0005).",
   "properties": {
     "schema_version": {
-      "const": 11,
-      "default": 11,
+      "const": 12,
+      "default": 12,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -820,6 +863,18 @@
     "war_inputs": {
       "$ref": "#/$defs/WarInputs"
     },
+    "upgrade_margin": {
+      "title": "Upgrade Margin",
+      "type": "number"
+    },
+    "positional_needs": {
+      "items": {
+        "$ref": "#/$defs/PositionalNeed"
+      },
+      "title": "Positional Needs",
+      "type": "array",
+      "x-copyright": "\u00a9 MLBAM"
+    },
     "hitters": {
       "items": {
         "$ref": "#/$defs/Hitter"
@@ -845,6 +900,8 @@
     "season",
     "league",
     "war_inputs",
+    "upgrade_margin",
+    "positional_needs",
     "hitters",
     "backtest"
   ],
