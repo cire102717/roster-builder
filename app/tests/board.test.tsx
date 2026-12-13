@@ -135,6 +135,60 @@ const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
 
+// SAMPLE with two of the club's positional needs: catcher, where it has no hitter, and right
+// field. Abreu, a right fielder projected for 2.9, clears the club's best there by more than
+// the upgrade margin, so he's a target. Durán, a catcher projected for 0.8, falls short of it.
+const NEEDS: Snapshot = {
+  ...SAMPLE,
+  positional_needs: [
+    { position: 'C', club_best: 0, regulars_median: 1.25 },
+    { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
+  ],
+  hitters: SAMPLE.hitters.map((hitter) => ({ ...hitter, target: hitter.name === 'Wilyer Abreu' })),
+}
+
+test("the board shows each of the club's positional needs, with its best there against the regulars' median", async () => {
+  await openBoard(NEEDS)
+  const needs = screen.getByRole('table', { name: 'Positional needs of the Riverton Otters' })
+
+  // A median can fall halfway between two tenths.
+  expect(rowsOf(needs)).toEqual([
+    { Position: 'C', "Club's best": '0.0', "Regulars' median": '1.25' },
+    { Position: 'RF', "Club's best": '1.1', "Regulars' median": '1.4' },
+  ])
+})
+
+test('the positional-need filter and pool only narrow the board with the other filters, a link carries them, and Clear filters turns them off', async () => {
+  const { board, url } = await openBoardAt('/', NEEDS)
+  const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
+  const poolOnly = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Pool only' })
+  const hitters = () => rowsOf(board).map((row) => row.Hitter)
+  // Pool only is off until contracts exist (story 40).
+  expect(poolOnly().checked).toBe(false)
+
+  fireEvent.click(atNeed())
+
+  expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
+  choosePosition('C')
+  expect(hitters()).toEqual(['Rodolfo Durán'])
+  choosePosition('All')
+  fireEvent.click(poolOnly())
+  expect(hitters()).toEqual(['Wilyer Abreu'])
+  expect(linkParams(url())).toEqual({ need: 'true', pool: 'true' })
+
+  const link = url()
+  cleanup()
+  const reopened = await openBoardAt(link, NEEDS)
+
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  expect([atNeed().checked, poolOnly().checked]).toEqual([true, true])
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  expect([atNeed().checked, poolOnly().checked]).toEqual([false, false])
+  expect(linkParams(reopened.url())).toEqual({})
+})
+
 test('the board ranks hitters by 2027 Projected WAR (approx.), highest first, with their projected lines', async () => {
   const board = await openBoard(SAMPLE)
 

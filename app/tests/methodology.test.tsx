@@ -375,6 +375,35 @@ test("the methodology page's count of hitters without a team follows the snapsho
   expect(section.textContent).not.toContain('Unknown')
 })
 
+test('the methodology page explains positional needs, the upgrade margin and the pool, and says they rest on the 2026 roster', async () => {
+  // A margin other than the real one, so the page has to read it from the snapshot.
+  await openMethodology({
+    ...SAMPLE,
+    upgrade_margin: 1.5,
+    positional_needs: [
+      { position: 'C', club_best: 0, regulars_median: 1.25 },
+      { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
+    ],
+    hitters: [hitterWith(1, 'C', 600), { ...hitterWith(2, 'RF', 600), target: true }, hitterWith(3, 'SS', 600)],
+  })
+
+  const section = screen.getByRole('region', { name: 'Positional needs and the pool' })
+  for (const sentence of [
+    "A positional need is a position where the club's best 2027 Projected WAR (approx.) is below the median of " +
+      'the regulars there, the hitters with at least 250 PA in 2026. Any of the club\'s hitters can be its best, ' +
+      'regulars or not. Where it has none, its best is 0, replacement level.',
+    "A target is a regular who isn't on the club, at a positional need, and projects at least 1.5 Projected WAR " +
+      "(approx.) more than the club's best there in 2027: an upgrade. The pool is the targets. The margin keeps " +
+      'it small enough to curate a contract for each target by hand.',
+    'Until contracts exist, a hitter is on the club when Savant lists them under RIV, the Riverton Otters, in 2026.',
+    'This snapshot has 2 positional needs, C and RF, and 1 target.',
+    "The needs rest on the club's 2026 roster. Its moves since the 2026 season aren't in the snapshot, so a need " +
+      "it has filled since still shows, and one it has opened since doesn't.",
+  ]) {
+    expect(section.textContent).toContain(sentence)
+  }
+})
+
 test('every mention of WAR on the methodology page says it is approximate', async () => {
   // ADR-0003: nobody should mistake it for FanGraphs' or Baseball-Reference's WAR.
   await openMethodology(SAMPLE)

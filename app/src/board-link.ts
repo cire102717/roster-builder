@@ -31,6 +31,10 @@ export interface BoardSearch {
   maxAge?: number
   /** Only hitters with at least this many PA in the latest season. */
   minPa?: number
+  /** Only hitters at one of the club's positional needs. */
+  need?: true
+  /** Only the pool's hitters: the targets. Off until contracts exist (story 40). */
+  pool?: true
   /** The column the board is sorted by, when it isn't the first projected season's Projected
    * WAR (approx.). */
   sort?: string
@@ -41,7 +45,7 @@ export interface BoardSearch {
 }
 
 /** The parameters that narrow the board, which Clear filters resets. */
-export const FILTERS = ['q', 'position', 'minAge', 'maxAge', 'minPa'] as const satisfies ReadonlyArray<
+export const FILTERS = ['q', 'position', 'minAge', 'maxAge', 'minPa', 'need', 'pool'] as const satisfies ReadonlyArray<
   keyof BoardSearch
 >
 
@@ -58,6 +62,8 @@ const PARAMS: {
   minAge: (value) => wholeNumber(value) ?? INVALID,
   maxAge: (value) => wholeNumber(value) ?? INVALID,
   minPa: (value) => wholeNumber(value) ?? INVALID,
+  need: (value) => on(value) ?? INVALID,
+  pool: (value) => on(value) ?? INVALID,
   sort: (value, sorts) => (typeof value === 'string' && sorts.has(value) ? value : INVALID),
   order: (value) => DIRECTIONS.map((way) => ORDER[way]).find((order) => order === value) ?? INVALID,
   view: (value) => VIEWS.find((view) => view === value) ?? INVALID,
@@ -82,6 +88,12 @@ export function readLink(
     else search[key] = read
   }
   return { search, ignored }
+}
+
+/** Whether `value` turns a filter on: true, which a link writes as "true". A filter that's
+ * off is left out of the link. */
+function on(value: unknown): true | undefined {
+  return value === true || value === 'true' ? true : undefined
 }
 
 /** `value` as a whole number of 0 or more, if it is one. A link writes it as text, "25"; the

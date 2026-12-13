@@ -93,6 +93,11 @@ function Methodology() {
         <Teams snapshot={snapshot} club={club} />
       </section>
 
+      <section aria-labelledby="pool">
+        <h2 id="pool">Positional needs and the pool</h2>
+        <Pool snapshot={snapshot} club={club} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -155,6 +160,45 @@ function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
                 : `aren't in the baserunning file, none with more than ${mostPa} PA`
             } in ${season}, so their team shows as ${UNKNOWN_TEAM}.`}{' '}
         Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
+      </p>
+    </>
+  )
+}
+
+// "C, 1B and DH".
+const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/** How the club's positional needs and the pool are worked out (ADR-0009), with the snapshot's
+ * margin, needs and count of targets, and the limit they share: the club's 2026 roster. */
+function Pool({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
+  const { season, upgrade_margin: margin, positional_needs: needs } = snapshot
+  const projectedSeason = firstProjectedSeason(season)
+  const targets = snapshot.hitters.filter((hitter) => hitter.target).length
+  return (
+    <>
+      <p>
+        A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
+        median of the regulars there, the hitters with at least {REGULAR_MIN_PA} PA in {season}. Any of the club's
+        hitters can be its best, regulars or not. Where it has none, its best is 0, replacement level.
+      </p>
+      <p>
+        A target is a regular who isn't on the club, at a positional need, and projects at least {margin.toFixed(1)}{' '}
+        Projected WAR (approx.) more than the club's best there in {projectedSeason}: an upgrade. The pool is the
+        targets. The margin keeps it small enough to curate a contract for each target by hand. Until contracts exist,
+        a hitter is on the club when Savant lists them under {club.abbreviation}, the {club.name}, in {season}.
+      </p>
+      <p>
+        This snapshot has{' '}
+        {needs.length === 0
+          ? 'no positional needs'
+          : `${needs.length} ${needs.length === 1 ? 'positional need' : 'positional needs'}, ${LIST.format(
+              needs.map(({ position }) => position),
+            )},`}{' '}
+        and {targets} {targets === 1 ? 'target' : 'targets'}.
+      </p>
+      <p>
+        The needs rest on the club's {season} roster. Its moves since the {season} season aren't in the snapshot, so a
+        need it has filled since still shows, and one it has opened since doesn't.
       </p>
     </>
   )

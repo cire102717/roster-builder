@@ -8,7 +8,7 @@ import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
-import type { Hitter } from '../snapshot/snapshot.gen.ts'
+import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
@@ -27,7 +27,7 @@ function Board() {
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
-  const { q = '', position, minAge, maxAge, minPa, view = 'projection' } = search
+  const { q = '', position, minAge, maxAge, minPa, need, pool, view = 'projection' } = search
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
@@ -115,6 +115,7 @@ function Board() {
           .
         </p>
       )}
+      <PositionalNeeds needs={snapshot.positional_needs} clubName={club.name} projectedSeason={projectedSeason} />
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name
@@ -141,6 +142,23 @@ function Board() {
           value={minPa}
           onChange={(value) => changeFilters({ minPa: value })}
         />
+        <label>
+          <input
+            type="checkbox"
+            checked={need === true}
+            onChange={(event) => changeFilters({ need: event.target.checked || undefined })}
+          />{' '}
+          At a positional need
+        </label>
+        {/* Off until contracts exist, when the board starts from the pool (story 40). */}
+        <label>
+          <input
+            type="checkbox"
+            checked={pool === true}
+            onChange={(event) => changeFilters({ pool: event.target.checked || undefined })}
+          />{' '}
+          Pool only
+        </label>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <fieldset className="mb-0 flex-wrap">
@@ -283,6 +301,48 @@ function Board() {
         {current && <PlayerCard hitter={current} snapshot={snapshot} />}
       </div>
     </main>
+  )
+}
+
+/** The club's positional needs, each with its best Projected WAR (approx.) there against the
+ * regulars' median (ADR-0009). */
+function PositionalNeeds({
+  needs,
+  clubName,
+  projectedSeason,
+}: {
+  needs: PositionalNeed[]
+  clubName: string
+  projectedSeason: number
+}) {
+  return (
+    <div className="mb-4">
+      <table>
+        <caption>Positional needs of the {clubName}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Position</th>
+            <th scope="col">Club's best</th>
+            <th scope="col">Regulars' median</th>
+          </tr>
+        </thead>
+        <tbody>
+          {needs.map((need) => (
+            <tr key={need.position}>
+              <th scope="row">{need.position}</th>
+              <td>{need.club_best.toFixed(1)}</td>
+              {/* A median can fall halfway between two tenths, so it shows a second decimal
+                  when it has one. */}
+              <td>{need.regulars_median.toFixed(2).replace(/0$/, '')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="type-small text-muted-foreground">
+        A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
+        median of regulars there. Where the club has no hitter, its best is 0, replacement level.
+      </p>
+    </div>
   )
 }
 

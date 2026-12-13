@@ -20,9 +20,9 @@ Dependencies are pinned to exact versions, and `pnpm add` pins new ones the same
 - **`minimumReleaseAge`:** pnpm won't install a release less than three days old, including a transitive one. If an install fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`, that's why. Wait, or choose an older version. Add a version to `minimumReleaseAgeExclude` only if it's already been vetted, and remove it once it's three days old.
 - **`strictDepBuilds`:** the install fails if a dependency wants to run a build script. To allow one, run `pnpm approve-builds` and commit the result.
 
-## Snapshot types
+## Generated types
 
-`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types. They're generated from `data/snapshot.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes the schema, regenerate them:
+`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types, and `src/club.gen.ts` the club profile's. They're generated from `data/snapshot.schema.json` and `data/club.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes a schema, regenerate them:
 
 ```
 pnpm gen:types
@@ -30,9 +30,9 @@ pnpm gen:types
 
 ## The club
 
-One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined. In v1 the profile holds the club's name, its abbreviation and three colors.
+One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape. The profile holds the club's name, its abbreviation and three colors.
 
-- `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `WSH`. A hitter whose 2026 team is the club's is marked "(ours)" on the board.
+- `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `WSH`. A hitter whose 2026 team is the club's is marked "(ours)" on the board. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
 
 The colors:
 
@@ -79,6 +79,8 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `position` | Shows one position. | `position=SS` |
 | `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
+| `need` | `true` shows only hitters at one of the club's positional needs. | `need=true` |
+| `pool` | `true` shows only the pool: the targets. It's off until contracts exist. | `pool=true` |
 | `sort` | Sorts by a column: `name`, `position`, `team` (each hitter's team in the latest season), `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
@@ -93,7 +95,7 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
-- `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
+- `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count, with the positional-need filter and pool only among the filters. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
 - `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
@@ -101,7 +103,7 @@ pnpm test
 - `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, by its name or its abbreviation, or writes a color, nowhere but the club profile and the design tokens.
 - `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide.
-- `tests/snapshot-types.test.ts` fails if the committed types differ from what the committed schema generates.
+- `tests/generated-types.test.ts` fails if the committed snapshot or club profile types differ from what their committed schemas generate.
 
 ## Bundle scan
 
