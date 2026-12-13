@@ -91,8 +91,10 @@ def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: date
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
     hitters = [_hitter(hitter, league, weights, latest, run_values) for hitter in linked]
-    needs = pool.positional_needs(hitters, club=club.abbreviation, season=SAVANT_SEASON)
-    in_pool = pool.targets(hitters, needs, club=club.abbreviation, season=SAVANT_SEASON)
+    needs = pool.positional_needs(hitters, club_abbreviation=club.abbreviation,
+                                  season=SAVANT_SEASON)
+    in_pool = pool.targets(hitters, needs, club_abbreviation=club.abbreviation,
+                           season=SAVANT_SEASON)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}

@@ -66,8 +66,10 @@ def pooling(built_snapshot: BuiltSnapshot, needs: list[tuple[str, float, float]]
     """The snapshot with the club's positional needs set to those given, each a position, the
     club's best and the regulars' median, and the hitters with the MLBAM IDs given its targets."""
     snapshot = built_snapshot.snapshot.model_copy(update={
-        "positional_needs": [PositionalNeed(position=position, club_best=best, regulars_median=median)
-                             for position, best, median in needs],
+        "positional_needs": [
+            PositionalNeed(position=position, club_best=best, regulars_median=median)
+            for position, best, median in needs
+        ],
         "hitters": [hitter.model_copy(update={"target": hitter.mlbam_id in targets})
                     for hitter in built_snapshot.snapshot.hitters],
     })
@@ -385,7 +387,8 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
                .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15)).write()
     repo = FakeRepo()
 
-    url = refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+    url = refresh(sources, data_dir, repo, club=FAKE_CLUB,
+                  built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert url == "https://github.com/owner/repo/pull/50"
     [pull_request] = repo.pull_requests
@@ -413,7 +416,8 @@ def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):
     with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-091500, so "
                                              r"no PR was opened: https://github\.com/owner/"
                                              r"repo/actions/runs/1"):
-        refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+        refresh(sources, data_dir, repo, club=FAKE_CLUB,
+                built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert repo.pull_requests == []
     assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
@@ -486,7 +490,8 @@ def test_anything_going_wrong_after_the_build_leaves_no_branch_and_the_committed
     repo = FakeRepo(failing={failing_step: failure})
 
     with pytest.raises(type(failure)):
-        refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+        refresh(sources, data_dir, repo, club=FAKE_CLUB,
+                built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     assert repo.pull_requests == []
     assert (repo.deleted, repo.on_main) == ([REFRESH_BRANCH], True)
@@ -503,7 +508,8 @@ def test_a_refresh_that_changes_only_the_manifest_still_opens_a_pr(tmp_path):
                .batting("oldtimer01", 1955, G=120, AB=400, H=110)).write()
     repo = FakeRepo()
 
-    refresh(sources, data_dir, repo, club=FAKE_CLUB, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+    refresh(sources, data_dir, repo, club=FAKE_CLUB,
+            built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
 
     [pull_request] = repo.pull_requests
     body = pull_request.body.splitlines()

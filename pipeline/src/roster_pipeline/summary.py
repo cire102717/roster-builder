@@ -53,13 +53,18 @@ def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
 
 
 def _hitters_section(before: dict[int, Hitter], after: dict[int, Hitter]) -> list[str]:
+    return ["### Hitters", "", *_added_and_removed(before, after, "hitter")]
+
+
+def _added_and_removed(before: dict[int, Hitter], after: dict[int, Hitter], noun: str,
+                       note: str = "") -> list[str]:
+    """How many hitters there are now, against before, and each one added and removed, by
+    MLBAM ID. Each is a `noun`, and `note` follows the count."""
     added = [after[mlbam_id] for mlbam_id in sorted(after.keys() - before.keys())]
     removed = [before[mlbam_id] for mlbam_id in sorted(before.keys() - after.keys())]
     return [
-        "### Hitters",
-        "",
-        f"{_counted(len(after), 'hitter')}, {_moved(len(before), len(after))}: "
-        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed.",
+        f"{_counted(len(after), noun)}, {_moved(len(before), len(after))}: "
+        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed.{note}",
         "",
         *_hitter_list("Added", added),
         *_hitter_list("Removed", removed),
@@ -82,10 +87,6 @@ def _pool(committed: Snapshot, refreshed: Snapshot) -> list[str]:
     was = {need.position: need for need in committed.positional_needs}
     now = {need.position: need for need in refreshed.positional_needs}
     positions = [*now, *(position for position in was if position not in now)]
-    before = {h.mlbam_id: h for h in committed.hitters if h.target}
-    after = {h.mlbam_id: h for h in refreshed.hitters if h.target}
-    added = [after[mlbam_id] for mlbam_id in sorted(after.keys() - before.keys())]
-    removed = [before[mlbam_id] for mlbam_id in sorted(before.keys() - after.keys())]
     return [
         "### Positional needs and the pool",
         "",
@@ -96,13 +97,13 @@ def _pool(committed: Snapshot, refreshed: Snapshot) -> list[str]:
         *_table([(position, _need(was.get(position)), _need(now.get(position)))
                  for position in positions]),
         "",
-        f"{_counted(len(after), 'target')}, {_moved(len(before), len(after))}: "
-        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed. Each target needs "
-        "a contract row.",
-        "",
-        *_hitter_list("Added", added),
-        *_hitter_list("Removed", removed),
+        *_added_and_removed(_targets(committed), _targets(refreshed), "target",
+                            " Each target needs a contract row."),
     ]
+
+
+def _targets(snapshot: Snapshot) -> dict[int, Hitter]:
+    return {hitter.mlbam_id: hitter for hitter in snapshot.hitters if hitter.target}
 
 
 def _need(need: PositionalNeed | None) -> str:

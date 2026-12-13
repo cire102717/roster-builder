@@ -32,7 +32,7 @@ pnpm gen:types
 
 One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape. The profile holds the club's name, its abbreviation and three colors.
 
-- `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `WSH`. A hitter whose 2026 team is the club's is marked "(ours)" on the board. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
+- `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `LAD`. A hitter whose 2026 team is the club's is marked "(ours)" on the board. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
 
 The colors:
 

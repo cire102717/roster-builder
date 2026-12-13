@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ClubProfile } from '../club.ts'
-import { baseballDecimal, seasonRange } from '../format.ts'
+import { baseballDecimal, LIST, seasonRange } from '../format.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
@@ -165,15 +165,12 @@ function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
   )
 }
 
-// "C, 1B and DH".
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
-
 /** How the club's positional needs and the pool are worked out (ADR-0009), with the snapshot's
  * margin, needs and count of targets, and the limit they share: the club's 2026 roster. */
 function Pool({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
   const { season, upgrade_margin: margin, positional_needs: needs } = snapshot
   const projectedSeason = firstProjectedSeason(season)
-  const targets = snapshot.hitters.filter((hitter) => hitter.target).length
+  const targetCount = snapshot.hitters.filter((hitter) => hitter.target).length
   return (
     <>
       <p>
@@ -194,7 +191,7 @@ function Pool({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
           : `${needs.length} ${needs.length === 1 ? 'positional need' : 'positional needs'}, ${LIST.format(
               needs.map(({ position }) => position),
             )},`}{' '}
-        and {targets} {targets === 1 ? 'target' : 'targets'}.
+        and {targetCount} {targetCount === 1 ? 'target' : 'targets'}.
       </p>
       <p>
         The needs rest on the club's {season} roster. Its moves since the {season} season aren't in the snapshot, so a

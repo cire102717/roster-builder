@@ -33,7 +33,7 @@ export interface BoardSearch {
   minPa?: number
   /** Only hitters at one of the club's positional needs. */
   need?: true
-  /** Only the pool's hitters: the targets. Off until contracts exist (story 40). */
+  /** Only the pool's hitters: the targets. Off until contracts exist (story 40 in #2). */
   pool?: true
   /** The column the board is sorted by, when it isn't the first projected season's Projected
    * WAR (approx.). */

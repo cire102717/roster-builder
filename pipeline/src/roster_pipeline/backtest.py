@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from roster_pipeline import linear_weights, marcel
-from roster_pipeline.pool import REGULAR_MIN_PA
 from roster_pipeline.models import (Backtest, BacktestLeftOut, ProjectedLine, SeasonLine,
                                     WobaWeights)
+from roster_pipeline.pool import REGULAR_MIN_PA
 
 
 def seasons_before(season: int) -> range:

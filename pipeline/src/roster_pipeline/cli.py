@@ -27,7 +27,8 @@ def main() -> None:
     )
     _sources_argument(parser)
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
-                        help="where to write the snapshot, the schemas and the manifest (default: data)")
+                        help="where to write the snapshot, the schemas and the manifest "
+                             "(default: data)")
     args = parser.parse_args()
     pipeline_sha = _pipeline_sha()
     snapshot, manifest = build(args.sources, args.out, club=_club(),

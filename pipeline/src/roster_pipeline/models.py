@@ -197,6 +197,14 @@ class Hitter(StrictModel):
     # their 2026 team.
     target: bool = Field(default=False, json_schema_extra=MLBAM)
 
+    def pa_in(self, season: int) -> int:
+        """Their PA in `season`. A hitter with no line for it had none."""
+        return next((line.pa for line in self.seasons if line.season == season), 0)
+
+    def projected_war(self, season: int) -> float:
+        """Their Projected WAR (approx.) for `season`, one Marcel projects."""
+        return next(line.war for line in self.projection.seasons if line.season == season)
+
 
 class PositionalNeed(StrictModel):
     """A position where the club's best 2027 Projected WAR (approx.) is below the median of

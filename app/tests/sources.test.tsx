@@ -93,8 +93,8 @@ test("the Data & Sources page states the snapshot's license, the MLBAM exception
     "The snapshot, the data this site serves, is licensed CC BY-SA 3.0, because it's adapted from the Lahman " +
       'Baseball Database, which is share-alike. Fields derived even in part from MLBAM data are excluded from ' +
       "that license, because they're © MLB Advanced Media, L.P.: 2026's lines, league context and run " +
-      "environment, each hitter's position and 2026 team, every projection and its Projected WAR (approx.), and " +
-      'the backtest. ' +
+      "environment, each hitter's position and 2026 team, every projection and its Projected WAR (approx.), the " +
+      "club's positional needs and which hitters are targets, and the backtest. " +
       "The snapshot's schema marks each of them © MLBAM.",
   )
   expect(licenses.textContent).toContain('The code is licensed MIT.')

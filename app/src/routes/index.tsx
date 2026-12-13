@@ -5,7 +5,7 @@ import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, whole } from '../format.ts'
+import { baseballDecimal, LIST, medianOfTenths, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
@@ -15,9 +15,6 @@ export const Route = createFileRoute('/')({
   validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
   component: Board,
 })
-
-// "a, b, and c".
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
 // How many hitters Page Down and Page Up move.
 const PAGE = 10
@@ -150,7 +147,7 @@ function Board() {
           />{' '}
           At a positional need
         </label>
-        {/* Off until contracts exist, when the board starts from the pool (story 40). */}
+        {/* Off until contracts exist, when the board starts from the pool (story 40 in #2). */}
         <label>
           <input
             type="checkbox"
@@ -315,10 +312,13 @@ function PositionalNeeds({
   clubName: string
   projectedSeason: number
 }) {
+  if (needs.length === 0) return <p>The {clubName} have no positional needs.</p>
   return (
     <div className="mb-4">
       <table>
-        <caption>Positional needs of the {clubName}</caption>
+        <caption>
+          Positional needs of the {clubName}, by {projectedSeason} Projected WAR (approx.)
+        </caption>
         <thead>
           <tr>
             <th scope="col">Position</th>
@@ -331,9 +331,7 @@ function PositionalNeeds({
             <tr key={need.position}>
               <th scope="row">{need.position}</th>
               <td>{need.club_best.toFixed(1)}</td>
-              {/* A median can fall halfway between two tenths, so it shows a second decimal
-                  when it has one. */}
-              <td>{need.regulars_median.toFixed(2).replace(/0$/, '')}</td>
+              <td>{medianOfTenths(need.regulars_median)}</td>
             </tr>
           ))}
         </tbody>

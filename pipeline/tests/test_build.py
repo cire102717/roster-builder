@@ -365,7 +365,8 @@ def test_a_lahman_player_with_10_pa_may_be_missing_from_savant(tmp_path):
     rewrite_csv(raw / "savant" / "batting-2025.csv",
                 lambda header, rows: (header, [r for r in rows if r["player_id"] != "600002"]))
 
-    _, manifest = build(raw, tmp_path / "out", club=FAKE_CLUB, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
+    _, manifest = build(raw, tmp_path / "out", club=FAKE_CLUB,
+                        built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
 
     # The rest of the league is compared in both seasons, and Alex Tester in 2025.
     assert [s.players_compared for s in manifest.overlap_check.seasons] == [1, 2]

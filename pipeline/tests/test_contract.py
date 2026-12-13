@@ -47,6 +47,18 @@ def test_the_committed_club_schema_matches_what_the_models_generate():
     assert committed == club_profile_schema()
 
 
+def test_the_pipelines_code_names_the_club_nowhere():
+    # The club profile is the only place the club is defined, so the same pipeline serves any
+    # club. The real club's name and abbreviation come from its profile.
+    club = json.loads((DATA / "club.json").read_text())
+    source = Path(__file__).resolve().parents[1] / "src"
+
+    naming = [str(path.relative_to(source)) for path in sorted(source.rglob("*.py"))
+              if club["name"] in path.read_text() or club["abbreviation"] in path.read_text()]
+
+    assert naming == []
+
+
 def test_the_committed_manifest_is_a_valid_manifest():
     Manifest.model_validate_json((DATA / "manifest.json").read_text())
 

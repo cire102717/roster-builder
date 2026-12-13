@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from roster_pipeline.build import build
 from roster_pipeline.models import Hitter, PositionalNeed
 from roster_pipeline.pool import UPGRADE_MARGIN, positional_needs, targets
+
 from fake_club import FAKE_CLUB
 from source_files import SourceFiles
 
@@ -58,7 +59,7 @@ def test_a_need_is_a_position_where_the_clubs_best_is_below_the_median_of_regula
         hitter(15, "LF", 2.2, pa=100),
     ]
 
-    assert positional_needs(hitters, club=CLUB, season=SEASON) == [
+    assert positional_needs(hitters, club_abbreviation=CLUB, season=SEASON) == [
         PositionalNeed(position="C", club_best=0.8, regulars_median=2.0),
         PositionalNeed(position="1B", club_best=0.0, regulars_median=0.75),
     ]
@@ -71,6 +72,7 @@ def test_a_target_is_a_regular_not_on_the_club_who_projects_at_least_the_upgrade
         # Catchers, against the club's best of 0.8.
         hitter(1, "C", 1.8),  # exactly the margin above it
         hitter(2, "C", 1.7),  # a tenth short
+        hitter(9, "C", 1.9),  # a tenth more
         hitter(3, "C", 2.6),
         hitter(4, "C", 3.0, pa=249),  # one PA short of a regular
         hitter(5, "C", 2.9, team=None),  # Savant lists no team for them
@@ -82,7 +84,7 @@ def test_a_target_is_a_regular_not_on_the_club_who_projects_at_least_the_upgrade
     ]
 
     assert UPGRADE_MARGIN == 1.0
-    assert targets(hitters, needs, club=CLUB, season=SEASON) == {1, 3, 5, 6}
+    assert targets(hitters, needs, club_abbreviation=CLUB, season=SEASON) == {1, 3, 5, 6, 9}
 
 
 def test_the_build_records_the_clubs_needs_and_marks_each_target(tmp_path):

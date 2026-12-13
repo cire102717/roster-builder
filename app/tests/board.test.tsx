@@ -149,7 +149,9 @@ const NEEDS: Snapshot = {
 
 test("the board shows each of the club's positional needs, with its best there against the regulars' median", async () => {
   await openBoard(NEEDS)
-  const needs = screen.getByRole('table', { name: 'Positional needs of the Riverton Otters' })
+  const needs = screen.getByRole('table', {
+    name: 'Positional needs of the Riverton Otters, by 2027 Projected WAR (approx.)',
+  })
 
   // A median can fall halfway between two tenths.
   expect(rowsOf(needs)).toEqual([
@@ -158,12 +160,19 @@ test("the board shows each of the club's positional needs, with its best there a
   ])
 })
 
+test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
+  await openBoard(SAMPLE)
+
+  expect(screen.queryByRole('table', { name: /^Positional needs/ })).toBeNull()
+  expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
+})
+
 test('the positional-need filter and pool only narrow the board with the other filters, a link carries them, and Clear filters turns them off', async () => {
   const { board, url } = await openBoardAt('/', NEEDS)
   const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
   const poolOnly = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Pool only' })
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
-  // Pool only is off until contracts exist (story 40).
+  // Pool only is off until contracts exist (story 40 in #2).
   expect(poolOnly().checked).toBe(false)
 
   fireEvent.click(atNeed())

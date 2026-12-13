@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import { relative } from 'node:path'
 import { expect, test } from 'vitest'
-import { GENERATED_TYPES } from '../scripts/generated-types.ts'
+import { GENERATED_TYPES } from '../scripts/schema-types.ts'
 
 test('the snapshot and the club profile each have types generated from their schema', () => {
   expect(GENERATED_TYPES.map(({ path }) => relative('.', path))).toEqual([
