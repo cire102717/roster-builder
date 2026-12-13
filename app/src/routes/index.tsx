@@ -35,12 +35,9 @@ function Board() {
   const update = (changes: BoardSearch) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { name, position: positionColumn, team, war, projectionView, seasonView, sortable } = boardColumns(
-    snapshot.season,
-  )
+  const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
+    boardColumns(snapshot.season)
   const columns = view === 'projection' ? projectionView : seasonView
-  // The column a link's sort names, or Projected WAR (approx.) when it names none.
-  const columnFor = (id: string | undefined) => sortable.find((column) => column.id === id) ?? war
   // A link says only what differs from the default view, even when the link it came from
   // spelled a default out.
   const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardSearch): BoardSearch => {
@@ -55,8 +52,8 @@ function Board() {
   // The hitter on the player card: the one chosen, or the top-ranked until someone is.
   const [chosen, setChosen] = useState<number | null>(null)
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
-  // All is the hitters the other filters leave at every position.
-  const all = POSITIONS.reduce((sum, at) => sum + counts[at], 0)
+  // How many hitters All lists: those the other filters leave, at every position.
+  const countAll = POSITIONS.reduce((sum, at) => sum + counts[at], 0)
   // A new filter, like a new sort, puts the new top hitter on the player card.
   const changeFilters = (changes: BoardSearch) => {
     update(changes)
@@ -156,7 +153,7 @@ function Board() {
                 checked={position === option}
                 onChange={() => changeFilters({ position: option })}
               />{' '}
-              {option ?? 'All'} ({option === undefined ? all : counts[option]})
+              {option ?? 'All'} ({option === undefined ? countAll : counts[option]})
             </label>
           ))}
         </fieldset>
@@ -365,11 +362,17 @@ function keepFocusClearOfPinned(board: HTMLDivElement | null) {
  * whole. */
 function cell(column: NumberColumn, hitter: Hitter): ReactNode {
   const value = column.value(hitter)
-  // The snapshot stores Projected WAR (approx.) to one decimal, so this only pads: 2.0.
-  if (column.id === 'war') return value?.toFixed(1)
-  if (column.id === 'projection-reliability') return <Reliability value={hitter.projection.reliability} />
-  if (column.id.endsWith('-woba')) return woba(value)
-  return whole(value)
+  switch (column.kind) {
+    // The snapshot stores Projected WAR (approx.) to one decimal, so this only pads: 2.0.
+    case 'war':
+      return value?.toFixed(1)
+    case 'reliability':
+      return <Reliability value={hitter.projection.reliability} />
+    case 'woba':
+      return woba(value)
+    case 'whole':
+      return whole(value)
+  }
 }
 
 /** A wOBA as baseball writes it: .345. The snapshot stores it to three decimals, so this only

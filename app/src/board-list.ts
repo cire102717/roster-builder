@@ -26,6 +26,9 @@ export interface Column {
 
 /** A column of numbers, most first on the first click. */
 export interface NumberColumn extends Column {
+  /** What kind of number it is, which sets how a cell shows it: Projected WAR (approx.), a
+   * projection's reliability, a wOBA, or a whole number such as an age or a count. */
+  kind: 'war' | 'reliability' | 'woba' | 'whole'
   /** The hitter's number, if they have one. */
   value: (hitter: Hitter) => number | undefined
 }
@@ -93,6 +96,7 @@ export function boardColumns(latestSeason: number) {
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
   const seasonView = [war, ...seasonColumns(latestSeason)]
+  const sortable = [NAME, POSITION, team, ...projectionView, ...seasonView]
   return {
     name: NAME,
     position: POSITION,
@@ -102,7 +106,9 @@ export function boardColumns(latestSeason: number) {
     seasonView,
     // Switching seasons keeps the order, so the board can be sorted by a column the other
     // season shows.
-    sortable: [NAME, POSITION, team, ...projectionView, ...seasonView],
+    sortable,
+    /** The column a link's sort names, or Projected WAR (approx.) when it names none. */
+    sortColumn: (id: string | undefined) => sortable.find((column) => column.id === id) ?? war,
   }
 }
 
@@ -118,8 +124,8 @@ export function listHitters(
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
   const { q = '', position, minAge, maxAge, minPa } = search
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { war, sortable } = boardColumns(snapshot.season)
-  const sort = sortable.find((column) => column.id === search.sort) ?? war
+  const { war, sortColumn } = boardColumns(snapshot.season)
+  const sort = sortColumn(search.sort)
   const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sort.first
   const sign = direction === 'ascending' ? 1 : -1
   // Each position's count is of the hitters the other filters leave.
@@ -150,7 +156,7 @@ function inRange(value: number | undefined, min: number | undefined, max: number
 
 /** A column of numbers, the most first on the first click. A hitter without one sorts as
  * the lowest. */
-function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'value'>): NumberColumn {
+function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'kind' | 'value'>): NumberColumn {
   const key = (hitter: Hitter) => column.value(hitter) ?? Number.NEGATIVE_INFINITY
   return {
     ...column,
@@ -164,14 +170,21 @@ function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'valu
  * it's our own, not FanGraphs' or Baseball-Reference's. */
 function warColumn(season: number): NumberColumn {
   const label = `${season} Projected WAR (approx.)`
-  return numberColumn({ id: 'war', label, name: label, value: (hitter) => projectedLine(hitter, season)?.war })
+  const war = (hitter: Hitter) => projectedLine(hitter, season)?.war
+  return numberColumn({ id: 'war', label, name: label, kind: 'war', value: war })
 }
 
 /** Makes one view's columns, each named for its season: "PA in the 2027 projection". */
 function viewColumn(view: View, season: number) {
-  return (label: string, value: (hitter: Hitter) => number | undefined) =>
-    // As a link writes it: "projection-hr".
-    numberColumn({ id: `${view}-${label.toLowerCase()}`, label, name: `${label} in the ${season} ${view}`, value })
+  return (label: string, value: (hitter: Hitter) => number | undefined, kind: NumberColumn['kind'] = 'whole') =>
+    numberColumn({
+      // As a link writes it: "projection-hr".
+      id: `${view}-${label.toLowerCase()}`,
+      label,
+      name: `${label} in the ${season} ${view}`,
+      kind,
+      value,
+    })
 }
 
 /** Each hitter's projection for `season`, with its age and reliability, then its wOBA ahead of
@@ -182,8 +195,8 @@ function projectionColumns(season: number): NumberColumn[] {
   const column = viewColumn('projection', season)
   return [
     column('Age', (hitter) => line(hitter)?.age),
-    column('Reliability', (hitter) => hitter.projection.reliability),
-    column('wOBA', (hitter) => line(hitter)?.woba),
+    column('Reliability', (hitter) => hitter.projection.reliability, 'reliability'),
+    column('wOBA', (hitter) => line(hitter)?.woba, 'woba'),
     ...STATS.map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
   ]
 }
@@ -193,7 +206,7 @@ function seasonColumns(season: number): NumberColumn[] {
   const line = (hitter: Hitter) => seasonLine(hitter, season)
   const column = viewColumn('season', season)
   return [
-    column('wOBA', (hitter) => line(hitter)?.woba),
+    column('wOBA', (hitter) => line(hitter)?.woba, 'woba'),
     ...[['G', 'g'] as const, ...STATS].map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
   ]
 }

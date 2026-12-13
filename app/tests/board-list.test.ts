@@ -1,12 +1,13 @@
-/** Seam 4: the board's name search, filters and sort, tested directly. A snapshot and the
- * board's view as a link carries it go in; the hitters to list come out, in order, with each
- * position's count. */
+/** Seam 4, the board: its name search, filters and sort, tested through the module the route
+ * lists hitters with rather than rendered whole. A snapshot and the board's view as a link
+ * carries it go in; the hitters to list come out, in order, with each position's count. */
 
 import { expect, test } from 'vitest'
 import type { BoardSearch } from '../src/board-link.ts'
 import { listHitters, SORTS } from '../src/board-list.ts'
 import type { HitterSeason } from '../src/snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what a test reads picked by hand: their
  * position, 2026 team and reliability, and any of their 2027 projection and their 2026 line. A
@@ -58,25 +59,7 @@ let nextId = 1
 
 /** A snapshot of the 2026 season with `hitters`, and nothing else the board's list reads. */
 function snapshotOf(...hitters: Hitter[]): Snapshot {
-  return {
-    schema_version: 11,
-    built_at: '2026-12-09T17:30:05Z',
-    season: 2026,
-    league: [],
-    war_inputs: {
-      runs_per_nine_innings: 4.544,
-      runs_per_win: 9.82,
-      full_season_pa: 690.5,
-      full_season_outs: 4374,
-      fielding_regression_outs: 10935,
-      baserunning_regression_pa: 1200,
-      pre_abs_framing_factor: 0.73,
-      replacement_runs_per_600_pa: 20,
-      positional_adjustments: [],
-    },
-    hitters,
-    backtest: null,
-  }
+  return { ...SNAPSHOT_WITHOUT_DATA, hitters }
 }
 
 /** The names of `hitters`, in order. */
