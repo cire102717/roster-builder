@@ -5,5 +5,34 @@
     "primary": "#14225A",
     "on_primary": "#FFFFFF",
     "accent": "#AB0003"
+  },
+  "payroll_room": {
+    "dollars": 33000000,
+    "reason": "No public report gives the club's 2027 budget. The Banner reports about $33 million coming off with Stephen Strasburg's contract, so this assumes the club holds its 2026 payroll and spends what comes off.",
+    "source": {
+      "title": "4 Nationals questions ahead of a consequential offseason",
+      "publisher": "The Banner",
+      "url": "https://www.thebanner.com/sports/nationals-mlb/washington-nationals-offseason-questions-paul-toboni-NGP5FA5Q3ZDD7AEKY7YEV6XS2Q/",
+      "published": "2026-10-19"
+    }
+  },
+  "competitive_window": {
+    "first_season": 2027,
+    "last_season": 2030,
+    "reason": "The club hasn't named a window. In his letter to fans after the 2026 season, its president of baseball operations pointed to 77 wins against preseason projections of 65 and a playoff race that lasted into late July, so the window opens in 2027. It runs through 2030, the last guaranteed season of Cade Cavalli's extension.",
+    "sources": [
+      {
+        "title": "Paul Toboni's Letter: Progress, Frustration and What Comes Next for the Nationals",
+        "publisher": "The Nats Report",
+        "url": "https://www.thenatsreport.com/p/paul-toboni-nationals-letter-offseason-outlook",
+        "published": "2026-11-04"
+      },
+      {
+        "title": "4 Nationals questions ahead of a consequential offseason",
+        "publisher": "The Banner",
+        "url": "https://www.thebanner.com/sports/nationals-mlb/washington-nationals-offseason-questions-paul-toboni-NGP5FA5Q3ZDD7AEKY7YEV6XS2Q/",
+        "published": "2026-10-19"
+      }
+    ]
   }
 }

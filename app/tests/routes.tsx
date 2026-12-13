@@ -49,6 +49,12 @@ export function rowsOf(table: HTMLElement) {
   })
 }
 
+/** Each term in a description list, with its definition, as the reader sees them. */
+export function termsOf(list: HTMLElement) {
+  const terms = within(list).getAllByRole('term')
+  return Object.fromEntries(terms.map((term) => [term.textContent, term.nextElementSibling?.textContent]))
+}
+
 /** Each row of a table as assistive technology reads it: its cells, without what's hidden
  * from it, separated by commas. */
 export function spokenRows(table: HTMLElement) {

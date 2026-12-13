@@ -404,6 +404,85 @@ test('the methodology page explains positional needs, the upgrade margin and the
   }
 })
 
+test("the methodology page gives payroll room's default from the club profile, with the report it's taken from and why", async () => {
+  await openMethodology(SAMPLE)
+  const defaults = screen.getByRole('table', { name: 'Default assumptions' })
+
+  expect(rowsOf(defaults)).toContainEqual({
+    Assumption: 'Payroll room for 2027',
+    Default: '$42.5M',
+    Source: 'Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
+    Why: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
+  })
+  expect(within(defaults).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
+    'https://gazette.example/otters-room',
+  )
+})
+
+test("the methodology page gives the minimum salary's default as the expired CBA's figure for its last season, 2026", async () => {
+  await openMethodology(SAMPLE)
+  const defaults = screen.getByRole('table', { name: 'Default assumptions' })
+
+  expect(rowsOf(defaults)).toContainEqual({
+    Assumption: 'Minimum salary',
+    Default: '$780,000',
+    Source: 'MLB, MLBPA agree to new CBA; season to start April 7 (MLB.com, March 11, 2022)',
+    Why: expect.stringMatching(/\w/),
+  })
+  expect(
+    within(defaults).getByRole('link', { name: 'MLB, MLBPA agree to new CBA; season to start April 7' }).getAttribute('href'),
+  ).toBe('https://www.mlb.com/news/mlb-mlbpa-agree-to-cba')
+})
+
+test('the methodology page gives the defaults for dollars per win and salary inflation from what free agents were paid', async () => {
+  await openMethodology(SAMPLE)
+  const defaults = screen.getByRole('table', { name: 'Default assumptions' })
+  const study = 'What Are Teams Paying For A Win In Free Agency? 2026 Edition (FanGraphs, February 24, 2026)'
+
+  expect(rowsOf(defaults)).toEqual(
+    expect.arrayContaining([
+      { Assumption: 'Dollars per Projected WAR (approx.)', Default: '$11.2M', Source: study, Why: expect.stringMatching(/\w/) },
+      { Assumption: 'Salary inflation', Default: '5% a year', Source: study, Why: expect.stringMatching(/\w/) },
+    ]),
+  )
+  for (const link of within(defaults).getAllByRole('link', { name: /^What Are Teams Paying For A Win/ })) {
+    expect(link.getAttribute('href')).toBe(
+      'https://blogs.fangraphs.com/what-are-teams-paying-for-a-win-in-free-agency-2026-edition/',
+    )
+  }
+})
+
+test('the methodology page lists every assumption with a default, a source or a judgment label, and a reason', async () => {
+  await openMethodology(SAMPLE)
+  const rows = rowsOf(screen.getByRole('table', { name: 'Default assumptions' }))
+
+  expect(rows.map((row) => row.Assumption)).toEqual([
+    'Minimum salary',
+    'Dollars per Projected WAR (approx.)',
+    'Salary inflation',
+    'Arbitration year 1',
+    'Arbitration year 2',
+    'Arbitration year 3',
+    'Discount rate',
+    'Free-agent contract length',
+    'Payroll room for 2027',
+  ])
+  // A default that's neither the expired CBA's figure nor a cited estimate is a judgment.
+  const why = expect.stringMatching(/\w/)
+  expect(rows).toEqual(
+    expect.arrayContaining([
+      { Assumption: 'Arbitration year 1', Default: '40% of market value', Source: 'Judgment', Why: why },
+      { Assumption: 'Arbitration year 2', Default: '60% of market value', Source: 'Judgment', Why: why },
+      { Assumption: 'Arbitration year 3', Default: '80% of market value', Source: 'Judgment', Why: why },
+      { Assumption: 'Discount rate', Default: '5% a year', Source: 'Judgment', Why: why },
+      { Assumption: 'Free-agent contract length', Default: '3 years', Source: 'Judgment', Why: why },
+    ]),
+  )
+  for (const row of rows) {
+    expect(row).toEqual({ Assumption: expect.any(String), Default: why, Source: why, Why: why })
+  }
+})
+
 test('every mention of WAR on the methodology page says it is approximate', async () => {
   // ADR-0003: nobody should mistake it for FanGraphs' or Baseball-Reference's WAR.
   await openMethodology(SAMPLE)

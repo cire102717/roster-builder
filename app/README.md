@@ -30,9 +30,14 @@ pnpm gen:types
 
 ## The club
 
-One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape. The profile holds the club's name, its abbreviation and three colors.
+One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape. The profile holds the club's name, its abbreviation, three colors and its situation.
 
 - `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `LAD`. A hitter whose 2026 team is the club's is marked "(ours)" on the board. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
+
+The situation, which the board shows beside the positional needs:
+
+- `payroll_room`: what the club can add to its 2027 payroll, in dollars, with the public report it's taken from (`source`) and how it's read from it (`reason`). It's the default for the payroll-room assumption.
+- `competitive_window`: the seasons the club expects to contend, as we read its public statements, with the reason and the reports it rests on (`sources`). It's a judgment, and the board labels it as one. It can't be changed on the board.
 
 The colors:
 
@@ -41,6 +46,8 @@ The colors:
 - `accent`: the stripe under the header, and focus rings on the page.
 
 Each color is `#RRGGBB`. The club is named in text only, never with a logo. To serve another club, change the profile. `pnpm test` then checks that every color in use still meets WCAG AA with the new colors.
+
+The assumptions, the adjustable inputs that surplus value will be worked out from (ADR-0006), are defined with their defaults in `src/assumptions.ts` and nowhere else. Payroll room's default comes from the club profile. Each default is the expired CBA's figure, a cited public estimate, or labeled a judgment, and the methodology page lists them all with their sources and reasons.
 
 The router takes the club alongside the snapshot (`createAppRouter` in `src/router.tsx`). Route tests run against a fake club (`tests/fake-club.ts`) unless they name another, so a page that names the real club or wears its colors without reading the profile fails. The tests that switch between clubs, or compare them, render the real one too.
 
@@ -94,10 +101,10 @@ pnpm typecheck
 pnpm test
 ```
 
-- `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
+- `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link, including where the club stands: its positional needs, payroll room and competitive window. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
 - `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count, with the positional-need filter and pool only among the filters. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
 - `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
-- `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board.
+- `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board. It checks every default assumption's value, its source or judgment label, and that it has a reason; payroll room's comes from the fake club's profile.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
 - `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, by its name or its abbreviation, or writes a color, nowhere but the club profile and the design tokens.

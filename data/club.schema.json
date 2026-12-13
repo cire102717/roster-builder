@@ -1,5 +1,42 @@
 {
   "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "description": "A public report a figure is taken from.",
+      "properties": {
+        "title": {
+          "description": "The report's title, which a link to it reads.",
+          "title": "Title",
+          "type": "string"
+        },
+        "publisher": {
+          "description": "Who published it.",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "description": "The day it was published.",
+          "format": "date",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "publisher",
+        "url",
+        "published"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
     "ClubColors": {
       "additionalProperties": false,
       "description": "sRGB hex colors (#RRGGBB) that frame the interface. Data never uses them.",
@@ -30,6 +67,67 @@
       ],
       "title": "ClubColors",
       "type": "object"
+    },
+    "CompetitiveWindow": {
+      "additionalProperties": false,
+      "description": "The seasons the club expects to contend, as we read its public statements, and why. It's a\njudgment, which the board shows but can't change.",
+      "properties": {
+        "first_season": {
+          "title": "First Season",
+          "type": "integer"
+        },
+        "last_season": {
+          "title": "Last Season",
+          "type": "integer"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "sources": {
+          "description": "The reports the reason rests on.",
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "first_season",
+        "last_season",
+        "reason",
+        "sources"
+      ],
+      "title": "CompetitiveWindow",
+      "type": "object"
+    },
+    "PayrollRoom": {
+      "additionalProperties": false,
+      "description": "What the club can add to its payroll for the season after the snapshot's, as a public\nreport gives it. It's the default for the payroll-room assumption.",
+      "properties": {
+        "dollars": {
+          "minimum": 0,
+          "title": "Dollars",
+          "type": "integer"
+        },
+        "reason": {
+          "description": "How the figure is read from the report, and why it's the default.",
+          "title": "Reason",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Citation"
+        }
+      },
+      "required": [
+        "dollars",
+        "reason",
+        "source"
+      ],
+      "title": "PayrollRoom",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -47,12 +145,20 @@
     },
     "colors": {
       "$ref": "#/$defs/ClubColors"
+    },
+    "payroll_room": {
+      "$ref": "#/$defs/PayrollRoom"
+    },
+    "competitive_window": {
+      "$ref": "#/$defs/CompetitiveWindow"
     }
   },
   "required": [
     "name",
     "abbreviation",
-    "colors"
+    "colors",
+    "payroll_room",
+    "competitive_window"
   ],
   "title": "ClubProfile",
   "type": "object"

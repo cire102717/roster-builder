@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { defaultAssumptions, JUDGMENT, shownValue } from '../assumptions.ts'
 import type { ClubProfile } from '../club.ts'
+import { Citation } from '../components/citation.tsx'
 import { baseballDecimal, LIST, seasonRange } from '../format.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
@@ -98,6 +100,11 @@ function Methodology() {
         <Pool snapshot={snapshot} club={club} />
       </section>
 
+      <section aria-labelledby="assumptions">
+        <h2 id="assumptions">Default assumptions</h2>
+        <DefaultAssumptions club={club} projectedSeason={projected} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -162,6 +169,33 @@ function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
         Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
       </p>
     </>
+  )
+}
+
+/** Each assumption's default, with where it comes from and why. */
+function DefaultAssumptions({ club, projectedSeason }: { club: ClubProfile; projectedSeason: number }) {
+  return (
+    <table>
+      <caption>Default assumptions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Assumption</th>
+          <th scope="col">Default</th>
+          <th scope="col">Source</th>
+          <th scope="col">Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.values(defaultAssumptions(club, projectedSeason)).map((assumption) => (
+          <tr key={assumption.label}>
+            <th scope="row">{assumption.label}</th>
+            <td>{shownValue(assumption)}</td>
+            <td>{assumption.basis === JUDGMENT ? 'Judgment' : <Citation source={assumption.basis} />}</td>
+            <td>{assumption.reason}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

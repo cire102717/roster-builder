@@ -6,4 +6,33 @@ export const FAKE_CLUB: ClubProfile = {
   name: 'Riverton Otters',
   abbreviation: 'RIV',
   colors: { primary: '#0B5149', on_primary: '#FFFFFF', accent: '#B4400B' },
+  payroll_room: {
+    dollars: 42_500_000,
+    reason: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
+    source: {
+      title: 'Otters have room to add a bat',
+      publisher: 'Riverton Gazette',
+      url: 'https://gazette.example/otters-room',
+      published: '2026-11-20',
+    },
+  },
+  competitive_window: {
+    first_season: 2028,
+    last_season: 2031,
+    reason: 'Its best young hitters reach the majors in 2028, and its ace is signed through 2031.',
+    sources: [
+      {
+        title: 'Otters prospects on the doorstep',
+        publisher: 'Riverton Gazette',
+        url: 'https://gazette.example/otters-prospects',
+        published: '2026-09-30',
+      },
+      {
+        title: 'Otters lock up their ace',
+        publisher: 'River Valley Sports',
+        url: 'https://rivervalley.example/otters-ace',
+        published: '2026-08-14',
+      },
+    ],
+  },
 }
