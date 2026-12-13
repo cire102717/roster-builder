@@ -3,19 +3,23 @@
  * board and the methodology page read them from here. */
 
 import type { Citation, ClubProfile } from './club.ts'
-import { dollars } from './format.ts'
+import { dollars, LIST } from './format.ts'
 
-/** The basis of a default that's neither the expired CBA's figure nor a cited estimate. */
-export const JUDGMENT = 'judgment'
+/** Where a default comes from: a figure a public report gives, or a judgment. A judgment can
+ * rest on a report, read in a way the report doesn't state. */
+export type Basis = { kind: 'cited'; source: Citation } | { kind: 'judgment'; source?: Citation }
 
+/** What an assumption's value counts. */
+export type Unit = 'dollars' | 'percent a year' | 'percent of market value' | 'years'
+
+/** One of the assumptions, at its default. */
 export interface Assumption {
   /** What it is, as the pages name it. */
   label: string
   /** Its default, in its unit. */
   value: number
-  unit: 'dollars' | '% a year' | '% of market value' | 'years'
-  /** Where the default comes from: a cited public report, or a judgment. */
-  basis: Citation | typeof JUDGMENT
+  unit: Unit
+  basis: Basis
   /** Why it's the default. */
   reason: string
 }
@@ -36,22 +40,27 @@ const COST_OF_A_WIN_2026: Citation = {
   published: '2026-02-24',
 }
 
-/** Each assumption with its default, for `club`, with `projectedSeason` the first season the
- * board values. */
-export function defaultAssumptions(club: ClubProfile, projectedSeason: number) {
+// Salary inflation, in percent a year, which the discount rate matches.
+const SALARY_INFLATION = 5
+
+// Each arbitration year's salary, in percent of market value.
+const ARBITRATION_SHARES = { 1: 40, 2: 60, 3: 80 } as const
+
+/** Each assumption with its default, for `club`. */
+export function defaultAssumptions(club: ClubProfile) {
   return {
     minimumSalary: {
       label: 'Minimum salary',
       value: 780_000,
       unit: 'dollars',
-      basis: CBA_2022_26,
+      basis: { kind: 'cited', source: CBA_2022_26 },
       reason: "The expired CBA's figure for 2026, its last season. The next CBA will set the minimum from 2027.",
     },
     dollarsPerWar: {
       label: 'Dollars per Projected WAR (approx.)',
       value: 11_230_000,
       unit: 'dollars',
-      basis: COST_OF_A_WIN_2026,
+      basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
       reason:
         "What free agents were paid per projected win in the 2025–26 offseason, across 89 signings, in the study's " +
         'one-tier model. The board has one price for a win, so it takes the one-tier figure. The study measured it ' +
@@ -59,66 +68,68 @@ export function defaultAssumptions(club: ClubProfile, projectedSeason: number) {
     },
     salaryInflation: {
       label: 'Salary inflation',
-      value: 5,
-      unit: '% a year',
-      basis: COST_OF_A_WIN_2026,
+      value: SALARY_INFLATION,
+      unit: 'percent a year',
+      basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
       reason:
         'The rate the same study grows future contract years by, so the price of a win and its growth come from ' +
         'one method.',
     },
-    arbitrationYear1: arbitrationYear(1, 40),
-    arbitrationYear2: arbitrationYear(2, 60),
-    arbitrationYear3: arbitrationYear(3, 80),
+    arbitrationYear1: arbitrationYear(1),
+    arbitrationYear2: arbitrationYear(2),
+    arbitrationYear3: arbitrationYear(3),
     discountRate: {
       label: 'Discount rate',
-      value: 5,
-      unit: '% a year',
-      basis: JUDGMENT,
+      value: SALARY_INFLATION,
+      unit: 'percent a year',
+      basis: { kind: 'judgment' },
       reason:
-        `The same as salary inflation, so a projected win is worth the same in every season, in ${projectedSeason} ` +
-        'dollars. When the club wants its wins is left to the competitive window, not hidden in a rate.',
+        'The same as salary inflation, so once discounted a projected win is worth the same in every season. When ' +
+        'the club wants its wins is left to the competitive window, not hidden in a rate.',
     },
-    freeAgentYears: {
+    freeAgentContractLength: {
       label: 'Free-agent contract length',
       value: 3,
       unit: 'years',
-      basis: JUDGMENT,
+      basis: { kind: 'judgment' },
       reason:
-        "Long enough to value a multi-year deal, short enough that the projection hasn't aged far from its first " +
-        'season.',
+        "Long enough to value a multi-year contract, short enough that the projection hasn't aged far from its " +
+        'first season.',
     },
     payrollRoom: {
-      label: `Payroll room for ${projectedSeason}`,
+      label: `Payroll room for ${club.payroll_room.season}`,
       value: club.payroll_room.dollars,
       unit: 'dollars',
-      basis: club.payroll_room.source,
+      // The club profile says how the figure is read from its report, which the report doesn't.
+      basis: { kind: 'judgment', source: club.payroll_room.source },
       reason: club.payroll_room.reason,
     },
   } satisfies Record<string, Assumption>
 }
 
-/** An assumption's value, as the pages write it. */
-export function shownValue({ value, unit }: Assumption): string {
-  switch (unit) {
-    case 'dollars':
-      return dollars(value)
-    case 'years':
-      return `${value} years`
-    default:
-      return `${value}${unit}`
-  }
+// How the pages write a value in each unit.
+const SHOWN: Record<Unit, (value: number) => string> = {
+  dollars,
+  'percent a year': (value) => `${value}% a year`,
+  'percent of market value': (value) => `${value}% of market value`,
+  years: (value) => `${value} years`,
 }
 
-/** Arbitration year `year`'s salary as a share of market value: 40, 60 and 80% (the spec's
- * judgment). */
-function arbitrationYear(year: 1 | 2 | 3, percent: number): Assumption {
+/** An assumption's value, as the pages write it. */
+export function shownValue({ value, unit }: Assumption): string {
+  return SHOWN[unit](value)
+}
+
+/** Arbitration year `year`'s salary, as a share of market value. */
+function arbitrationYear(year: 1 | 2 | 3): Assumption {
   return {
     label: `Arbitration year ${year}`,
-    value: percent,
-    unit: '% of market value',
-    basis: JUDGMENT,
+    value: ARBITRATION_SHARES[year],
+    unit: 'percent of market value',
+    basis: { kind: 'judgment' },
     reason:
-      'A common rule of thumb: arbitration pays a rising share of market value, 40%, 60% and 80% over the three ' +
-      'years, as free agency nears.',
+      'A common rule of thumb: arbitration pays a rising share of market value, ' +
+      `${LIST.format(Object.values(ARBITRATION_SHARES).map((share) => `${share}%`))} over the three years, as free ` +
+      'agency nears.',
   }
 }

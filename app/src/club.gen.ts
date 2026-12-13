@@ -40,10 +40,17 @@ export interface ClubColors {
   accent: string;
 }
 /**
- * What the club can add to its payroll for the season after the snapshot's, as a public
- * report gives it. It's the default for the payroll-room assumption.
+ * What the club can add to its payroll for a season, read from a public report. It's the
+ * default for the payroll-room assumption.
  */
 export interface PayrollRoom {
+  /**
+   * The season whose payroll it's for.
+   */
+  season: number;
+  /**
+   * What the club can add to that season's payroll.
+   */
   dollars: number;
   /**
    * How the figure is read from the report, and why it's the default.
@@ -74,8 +81,17 @@ export interface Citation {
  * judgment, which the board shows but can't change.
  */
 export interface CompetitiveWindow {
+  /**
+   * The first season the club expects to contend.
+   */
   first_season: number;
+  /**
+   * The last season the club expects to contend.
+   */
   last_season: number;
+  /**
+   * Why those seasons, from what the sources report.
+   */
   reason: string;
   /**
    * The reports the reason rests on.

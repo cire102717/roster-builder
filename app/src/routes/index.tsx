@@ -3,11 +3,11 @@ import { Fragment, type KeyboardEvent, type ReactNode, useRef, useState } from '
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
 import { type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
+import type { ClubProfile } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import type { ClubProfile } from '../club.ts'
 import { baseballDecimal, LIST, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
@@ -314,8 +314,8 @@ function ClubSituation({
   needs: PositionalNeed[]
   projectedSeason: number
 }) {
-  const { payrollRoom } = defaultAssumptions(club, projectedSeason)
-  const window = club.competitive_window
+  const { payrollRoom } = defaultAssumptions(club)
+  const competitiveWindow = club.competitive_window
   return (
     <section aria-labelledby="club-situation" className="mb-4">
       <h2 id="club-situation">Where the {club.name} stand</h2>
@@ -323,13 +323,13 @@ function ClubSituation({
       <dl>
         <dt>{payrollRoom.label}</dt>
         <dd>
-          {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis} />
+          {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis.source} />
         </dd>
         <dt>Competitive window</dt>
         <dd>
-          {seasonRange(window.first_season, window.last_season)}, our reading of the club's public statements.{' '}
-          {window.reason} Sources:{' '}
-          {window.sources.map((source, i) => (
+          {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+          public statements. {competitiveWindow.reason} Sources:{' '}
+          {competitiveWindow.sources.map((source, i) => (
             <Fragment key={source.url}>
               {i > 0 && '; '}
               <Citation source={source} />

@@ -73,14 +73,17 @@
       "description": "The seasons the club expects to contend, as we read its public statements, and why. It's a\njudgment, which the board shows but can't change.",
       "properties": {
         "first_season": {
+          "description": "The first season the club expects to contend.",
           "title": "First Season",
           "type": "integer"
         },
         "last_season": {
+          "description": "The last season the club expects to contend.",
           "title": "Last Season",
           "type": "integer"
         },
         "reason": {
+          "description": "Why those seasons, from what the sources report.",
           "title": "Reason",
           "type": "string"
         },
@@ -105,9 +108,15 @@
     },
     "PayrollRoom": {
       "additionalProperties": false,
-      "description": "What the club can add to its payroll for the season after the snapshot's, as a public\nreport gives it. It's the default for the payroll-room assumption.",
+      "description": "What the club can add to its payroll for a season, read from a public report. It's the\ndefault for the payroll-room assumption.",
       "properties": {
+        "season": {
+          "description": "The season whose payroll it's for.",
+          "title": "Season",
+          "type": "integer"
+        },
         "dollars": {
+          "description": "What the club can add to that season's payroll.",
           "minimum": 0,
           "title": "Dollars",
           "type": "integer"
@@ -122,6 +131,7 @@
         }
       },
       "required": [
+        "season",
         "dollars",
         "reason",
         "source"

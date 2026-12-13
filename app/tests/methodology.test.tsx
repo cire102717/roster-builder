@@ -404,14 +404,14 @@ test('the methodology page explains positional needs, the upgrade margin and the
   }
 })
 
-test("the methodology page gives payroll room's default from the club profile, with the report it's taken from and why", async () => {
+test("the methodology page gives payroll room's default from the club profile as a judgment, with the report it's read from and how", async () => {
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
 
   expect(rowsOf(defaults)).toContainEqual({
     Assumption: 'Payroll room for 2027',
     Default: '$42.5M',
-    Source: 'Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
+    Source: 'Judgment, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
     Why: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
   })
   expect(within(defaults).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
@@ -434,14 +434,14 @@ test("the methodology page gives the minimum salary's default as the expired CBA
   ).toBe('https://www.mlb.com/news/mlb-mlbpa-agree-to-cba')
 })
 
-test('the methodology page gives the defaults for dollars per win and salary inflation from what free agents were paid', async () => {
+test('the methodology page gives the defaults for dollars per Projected WAR (approx.) and salary inflation from what free agents were paid', async () => {
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
   const study = 'What Are Teams Paying For A Win In Free Agency? 2026 Edition (FanGraphs, February 24, 2026)'
 
   expect(rowsOf(defaults)).toEqual(
     expect.arrayContaining([
-      { Assumption: 'Dollars per Projected WAR (approx.)', Default: '$11.2M', Source: study, Why: expect.stringMatching(/\w/) },
+      { Assumption: 'Dollars per Projected WAR (approx.)', Default: '$11.23M', Source: study, Why: expect.stringMatching(/\w/) },
       { Assumption: 'Salary inflation', Default: '5% a year', Source: study, Why: expect.stringMatching(/\w/) },
     ]),
   )

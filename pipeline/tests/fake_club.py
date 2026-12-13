@@ -6,7 +6,7 @@ from roster_pipeline.models import ClubProfile
 FAKE_CLUB = ClubProfile(
     name="Riverton Otters", abbreviation="RIV",
     colors={"primary": "#0B5149", "on_primary": "#FFFFFF", "accent": "#B4400B"},
-    payroll_room={"dollars": 42_500_000,
+    payroll_room={"season": 2027, "dollars": 42_500_000,
                   "reason": "The Gazette reports the club will hold its payroll and spend what "
                             "comes off the books.",
                   "source": {"title": "Otters have room to add a bat",

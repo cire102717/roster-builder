@@ -7,8 +7,9 @@
     "accent": "#AB0003"
   },
   "payroll_room": {
+    "season": 2027,
     "dollars": 33000000,
-    "reason": "No public report gives the club's 2027 budget. The Banner reports about $33 million coming off with Stephen Strasburg's contract, so this assumes the club holds its 2026 payroll and spends what comes off.",
+    "reason": "No public report says what the club will spend on its 2027 payroll. The Banner reports about $33 million coming off with Stephen Strasburg's contract, so this assumes the club holds its 2026 payroll and spends what comes off.",
     "source": {
       "title": "4 Nationals questions ahead of a consequential offseason",
       "publisher": "The Banner",

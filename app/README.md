@@ -36,8 +36,8 @@ One deployment serves one club, described by its club profile in `data/club.json
 
 The situation, which the board shows beside the positional needs:
 
-- `payroll_room`: what the club can add to its 2027 payroll, in dollars, with the public report it's taken from (`source`) and how it's read from it (`reason`). It's the default for the payroll-room assumption.
-- `competitive_window`: the seasons the club expects to contend, as we read its public statements, with the reason and the reports it rests on (`sources`). It's a judgment, and the board labels it as one. It can't be changed on the board.
+- `payroll_room`: what the club can add to a season's payroll (`season`, `dollars`), with the public report it's read from (`source`) and how it's read from it (`reason`). It's the default for the payroll-room assumption.
+- `competitive_window`: the seasons the club expects to contend, as we read its public statements, with the reason and the reports it rests on (`sources`). It's a judgment, so the board labels it "our reading of the club's public statements" rather than the club's own. It can't be changed on the board.
 
 The colors:
 
@@ -47,7 +47,7 @@ The colors:
 
 Each color is `#RRGGBB`. The club is named in text only, never with a logo. To serve another club, change the profile. `pnpm test` then checks that every color in use still meets WCAG AA with the new colors.
 
-The assumptions, the adjustable inputs that surplus value will be worked out from (ADR-0006), are defined with their defaults in `src/assumptions.ts` and nowhere else. Payroll room's default comes from the club profile. Each default is the expired CBA's figure, a cited public estimate, or labeled a judgment, and the methodology page lists them all with their sources and reasons.
+The assumptions, the adjustable inputs that surplus value will be worked out from (ADR-0006), are defined with their defaults in `src/assumptions.ts` and nowhere else. Payroll room's default comes from the club profile. Each default is the expired CBA's figure, a cited public estimate, or labeled a judgment, and the methodology page lists them all with their sources and reasons. Payroll room's is a judgment from the report the profile cites, because the profile reads the figure in a way the report doesn't state.
 
 The router takes the club alongside the snapshot (`createAppRouter` in `src/router.tsx`). Route tests run against a fake club (`tests/fake-club.ts`) unless they name another, so a page that names the real club or wears its colors without reading the profile fails. The tests that switch between clubs, or compare them, render the real one too.
 
