@@ -1,5 +1,5 @@
-/** The app's own source, for the checks that can only be made by reading it: jsdom
- * doesn't load stylesheets, so no rendered page can show what one says. */
+/** The app's own source, for the checks that can only be made by reading it: what a stylesheet
+ * says, since jsdom doesn't load stylesheets, and what a module imports. */
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'

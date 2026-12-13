@@ -1,6 +1,6 @@
 /** Seam 3, the valuation: table-driven cases whose figures are worked out by hand, in the
- * comments beside them. Each case's Projected WAR (approx.), contract and assumptions go in;
- * the whole valuation comes out.
+ * comments beside them. Each case's Projected WAR (approx.), contract or free-agent status and
+ * assumptions go in; the whole valuation comes out, or, for what can't be valued, an error.
  *
  * Every case starts from round-number assumptions, $10M per WAR and a $1M minimum salary, with
  * no salary inflation or discounting. A case that's about growth or discounting sets its own
@@ -8,7 +8,8 @@
 
 import { expect, test } from 'vitest'
 import {
-  type Contract,
+  type ContractOrFreeAgent,
+  type GuaranteedContract,
   type Salary,
   type Valuation,
   type ValuationAssumptions,
@@ -27,18 +28,16 @@ const ASSUMPTIONS: ValuationAssumptions = {
   freeAgentContractLength: 3,
 }
 
-/** A projection's Projected WAR (approx.) for each season from 2027, in order. */
+/** Projected WAR (approx.) for each season from 2027, in order. */
 function projected(...war: number[]) {
   return war.map((value, index) => ({ season: 2027 + index, war: value }))
 }
 
-/** A guaranteed contract paying each `[season, dollars]`, with `options` and opt-outs after
- * the seasons `optOutsAfter`. */
-function guaranteed(
-  ...salaries: [season: number, dollars: number][]
-): Extract<Contract, { status: 'guaranteed' }> {
+/** A guaranteed contract paying each `[season, dollars]`, with no options or opt-outs. A case
+ * adds its own by spreading this. */
+function guaranteed(...salaries: [season: number, dollars: number][]): GuaranteedContract {
   return {
-    status: 'guaranteed',
+    kind: 'guaranteed contract',
     salaries: salaries.map(([season, dollars]) => ({ season, dollars })),
     options: [],
     optOutsAfter: [],
@@ -50,13 +49,16 @@ function sourced(dollars: number): Salary {
   return { dollars, basis: 'sourced' }
 }
 
+/** What a season costs when the hitter doesn't play it and no buyout is owed. */
+const NOTHING_OWED: Salary = { dollars: 0, basis: 'nothing owed' }
+
 /** An estimated salary of the minimum salary. */
 function minimum(dollars: number): Salary {
   return { dollars, basis: 'estimated', rule: 'minimum salary' }
 }
 
 /** An estimated salary of `percent` of market value. */
-function share(percent: number, dollars: number): Salary {
+function arbitrationShare(percent: number, dollars: number): Salary {
   return { dollars, basis: 'estimated', rule: { percentOfMarketValue: percent } }
 }
 
@@ -71,7 +73,7 @@ function toTheCent<T>(value: T): T {
 interface Case {
   name: string
   war: ReturnType<typeof projected>
-  contract: Contract
+  contract: ContractOrFreeAgent
   assumptions?: Partial<ValuationAssumptions>
   expected: Valuation
 }
@@ -80,7 +82,7 @@ const CASES: Case[] = [
   {
     name: 'under team control, pre-arbitration seasons are paid the minimum salary and arbitration years their share of market value, all grown by salary inflation',
     war: projected(2, 2, 2, 2, 2, 2),
-    contract: { status: 'team control', lastSeason: 2031, estimated: false },
+    contract: { kind: 'team control', lastSeason: 2031, estimated: false },
     assumptions: { salaryInflation: 10 },
     expected: {
       measure: 'surplus value',
@@ -95,13 +97,13 @@ const CASES: Case[] = [
         // 2031 is the last season of team control, so 2029–31 are arbitration years 1–3.
         // $22M × 1.1 = $24.2M; 40% of it is $9.68M.
         { season: 2029, war: 2, marketValue: 24_200_000, status: 'arbitration year 1',
-          salary: share(40, 9_680_000), surplus: 14_520_000, presentValue: 14_520_000 },
+          salary: arbitrationShare(40, 9_680_000), surplus: 14_520_000, presentValue: 14_520_000 },
         // $24.2M × 1.1 = $26.62M; 60% of it is $15.972M.
         { season: 2030, war: 2, marketValue: 26_620_000, status: 'arbitration year 2',
-          salary: share(60, 15_972_000), surplus: 10_648_000, presentValue: 10_648_000 },
+          salary: arbitrationShare(60, 15_972_000), surplus: 10_648_000, presentValue: 10_648_000 },
         // $26.62M × 1.1 = $29.282M; 80% of it is $23.4256M. The horizon ends with team control.
         { season: 2031, war: 2, marketValue: 29_282_000, status: 'arbitration year 3',
-          salary: share(80, 23_425_600), surplus: 5_856_400, presentValue: 5_856_400 },
+          salary: arbitrationShare(80, 23_425_600), surplus: 5_856_400, presentValue: 5_856_400 },
       ],
       // $19M + $20.9M + $14.52M + $10.648M + $5.8564M
       surplusValue: 70_924_400,
@@ -110,17 +112,17 @@ const CASES: Case[] = [
   {
     name: 'arbitration years are counted back from the last season of team control, and estimated team control says so',
     war: projected(3, 2.5, 2, 2, 2, 2),
-    contract: { status: 'team control', lastSeason: 2028, estimated: true },
+    contract: { kind: 'team control', lastSeason: 2028, estimated: true },
     expected: {
       measure: 'surplus value',
       teamControl: { lastSeason: 2028, estimated: true },
       seasons: [
         // 2028 is arbitration year 3, so 2027 is year 2. 3 WAR × $10M = $30M; 60% of it is $18M.
         { season: 2027, war: 3, marketValue: 30_000_000, status: 'arbitration year 2',
-          salary: share(60, 18_000_000), surplus: 12_000_000, presentValue: 12_000_000 },
+          salary: arbitrationShare(60, 18_000_000), surplus: 12_000_000, presentValue: 12_000_000 },
         // 2.5 WAR × $10M = $25M; 80% of it is $20M.
         { season: 2028, war: 2.5, marketValue: 25_000_000, status: 'arbitration year 3',
-          salary: share(80, 20_000_000), surplus: 5_000_000, presentValue: 5_000_000 },
+          salary: arbitrationShare(80, 20_000_000), surplus: 5_000_000, presentValue: 5_000_000 },
       ],
       // $12M + $5M
       surplusValue: 17_000_000,
@@ -193,6 +195,26 @@ const CASES: Case[] = [
       ],
       // $15M − $2M
       surplusValue: 13_000_000,
+    },
+  },
+  {
+    name: 'a declined option with no buyout owes nothing',
+    war: projected(3, 0.5, 1, 1, 1, 1),
+    contract: {
+      ...guaranteed([2027, 15_000_000]),
+      options: [{ season: 2028, kind: 'club', price: 8_000_000, buyout: 0 }],
+    },
+    expected: {
+      measure: 'surplus value',
+      seasons: [
+        { season: 2027, war: 3, marketValue: 30_000_000, status: 'guaranteed', salary: sourced(15_000_000),
+          surplus: 15_000_000, presentValue: 15_000_000 },
+        // Market value of $5M doesn't exceed $8M − $0, so the club declines it, and owes nothing.
+        { season: 2028, war: 0.5, marketValue: 5_000_000, status: 'option year', salary: NOTHING_OWED,
+          option: { kind: 'club', price: 8_000_000, buyout: 0, exercised: false },
+          surplus: 0, presentValue: 0 },
+      ],
+      surplusValue: 15_000_000,
     },
   },
   {
@@ -304,7 +326,7 @@ const CASES: Case[] = [
           surplus: -2_000_000, presentValue: -2_000_000 },
         // The $15M he'd give up doesn't exceed his $18M market value, so he opts out. Nothing is
         // owed, and the horizon ends: 2030 isn't valued.
-        { season: 2029, war: 1.8, marketValue: 18_000_000, status: 'guaranteed', salary: sourced(0),
+        { season: 2029, war: 1.8, marketValue: 18_000_000, status: 'guaranteed', salary: NOTHING_OWED,
           option: { kind: 'opt-out', salary: 15_000_000, optedOut: true },
           surplus: 0, presentValue: 0 },
       ],
@@ -338,13 +360,13 @@ const CASES: Case[] = [
   {
     name: 'the horizon covers at most six seasons, though team control runs longer',
     war: projected(1, 1, 1, 1, 1, 1),
-    contract: { status: 'team control', lastSeason: 2034, estimated: false },
+    contract: { kind: 'team control', lastSeason: 2034, estimated: false },
     expected: {
       measure: 'surplus value',
       teamControl: { lastSeason: 2034, estimated: false },
       seasons: [
-        // 2032–34 are arbitration years 1–3, so 2027–31 are pre-arbitration. Each is worth
-        // 1 WAR × $10M = $10M against the $1M minimum.
+        // 2032–34 are arbitration years 1–3, so 2027–31 are pre-arbitration. Each has a market
+        // value of 1 WAR × $10M = $10M, against the $1M minimum.
         { season: 2027, war: 1, marketValue: 10_000_000, status: 'pre-arbitration', salary: minimum(1_000_000),
           surplus: 9_000_000, presentValue: 9_000_000 },
         { season: 2028, war: 1, marketValue: 10_000_000, status: 'pre-arbitration', salary: minimum(1_000_000),
@@ -356,7 +378,7 @@ const CASES: Case[] = [
         { season: 2031, war: 1, marketValue: 10_000_000, status: 'pre-arbitration', salary: minimum(1_000_000),
           surplus: 9_000_000, presentValue: 9_000_000 },
         // 40% of $10M is $4M. The sixth season, 2032, is the last one valued.
-        { season: 2032, war: 1, marketValue: 10_000_000, status: 'arbitration year 1', salary: share(40, 4_000_000),
+        { season: 2032, war: 1, marketValue: 10_000_000, status: 'arbitration year 1', salary: arbitrationShare(40, 4_000_000),
           surplus: 6_000_000, presentValue: 6_000_000 },
       ],
       // 5 × $9M + $6M
@@ -364,7 +386,7 @@ const CASES: Case[] = [
     },
   },
   {
-    name: 'each season’s surplus is discounted to 2027, and surplus value sums the discounted figures',
+    name: "each season's surplus is discounted to 2027, and surplus value sums the discounted figures",
     war: projected(2, 2, 2, 2, 2, 2),
     contract: guaranteed([2027, 10_000_000], [2028, 10_000_000], [2029, 10_000_000]),
     assumptions: { discountRate: 10 },
@@ -386,7 +408,7 @@ const CASES: Case[] = [
     },
   },
   {
-    name: 'a negative-WAR season is worth nothing, not less, and a guaranteed salary is still owed in full',
+    name: 'a season of negative Projected WAR (approx.) has a market value of zero, not less, and a guaranteed salary is still owed in full',
     war: projected(1.5, -0.5, 0, 0, 0, 0),
     contract: guaranteed([2027, 5_000_000], [2028, 5_000_000]),
     expected: {
@@ -395,7 +417,7 @@ const CASES: Case[] = [
         { season: 2027, war: 1.5, marketValue: 15_000_000, status: 'guaranteed', salary: sourced(5_000_000),
           surplus: 10_000_000, presentValue: 10_000_000 },
         // −0.5 WAR × $10M would be −$5M, but the club could play a replacement-level hitter
-        // instead, so it's worth $0. The $5M is owed all the same.
+        // instead, so its market value is $0. The $5M is owed all the same.
         { season: 2028, war: -0.5, marketValue: 0, status: 'guaranteed', salary: sourced(5_000_000),
           surplus: -5_000_000, presentValue: -5_000_000 },
       ],
@@ -404,9 +426,9 @@ const CASES: Case[] = [
     },
   },
   {
-    name: 'an arbitration salary is never less than that season’s minimum salary, and then says the minimum is its rule',
+    name: "an arbitration salary is never less than that season's minimum salary, and then says the minimum is its rule",
     war: projected(-0.5, -0.3, 0, 0, 0, 0),
-    contract: { status: 'team control', lastSeason: 2028, estimated: false },
+    contract: { kind: 'team control', lastSeason: 2028, estimated: false },
     assumptions: { salaryInflation: 10 },
     expected: {
       measure: 'surplus value',
@@ -424,14 +446,14 @@ const CASES: Case[] = [
     },
   },
   {
-    name: 'a free agent’s break-even salary is the flat yearly salary that makes discounted surplus value zero over the assumed contract length',
+    name: "a free agent's break-even salary is the flat yearly salary that makes discounted surplus value zero over the assumed contract length",
     war: projected(3, 2.5, 2, 1.5, 1, 1),
-    contract: { status: 'free agent' },
+    contract: { kind: 'free agent' },
     assumptions: { discountRate: 10, freeAgentContractLength: 3 },
     expected: {
       measure: 'break-even salary',
       contractLength: 3,
-      // The three seasons of the assumed contract, worth 3, 2.5 and 2 WAR × $10M.
+      // The three seasons of the assumed contract: market values of 3, 2.5 and 2 WAR × $10M.
       seasons: [
         { season: 2027, war: 3, marketValue: 30_000_000 },
         { season: 2028, war: 2.5, marketValue: 25_000_000 },
@@ -445,7 +467,7 @@ const CASES: Case[] = [
   {
     name: 'a break-even salary below the minimum salary says so, rather than giving a number to be misread as an offer',
     war: projected(0.06, 0.03, -0.2, -0.3, -0.4, -0.5),
-    contract: { status: 'free agent' },
+    contract: { kind: 'free agent' },
     expected: {
       measure: 'break-even salary',
       contractLength: 3,
@@ -460,9 +482,9 @@ const CASES: Case[] = [
     },
   },
   {
-    name: 'a free agent’s break-even salary covers at most six seasons, though the assumed contract runs longer',
+    name: "a free agent's break-even salary covers at most six seasons, though the assumed contract runs longer",
     war: projected(2, 2, 1.5, 1.5, 1, 1),
-    contract: { status: 'free agent' },
+    contract: { kind: 'free agent' },
     assumptions: { freeAgentContractLength: 8 },
     expected: {
       measure: 'break-even salary',
@@ -491,10 +513,51 @@ test('the valuation depends on nothing from React, the router or the snapshot, d
   expect(forbidden).toEqual([])
 })
 
-test('a season in the horizon with no Projected WAR (approx.) is an error, never valued as zero', () => {
-  const twoSeasons = { status: 'team control', lastSeason: 2028, estimated: false } as const
+/** Inputs the valuation can't value, and the error each one raises. */
+const UNVALUABLE: Array<Omit<Case, 'expected'> & { error: string }> = [
+  {
+    name: 'a season in the horizon with no Projected WAR (approx.)',
+    war: projected(2),
+    contract: { kind: 'team control', lastSeason: 2028, estimated: false },
+    error: 'No Projected WAR (approx.) for 2028, a season in the valuation horizon',
+  },
+  {
+    name: 'team control that ended before 2027',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: { kind: 'team control', lastSeason: 2026, estimated: true },
+    error: 'Team control ends in 2026, before the valuation horizon starts in 2027',
+  },
+  {
+    name: 'a guaranteed contract that ended before 2027',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: guaranteed([2026, 10_000_000]),
+    error: 'The guaranteed contract ends in 2026, before the valuation horizon starts in 2027',
+  },
+  {
+    name: 'a guaranteed contract with a season it gives no salary or option for',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: guaranteed([2027, 10_000_000], [2029, 10_000_000]),
+    error: 'The guaranteed contract gives no salary or option for 2028',
+  },
+  {
+    name: 'an opt-out before an option season, which the option rule doesn\'t cover',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: {
+      ...guaranteed([2027, 10_000_000]),
+      options: [{ season: 2028, kind: 'club', price: 12_000_000, buyout: 1_000_000 }],
+      optOutsAfter: [2027],
+    },
+    error: 'The opt-out after 2027 comes before an option season, which the option rule doesn\'t cover',
+  },
+  {
+    name: 'a free-agent contract length under a season',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: { kind: 'free agent' },
+    assumptions: { freeAgentContractLength: 0 },
+    error: 'The free-agent contract length is 0 years, but a contract covers at least one season',
+  },
+]
 
-  expect(() => valuation(projected(2), twoSeasons, ASSUMPTIONS)).toThrow(
-    'No Projected WAR (approx.) for 2028, a season in the valuation horizon',
-  )
+test.for(UNVALUABLE)('$name is an error, never valued as zero', ({ war, contract, assumptions, error }) => {
+  expect(() => valuation(war, contract, { ...ASSUMPTIONS, ...assumptions })).toThrow(error)
 })
