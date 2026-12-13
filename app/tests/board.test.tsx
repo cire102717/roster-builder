@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { renderRoute, rowsOf, spokenRows, unqualifiedWar } from './routes.tsx'
+import { renderRoute, rowsOf, spokenRows, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -158,6 +158,36 @@ test("the board shows each of the club's positional needs, with its best there a
     { Position: 'C', "Club's best": '0.0', "Regulars' median": '1.25' },
     { Position: 'RF', "Club's best": '1.1', "Regulars' median": '1.4' },
   ])
+})
+
+test("the board shows the club's payroll room for 2027, with the report it's taken from", async () => {
+  await openBoard(SAMPLE)
+  const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+
+  expect(termsOf(situation)).toMatchObject({
+    'Payroll room for 2027': '$42.5M, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
+  })
+  expect(within(situation).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
+    'https://gazette.example/otters-room',
+  )
+})
+
+test("the board shows the club's competitive window as our reading of its public statements, with its reason and the reports it rests on", async () => {
+  await openBoard(SAMPLE)
+  const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+
+  expect(termsOf(situation)).toMatchObject({
+    'Competitive window':
+      "2028–31, our reading of the club's public statements. Its best young hitters reach the majors in 2028, and " +
+      'its ace is signed through 2031. Sources: Otters prospects on the doorstep (Riverton Gazette, September 30, ' +
+      '2026); Otters lock up their ace (River Valley Sports, August 14, 2026).',
+  })
+  expect(within(situation).getByRole('link', { name: 'Otters prospects on the doorstep' }).getAttribute('href')).toBe(
+    'https://gazette.example/otters-prospects',
+  )
+  expect(within(situation).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
+    'https://rivervalley.example/otters-ace',
+  )
 })
 
 test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {

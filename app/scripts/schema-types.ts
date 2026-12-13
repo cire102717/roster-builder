@@ -48,7 +48,10 @@ function schemaTypes({
     path: resolve(import.meta.dirname, '..', typesFile),
     generate: async (): Promise<string> => {
       const parsed: Schema = JSON.parse(await readFile(resolve(import.meta.dirname, '../../data', schema), 'utf8'))
-      return compile(withoutFieldTitles(parsed), rootType, { bannerComment: banner })
+      // A list with a minimum length would come out as a tuple, which an imported JSON file's
+      // type can't satisfy. The schema still holds the minimum, and the pipeline's contract
+      // test checks the committed files against it.
+      return compile(withoutFieldTitles(parsed), rootType, { bannerComment: banner, ignoreMinAndMaxItems: true })
     },
   }
 }

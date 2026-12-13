@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { type Basis, defaultAssumptions, shownValue } from '../assumptions.ts'
 import type { ClubProfile } from '../club.ts'
+import { Citation } from '../components/citation.tsx'
 import { baseballDecimal, LIST, seasonRange } from '../format.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
@@ -98,6 +100,11 @@ function Methodology() {
         <Pool snapshot={snapshot} club={club} />
       </section>
 
+      <section aria-labelledby="assumptions">
+        <h2 id="assumptions">Default assumptions</h2>
+        <AssumptionsTable club={club} />
+      </section>
+
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
         <ul>
@@ -161,6 +168,47 @@ function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
             } in ${season}, so their team shows as ${UNKNOWN_TEAM}.`}{' '}
         Hitters Savant lists under {club.abbreviation}, the {club.name}, are marked {OURS} on the board.
       </p>
+    </>
+  )
+}
+
+/** Each assumption's default, with where it comes from and why. */
+function AssumptionsTable({ club }: { club: ClubProfile }) {
+  return (
+    <table>
+      <caption>Default assumptions</caption>
+      <thead>
+        <tr>
+          <th scope="col">Assumption</th>
+          <th scope="col">Default</th>
+          <th scope="col">Source</th>
+          <th scope="col">Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.values(defaultAssumptions(club)).map((assumption) => (
+          <tr key={assumption.label}>
+            <th scope="row">{assumption.label}</th>
+            <td>{shownValue(assumption)}</td>
+            <td>
+              <BasisOf basis={assumption.basis} />
+            </td>
+            <td>{assumption.reason}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** Where a default comes from: the report it's cited from, or "Judgment", with the report a
+ * judgment rests on. */
+function BasisOf({ basis }: { basis: Basis }) {
+  if (basis.kind === 'cited') return <Citation source={basis.source} />
+  if (!basis.source) return 'Judgment'
+  return (
+    <>
+      Judgment, from <Citation source={basis.source} />
     </>
   )
 }

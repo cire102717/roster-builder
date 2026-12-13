@@ -11,7 +11,7 @@ The MLB organization the board is prepared for; currently the Washington Nationa
 _Avoid_: client, org, franchise
 
 **Club profile**:
-The club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room, and its competitive window. It's the only place the club is defined.
+The club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the report, and its competitive window. It's the only place the club is defined.
 _Avoid_: config, settings
 
 **Positional need**:
@@ -23,7 +23,7 @@ What the club can add to its 2027 payroll. The club profile gives a cited defaul
 _Avoid_: budget
 
 **Competitive window**:
-The seasons the club expects to contend: a judgment recorded in the club profile with the reason for it.
+The seasons the club expects to contend, as we read its public statements: a judgment recorded in the club profile with the reason for it and the reports it rests on.
 _Avoid_: contention window
 
 **AGM**:

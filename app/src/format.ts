@@ -1,4 +1,4 @@
-/** How the site's pages write numbers. */
+/** How the site's pages write numbers and dates. */
 
 /** A decimal as baseball writes one, to `digits` places without the leading zero: .345. */
 export function baseballDecimal(value: number, digits: number): string {
@@ -34,4 +34,21 @@ const SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two:
 /** A whole number as an ordinal: 1st, 22nd, 83rd, 100th. */
 export function ordinal(value: number): string {
   return `${value}${SUFFIXES[ORDINALS.select(value)] ?? 'th'}`
+}
+
+const WHOLE_DOLLARS = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+const MILLIONS = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+
+/** Dollars as a front office writes them: in millions from a million up, to one decimal or two
+ * when the second isn't 0, $42.5M or $11.23M, and in whole dollars below it, $780,000. */
+export function dollars(value: number): string {
+  return value >= 1_000_000 ? `$${MILLIONS.format(value / 1_000_000)}M` : WHOLE_DOLLARS.format(value)
+}
+
+// In UTC, so the server and the browser write the same day wherever they are.
+const DAY = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' })
+
+/** The day of an ISO 8601 date or time, in UTC, as a reader writes it: November 20, 2026. */
+export function day(iso: string): string {
+  return DAY.format(new Date(iso))
 }

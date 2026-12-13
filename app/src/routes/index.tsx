@@ -1,11 +1,14 @@
 import { createFileRoute, useLocation } from '@tanstack/react-router'
-import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { defaultAssumptions, shownValue } from '../assumptions.ts'
 import { type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
+import type { ClubProfile } from '../club.ts'
+import { Citation } from '../components/citation.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, LIST, medianOfTenths, whole } from '../format.ts'
+import { baseballDecimal, LIST, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
@@ -112,7 +115,7 @@ function Board() {
           .
         </p>
       )}
-      <PositionalNeeds needs={snapshot.positional_needs} clubName={club.name} projectedSeason={projectedSeason} />
+      <ClubSituation club={club} needs={snapshot.positional_needs} projectedSeason={projectedSeason} />
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name
@@ -298,6 +301,47 @@ function Board() {
         {current && <PlayerCard hitter={current} snapshot={snapshot} />}
       </div>
     </main>
+  )
+}
+
+/** Where the club stands: its positional needs, its payroll room and its competitive window. */
+function ClubSituation({
+  club,
+  needs,
+  projectedSeason,
+}: {
+  club: ClubProfile
+  needs: PositionalNeed[]
+  projectedSeason: number
+}) {
+  const { payrollRoom } = defaultAssumptions(club)
+  const competitiveWindow = club.competitive_window
+  return (
+    <section aria-labelledby="club-situation" className="mb-4">
+      <h2 id="club-situation">Where the {club.name} stand</h2>
+      {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen. */}
+      <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
+        <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
+        <dl>
+          <dt>{payrollRoom.label}</dt>
+          <dd>
+            {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis.source} />
+          </dd>
+          <dt>Competitive window</dt>
+          <dd>
+            {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+            public statements. {competitiveWindow.reason} Sources:{' '}
+            {competitiveWindow.sources.map((source, i) => (
+              <Fragment key={source.url}>
+                {i > 0 && '; '}
+                <Citation source={source} />
+              </Fragment>
+            ))}
+            .
+          </dd>
+        </dl>
+      </div>
+    </section>
   )
 }
 

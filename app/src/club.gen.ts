@@ -19,6 +19,8 @@ export interface ClubProfile {
    */
   abbreviation: string;
   colors: ClubColors;
+  payroll_room: PayrollRoom;
+  competitive_window: CompetitiveWindow;
 }
 /**
  * sRGB hex colors (#RRGGBB) that frame the interface. Data never uses them.
@@ -36,4 +38,65 @@ export interface ClubColors {
    * The stripe under the header and focus rings on the page.
    */
   accent: string;
+}
+/**
+ * What the club can add to its payroll for a season, read from a public report. It's the
+ * default for the payroll-room assumption.
+ */
+export interface PayrollRoom {
+  /**
+   * The season whose payroll it's for.
+   */
+  season: number;
+  /**
+   * What the club can add to that season's payroll.
+   */
+  dollars: number;
+  /**
+   * How the figure is read from the report, and why it's the default.
+   */
+  reason: string;
+  source: Citation;
+}
+/**
+ * A public report a figure is taken from.
+ */
+export interface Citation {
+  /**
+   * The report's title, which a link to it reads.
+   */
+  title: string;
+  /**
+   * Who published it.
+   */
+  publisher: string;
+  url: string;
+  /**
+   * The day it was published.
+   */
+  published: string;
+}
+/**
+ * The seasons the club expects to contend, as we read its public statements, and why. It's a
+ * judgment, which the board shows but can't change.
+ */
+export interface CompetitiveWindow {
+  /**
+   * The first season the club expects to contend.
+   */
+  first_season: number;
+  /**
+   * The last season the club expects to contend.
+   */
+  last_season: number;
+  /**
+   * Why those seasons, from what the sources report.
+   */
+  reason: string;
+  /**
+   * The reports the reason rests on.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
 }

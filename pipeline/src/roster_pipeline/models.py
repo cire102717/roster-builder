@@ -2,9 +2,10 @@
 single source of truth for both."""
 
 from collections.abc import Iterable, Mapping
+from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 
 class StrictModel(BaseModel):
@@ -45,6 +46,43 @@ class ClubColors(StrictModel):
         description="The stripe under the header and focus rings on the page.")
 
 
+class Citation(StrictModel):
+    """A public report a figure is taken from."""
+
+    title: str = Field(description="The report's title, which a link to it reads.")
+    publisher: str = Field(description="Who published it.")
+    url: HttpUrl
+    published: date = Field(description="The day it was published.")
+
+
+class PayrollRoom(StrictModel):
+    """What the club can add to its payroll for a season, read from a public report. It's the
+    default for the payroll-room assumption."""
+
+    season: int = Field(description="The season whose payroll it's for.")
+    dollars: int = Field(ge=0, description="What the club can add to that season's payroll.")
+    reason: str = Field(description="How the figure is read from the report, and why it's the "
+                                    "default.")
+    source: Citation
+
+
+class CompetitiveWindow(StrictModel):
+    """The seasons the club expects to contend, as we read its public statements, and why. It's a
+    judgment, which the board shows but can't change."""
+
+    first_season: int = Field(description="The first season the club expects to contend.")
+    last_season: int = Field(description="The last season the club expects to contend.")
+    reason: str = Field(description="Why those seasons, from what the sources report.")
+    sources: list[Citation] = Field(min_length=1, description="The reports the reason rests on.")
+
+    @model_validator(mode="after")
+    def _starts_before_it_ends(self) -> "CompetitiveWindow":
+        if self.last_season < self.first_season:
+            raise ValueError(f"The competitive window ends in {self.last_season}, before it "
+                             f"starts in {self.first_season}")
+        return self
+
+
 class ClubProfile(StrictModel):
     """The club the board is prepared for, and the only place it's defined. One deployment
     serves one club. Its name and colors frame the interface, and its abbreviation marks its
@@ -56,6 +94,8 @@ class ClubProfile(StrictModel):
         description="The club's abbreviation as Baseball Savant writes it, such as a hitter's "
                     "team: how the board and the pipeline tell the club's own hitters.")
     colors: ClubColors
+    payroll_room: PayrollRoom
+    competitive_window: CompetitiveWindow
 
 
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as

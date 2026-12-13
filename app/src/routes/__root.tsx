@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ClubProfile } from '../club.ts'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
 import { tokenStylesheet } from '../design/tokens.ts'
+import { day } from '../format.ts'
 import type { Snapshot } from '../snapshot/snapshot.gen.ts'
 import appCss from '../styles.css?url'
 
@@ -57,7 +58,7 @@ function RootLayout() {
       <Outlet />
       <footer className="frame mt-12 px-8 py-4 type-small [&_p]:my-2">
         <p>
-          Data built {BUILD_DATE_FORMAT.format(new Date(snapshot.built_at))} (UTC) · schema v{snapshot.schema_version}
+          Data built {day(snapshot.built_at)} (UTC) · schema v{snapshot.schema_version}
         </p>
         <p>
           Stats adapted from the <a href={LAHMAN.url}>{LAHMAN.name}</a>, {LAHMAN.copyright}, used under{' '}
@@ -82,9 +83,6 @@ function RootLayout() {
 
 const NAV_LINK_CLASSES =
   'no-underline hover:underline aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4'
-
-// In UTC, so the server and the browser render the same date wherever they are.
-const BUILD_DATE_FORMAT = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' })
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
