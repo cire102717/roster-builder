@@ -1,0 +1,199 @@
+/** The hitters the board lists, given the snapshot and the board's view as a link carries it,
+ * and the columns it can be sorted by. What each column's cells show is the board's own. */
+
+import { type BoardSearch, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
+import { paIn, projectedLine, seasonLine } from './lines.ts'
+import { firstProjectedSeason } from './marcel.ts'
+import { matchesName } from './name-search.ts'
+import { POSITIONS, type Position, SCOREBOOK } from './positions.ts'
+import type { HitterSeason } from './snapshot/rows.ts'
+import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.ts'
+
+/** One column of the board: its header, and how it orders hitters. */
+export interface Column {
+  /** Unique across both seasons' columns, as a link writes it: PA is a column in each. */
+  id: string
+  label: string
+  /** What it is, wherever it's read: "PA in the 2027 projection". */
+  name: string
+  /** Orders two hitters lowest, or earliest, first. */
+  compare: (a: Hitter, b: Hitter) => number
+  /** Which way a first click sorts it: numbers most first, names A to Z. */
+  first: Direction
+  /** How each way reads: "highest first". */
+  reads: Record<Direction, string>
+}
+
+/** A column of numbers, most first on the first click. */
+export interface NumberColumn extends Column {
+  /** The hitter's number, if they have one. */
+  value: (hitter: Hitter) => number | undefined
+}
+
+// The counts a projection and a season line both have. A season line also has G.
+const STATS = [
+  ['PA', 'pa'],
+  ['AB', 'ab'],
+  ['R', 'r'],
+  ['H', 'h'],
+  ['2B', 'doubles'],
+  ['3B', 'triples'],
+  ['HR', 'hr'],
+  ['RBI', 'rbi'],
+  ['SB', 'sb'],
+  ['CS', 'cs'],
+  ['BB', 'bb'],
+  ['SO', 'so'],
+] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>
+
+/** Hitters by name, as it's written: first name first. */
+const NAME: Column = {
+  id: 'name',
+  label: 'Hitter',
+  name: 'name',
+  compare: (a, b) => a.name.localeCompare(b.name, 'en'),
+  first: 'ascending',
+  reads: { ascending: 'A to Z', descending: 'Z to A' },
+}
+
+/** Hitters by position, in scorebook order. */
+const POSITION: Column = {
+  id: 'position',
+  label: 'Position',
+  name: 'position',
+  compare: (a, b) => SCOREBOOK[a.position] - SCOREBOOK[b.position],
+  first: 'ascending',
+  reads: { ascending: 'C to DH', descending: 'DH to C' },
+}
+
+/** Hitters by the team Savant lists them under in `season`, A to Z. A hitter Savant lists
+ * under no team sorts after Z. */
+function teamColumn(season: number): Column {
+  const label = `${season} team`
+  return {
+    id: 'team',
+    label,
+    name: label,
+    compare: (a, b) =>
+      a.team === null || b.team === null
+        ? Number(a.team === null) - Number(b.team === null)
+        : a.team.localeCompare(b.team, 'en'),
+    first: 'ascending',
+    reads: { ascending: 'A to Z', descending: 'Z to A' },
+  }
+}
+
+/** The board's columns for a snapshot of `latestSeason`: each hitter's name and position;
+ * their team in that season, which both views show after their position; Projected WAR
+ * (approx.) for the season after, which both views show and the board is ranked by until
+ * another column is chosen; each view's columns; and every column it can be sorted by. */
+export function boardColumns(latestSeason: number) {
+  const projectedSeason = firstProjectedSeason(latestSeason)
+  const team = teamColumn(latestSeason)
+  const war = warColumn(projectedSeason)
+  const projectionView = [war, ...projectionColumns(projectedSeason)]
+  const seasonView = [war, ...seasonColumns(latestSeason)]
+  return {
+    name: NAME,
+    position: POSITION,
+    team,
+    war,
+    projectionView,
+    seasonView,
+    // Switching seasons keeps the order, so the board can be sorted by a column the other
+    // season shows.
+    sortable: [NAME, POSITION, team, ...projectionView, ...seasonView],
+  }
+}
+
+/** The ids of the columns the board can be sorted by, which don't depend on the season. */
+export const SORTS: ReadonlySet<string> = new Set(boardColumns(0).sortable.map(({ id }) => id))
+
+/** The hitters to list for `search`, in order; how many hitters are at each position; and the
+ * column they're sorted by, and which way. Unless `search` says otherwise, that's Projected WAR
+ * (approx.), and a column's own first way. */
+export function listHitters(
+  snapshot: Snapshot,
+  search: BoardSearch,
+): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
+  const { q = '', position, minAge, maxAge, minPa } = search
+  const projectedSeason = firstProjectedSeason(snapshot.season)
+  const { war, sortable } = boardColumns(snapshot.season)
+  const sort = sortable.find((column) => column.id === search.sort) ?? war
+  const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sort.first
+  const sign = direction === 'ascending' ? 1 : -1
+  // Each position's count is of the hitters the other filters leave.
+  const matching = snapshot.hitters.filter(
+    (hitter) =>
+      matchesName(hitter.name, q) &&
+      inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
+      inRange(paIn(hitter, snapshot.season), minPa, undefined),
+  )
+  const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
+  // Ties go to the higher Projected WAR (approx.), so a position lists its best first.
+  return {
+    hitters: matching
+      .filter((hitter) => position === undefined || hitter.position === position)
+      .sort((a, b) => sign * sort.compare(a, b) || war.compare(b, a)),
+    counts: Object.fromEntries(POSITIONS.map((at) => [at, countAt(at)])) as Record<Position, number>,
+    sort,
+    direction,
+  }
+}
+
+/** Whether `value` is from `min` to `max`. Either can be left open; when neither is, so is
+ * a missing value. */
+function inRange(value: number | undefined, min: number | undefined, max: number | undefined) {
+  if (min === undefined && max === undefined) return true
+  return value !== undefined && value >= (min ?? value) && value <= (max ?? value)
+}
+
+/** A column of numbers, the most first on the first click. A hitter without one sorts as
+ * the lowest. */
+function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'value'>): NumberColumn {
+  const key = (hitter: Hitter) => column.value(hitter) ?? Number.NEGATIVE_INFINITY
+  return {
+    ...column,
+    compare: (a, b) => key(a) - key(b),
+    first: 'descending',
+    reads: { descending: 'highest first', ascending: 'lowest first' },
+  }
+}
+
+/** Each hitter's Projected WAR (approx.) for `season`. Always labeled approximate (ADR-0003):
+ * it's our own, not FanGraphs' or Baseball-Reference's. */
+function warColumn(season: number): NumberColumn {
+  const label = `${season} Projected WAR (approx.)`
+  return numberColumn({ id: 'war', label, name: label, value: (hitter) => projectedLine(hitter, season)?.war })
+}
+
+/** Makes one view's columns, each named for its season: "PA in the 2027 projection". */
+function viewColumn(view: View, season: number) {
+  return (label: string, value: (hitter: Hitter) => number | undefined) =>
+    // As a link writes it: "projection-hr".
+    numberColumn({ id: `${view}-${label.toLowerCase()}`, label, name: `${label} in the ${season} ${view}`, value })
+}
+
+/** Each hitter's projection for `season`, with its age and reliability, then its wOBA ahead of
+ * the counts: wOBA is the board's one rate, and the stat the backtest scores Marcel on, so it
+ * leads the stats where a laptop shows it without scrolling the board sideways. */
+function projectionColumns(season: number): NumberColumn[] {
+  const line = (hitter: Hitter) => projectedLine(hitter, season)
+  const column = viewColumn('projection', season)
+  return [
+    column('Age', (hitter) => line(hitter)?.age),
+    column('Reliability', (hitter) => hitter.projection.reliability),
+    column('wOBA', (hitter) => line(hitter)?.woba),
+    ...STATS.map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
+  ]
+}
+
+/** Each hitter's line for `season`, as it happened, with its wOBA first, as in the projection. */
+function seasonColumns(season: number): NumberColumn[] {
+  const line = (hitter: Hitter) => seasonLine(hitter, season)
+  const column = viewColumn('season', season)
+  return [
+    column('wOBA', (hitter) => line(hitter)?.woba),
+    ...[['G', 'g'] as const, ...STATS].map(([label, field]) => column(label, (hitter) => line(hitter)?.[field])),
+  ]
+}
