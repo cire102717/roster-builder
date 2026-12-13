@@ -319,25 +319,28 @@ function ClubSituation({
   return (
     <section aria-labelledby="club-situation" className="mb-4">
       <h2 id="club-situation">Where the {club.name} stand</h2>
-      <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
-      <dl>
-        <dt>{payrollRoom.label}</dt>
-        <dd>
-          {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis.source} />
-        </dd>
-        <dt>Competitive window</dt>
-        <dd>
-          {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
-          public statements. {competitiveWindow.reason} Sources:{' '}
-          {competitiveWindow.sources.map((source, i) => (
-            <Fragment key={source.url}>
-              {i > 0 && '; '}
-              <Citation source={source} />
-            </Fragment>
-          ))}
-          .
-        </dd>
-      </dl>
+      {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen. */}
+      <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
+        <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
+        <dl>
+          <dt>{payrollRoom.label}</dt>
+          <dd>
+            {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis.source} />
+          </dd>
+          <dt>Competitive window</dt>
+          <dd>
+            {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+            public statements. {competitiveWindow.reason} Sources:{' '}
+            {competitiveWindow.sources.map((source, i) => (
+              <Fragment key={source.url}>
+                {i > 0 && '; '}
+                <Citation source={source} />
+              </Fragment>
+            ))}
+            .
+          </dd>
+        </dl>
+      </div>
     </section>
   )
 }
