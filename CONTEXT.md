@@ -11,12 +11,20 @@ The MLB organization the board is prepared for; currently the Washington Nationa
 _Avoid_: client, org, franchise
 
 **Club profile**:
-The club's name, abbreviation and colors, and the facts about its situation that shape the board: payroll room, positional needs and competitive window. It's the only place the club is defined.
+The club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room, and its competitive window. It's the only place the club is defined.
 _Avoid_: config, settings
 
 **Positional need**:
-A position the club profile marks as one the club wants to upgrade.
+A position where the club's best 2027 Projected WAR (approx.) is below the median of regulars at that position.
 _Avoid_: hole, gap
+
+**Payroll room**:
+What the club can add to its 2027 payroll. The club profile gives a cited default, and the AGM can change it as an assumption.
+_Avoid_: budget
+
+**Competitive window**:
+The seasons the club expects to contend: a judgment recorded in the club profile with the reason for it.
+_Avoid_: contention window
 
 **AGM**:
 The assistant general manager: the decision-maker who uses the board to reach a shortlist.
@@ -41,11 +49,14 @@ A hitter with at least 250 PA in the latest season. A hitter with no line for it
 _Avoid_: everyday player, qualified hitter
 
 **Pool**:
-The curated set of about 60–80 hitters who meet the pool rules. Each either has a contract on file or is a free agent.
+The hitters who meet the pool rules, about 60–80. Each either has a contract on file or is a free agent.
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:
-The written criteria for the pool: a regular, not on the club, and either filling a positional need or carrying an upside flag.
+The written criteria for the pool: a regular, not on the club, and either an upgrade at a positional need or carrying an upside flag.
+
+**Upgrade**:
+A hitter who projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best at their position in 2027.
 
 **Target**:
 A hitter in the pool.
@@ -76,11 +87,18 @@ The product's success measure: the AGM goes from all hitters to a shortlist to a
 ### Contracts and value
 
 **Contract**:
-What a target is owed for each remaining season, including options and each season's contract status, with a cited source.
+What a target is owed for each remaining season, including options and each season's contract status, with a cited source. It also records the target's team as of the lockout.
 _Avoid_: deal
 
 **Contract status**:
 How a season's salary is set: pre-arbitration, arbitration year 1–3, guaranteed, or option year.
+
+**Team control**:
+The seasons before a hitter can become a free agent, when their salary is set by the pre-arbitration and arbitration rules. Its last three seasons are arbitration years 1–3.
+_Avoid_: club control, years of control, service time
+
+**Estimated team control**:
+Team control worked out from a hitter's debut year because no report states it. Always badged as estimated.
 
 **Free agent**:
 A hitter with no contract for 2027. A free agent has a break-even salary instead of surplus value.
@@ -91,18 +109,18 @@ The highest yearly salary at which a free agent's surplus value is zero over the
 _Avoid_: max offer, fair salary, projected contract
 
 **Sourced salary**:
-A salary taken from a cited public report.
+A salary taken from a cited public report. For a guaranteed contract, its average annual value.
 _Avoid_: actual salary
 
 **Estimated salary**:
-A salary derived by rule: the league minimum for pre-arbitration seasons, and 40, 60 or 80% of market value for arbitration years 1, 2 and 3.
+A salary derived by rule: the minimum salary for pre-arbitration seasons, and 40, 60 or 80% of market value for arbitration years 1, 2 and 3, never below the minimum salary.
 _Avoid_: projected salary
 
 **Option rule**:
-The assumption for whether an option is exercised: a club option when market value exceeds the option price, a player option when the option salary exceeds market value.
+The assumption for whether an option is exercised: a club option when market value exceeds the option price minus the buyout, a player option when the option salary exceeds market value. A mutual option is always declined, a vesting option counts as a club option, and an opt-out counts as a player option on the next season.
 
 **Market value**:
-What a season of projected WAR is worth at that season's assumed dollars per WAR.
+What a season of projected WAR is worth at that season's assumed dollars per WAR, never less than zero.
 _Avoid_: worth, fair value
 
 **Surplus value**:
@@ -110,11 +128,11 @@ Market value minus salary, summed over the valuation horizon.
 _Avoid_: value (alone), excess value, trade value
 
 **Valuation horizon**:
-The seasons that surplus value covers: through the end of the contract, at most six. For a free agent, the assumed contract length.
+The seasons that surplus value covers: through the end of the contract or of team control, at most six. For a free agent, the assumed contract length.
 _Avoid_: control window
 
 **Assumptions**:
-The adjustable inputs that depend on the next CBA: minimum salary, dollars per WAR, salary inflation, arbitration percentages and discount rate, plus the assumed contract length for free agents. They default to 2026 values.
+The adjustable inputs that depend on the next CBA: minimum salary, dollars per WAR, salary inflation, arbitration percentages and discount rate, plus the assumed contract length for free agents and the club's payroll room. Each defaults to the expired CBA's last figure or a cited public estimate, or is labeled a judgment.
 _Avoid_: settings, parameters
 
 ### Projections
