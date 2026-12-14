@@ -35,7 +35,7 @@ test.each([
   expect(failing).toEqual([])
 })
 
-test('every color the source paints text or a surface with is checked against what it sits on', () => {
+test('every color the source paints text, a surface or a chart with is checked against what it sits on', () => {
   // A color can be used without a pair being added for it. Read where the source paints
   // text and surfaces, through Tailwind utilities or CSS, and check each has one.
   //
@@ -57,6 +57,15 @@ test('every color the source paints text or a surface with is checked against wh
   // The check reads what it should: the frame's text and surface, from styles.css.
   expect([...text]).toContain('club-foreground')
   expect([...surfaces]).toContain('club')
+
+  // A chart paints its marks and labels with SVG's fill and stroke. A label is text and a mark isn't, which the source
+  // doesn't say, so each color only has to be paired against what it sits on, as either. Two are exempt: the page,
+  // which fills a point to leave it open inside the ring that's seen, and the border, whose rules are decorative.
+  const exempt = new Set(['background', 'border'])
+  const svg = painted(`\\b(?:fill|stroke)-${token}`, `(?<![\\w-])(?:fill|stroke):\\s*['"]?var\\(--${token}`)
+  expect([...svg].filter((name) => !exempt.has(name) && !pairs.some(({ color }) => color.name === name))).toEqual([])
+  // It reads both ways of painting: a utility, as the trend chart's rules are painted, and a style, as its marks are.
+  expect([...svg]).toEqual(expect.arrayContaining(['border', 'data-1', 'background']))
 })
 
 test('styles.css turns every token into Tailwind utilities, and has a utility for every type role', () => {

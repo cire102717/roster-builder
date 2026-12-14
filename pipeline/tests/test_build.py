@@ -478,27 +478,73 @@ def test_a_hitter_traded_mid_season_gets_one_combined_line(tmp_path):
     }
 
 
-def test_the_snapshot_covers_2024_to_2026_for_hitters_with_a_2026_line(tmp_path):
+def test_the_snapshot_covers_2022_to_2026_for_hitters_with_a_2026_line(tmp_path):
     sources = (
         SourceFiles(tmp_path / "raw")
         .person("steady01", "Pat", "Steady")
         .person("retired01", "Lou", "Retired")
-        .batting("steady01", 2023, G=130, AB=480, BB=40)
-        .batting("steady01", 2024, G=140, AB=500, BB=40)
-        .batting("steady01", 2025, G=145, AB=510, BB=45)
         .batting("retired01", 2025, G=120, AB=430, BB=35)
-        .appearance("steady01", 2023, G_all=130)
-        .appearance("steady01", 2024, G_all=140)
-        .appearance("steady01", 2025, G_all=145)
         .appearance("retired01", 2025, G_all=120)
         .savant_batting("steady01", 2026, G=150, AB=520, BB=50)
+    )
+    for season in range(2021, 2026):
+        sources.batting("steady01", season, G=140, AB=500, BB=40)
+        sources.appearance("steady01", season, G_all=140)
+
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # The player card shows the last five seasons, so 2021 is left out.
+    assert seasons_by_hitter(snapshot) == [(600001, "steady01", [2022, 2023, 2024, 2025, 2026])]
+    assert [(h["name"], [s["source"] for s in h["seasons"]]) for h in snapshot["hitters"]] == [
+        ("Pat Steady", ["lahman", "lahman", "lahman", "lahman", "savant"]),
+    ]
+    assert [(league["season"], league["source"]) for league in snapshot["league"]] == [
+        (2022, "lahman"), (2023, "lahman"), (2024, "lahman"), (2025, "lahman"), (2026, "savant"),
+    ]
+
+
+def test_a_hitter_who_missed_a_season_has_only_the_seasons_they_played(tmp_path):
+    # Out for 2023, as after surgery.
+    sources = (
+        SourceFiles(tmp_path / "raw")
+        .person("injured01", "Ira", "Injured")
+        .batting("injured01", 2022, G=140, AB=500, BB=40)
+        .batting("injured01", 2024, G=100, AB=360, BB=30)
+        .batting("injured01", 2025, G=145, AB=510, BB=45)
+        .savant_batting("injured01", 2026, G=150, AB=520, BB=50)
     )
 
     snapshot = build_snapshot(sources, tmp_path / "out")
 
-    # The backtest reads 2023 too, but the snapshot doesn't cover it.
-    assert seasons_by_hitter(snapshot) == [(600001, "steady01", [2024, 2025, 2026])]
-    assert [league["season"] for league in snapshot["league"]] == [2024, 2025, 2026]
+    assert seasons_by_hitter(snapshot) == [(600001, "injured01", [2022, 2024, 2025, 2026])]
+
+
+def test_a_2022_line_changes_neither_the_projection_nor_the_backtest(tmp_path):
+    # Marcel projects 2027 from 2024–26, and the backtest projects 2026 from 2023–25, so
+    # 2022 is on the player card only.
+    def sources(root: Path, *, with_2022: bool) -> SourceFiles:
+        files = (SourceFiles(root)
+                 .person("veteran01", "Vic", "Veteran", birth_year=1990)
+                 .savant_batting("veteran01", 2026, G=150, AB=540, R=80, H=150, doubles=30,
+                                 HR=25, BB=60, SO=120))
+        for season in (2023, 2024, 2025):
+            files.batting("veteran01", season, G=150, AB=550, R=85, H=160, doubles=32, HR=28,
+                          BB=65, SO=110)
+        if with_2022:
+            # Far worse than his seasons since, so it would show wherever it counted.
+            files.batting("veteran01", 2022, G=150, AB=550, R=40, H=110, doubles=15, HR=5,
+                          BB=30, SO=160)
+        return files
+
+    without_2022 = build_snapshot(sources(tmp_path / "raw", with_2022=False), tmp_path / "out")
+    with_2022 = build_snapshot(sources(tmp_path / "raw-2022", with_2022=True),
+                               tmp_path / "out-2022")
+
+    assert [s["season"] for s in with_2022["hitters"][0]["seasons"]] == [
+        2022, 2023, 2024, 2025, 2026]
+    assert with_2022["hitters"][0]["projection"] == without_2022["hitters"][0]["projection"]
+    assert with_2022["backtest"]["hitters_scored"] == 1
+    assert with_2022["backtest"] == without_2022["backtest"]
 
 
 def test_blank_stats_in_earlier_seasons_do_not_stop_the_build(tmp_path):
@@ -904,7 +950,8 @@ def test_the_backtest_scores_hitters_with_250_pa_in_2026_whom_every_method_can_p
         .batting("returner01", 2024, G=120, AB=400, R=50, H=100, HR=10, BB=40)
         .savant_batting("returner01", 2026, G=90, AB=300)
         .person("comeback01", "Cal", "Comeback")
-        .batting("comeback01", 2022, G=120, AB=400)
+        # He's 2022's whole league, which the snapshot covers, so his line fits Base Runs.
+        .batting("comeback01", 2022, G=120, AB=400, R=50, H=100, HR=10, BB=40)
         .savant_batting("comeback01", 2026, G=90, AB=300)
         .not_in_lahman("Rio", "Rookie", mlbam_id=800123)
         .savant_batting(800123, 2026, G=90, AB=300)
@@ -1569,11 +1616,11 @@ def test_lahmans_lines_and_every_name_and_id_are_not_marked_mlbam(tmp_path):
     [hitter] = snapshot["hitters"]
     assert {row["season"]: marks(("hitters", 0, "seasons", i), row)
             for i, row in enumerate(hitter["seasons"])} == {
-        2024: {False}, 2025: {False}, 2026: {True},
+        2023: {False}, 2024: {False}, 2025: {False}, 2026: {True},
     }
     assert {row["season"]: marks(("league", i), row)
             for i, row in enumerate(snapshot["league"])} == {
-        2024: {False}, 2025: {False}, 2026: {True},
+        2022: {False}, 2023: {False}, 2024: {False}, 2025: {False}, 2026: {True},
     }
     assert {key: ("hitters", 0, key) in marked for key in ("mlbam_id", "lahman_id", "name")} == {
         "mlbam_id": False, "lahman_id": False, "name": False,

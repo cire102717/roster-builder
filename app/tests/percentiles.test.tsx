@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { renderRoute, shownRows, spokenRows } from './routes.tsx'
+import { hex, renderRoute, shownRows, spokenRows } from './routes.tsx'
 
 /** What the hitting percentiles read in a projected line. */
 type Hitting = Pick<ProjectedSeason, 'pa' | 'ab' | 'doubles' | 'triples' | 'hr' | 'bb' | 'so' | 'woba'>
@@ -475,14 +475,6 @@ function colorsOf(label: string) {
 /** The colors a sighted reader sees `bar` in, as #RRGGBB: its fill's, and its marker's ring's. */
 function colorsOfBar({ fill, marker }: Bar) {
   return { fill: hex(getComputedStyle(fill).backgroundColor), ring: hex(getComputedStyle(marker).borderTopColor) }
-}
-
-/** A computed color, rgb(r, g, b), as #RRGGBB, or as it is if it isn't one. */
-function hex(color: string) {
-  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1)
-  return channels
-    ? `#${channels.map((channel) => Number(channel).toString(16).padStart(2, '0')).join('').toUpperCase()}`
-    : color
 }
 
 /** Each row of a percentile table by its label, with what `describe` says of its bar if it has

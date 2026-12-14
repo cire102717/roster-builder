@@ -14,6 +14,11 @@ export function whole(value: number | undefined): number | undefined {
   return Math.abs(value % 1) === 0.5 && nearest % 2 !== 0 ? nearest - 1 : nearest
 }
 
+/** A projection's reliability, as the board writes it: to two decimals, 0.86. */
+export function reliabilityText(reliability: number): string {
+  return reliability.toFixed(2)
+}
+
 /** A median of values stored to one decimal, such as Projected WAR (approx.): to one decimal,
  * or two when it falls halfway between two tenths. 1.4, 0.75. */
 export function medianOfTenths(value: number): string {

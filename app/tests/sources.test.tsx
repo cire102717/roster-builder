@@ -1,17 +1,22 @@
 /** Seam 4: the Data & Sources page, rendered whole from a sample snapshot. */
 
+import { readFileSync } from 'node:fs'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { seasonRange } from '../src/format.ts'
+import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, SNAPSHOT_WITHOUT_DATA, unqualifiedWar } from './routes.tsx'
 
-// The seasons as the pipeline writes them: 2024–25 from Lahman, and 2026 from Savant. The
+// The seasons as the pipeline writes them: 2022–25 from Lahman, and 2026 from Savant. The
 // page only reads where each season came from, so the numbers are left as they are.
 const LEAGUE = { runs_per_out: 0.17, woba_scale: 1.2, woba: 0.315 }
 const WEIGHTS = { ubb: 0.7, hbp: 0.7, singles: 0.9, doubles: 1.25, triples: 1.6, hr: 2.0 }
 const SAMPLE: Snapshot = {
   ...SNAPSHOT_WITHOUT_DATA,
   league: [
+    { season: 2022, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
+    { season: 2023, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
     { season: 2024, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
     { season: 2025, ...LEAGUE, weights: WEIGHTS, source: 'lahman' },
     { season: 2026, ...LEAGUE, weights: WEIGHTS, source: 'savant' },
@@ -25,9 +30,9 @@ test("the Data & Sources page credits the Lahman database, with what it's used f
     'Adapted from the Lahman Baseball Database, © 1996–2025 SABR, donated by Sean Lahman.',
   )
   expect(lahman.textContent).toContain(
-    "Every hitter's batting lines for 2024–25, each of those seasons' league context, and the earlier lines the " +
-      'backtest projects from. Their names and birth years, and which players count as pitchers, from their games ' +
-      "pitched. Where Lahman and Savant cover the same season, Lahman's lines are used.",
+    "Every hitter's batting lines for 2022–25, which take in the seasons the backtest projects from, and each of " +
+      "those seasons' league context. Their names and birth years, and which players count as pitchers, from their " +
+      "games pitched. Where Lahman and Savant cover the same season, Lahman's lines are used.",
   )
   expect(linkIn(lahman, 'CC BY-SA 3.0')).toBe('https://creativecommons.org/licenses/by-sa/3.0/')
   expect(linkIn(lahman, 'Lahman Baseball Database')).toBe('https://sabr.org/lahman-database/')
@@ -68,6 +73,26 @@ test("the Data & Sources page credits MLBAM for Baseball Savant, with what it's 
       'use of it.',
   )
   expect(linkIn(savant, 'Baseball Savant')).toBe('https://baseballsavant.mlb.com/')
+})
+
+test("the Data & Sources page credits Savant for the seasons the committed snapshot's build read its files for", async () => {
+  // The page works the seasons out by Marcel's rule, and the pipeline reads them by its own, so the manifest, which
+  // names every file the build read, holds the two together.
+  const manifest = JSON.parse(readFileSync('../data/manifest.json', 'utf8')) as { source_sha256: Record<string, string> }
+  const read = Object.keys(manifest.source_sha256)
+    .map((path) => /^savant\/batting-(\d{4})\.csv$/.exec(path)?.[1])
+    .filter((season) => season !== undefined)
+    .map(Number)
+    .sort()
+  renderRoute('/sources', committedSnapshot)
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+  const savant = screen.getByRole('region', { name: 'Baseball Savant' })
+
+  // Every file read holds run values; the latest season's batting lines are the snapshot's, and the rest are compared.
+  expect(savant.textContent).toContain(
+    `Fielding Run Value and baserunning run value for ${seasonRange(read[0]!, read.at(-1)!)},`,
+  )
+  expect(savant.textContent).toContain(`Savant's ${seasonRange(read[0]!, read.at(-2)!)} batting lines are only compared`)
 })
 
 test("the Data & Sources page explains why Savant's files are downloaded by hand", async () => {
