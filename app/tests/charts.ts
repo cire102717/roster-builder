@@ -12,6 +12,7 @@ export function labelsAndPlaces(chart: HTMLElement) {
   return placedLabels(chart).map((label) => [label.textContent, label.style.top, label.style.left])
 }
 
+/** The chart's axis labels: the text beside and under its plot that's placed along an axis. */
 function placedLabels(chart: HTMLElement) {
   return [...chart.querySelectorAll<HTMLElement>('span')].filter((label) => label.style.top || label.style.left)
 }

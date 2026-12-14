@@ -39,9 +39,19 @@ export function asWritten(key: string, value: unknown): string {
  * no snapshot to check IDs against.
  */
 export function readSharedLink(link: Record<string, unknown>, snapshot: Snapshot): LinkReading<SharedSearch> {
+  const { ids: shortlist, ignored } = readIds('shortlist', link.shortlist, namesHitterIn(snapshot))
+  return { search: { shortlist: listOrNone(shortlist) }, ignored }
+}
+
+/** Whether an ID names a hitter in `snapshot`. */
+export function namesHitterIn(snapshot: Snapshot): (id: number) => boolean {
   const onFile = new Set(snapshot.hitters.map((hitter) => hitter.mlbam_id))
-  const { ids: shortlist, ignored } = readIds('shortlist', link.shortlist, (id) => onFile.has(id))
-  return { search: shortlist.length > 0 ? { shortlist } : {}, ignored }
+  return (id) => onFile.has(id)
+}
+
+/** `ids`, or nothing when there are none, as a link leaves out an empty list. */
+export function listOrNone(ids: number[]): number[] | undefined {
+  return ids.length > 0 ? ids : undefined
 }
 
 /**

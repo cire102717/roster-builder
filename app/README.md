@@ -107,7 +107,7 @@ The comparison, at `/compare`, sets two to four hitters from the shortlist side 
 | `shortlist` | The hitters to choose from, as on the board. | `shortlist=682928,677800,665742` |
 | `compare` | The hitters chosen, by MLBAM ID, in the order they were chosen, which the comparison's columns follow. | `compare=677800,682928` |
 
-An ID in `compare` that isn't a whole number, or isn't on the shortlist, is dropped and named in a notice, as on the board. A link that chooses more than four compares the first four, and the notice names who it left out. With fewer than two chosen, the page says how many more to choose and leads back to the shortlist; with no one pinned, it leads to the board.
+An ID in `compare` that isn't a whole number, or names no hitter in the snapshot, is dropped and named in a notice, as on the board (`src/components/link-notice.tsx` writes both). A hitter who isn't on the shortlist is left out, and so is every hitter after the first four, and the notice names them. With fewer than two chosen, the page says how many more to choose. With one hitter pinned, it leads to the board to pin another, and with none, to the board. Each choice replaces the current history entry rather than adding one, so Back leaves the comparison; the board's link to it adds one, so Back returns to the board.
 
 ## Tests
 

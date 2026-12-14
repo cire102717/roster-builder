@@ -6,14 +6,15 @@ import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from
 import type { ClubProfile } from '../club.ts'
 import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
+import { LinkNotice } from '../components/link-notice.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, LIST, medianOfTenths, seasonRange, whole } from '../format.ts'
+import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
-import { readSharedLink, wholeNumber } from '../shared-link.ts'
+import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
 import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
@@ -76,7 +77,7 @@ function Board() {
   const shortlistOnlyBox = useRef<HTMLInputElement>(null)
   const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
   // The comparison, choosing from the shortlist.
-  const toComparison: ComparisonLink = { shortlist: shortlist.length > 0 ? shortlist : undefined }
+  const toComparison: ComparisonLink = { shortlist: listOrNone(shortlist) }
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it. Under
   // shortlist only, unpinning takes their row away too. If they're on the player card, the next
   // hitter takes their place there, or the one before if they were last. Returns whether their
@@ -86,7 +87,7 @@ function Board() {
     const nextShortlist = wasPinned
       ? shortlist.filter((id) => id !== hitter.mlbam_id)
       : [...shortlist, hitter.mlbam_id]
-    update({ shortlist: nextShortlist.length > 0 ? nextShortlist : undefined })
+    update({ shortlist: listOrNone(nextShortlist) })
     const rowGone = wasPinned && shortlistOnly === true
     if (!rowGone || hitter !== current) return { rowGone, onCard: current }
     const index = hitters.indexOf(hitter)
@@ -154,18 +155,7 @@ function Board() {
   return (
     <main>
       <h1>Acquisition board</h1>
-      {ignored.length > 0 && (
-        <p
-          role="alert"
-          className="rounded-md bg-caution px-4 py-2 text-caution-foreground [&_code]:bg-inherit [&_code]:px-0"
-        >
-          This link had values the board can't use, so it's ignored them:{' '}
-          {LIST.formatToParts(ignored).map((part, i) =>
-            part.type === 'element' ? <code key={i}>{part.value}</code> : part.value,
-          )}
-          .
-        </p>
-      )}
+      <LinkNotice page="board" ignored={ignored} />
       <ClubSituation club={club} needs={snapshot.positional_needs} projectedSeason={projectedSeason} />
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
@@ -267,31 +257,31 @@ function Board() {
       {/* The link to the comparison shares the line with whose lines are shown, which has room
           for it on a laptop, so the board's header row stays where it was. */}
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <fieldset className="mb-0">
-        <legend>Show</legend>
-        <label>
-          <input
-            type="radio"
-            name="view"
-            checked={view === 'projection'}
-            onChange={() => update({ view: undefined })}
-          />{' '}
-          {projectedSeason} projection
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="view"
-            checked={view === 'season'}
-            onChange={() => update({ view: 'season' })}
-          />{' '}
-          {snapshot.season} season
-        </label>
-      </fieldset>
-      {/* A new entry in the history, so Back returns to the board. */}
-      <Link to="/compare" search={toComparison} className="type-small">
-        Compare the shortlist
-      </Link>
+        <fieldset className="mb-0">
+          <legend>Show</legend>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              checked={view === 'projection'}
+              onChange={() => update({ view: undefined })}
+            />{' '}
+            {projectedSeason} projection
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="view"
+              checked={view === 'season'}
+              onChange={() => update({ view: 'season' })}
+            />{' '}
+            {snapshot.season} season
+          </label>
+        </fieldset>
+        {/* A new entry in the history, so Back returns to the board. */}
+        <Link to="/compare" search={toComparison} className="type-small">
+          Compare the shortlist
+        </Link>
       </div>
       <p role="status" className="type-small text-muted-foreground">
         Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
