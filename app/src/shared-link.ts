@@ -39,20 +39,33 @@ export function asWritten(key: string, value: unknown): string {
  * no snapshot to check IDs against.
  */
 export function readSharedLink(link: Record<string, unknown>, snapshot: Snapshot): LinkReading<SharedSearch> {
-  const { shortlist: value } = link
-  if (value === undefined || value === '') return { search: {}, ignored: [] }
   const onFile = new Set(snapshot.hitters.map((hitter) => hitter.mlbam_id))
-  const shortlist = new Set<number>()
+  const { ids: shortlist, ignored } = readIds('shortlist', link.shortlist, (id) => onFile.has(id))
+  return { search: shortlist.length > 0 ? { shortlist } : {}, ignored }
+}
+
+/**
+ * The IDs a link's list of them, `value`, gives for `key`, in the order it lists them: each that's a whole number and
+ * that `accepts` takes. Each other is dropped, and named once among the values that can't be used. An ID listed twice
+ * is kept once, and an empty item between commas names no one, neither with a notice. An empty value means none.
+ */
+export function readIds(
+  key: string,
+  value: unknown,
+  accepts: (id: number) => boolean,
+): { ids: number[]; ignored: string[] } {
+  if (value === undefined || value === '') return { ids: [], ignored: [] }
+  const ids = new Set<number>()
   const ignored = new Set<string>()
   // A link writes a list as text with commas between, "682928,677800"; a route's own changes
   // pass it as a list.
   for (const item of Array.isArray(value) ? value : String(value).split(',')) {
     if (item === '') continue
     const id = wholeNumber(item)
-    if (id !== undefined && onFile.has(id)) shortlist.add(id)
-    else ignored.add(asWritten('shortlist', item))
+    if (id !== undefined && accepts(id)) ids.add(id)
+    else ignored.add(asWritten(key, item))
   }
-  return { search: shortlist.size > 0 ? { shortlist: [...shortlist] } : {}, ignored: [...ignored] }
+  return { ids: [...ids], ignored: [...ignored] }
 }
 
 /** `value` as a whole number of 0 or more, if it is one. A link writes it as text, "25"; a

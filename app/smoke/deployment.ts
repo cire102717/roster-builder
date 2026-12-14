@@ -17,6 +17,7 @@ export const PAGES = [
   { path: '/methodology', heading: 'Methodology' },
   { path: '/sources', heading: 'Data & Sources' },
   { path: '/design', heading: 'Design system' },
+  { path: '/compare', heading: 'Comparison' },
 ] as const
 
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */

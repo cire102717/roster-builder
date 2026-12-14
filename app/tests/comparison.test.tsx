@@ -1,0 +1,331 @@
+/** Seam 4: the comparison, in its route rendered whole from a sample snapshot. */
+
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import type { Position } from '../src/positions.ts'
+import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
+import { TAB_STOPS } from '../smoke/tab-stops.ts'
+import { renderRoute, tab } from './routes.tsx'
+
+/** What a sample hitter's 2027 projection says, picked by hand. */
+interface Projected {
+  war: number
+  age: number
+  reliability: number
+  pa: number
+  hr: number
+  sb: number
+  bb: number
+  so: number
+  woba: number
+}
+
+/** A hitter as the pipeline writes one, with their projection and the wOBA of each season they
+ * played picked by hand. The rest is filler, the same for every hitter. */
+function hitter(
+  mlbam_id: number,
+  name: string,
+  position: Position,
+  projected: Projected,
+  wobas: Record<number, number>,
+): Hitter {
+  const { war, age, reliability, ...line } = projected
+  const counts = { g: 140, ab: 500, r: 70, h: 135, doubles: 27, triples: 3, rbi: 70, cs: 3, ibb: 3, hbp: 6, sh: 1,
+    sf: 3, gidp: 10 }
+  return {
+    mlbam_id,
+    lahman_id: null,
+    name,
+    position,
+    team: null,
+    target: false,
+    seasons: Object.entries(wobas).map(([season, woba]) => ({
+      season: Number(season),
+      source: Number(season) === 2026 ? ('savant' as const) : ('lahman' as const),
+      ...counts,
+      pa: 560,
+      hr: 18,
+      sb: 10,
+      bb: 50,
+      so: 120,
+      woba,
+    })),
+    projection: {
+      reliability,
+      baserunning_runs_per_full_season: 0,
+      fielding_runs_per_full_season: 0,
+      seasons: [
+        { season: 2027, age, ...counts, ...line, batting_runs: 2, baserunning_runs: 0, fielding_runs: 0,
+          positional_runs: 0, replacement_runs: 16, war },
+      ],
+    },
+  }
+}
+
+const SAMPLE: Snapshot = {
+  schema_version: 12,
+  built_at: '2026-12-09T17:30:05Z',
+  season: 2026,
+  league: [],
+  war_inputs: {
+    runs_per_nine_innings: 4.544,
+    runs_per_win: 9.82,
+    full_season_pa: 690.5,
+    full_season_outs: 4374,
+    fielding_regression_outs: 10935,
+    baserunning_regression_pa: 1200,
+    pre_abs_framing_factor: 0.73,
+    replacement_runs_per_600_pa: 20,
+    positional_adjustments: [],
+  },
+  upgrade_margin: 1,
+  positional_needs: [],
+  hitters: [
+    hitter(1, 'Ana Ace', 'SS',
+      { war: 5.2, age: 27, reliability: 0.86, pa: 640, hr: 28, sb: 15, bb: 60, so: 120, woba: 0.36 },
+      { 2022: 0.33, 2023: 0.345, 2024: 0.35, 2025: 0.365, 2026: 0.37 }),
+    hitter(2, 'Ben Bat', '1B',
+      { war: 3.1, age: 31, reliability: 0.82, pa: 600, hr: 32, sb: 2, bb: 70, so: 150, woba: 0.35 },
+      { 2022: 0.38, 2023: 0.37, 2024: 0.36, 2025: 0.355, 2026: 0.35 }),
+    hitter(3, 'Cy Mask', 'C',
+      { war: 2.4, age: 29, reliability: 0.75, pa: 480, hr: 15, sb: 1, bb: 40, so: 100, woba: 0.315 },
+      { 2022: 0.3, 2023: 0.31, 2024: 0.32, 2025: 0.31, 2026: 0.32 }),
+    hitter(4, 'Dee Glove', 'SS',
+      { war: 1.8, age: 24, reliability: 0.55, pa: 450, hr: 8, sb: 25, bb: 30, so: 90, woba: 0.3 },
+      { 2025: 0.29, 2026: 0.305 }),
+    hitter(5, 'Eve Eye', '2B',
+      { war: 2, age: 33, reliability: 0.88, pa: 560, hr: 12, sb: 5, bb: 75, so: 80, woba: 0.325 },
+      { 2022: 0.34, 2023: 0.335, 2024: 0.33, 2025: 0.325, 2026: 0.33 }),
+  ],
+  backtest: null,
+}
+
+test('checking two hitters from the shortlist shows their projections side by side, and the link lists them', async () => {
+  const { url } = renderRoute('/compare?shortlist=2,1,3', SAMPLE)
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  // The shortlist, in the order it was pinned.
+  expect(choices(chooser)).toEqual(['Ben Bat', 'Ana Ace', 'Cy Mask'])
+  expect(screen.getByRole('status').textContent).toBe('Choose two hitters to compare.')
+
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ana Ace' }))
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ben Bat' }))
+
+  // In the order they were chosen.
+  expect(gridOf(screen.getByRole('table', { name: '2027 projection' }))).toEqual([
+    ['', 'Ana Ace', 'Ben Bat'],
+    ['Position', 'SS', '1B'],
+    ['Age in 2027', '27', '31'],
+    ['Projected WAR (approx.)', '5.2', '3.1'],
+    ['Reliability', '0.86', '0.82'],
+    ['PA', '640', '600'],
+    ['HR', '28', '32'],
+    ['SB', '15', '2'],
+    ['BB', '60', '70'],
+    ['SO', '120', '150'],
+    ['wOBA', '.360', '.350'],
+  ])
+  expect(url()).toBe('/compare?shortlist=2,1,3&compare=1,2')
+})
+
+test('rendering the comparison from a copied link reproduces it', async () => {
+  const { url } = renderRoute('/compare?shortlist=2,1,3,4', SAMPLE)
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Dee Glove' }))
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ana Ace' }))
+  const link = url()
+  cleanup()
+
+  renderRoute(link, SAMPLE)
+
+  const reopened = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(choices(reopened)).toEqual(['Ben Bat', 'Ana Ace', 'Cy Mask', 'Dee Glove'])
+  expect(checked(reopened)).toEqual(['Ana Ace', 'Cy Mask', 'Dee Glove'])
+  expect(comparedHitters()).toEqual(['Dee Glove', 'Cy Mask', 'Ana Ace'])
+})
+
+test('every trend chart in a comparison is drawn on one set of scales, so the same wOBA sits at the same height in each', async () => {
+  renderRoute('/compare?shortlist=1,2,3,4&compare=1,2,3,4', SAMPLE)
+
+  const trends = await screen.findByRole('region', { name: 'Trends' })
+  expect(within(trends).getAllByRole('heading', { level: 3 }).map((name) => name.textContent)).toEqual([
+    'Ana Ace',
+    'Ben Bat',
+    'Cy Mask',
+    'Dee Glove',
+  ])
+  const [ana, ben, cy, dee] = within(trends).getAllByRole('figure')
+  // From Dee's lowest, .290 in 2025, to Ben's highest, .380 in 2022, rounded out to ticks .020 apart.
+  expect(labelsOf(ana!)).toEqual(
+    ['.280', '.300', '.320', '.340', '.360', '.380', '2022', '2023', '2024', '2025', '2026', '2027'],
+  )
+  for (const chart of [ben, cy, dee]) expect(labelsAndPlaces(chart!)).toEqual(labelsAndPlaces(ana!))
+  // Ana's 2024 and Ben's 2026 were both .350, and Cy's 2022 and Dee's projection are both .300.
+  expect(placeOf(ben!, '2026, .350')![1]).toBe(placeOf(ana!, '2024, .350')![1])
+  expect(placeOf(dee!, '2027 projection, .300')![1]).toBe(placeOf(cy!, '2022, .300')![1])
+})
+
+test("once four hitters are checked, the rest of the shortlist can't be until one is unchecked", async () => {
+  const { url } = renderRoute('/compare?shortlist=1,2,3,4,5&compare=1,2,3', SAMPLE)
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(unavailable(chooser)).toEqual([])
+
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Dee Glove' }))
+
+  expect(unavailable(chooser)).toEqual(['Eve Eye'])
+  expect(url()).toBe('/compare?shortlist=1,2,3,4,5&compare=1,2,3,4')
+
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ben Bat' }))
+
+  expect(unavailable(chooser)).toEqual([])
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Eve Eye' }))
+  expect(comparedHitters()).toEqual(['Ana Ace', 'Cy Mask', 'Dee Glove', 'Eve Eye'])
+})
+
+test("a link's unknown or malformed IDs, and hitters not on the shortlist, are left out of the comparison, with a notice naming them", async () => {
+  // 999 is no hitter's ID, and Eve Eye, 5, isn't pinned. The shortlist's own bad ID is named too.
+  const { url } = renderRoute('/compare?shortlist=1,2,3,x&compare=1,abc,999,5,3', SAMPLE)
+
+  await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.getByRole('alert').textContent).toBe(
+    "This link had values the comparison can't use, so it's ignored them: " +
+      'shortlist=x, compare=abc, compare=999, and compare=5.',
+  )
+  expect(comparedHitters()).toEqual(['Ana Ace', 'Cy Mask'])
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Ben Bat' }))
+
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(url()).toBe('/compare?shortlist=1,2,3&compare=1,3,2')
+})
+
+test('a link that chooses more than four hitters compares the first four, with a notice naming who it left out', async () => {
+  const { url } = renderRoute('/compare?shortlist=1,2,3,4,5&compare=5,4,3,2,1', SAMPLE)
+
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.getByRole('alert').textContent).toBe(
+    'This link chose more than four hitters, and a comparison takes at most four, so it left out Ana Ace.',
+  )
+  expect(comparedHitters()).toEqual(['Eve Eye', 'Dee Glove', 'Cy Mask', 'Ben Bat'])
+  expect(checked(chooser)).toEqual(['Ben Bat', 'Cy Mask', 'Dee Glove', 'Eve Eye'])
+  expect(unavailable(chooser)).toEqual(['Ana Ace'])
+
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
+
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(url()).toBe('/compare?shortlist=1,2,3,4,5&compare=5,4,2')
+})
+
+test('a link that chooses one hitter says to choose another, and leads back to the shortlist', async () => {
+  renderRoute('/compare?shortlist=1,2,3&compare=2', SAMPLE)
+
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(checked(chooser)).toEqual(['Ben Bat'])
+  expect(screen.queryByRole('table', { name: '2027 projection' })).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Choose one more hitter to compare.')
+  expect(screen.getByRole('link', { name: 'Back to the shortlist' }).getAttribute('href')).toBe(
+    '/?shortlist=1,2,3&shortlistOnly=true',
+  )
+
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
+
+  expect(screen.getByRole('status').textContent).toBe('')
+  expect(comparedHitters()).toEqual(['Ben Bat', 'Cy Mask'])
+})
+
+test('with no one on the shortlist, the comparison leads to the board to pin hitters', async () => {
+  renderRoute('/compare', SAMPLE)
+
+  await screen.findByRole('heading', { level: 1, name: 'Comparison' })
+  expect(screen.queryByRole('group', { name: 'Choose two to four hitters from the shortlist' })).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('No hitters are pinned to the shortlist. Pin two to four on the board to compare them.')
+  expect(screen.getByRole('link', { name: 'the board' }).getAttribute('href')).toBe('/')
+  expect(screen.queryByRole('link', { name: 'Back to the shortlist' })).toBeNull()
+})
+
+test('the comparison works by keyboard: Tab reaches each hitter that can be chosen, and Space chooses one, keeping focus', async () => {
+  renderRoute('/compare?shortlist=1,2,3,4,5&compare=1,2,3', SAMPLE)
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  screen.getByRole('link', { name: 'Back to the shortlist' }).focus()
+
+  tab()
+  tab()
+  tab()
+  tab()
+
+  const dee = within(chooser).getByRole('checkbox', { name: 'Dee Glove' })
+  expect(document.activeElement).toBe(dee)
+
+  // Space on a checkbox clicks it.
+  fireEvent.click(dee)
+
+  expect(document.activeElement).toBe(dee)
+  expect(comparedHitters()).toEqual(['Ana Ace', 'Ben Bat', 'Cy Mask', 'Dee Glove'])
+  // Eve Eye can't be chosen now, so Tab passes her by.
+  expect(tabStopsIn(screen.getByRole('main'))).toEqual(['Back to the shortlist', 'Ana Ace', 'Ben Bat', 'Cy Mask', 'Dee Glove'])
+})
+
+test('the five-minute flow: filter the board, pin hitters to the shortlist, and compare four', async () => {
+  const { url } = renderRoute('/', SAMPLE)
+  const board = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Minimum age in 2027' }), { target: { value: '25' } })
+  for (const name of ['Eve Eye', 'Ana Ace', 'Cy Mask', 'Ben Bat']) {
+    fireEvent.click(within(board).getByRole('button', { name: `Pin ${name}` }))
+  }
+  fireEvent.click(screen.getByRole('link', { name: 'Compare the shortlist' }))
+
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(choices(chooser)).toEqual(['Eve Eye', 'Ana Ace', 'Cy Mask', 'Ben Bat'])
+  for (const name of ['Ana Ace', 'Ben Bat', 'Cy Mask', 'Eve Eye']) {
+    fireEvent.click(within(chooser).getByRole('checkbox', { name }))
+  }
+
+  expect(comparedHitters()).toEqual(['Ana Ace', 'Ben Bat', 'Cy Mask', 'Eve Eye'])
+  expect(within(screen.getByRole('region', { name: 'Trends' })).getAllByRole('figure')).toHaveLength(4)
+  expect(url()).toBe('/compare?shortlist=5,1,3,2&compare=1,2,3,5')
+})
+
+/** The hitters `chooser` offers, in order, by the labels of their checkboxes. */
+function choices(chooser: HTMLElement) {
+  return within(chooser)
+    .getAllByRole<HTMLInputElement>('checkbox')
+    .map((box) => box.labels?.[0]?.textContent?.trim())
+}
+
+/** The hitters checked in `chooser`, in the order it offers them. */
+function checked(chooser: HTMLElement) {
+  return within(chooser)
+    .getAllByRole<HTMLInputElement>('checkbox')
+    .filter((box) => box.checked)
+    .map((box) => box.labels?.[0]?.textContent?.trim())
+}
+
+/** The hitters in `chooser` that can't be checked. */
+function unavailable(chooser: HTMLElement) {
+  return within(chooser)
+    .getAllByRole<HTMLInputElement>('checkbox')
+    .filter((box) => box.disabled)
+    .map((box) => box.labels?.[0]?.textContent?.trim())
+}
+
+/** The hitters the comparison sets side by side, in order. */
+function comparedHitters() {
+  const [header] = gridOf(screen.getByRole('table', { name: '2027 projection' }))
+  return header!.slice(1)
+}
+
+/** What Tab reaches in `region`, in order, each by its name: a link by its text, and a checkbox by its label. */
+function tabStopsIn(region: HTMLElement) {
+  return [...region.querySelectorAll<HTMLElement>(TAB_STOPS)].map((control) =>
+    control instanceof HTMLInputElement ? control.labels?.[0]?.textContent?.trim() : control.textContent,
+  )
+}
+
+/** Each row of `table` as the text of its cells, header cells included. */
+function gridOf(table: HTMLElement) {
+  return within(table)
+    .getAllByRole('row')
+    .map((row) => [...row.children].map((cell) => cell.textContent))
+}

@@ -1,9 +1,10 @@
-import { createFileRoute, useLocation } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
 import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
 import type { ClubProfile } from '../club.ts'
+import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
@@ -74,6 +75,8 @@ function Board() {
   const searchBox = useRef<HTMLInputElement>(null)
   const shortlistOnlyBox = useRef<HTMLInputElement>(null)
   const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
+  // The comparison, choosing from the shortlist.
+  const toComparison: ComparisonLink = { shortlist: shortlist.length > 0 ? shortlist : undefined }
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it. Under
   // shortlist only, unpinning takes their row away too. If they're on the player card, the next
   // hitter takes their place there, or the one before if they were last. Returns whether their
@@ -261,7 +264,10 @@ function Board() {
           </a>
         )}
       </div>
-      <fieldset>
+      {/* The link to the comparison shares the line with whose lines are shown, which has room
+          for it on a laptop, so the board's header row stays where it was. */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <fieldset className="mb-0">
         <legend>Show</legend>
         <label>
           <input
@@ -282,6 +288,11 @@ function Board() {
           {snapshot.season} season
         </label>
       </fieldset>
+      {/* A new entry in the history, so Back returns to the board. */}
+      <Link to="/compare" search={toComparison} className="type-small">
+        Compare the shortlist
+      </Link>
+      </div>
       <p role="status" className="type-small text-muted-foreground">
         Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
         sorted by {sortColumn.name}, {sortColumn.reads[direction]}.

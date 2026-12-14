@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { TrendChart, trendScales } from '../src/components/trend-chart.tsx'
 import type { Hitter } from '../src/snapshot/snapshot.gen.ts'
+import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
 
 test("two hitters' charts drawn on one set of scales share their wOBA axis, so the same wOBA sits at the same height in both", () => {
   // Both hit .340 in 2024: the slugger in an off year, the slap hitter in a career year.
@@ -86,27 +87,6 @@ function hitter(name: string, wobas: Record<number, number>, projected: number):
       ],
     },
   }
-}
-
-/** The chart's axis labels, as a sighted reader reads them: the wOBA axis, bottom to top, then the seasons. Each is
- * placed along its axis. */
-function labelsOf(chart: HTMLElement) {
-  return placedLabels(chart).map((label) => label.textContent)
-}
-
-/** Each of the chart's axis labels with where it's placed along its axis. */
-function labelsAndPlaces(chart: HTMLElement) {
-  return placedLabels(chart).map((label) => [label.textContent, label.style.top, label.style.left])
-}
-
-function placedLabels(chart: HTMLElement) {
-  return [...chart.querySelectorAll<HTMLElement>('span')].filter((label) => label.style.top || label.style.left)
-}
-
-/** Where the chart draws the point that reads `value` when hovered. */
-function placeOf(chart: HTMLElement, value: string) {
-  const point = [...chart.querySelectorAll('circle')].find((circle) => circle.querySelector('title')?.textContent === value)
-  return point && [point.getAttribute('cx'), point.getAttribute('cy')]
 }
 
 /** The season each of the chart's points stands for, by where it's drawn across. */
