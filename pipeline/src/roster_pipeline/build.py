@@ -26,6 +26,7 @@ from roster_pipeline.models import (
     WarInputs,
     WobaWeights,
     club_profile_schema,
+    contract_rows_schema,
     snapshot_schema,
 )
 
@@ -60,7 +61,9 @@ SNAPSHOT_FILE = "snapshot.json"
 SCHEMA_FILE = "snapshot.schema.json"
 MANIFEST_FILE = "manifest.json"
 CLUB_SCHEMA_FILE = "club.schema.json"
-WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE)
+CONTRACTS_SCHEMA_FILE = "contracts.schema.json"
+WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE,
+                 CONTRACTS_SCHEMA_FILE)
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -130,6 +133,8 @@ def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: date
     (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
     (out_dir / MANIFEST_FILE).write_text(manifest.model_dump_json(indent=2) + "\n")
     (out_dir / CLUB_SCHEMA_FILE).write_text(json.dumps(club_profile_schema(), indent=2) + "\n")
+    (out_dir / CONTRACTS_SCHEMA_FILE).write_text(
+        json.dumps(contract_rows_schema(), indent=2) + "\n")
     return snapshot, manifest
 
 

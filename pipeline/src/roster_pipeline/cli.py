@@ -34,8 +34,8 @@ def main() -> None:
     snapshot, manifest = build(args.sources, args.out, club=_club(),
                                built_at=datetime.now(UTC).replace(microsecond=0),
                                pipeline_sha=pipeline_sha)
-    print(f"Wrote snapshot.json, snapshot.schema.json, manifest.json and club.schema.json to "
-          f"{args.out}")
+    print(f"Wrote snapshot.json, snapshot.schema.json, manifest.json, club.schema.json and "
+          f"contracts.schema.json to {args.out}")
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
     check = manifest.overlap_check
     for season in check.seasons:

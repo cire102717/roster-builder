@@ -24,9 +24,9 @@ A refresh rebuilds the snapshot from updated sources and opens it as a `data:` P
 
 The refresh stops at the first step that fails, and opens a PR only if every step passes. Whatever stops it, Ctrl-C included, it ends on `main` with the committed files and deletes any branch it pushed. If GitHub can't be reached to delete it, it says how to:
 
-1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json` and `data/club.schema.json` at the repo root, for the club in `data/club.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check) and every other check the build makes. The committed files stay as they were.
+1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json`, `data/club.schema.json` and `data/contracts.schema.json` at the repo root, for the club in `data/club.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check) and every other check the build makes. The committed files stay as they were.
 2. **Compare.** If the snapshot and the manifest are the same as the committed ones, apart from when and by which pipeline commit they were built, there's nothing to refresh, and the committed files are put back. A manifest that changed alone still makes a PR, such as when a source file changes but the snapshot doesn't, so the committed manifest always traces the snapshot to the files it was last built from.
-3. **CI.** It commits the four files to a new `data/refresh-<date>-<time>` branch, pushes it and runs `ci.yml` on it through its manual trigger, so the checks are CI's own, not a copy. If any of them fails, it deletes the branch from GitHub and keeps it locally to look at. The ruleset's two other required checks, Smoke tests and Vercel, need a deployment, so they run on the PR, and it can't merge until they pass.
+3. **CI.** It commits the five files to a new `data/refresh-<date>-<time>` branch, pushes it and runs `ci.yml` on it through its manual trigger, so the checks are CI's own, not a copy. If any of them fails, it deletes the branch from GitHub and keeps it locally to look at. The ruleset's two other required checks, Smoke tests and Vercel, need a deployment, so they run on the PR, and it can't merge until they pass.
 4. **PR.** It opens a PR into `main`, titled `data: refresh the snapshot, built <date>`, with a link to the CI run and the diff summary, then goes back to `main`.
 
 A refresh changes data, not code. If the snapshot's schema changed, the app's generated types no longer match it and CI fails. A schema change comes through a pipeline PR first.
@@ -44,7 +44,7 @@ The PR's description compares the refreshed snapshot and manifest with the commi
 
 ### Building without a PR
 
-`uv run build-snapshot` writes the same four files without a branch or a PR. It's for pipeline changes, whose PR carries the snapshot they rebuild. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it. It also reports how many players are unmatched and what the overlap check found.
+`uv run build-snapshot` writes the same five files without a branch or a PR. It's for pipeline changes, whose PR carries the snapshot they rebuild. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it. It also reports how many players are unmatched and what the overlap check found.
 
 If the schema changed, regenerate the app's types from `app/` with `pnpm gen:types`. The app's tests fail until you do.
 
@@ -87,6 +87,45 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
 - **Each line's source:** every season line and league context says where it came from, `"source": "lahman"` or `"source": "savant"`, so a reader can tell the snapshot's 2026 lines from its 2022–25 ones. That's what marks them [in the schema](#data-license).
+
+## Contract rows
+
+`data/contracts.json` holds a contract row for each target, curated by hand (ADR-0002), listed by MLBAM ID. `src/roster_pipeline/models.py` defines a row's shape, and the build writes its JSON Schema to `data/contracts.schema.json`, so an editor can check rows against it as they're written. The build doesn't read the rows yet; #85 brings contracts into the snapshot.
+
+A row holds:
+
+- **`mlbam_id` and `name`:** the hitter, with their name exactly as the snapshot gives it, so a reviewer can tell whose row it is.
+- **`team`:** their team as of the lockout, by its abbreviation as Savant writes it, such as `PHI`, with the reports that say so. It's `null` for a free agent, and only for one.
+- **`contract`:** one of these four `kind`s:
+  - **`free agent`:** no contract for 2027, with the reports that say so.
+  - **`team control`:** its `last_season`, the last before they can become a free agent, with the reports that state it.
+  - **`estimated team control`:** team control that no report states. It has no year and no sources. The pipeline will work its last season out as their debut year in the Chadwick register plus six, and the board will badge it as estimated.
+  - **`guaranteed contract`:**
+    - `salaries`: each guaranteed season from 2027 on, with the reported average annual value. Year-by-year breakdowns mostly come from the databases ruled out below.
+    - `options`: any on the seasons after those, each `club`, `player`, `mutual` or `vesting`, with its `price` and `buyout`.
+    - `opt_outs_after`: the seasons after which they can opt out.
+    - the reports for all of it.
+
+Each source is cited as the club profile's are: the report's title, publisher, URL and the day it was published. Money is in whole dollars.
+
+### The contract check
+
+CI's contract check, `src/roster_pipeline/contracts.py`, checks the committed rows against the committed snapshot. It lists every problem, each by its row, and fails on:
+
+- **A row the schema doesn't allow,** such as one with a key it doesn't define.
+- **A fact with no source:** a team, a free agent, team control or a guaranteed contract whose `sources` is empty.
+- **A team that doesn't fit the contract:** a free agent with a team, or anyone else without one.
+- **A guaranteed contract whose seasons don't follow one another:** the guaranteed seasons, then the options, with no gap or repeat. There must be at least one guaranteed season, and the first must be 2027, the first projected season. By the lockout, every 2027 option has been decided, so it's either a guaranteed season or gone.
+- **An opt-out that isn't between two guaranteed seasons:** one before an option season would be a player's choice on someone else's option, and one before 2027 was decided before the lockout.
+- **Team control that ends before 2027.** The hitter would be a free agent.
+- **A row that doesn't match the snapshot:** a row for a hitter who isn't a target, for an MLBAM ID the snapshot doesn't have, or with a name that isn't the snapshot's, which usually means a mistyped ID. A second row for the same hitter fails too.
+- **A source rows never cite:** Spotrac, Cot's (on Baseball Prospectus), FanGraphs or Baseball-Reference, or MLB Trade Rumors' arbitration projections, which are any page on its site whose path mentions both arbitration and projections.
+
+A target with no row isn't a problem yet. When contracts enter the snapshot, the build will require a row for every target.
+
+### Drafting and review
+
+Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need. Its description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The owner checks every row before the PR merges.
 
 ## The overlap check
 
@@ -307,7 +346,8 @@ uv run pytest
 - `tests/test_pool.py` checks the positional needs and the pool for a fake club, `tests/fake_club.py`, on hitters whose positions, teams, 2026 PA and 2027 Projected WAR (approx.) are picked by hand: a position where the club has no hitter, a club's best equal to the median, a hitter exactly at the upgrade margin, a tenth short of it and a tenth over it. A build of sample files checks that the snapshot records the needs and marks the targets. Every other build in the tests is for the fake club too.
 - `tests/test_refresh.py` checks the diff summary on sample snapshots, built from the same sample files. A test that needs a projection or a backtest error to move by a set amount writes it into the built snapshot. It also drives the refresh with git and GitHub faked. They're system edges, like the source files and the clock, so the fake stands in for them and nothing else. The build stopping, an unchanged snapshot and manifest, CI failing, and git or gh failing or Ctrl-C after the push each stop it before a PR is opened, and each deletes the branch and leaves the committed files in place. The real `git` and `gh` calls, in `src/roster_pipeline/git_repo.py`, aren't run by the tests.
 - `tests/test_club.py` checks the club profile as the pipeline reads it: a competitive window that ends before it starts is rejected.
-- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models, and the same for the committed club profile and its schema. It fails if the pipeline's code names the club, by the name or abbreviation in its profile. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
+- `tests/test_contract_rows.py` checks the contract check on rows and snapshot hitters written by hand: a well-formed row of each kind, and a row that fails each of its rules.
+- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models, and the same for the committed club profile and contract rows and their schemas. The committed rows must pass the contract check against the committed snapshot. It fails if the pipeline's code names the club, by the name or abbreviation in its profile. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license
 

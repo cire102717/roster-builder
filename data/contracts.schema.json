@@ -1,0 +1,311 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "description": "A public report a figure is taken from.",
+      "properties": {
+        "title": {
+          "description": "The report's title, which a link to it reads.",
+          "title": "Title",
+          "type": "string"
+        },
+        "publisher": {
+          "description": "Who published it.",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "description": "The day it was published.",
+          "format": "date",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "publisher",
+        "url",
+        "published"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "ContractOption": {
+      "additionalProperties": false,
+      "description": "An option on a season, with its price and the buyout owed if it's declined.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "club",
+            "player",
+            "mutual",
+            "vesting"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "price": {
+          "title": "Price",
+          "type": "integer"
+        },
+        "buyout": {
+          "title": "Buyout",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "season",
+        "kind",
+        "price",
+        "buyout"
+      ],
+      "title": "ContractOption",
+      "type": "object"
+    },
+    "ContractRow": {
+      "additionalProperties": false,
+      "description": "A target's contract, as a contract row records it.",
+      "properties": {
+        "mlbam_id": {
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The hitter's name as the snapshot gives it, so a reviewer can tell whose row it is.",
+          "title": "Name",
+          "type": "string"
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TeamAsOfLockout"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Their team as of the lockout. Null for a free agent, and only for one."
+        },
+        "contract": {
+          "discriminator": {
+            "mapping": {
+              "estimated team control": "#/$defs/EstimatedTeamControl",
+              "free agent": "#/$defs/FreeAgent",
+              "guaranteed contract": "#/$defs/GuaranteedContract",
+              "team control": "#/$defs/TeamControl"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FreeAgent"
+            },
+            {
+              "$ref": "#/$defs/TeamControl"
+            },
+            {
+              "$ref": "#/$defs/EstimatedTeamControl"
+            },
+            {
+              "$ref": "#/$defs/GuaranteedContract"
+            }
+          ],
+          "title": "Contract"
+        }
+      },
+      "required": [
+        "mlbam_id",
+        "name",
+        "team",
+        "contract"
+      ],
+      "title": "ContractRow",
+      "type": "object"
+    },
+    "EstimatedTeamControl": {
+      "additionalProperties": false,
+      "description": "Team control that no report states. The pipeline works its last season out from the\nhitter's debut year, and the board badges it as estimated.",
+      "properties": {
+        "kind": {
+          "const": "estimated team control",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "EstimatedTeamControl",
+      "type": "object"
+    },
+    "FreeAgent": {
+      "additionalProperties": false,
+      "description": "A hitter with no contract for the first projected season.",
+      "properties": {
+        "kind": {
+          "const": "free agent",
+          "title": "Kind",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "sources"
+      ],
+      "title": "FreeAgent",
+      "type": "object"
+    },
+    "GuaranteedContract": {
+      "additionalProperties": false,
+      "description": "A guaranteed contract: each remaining guaranteed season, the options on the seasons after\nthem, and the seasons after which the hitter can opt out.",
+      "properties": {
+        "kind": {
+          "const": "guaranteed contract",
+          "title": "Kind",
+          "type": "string"
+        },
+        "salaries": {
+          "items": {
+            "$ref": "#/$defs/GuaranteedSeason"
+          },
+          "minItems": 1,
+          "title": "Salaries",
+          "type": "array"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ContractOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "opt_outs_after": {
+          "description": "The seasons after which the hitter can opt out.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Opt Outs After",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "salaries",
+        "options",
+        "opt_outs_after",
+        "sources"
+      ],
+      "title": "GuaranteedContract",
+      "type": "object"
+    },
+    "GuaranteedSeason": {
+      "additionalProperties": false,
+      "description": "A guaranteed season and its salary: the contract's reported average annual value.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "dollars": {
+          "title": "Dollars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "season",
+        "dollars"
+      ],
+      "title": "GuaranteedSeason",
+      "type": "object"
+    },
+    "TeamAsOfLockout": {
+      "additionalProperties": false,
+      "description": "The team a hitter was on when the lockout began, and the reports that say so.",
+      "properties": {
+        "abbreviation": {
+          "description": "The team's abbreviation as Baseball Savant writes it, such as LAD.",
+          "title": "Abbreviation",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "abbreviation",
+        "sources"
+      ],
+      "title": "TeamAsOfLockout",
+      "type": "object"
+    },
+    "TeamControl": {
+      "additionalProperties": false,
+      "description": "Team control through `last_season`, as a report states it.",
+      "properties": {
+        "kind": {
+          "const": "team control",
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_season": {
+          "description": "The last season before the hitter can become a free agent.",
+          "title": "Last Season",
+          "type": "integer"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "last_season",
+        "sources"
+      ],
+      "title": "TeamControl",
+      "type": "object"
+    }
+  },
+  "description": "The contract rows, one for each target, by MLBAM ID (ADR-0002).",
+  "items": {
+    "$ref": "#/$defs/ContractRow"
+  },
+  "title": "ContractRows",
+  "type": "array"
+}

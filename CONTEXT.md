@@ -93,6 +93,10 @@ _Avoid_: deal
 **Contract status**:
 How a season's salary is set: pre-arbitration, arbitration year 1–3, guaranteed, or option year.
 
+**Contract row**:
+The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. Claude drafts it, and a person checks it before it merges.
+_Avoid_: contract entry, contract record
+
 **Team control**:
 The seasons before a hitter can become a free agent, when their salary is set by the pre-arbitration and arbitration rules. Its last three seasons are arbitration years 1–3.
 _Avoid_: club control, years of control, service time
@@ -238,6 +242,9 @@ _Avoid_: update, reload, sync
 
 **Overlap check**:
 A comparison of Lahman and Savant counting stats for seasons both sources cover. A refresh fails if they disagree beyond a tolerance.
+
+**Contract check**:
+CI's check that every contract row is well formed, cites its sources and is for a target.
 
 **Unmatched player**:
 A player whose IDs can't be linked across sources. Listed in the provenance manifest, never dropped silently.
