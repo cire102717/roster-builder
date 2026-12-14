@@ -122,6 +122,10 @@ test('the Data & Sources page credits the contract sources and says how contract
       'last season of their team control; or each guaranteed season of their contract, with its options and ' +
       'opt-outs.',
   )
+  expect(contracts.textContent).toContain(
+    "None. Each report remains its publisher's: a row records a contract's terms in its own words and links to " +
+      'the report rather than copying it.',
+  )
   expect(within(contracts).getByRole('heading', { level: 3, name: 'Curated by hand' })).toBeTruthy()
   expect(contracts.textContent).toContain(
     'No source of contract data can be used without scraping, so the rows are curated by hand, for the targets ' +

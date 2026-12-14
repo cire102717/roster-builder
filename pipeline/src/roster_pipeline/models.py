@@ -102,8 +102,11 @@ class ClubProfile(StrictModel):
 # Contract rows are curated by hand, one for each target, from news reports and club
 # announcements (ADR-0002).
 
-# The reports a fact in a contract row is taken from. Every fact a row states cites one.
-Sources = Annotated[list[Citation], Field(min_length=1)]
+# The reports a team or a contract in a contract row is taken from: at least one.
+Citations = Annotated[list[Citation], Field(min_length=1, description="The reports it's taken "
+                                                                      "from.")]
+# Money in a contract row, in whole dollars.
+Dollars = Annotated[int, Field(ge=0)]
 
 
 class TeamAsOfLockout(StrictModel):
@@ -111,14 +114,14 @@ class TeamAsOfLockout(StrictModel):
 
     abbreviation: str = Field(description="The team's abbreviation as Baseball Savant writes it, "
                                           "such as LAD.")
-    sources: Sources
+    sources: Citations
 
 
 class FreeAgent(StrictModel):
     """A hitter with no contract for the first projected season."""
 
     kind: Literal["free agent"]
-    sources: Sources
+    sources: Citations
 
 
 class TeamControl(StrictModel):
@@ -127,7 +130,7 @@ class TeamControl(StrictModel):
     kind: Literal["team control"]
     last_season: int = Field(description="The last season before the hitter can become a free "
                                          "agent.")
-    sources: Sources
+    sources: Citations
 
 
 class EstimatedTeamControl(StrictModel):
@@ -141,16 +144,17 @@ class GuaranteedSeason(StrictModel):
     """A guaranteed season and its salary: the contract's reported average annual value."""
 
     season: int
-    dollars: int
+    dollars: Dollars = Field(description="The contract's reported average annual value.")
 
 
 class ContractOption(StrictModel):
     """An option on a season, with its price and the buyout owed if it's declined."""
 
     season: int
-    kind: Literal["club", "player", "mutual", "vesting"]
-    price: int
-    buyout: int
+    kind: Literal["club", "player", "mutual", "vesting"] = Field(
+        description="Who decides it. A vesting option counts as a club option.")
+    price: Dollars = Field(description="The season's salary if the option is exercised.")
+    buyout: Dollars = Field(description="What's owed if it's declined.")
 
 
 class GuaranteedContract(StrictModel):
@@ -158,10 +162,12 @@ class GuaranteedContract(StrictModel):
     them, and the seasons after which the hitter can opt out."""
 
     kind: Literal["guaranteed contract"]
-    salaries: list[GuaranteedSeason] = Field(min_length=1)
-    options: list[ContractOption]
+    salaries: list[GuaranteedSeason] = Field(
+        min_length=1, description="Each guaranteed season from the first projected season on.")
+    options: list[ContractOption] = Field(description="The options on the seasons after the "
+                                                      "guaranteed ones.")
     opt_outs_after: list[int] = Field(description="The seasons after which the hitter can opt out.")
-    sources: Sources
+    sources: Citations
 
     @model_validator(mode="after")
     def _seasons_follow_one_another(self) -> "GuaranteedContract":
@@ -197,7 +203,7 @@ def _listed(seasons: Sequence[int]) -> str:
 class ContractRow(StrictModel):
     """A target's contract, as a contract row records it."""
 
-    mlbam_id: int
+    mlbam_id: int = Field(description="The hitter's MLBAM ID, as the snapshot gives it.")
     name: str = Field(description="The hitter's name as the snapshot gives it, so a reviewer "
                                   "can tell whose row it is.")
     team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
@@ -213,6 +219,12 @@ class ContractRow(StrictModel):
         if not free_agent and self.team is None:
             raise ValueError("only a free agent has no team as of the lockout")
         return self
+
+    def citations(self) -> list[Citation]:
+        """Every report the row cites, for its team and its contract."""
+        team = self.team.sources if self.team else []
+        contract = [] if isinstance(self.contract, EstimatedTeamControl) else self.contract.sources
+        return team + contract
 
 
 class ContractRows(RootModel[list[ContractRow]]):

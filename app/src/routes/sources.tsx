@@ -96,6 +96,10 @@ function Sources() {
           nothing yet, as a free agent; the last season of their team control; or each guaranteed season of their
           contract, with its options and opt-outs.
         </Entry>
+        <Entry label="License">
+          None. Each report remains its publisher's: a row records a contract's terms in its own words and links to
+          the report rather than copying it.
+        </Entry>
         <h3>Curated by hand</h3>
         <p>
           No source of contract data can be used without scraping, so the rows are curated by hand, for the targets

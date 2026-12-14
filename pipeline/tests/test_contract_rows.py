@@ -2,6 +2,7 @@
 names the row it's in, so one run of the check lists everything to fix."""
 
 import json
+from collections.abc import Sequence
 
 from roster_pipeline.contracts import contract_row_problems
 from roster_pipeline.models import Hitter
@@ -44,8 +45,8 @@ def check(*rows: dict, hitters: list[Hitter]) -> list[str]:
 
 
 def test_well_formed_rows_for_targets_have_no_problems():
-    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff"),
-               hitter(4, "Cal Catcher")]
+    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"),
+               hitter(3, "Lee Leadoff", team="SEA"), hitter(4, "Cal Catcher", team="TEX")]
     rows = [
         {"mlbam_id": 1, "name": "Sam Slugger",
          "team": {"abbreviation": "BOS", "sources": [report("slugger-signs")]},
@@ -160,7 +161,10 @@ def test_a_row_citing_a_contract_database_or_mlbtrs_arbitration_projections_is_a
         3: "https://blogs.fangraphs.com/the-slugger-deal/",
         4: "https://www.baseball-reference.com/players/s/sluggsa01.shtml",
         5: "https://www.mlbtraderumors.com/2026/10/mlb-arbitration-salary-projections-2027.html",
-        6: "https://www.mlbtraderumors.com/2026/11/red-sox-avoid-arbitration-with-sam-slugger.html",
+        6: "https://www.mlbtraderumors.com/2026/10/projected-arbitration-salaries-for-2027.html",
+        7: "https://www.mlbtraderumors.com/2026/10/arb-projections-2027.html",
+        8: "https://www.mlbtraderumors.com/Arbitration-Projections.html",
+        9: "https://www.mlbtraderumors.com/2026/11/red-sox-avoid-arbitration-with-sam-slugger.html",
     }
     hitters = [hitter(mlbam_id, f"Hitter {mlbam_id}") for mlbam_id in cited]
     rows = [team_control(mlbam_id, f"Hitter {mlbam_id}") for mlbam_id in cited]
@@ -171,8 +175,11 @@ def test_a_row_citing_a_contract_database_or_mlbtrs_arbitration_projections_is_a
         f"Row {mlbam_id}, Hitter {mlbam_id} ({mlbam_id}): {cited[mlbam_id]} is {source}, which "
         f"contract rows never cite."
         for mlbam_id, source in [(1, "Spotrac"), (2, "Cot's"), (3, "FanGraphs"),
-                                 (4, "Baseball-Reference"),
-                                 (5, "MLB Trade Rumors' arbitration projections")]
+                                 (4, "Baseball-Reference")]
+    ] + [
+        f"Row {mlbam_id}, Hitter {mlbam_id} ({mlbam_id}): {cited[mlbam_id]} is MLB Trade Rumors' "
+        f"arbitration projections, which contract rows never cite."
+        for mlbam_id in (5, 6, 7, 8)
     ]
 
 
@@ -190,8 +197,8 @@ def test_a_free_agent_with_a_team_or_anyone_else_without_one_is_a_problem():
     ]
 
 
-def guaranteed(mlbam_id: int, name: str, salaries: list[int], options: list[int] = (),
-               opt_outs_after: list[int] = ()) -> dict:
+def guaranteed(mlbam_id: int, name: str, salaries: Sequence[int], options: Sequence[int] = (),
+               opt_outs_after: Sequence[int] = ()) -> dict:
     """A row for a hitter on a guaranteed contract: $20 million for each season in `salaries`,
     club options on `options`, and opt-outs after `opt_outs_after`."""
     return {"mlbam_id": mlbam_id, "name": name,
@@ -231,7 +238,7 @@ def test_a_guaranteed_contract_whose_seasons_dont_follow_one_another_is_a_proble
 
 def test_an_opt_out_that_isnt_between_two_guaranteed_seasons_is_a_problem():
     # The hitter opts out of the guaranteed seasons after it. One before an option season would
-    # be a player's choice on a club's option, and one before 2027 was decided before the
+    # be the player's choice on the team's option, and one before 2027 was decided before the
     # lockout.
     hitters = [hitter(mlbam_id, f"Hitter {mlbam_id}") for mlbam_id in range(1, 5)]
 
@@ -266,4 +273,30 @@ def test_a_contract_that_doesnt_start_from_the_first_projected_season_is_a_probl
         "their first projected season, 2027.",
         "Row 5, Hitter 5 (5): their guaranteed seasons start in 2028, but a row gives them from "
         "their first projected season, 2027.",
+    ]
+
+
+def test_a_negative_salary_option_price_or_buyout_is_a_problem():
+    hitters = [hitter(1, "Sam Slugger")]
+    row = guaranteed(1, "Sam Slugger", [2027], options=[2028])
+    row["contract"]["salaries"][0]["dollars"] = -1
+    row["contract"]["options"][0] |= {"price": -1, "buyout": -1}
+
+    assert check(row, hitters=hitters) == [
+        f"Row 1, Sam Slugger (1): contract.guaranteed contract.{field}: Input should be greater "
+        f"than or equal to 0."
+        for field in ["salaries.0.dollars", "options.0.price", "options.0.buyout"]
+    ]
+
+
+def test_a_team_no_hitter_in_the_snapshot_plays_for_is_a_problem():
+    # Most likely a mistyped abbreviation, which would decide wrongly whether a hitter is on the
+    # club once contracts enter the snapshot.
+    hitters = [hitter(1, "Sam Slugger", team="BOS"), hitter(2, "Pat Slapper", team="SEA")]
+    mistyped = team_control(1, "Sam Slugger")
+    mistyped["team"]["abbreviation"] = "BSN"
+    moved = team_control(2, "Pat Slapper")
+
+    assert check(mistyped, moved, hitters=hitters) == [
+        "Row 1, Sam Slugger (1): no hitter in the snapshot plays for BSN.",
     ]

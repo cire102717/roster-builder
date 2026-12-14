@@ -3,13 +3,12 @@ is for a target in the snapshot (ADR-0002)."""
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 
 from pydantic import HttpUrl, ValidationError
 from pydantic_core import ErrorDetails
 
-from roster_pipeline.models import (Citation, ContractRow, EstimatedTeamControl,
-                                    GuaranteedContract, Hitter, TeamControl)
+from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, TeamControl
 
 
 def _on(url: HttpUrl, domain: str) -> bool:
@@ -25,47 +24,56 @@ NEVER_CITED: dict[str, Callable[[HttpUrl], bool]] = {
     "Cot's": lambda url: _on(url, "baseballprospectus.com") and "/cots" in (url.path or ""),
     "FanGraphs": lambda url: _on(url, "fangraphs.com"),
     "Baseball-Reference": lambda url: _on(url, "baseball-reference.com"),
+    # Any page whose path mentions both arbitration, or arb, and projections, in any case and
+    # either order. A news report that happens to match can be swapped for another.
     "MLB Trade Rumors' arbitration projections": lambda url: (
         _on(url, "mlbtraderumors.com")
-        and bool(re.search(r"arbitration.*projection|projection.*arbitration", url.path or ""))),
+        and all(re.search(word, url.path or "", re.IGNORECASE) for word in ("arb", "project"))),
 }
 
 
-def contract_row_problems(rows: str, hitters: Sequence[Hitter]) -> list[str]:
-    """Every problem with `rows`, the rows file's text, against the snapshot's `hitters`, or
-    nothing if there are none. Each problem names its row. A malformed row is reported, and
-    the rows after it are still checked."""
+def contract_row_problems(rows_json: str, hitters: Sequence[Hitter]) -> list[str]:
+    """Every problem with the rows in `rows_json`, the rows file's text, against the snapshot's
+    `hitters`, or nothing if there are none. Each problem names its row. A malformed row is
+    reported, and the rows after it are still checked."""
     by_id = {hitter.mlbam_id: hitter for hitter in hitters}
+    teams = {hitter.team for hitter in hitters if hitter.team is not None}
     # The number of the first row for each hitter.
     first_rows: dict[int, int] = {}
     problems = []
-    for number, raw in enumerate(json.loads(rows), start=1):
+    for number, raw in enumerate(json.loads(rows_json), start=1):
+        label = _label(number, raw)
         try:
             row = ContractRow.model_validate(raw)
         except ValidationError as error:
-            problems.extend(f"{_label(number, raw)}: {_problem(detail)}."
-                            for detail in error.errors())
+            problems.extend(f"{label}: {_problem(detail)}." for detail in error.errors())
             continue
-        hitter = by_id.get(row.mlbam_id)
         if row.mlbam_id in first_rows:
-            problems.append(f"{_label(number, raw)}: row {first_rows[row.mlbam_id]} is for them "
-                            f"too.")
+            problems.append(f"{label}: row {first_rows[row.mlbam_id]} is for them too.")
             continue
         first_rows[row.mlbam_id] = number
-        if hitter is None:
-            problems.append(f"{_label(number, raw)}: no hitter in the snapshot has this MLBAM ID.")
-        elif hitter.name != row.name:
-            problems.append(f"{_label(number, raw)}: the snapshot's hitter with this MLBAM ID is "
-                            f"{hitter.name}.")
-        elif not hitter.target:
-            problems.append(f"{_label(number, raw)}: they aren't a target in the snapshot.")
-        if hitter is not None and (problem := _starts_late_or_early(row, hitter)):
-            problems.append(f"{_label(number, raw)}: {problem}.")
-        problems.extend(f"{_label(number, raw)}: {citation.url} is {source}, which contract rows "
-                        f"never cite."
-                        for citation in _citations(row)
-                        for source, matches in NEVER_CITED.items() if matches(citation.url))
+        problems.extend(f"{label}: {problem}."
+                        for problem in _against_snapshot(row, by_id.get(row.mlbam_id), teams))
     return problems
+
+
+def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str]) -> Iterator[str]:
+    """What's wrong with a well-formed `row` against the snapshot: against its `hitter`, if the
+    snapshot has them, and the `teams` the snapshot's hitters play for."""
+    if hitter is None:
+        yield "no hitter in the snapshot has this MLBAM ID"
+    elif hitter.name != row.name:
+        yield f"the snapshot's hitter with this MLBAM ID is {hitter.name}"
+    elif not hitter.target:
+        yield "they aren't a target in the snapshot"
+    if row.team is not None and row.team.abbreviation not in teams:
+        yield f"no hitter in the snapshot plays for {row.team.abbreviation}"
+    if hitter is not None and (problem := _starts_late_or_early(row, hitter)):
+        yield problem
+    for citation in row.citations():
+        for source, matches in NEVER_CITED.items():
+            if matches(citation.url):
+                yield f"{citation.url} is {source}, which contract rows never cite"
 
 
 def _starts_late_or_early(row: ContractRow, hitter: Hitter) -> str | None:
@@ -80,13 +88,6 @@ def _starts_late_or_early(row: ContractRow, hitter: Hitter) -> str | None:
         return (f"their guaranteed seasons start in {contract.salaries[0].season}, but a row gives "
                 f"them from their first projected season, {first}")
     return None
-
-
-def _citations(row: ContractRow) -> list[Citation]:
-    """Every report `row` cites, for its team and its contract."""
-    team = row.team.sources if row.team else []
-    contract = [] if isinstance(row.contract, EstimatedTeamControl) else row.contract.sources
-    return team + contract
 
 
 def _problem(detail: ErrorDetails) -> str:

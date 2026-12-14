@@ -106,26 +106,27 @@ A row holds:
     - `opt_outs_after`: the seasons after which they can opt out.
     - the reports for all of it.
 
-Each source is cited as the club profile's are: the report's title, publisher, URL and the day it was published. Money is in whole dollars.
+Each source is cited as the club profile's are: the report's title, publisher, URL and the day it was published. Money is in whole dollars, never negative.
 
 ### The contract check
 
 CI's contract check, `src/roster_pipeline/contracts.py`, checks the committed rows against the committed snapshot. It lists every problem, each by its row, and fails on:
 
 - **A row the schema doesn't allow,** such as one with a key it doesn't define.
-- **A fact with no source:** a team, a free agent, team control or a guaranteed contract whose `sources` is empty.
-- **A team that doesn't fit the contract:** a free agent with a team, or anyone else without one.
+- **A team or contract with no source:** a team, a free agent, team control or a guaranteed contract whose `sources` is empty.
+- **A team that doesn't fit:** a free agent with a team, or anyone else without one. A team no hitter in the snapshot plays for fails too, since it's most likely mistyped, and #85 uses the team to tell the club's own hitters.
+- **Negative money:** a salary, an option's price or its buyout below zero.
 - **A guaranteed contract whose seasons don't follow one another:** the guaranteed seasons, then the options, with no gap or repeat. There must be at least one guaranteed season, and the first must be 2027, the first projected season. By the lockout, every 2027 option has been decided, so it's either a guaranteed season or gone.
 - **An opt-out that isn't between two guaranteed seasons:** one before an option season would be a player's choice on someone else's option, and one before 2027 was decided before the lockout.
 - **Team control that ends before 2027.** The hitter would be a free agent.
 - **A row that doesn't match the snapshot:** a row for a hitter who isn't a target, for an MLBAM ID the snapshot doesn't have, or with a name that isn't the snapshot's, which usually means a mistyped ID. A second row for the same hitter fails too.
-- **A source rows never cite:** Spotrac, Cot's (on Baseball Prospectus), FanGraphs or Baseball-Reference, or MLB Trade Rumors' arbitration projections, which are any page on its site whose path mentions both arbitration and projections.
+- **A source rows never cite:** Spotrac, Cot's (on Baseball Prospectus), FanGraphs or Baseball-Reference, or MLB Trade Rumors' arbitration projections, which are any page on its site whose path mentions both "arb" and "project", in any case. A news report that happens to match can be swapped for another, and review catches a report that quotes the projections.
 
 A target with no row isn't a problem yet. When contracts enter the snapshot, the build will require a row for every target.
 
 ### Drafting and review
 
-Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need. Its description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The owner checks every row before the PR merges.
+Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need. Its description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The maintainer checks every row before the PR merges.
 
 ## The overlap check
 

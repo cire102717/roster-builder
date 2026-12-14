@@ -46,6 +46,7 @@
           "type": "integer"
         },
         "kind": {
+          "description": "Who decides it. A vesting option counts as a club option.",
           "enum": [
             "club",
             "player",
@@ -56,10 +57,14 @@
           "type": "string"
         },
         "price": {
+          "description": "The season's salary if the option is exercised.",
+          "minimum": 0,
           "title": "Price",
           "type": "integer"
         },
         "buyout": {
+          "description": "What's owed if it's declined.",
+          "minimum": 0,
           "title": "Buyout",
           "type": "integer"
         }
@@ -78,6 +83,7 @@
       "description": "A target's contract, as a contract row records it.",
       "properties": {
         "mlbam_id": {
+          "description": "The hitter's MLBAM ID, as the snapshot gives it.",
           "title": "Mlbam Id",
           "type": "integer"
         },
@@ -159,6 +165,7 @@
           "type": "string"
         },
         "sources": {
+          "description": "The reports it's taken from.",
           "items": {
             "$ref": "#/$defs/Citation"
           },
@@ -184,6 +191,7 @@
           "type": "string"
         },
         "salaries": {
+          "description": "Each guaranteed season from the first projected season on.",
           "items": {
             "$ref": "#/$defs/GuaranteedSeason"
           },
@@ -192,6 +200,7 @@
           "type": "array"
         },
         "options": {
+          "description": "The options on the seasons after the guaranteed ones.",
           "items": {
             "$ref": "#/$defs/ContractOption"
           },
@@ -207,6 +216,7 @@
           "type": "array"
         },
         "sources": {
+          "description": "The reports it's taken from.",
           "items": {
             "$ref": "#/$defs/Citation"
           },
@@ -234,6 +244,8 @@
           "type": "integer"
         },
         "dollars": {
+          "description": "The contract's reported average annual value.",
+          "minimum": 0,
           "title": "Dollars",
           "type": "integer"
         }
@@ -255,6 +267,7 @@
           "type": "string"
         },
         "sources": {
+          "description": "The reports it's taken from.",
           "items": {
             "$ref": "#/$defs/Citation"
           },
@@ -285,6 +298,7 @@
           "type": "integer"
         },
         "sources": {
+          "description": "The reports it's taken from.",
           "items": {
             "$ref": "#/$defs/Citation"
           },
