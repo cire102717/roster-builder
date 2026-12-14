@@ -1,23 +1,24 @@
 import { percentileStep } from '../design/tokens.ts'
 import { baseballDecimal, ordinal, whole } from '../format.ts'
-import { projectedLine, seasonLine } from '../lines.ts'
+import { lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
+import { trendScales } from '../trend.ts'
 import { Reliability } from './reliability.tsx'
+import { TrendChart } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen. In v1 it holds what the projection says about them; v2 adds their last five seasons,
- * the contract and the surplus breakdown.
+ * screen: what the projection says about them, and their last five seasons with the trend that
+ * leads to it. v2 adds the contract and the surplus breakdown next.
  */
 export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Snapshot }) {
   const latestSeason = snapshot.season
   const projectedSeason = firstProjectedSeason(latestSeason)
   const projected = projectedLine(hitter, projectedSeason)
   const percentiles = percentilesOf(snapshot, hitter)
-  const last = seasonLine(hitter, latestSeason)
   // The longest bar is the hitter's best season, or one win if none reaches it.
   const scale = Math.max(1, ...hitter.projection.seasons.map(({ war }) => war))
   return (
@@ -43,9 +44,7 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
             </p>
           )}
           <table>
-            <caption>
-              {latestSeason} line and {projectedSeason} projection
-            </caption>
+            <caption>Last five seasons and {projectedSeason} projection</caption>
             <thead>
               <tr>
                 <th scope="col">Season</th>
@@ -58,23 +57,20 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
               </tr>
             </thead>
             <tbody>
-              {(
-                [
-                  [latestSeason, last],
-                  [projectedSeason, projected],
-                ] as const
-              ).map(([year, line]) => (
-                <tr key={year}>
-                  <th scope="row">{year}</th>
-                  {/* A hitter can be projected without having played in the latest season. */}
+              {/* Only the seasons the hitter played: a hitter can be projected without having
+                  played in the latest season. */}
+              {[...lastSeasons(hitter, latestSeason), projected].map((line) => (
+                <tr key={line.season}>
+                  <th scope="row">{line.season}</th>
                   {LINE.map(([label, field]) => (
-                    <td key={label}>{line ? whole(line[field]) : '–'}</td>
+                    <td key={label}>{whole(line[field])}</td>
                   ))}
-                  <td>{line ? baseballDecimal(line.woba, 3) : '–'}</td>
+                  <td>{baseballDecimal(line.woba, 3)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <TrendChart hitter={hitter} latestSeason={latestSeason} scales={trendScales([hitter], latestSeason)} />
         </>
       )}
       <table>

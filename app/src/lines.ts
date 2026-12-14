@@ -8,6 +8,15 @@ export function seasonLine(hitter: Hitter, season: number): HitterSeason | undef
   return hitter.seasons.find((line) => line.season === season)
 }
 
+/** How many seasons, the latest last, the player card shows a hitter's lines for. */
+export const SEASONS_SHOWN = 5
+
+/** The hitter's lines in the last five seasons up to `latestSeason`, oldest first: only the
+ * seasons they played. */
+export function lastSeasons(hitter: Hitter, latestSeason: number): HitterSeason[] {
+  return hitter.seasons.filter(({ season }) => season > latestSeason - SEASONS_SHOWN && season <= latestSeason)
+}
+
 /** The hitter's PA in `season`. A hitter with no line for it had none. */
 export function paIn(hitter: Hitter, season: number): number {
   return seasonLine(hitter, season)?.pa ?? 0

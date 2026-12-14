@@ -7,12 +7,12 @@ import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { renderRoute, rowsOf, spokenRows, termsOf, unqualifiedWar } from './routes.tsx'
 
-// Three hitters as the pipeline writes them, with real lines: 2025 from Lahman, 2026
+// Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
 // (approx.), and a full season of their baserunning and fielding. The projections'
 // later seasons are left out, and so are the league context and the backtest, which
 // the board doesn't show. They're listed by MLBAM ID, as the pipeline lists them.
-// Durán debuted in 2026, so Lahman doesn't have him yet.
+// Durán debuted in 2026, so Lahman doesn't have him yet, and Abreu in 2023.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
   schema_version: 12,
@@ -69,6 +69,10 @@ const SAMPLE: Snapshot = {
       team: 'BOS',
       target: false,
       seasons: [
+        { season: 2023, source: 'lahman', g: 28, pa: 85, ab: 76, r: 10, h: 24, doubles: 6, triples: 0, hr: 2,
+          rbi: 14, sb: 3, cs: 1, bb: 9, so: 23, ibb: 0, hbp: 0, sh: 0, sf: 0, gidp: 0, woba: 0.375 },
+        { season: 2024, source: 'lahman', g: 132, pa: 447, ab: 399, r: 59, h: 101, doubles: 33, triples: 2, hr: 15,
+          rbi: 58, sb: 8, cs: 3, bb: 40, so: 125, ibb: 0, hbp: 3, sh: 0, sf: 5, gidp: 7, woba: 0.335 },
         { season: 2025, source: 'lahman', g: 115, pa: 417, ab: 373, r: 53, h: 92, doubles: 17, triples: 0, hr: 22,
           rbi: 69, sb: 6, cs: 3, bb: 40, so: 101, ibb: 5, hbp: 0, sh: 1, sf: 3, gidp: 8, woba: 0.333 },
         { season: 2026, source: 'savant', g: 157, pa: 679, ab: 597, r: 81, h: 148, doubles: 38, triples: 4, hr: 24,
@@ -95,6 +99,12 @@ const SAMPLE: Snapshot = {
       team: 'WSH',
       target: false,
       seasons: [
+        { season: 2022, source: 'lahman', g: 90, pa: 302, ab: 284, r: 33, h: 70, doubles: 12, triples: 2, hr: 2,
+          rbi: 21, sb: 7, cs: 4, bb: 5, so: 50, ibb: 0, hbp: 9, sh: 2, sf: 2, gidp: 5, woba: 0.267 },
+        { season: 2023, source: 'lahman', g: 151, pa: 614, ab: 563, r: 83, h: 138, doubles: 28, triples: 6, hr: 18,
+          rbi: 64, sb: 47, cs: 4, bb: 32, so: 118, ibb: 2, hbp: 13, sh: 3, sf: 3, gidp: 7, woba: 0.306 },
+        { season: 2024, source: 'lahman', g: 138, pa: 602, ab: 541, r: 79, h: 133, doubles: 29, triples: 6, hr: 20,
+          rbi: 65, sb: 31, cs: 12, bb: 40, so: 128, ibb: 3, hbp: 16, sh: 1, sf: 4, gidp: 4, woba: 0.322 },
         { season: 2025, source: 'lahman', g: 144, pa: 635, ab: 580, r: 92, h: 149, doubles: 35, triples: 5, hr: 19,
           rbi: 60, sb: 31, cs: 3, bb: 37, so: 125, ibb: 1, hbp: 14, sh: 1, sf: 3, gidp: 5, woba: 0.323 },
         { season: 2026, source: 'savant', g: 152, pa: 654, ab: 579, r: 93, h: 151, doubles: 30, triples: 4, hr: 33,
@@ -499,24 +509,86 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
   ])
 })
 
-test("the player card sets the hitter's 2026 line against their 2027 projection", async () => {
+test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {
   await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
-  expect(rowsOf(within(card).getByRole('table', { name: '2026 line and 2027 projection' }))).toEqual([
+  expect(rowsOf(within(card).getByRole('table', { name: 'Last five seasons and 2027 projection' }))).toEqual([
+    { Season: '2022', PA: '302', HR: '2', SB: '7', BB: '5', SO: '50', wOBA: '.267' },
+    { Season: '2023', PA: '614', HR: '18', SB: '47', BB: '32', SO: '118', wOBA: '.306' },
+    { Season: '2024', PA: '602', HR: '20', SB: '31', BB: '40', SO: '128', wOBA: '.322' },
+    { Season: '2025', PA: '635', HR: '19', SB: '31', BB: '37', SO: '125', wOBA: '.323' },
     { Season: '2026', PA: '654', HR: '33', SB: '34', BB: '57', SO: '158', wOBA: '.357' },
     { Season: '2027', PA: '590', HR: '23', SB: '27', BB: '46', SO: '128', wOBA: '.340' },
   ])
 })
 
-test("the player card marks a 2026 line the hitter doesn't have", async () => {
-  // Projected from earlier seasons, without a game in 2026.
-  const [, , abrams] = SAMPLE.hitters
-  await openBoard({ ...SAMPLE, hitters: [{ ...abrams!, seasons: abrams!.seasons.filter((s) => s.season !== 2026) }] })
+test('the player card lists only the seasons the hitter played', async () => {
+  const [, abreu, abrams] = SAMPLE.hitters
+  const seasons = () =>
+    rowsOf(
+      within(screen.getByRole('region', { name: 'Player card' })).getByRole('table', {
+        name: 'Last five seasons and 2027 projection',
+      }),
+    ).map(({ Season }) => Season)
+
+  // Abreu debuted in 2023.
+  const board = await openBoard(SAMPLE)
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  expect(seasons()).toEqual(['2023', '2024', '2025', '2026', '2027'])
+  cleanup()
+
+  // Out for 2023 and for 2026, as after two surgeries. He's top-ranked, so he's on the card.
+  await openBoard({
+    ...SAMPLE,
+    hitters: [abreu!, { ...abrams!, seasons: abrams!.seasons.filter((s) => s.season !== 2023 && s.season !== 2026) }],
+  })
+  expect(seasons()).toEqual(['2022', '2024', '2025', '2027'])
+})
+
+test('the player card charts the trend in wOBA, which a screen reader reads as the list of values', async () => {
+  const board = await openBoard(SAMPLE)
+
+  const card = () => screen.getByRole('region', { name: 'Player card' })
+  expect(within(card()).getByRole('figure').querySelector('figcaption')?.textContent).toBe(
+    'wOBA by season, then the 2027 projection at reliability 0.86',
+  )
+  within(card()).getByRole('img', {
+    name:
+      'wOBA by season for CJ Abrams: 2022, .267; 2023, .306; 2024, .322; 2025, .323; 2026, .357; ' +
+      'then the 2027 projection, .340, at reliability 0.86.',
+  })
+
+  // A low reliability is badged, as it is elsewhere, and said.
+  fireEvent.click(within(board).getByRole('button', { name: 'Rodolfo Durán' }))
+  expect(within(card()).getByRole('figure').querySelector('figcaption')?.textContent).toBe(
+    'wOBA by season, then the 2027 projection at reliability 0.27 Low',
+  )
+  within(card()).getByRole('img', {
+    name: 'wOBA by season for Rodolfo Durán: 2026, .236; then the 2027 projection, .293, at reliability 0.27, which is low.',
+  })
+})
+
+test("the trend is drawn in the data palette's first color, with the projection's point left open", async () => {
+  await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
-  const [season] = rowsOf(within(card).getByRole('table', { name: '2026 line and 2027 projection' }))
-  expect(season).toEqual({ Season: '2026', PA: '–', HR: '–', SB: '–', BB: '–', SO: '–', wOBA: '–' })
+  const chart = within(card).getByRole('img', { name: /^wOBA by season/ })
+  // data-1, Okabe and Ito's blue, on the white page.
+  expect(hex(getComputedStyle(chart.querySelector('path')!).stroke)).toBe('#0072B2')
+  expect(
+    [...chart.querySelectorAll('circle')].map((point) => {
+      const { stroke, fill } = getComputedStyle(point)
+      return `${point.querySelector('title')?.textContent}: ${hex(stroke)} around ${hex(fill)}`
+    }),
+  ).toEqual([
+    '2022, .267: #0072B2 around #0072B2',
+    '2023, .306: #0072B2 around #0072B2',
+    '2024, .322: #0072B2 around #0072B2',
+    '2025, .323: #0072B2 around #0072B2',
+    '2026, .357: #0072B2 around #0072B2',
+    '2027 projection, .340: #0072B2 around #FFFFFF',
+  ])
 })
 
 test('the player card shows Projected WAR (approx.) for each season Marcel projects', async () => {
@@ -1183,6 +1255,14 @@ function follow() {
 /** The name on whatever has focus. */
 function focusedName() {
   return document.activeElement?.textContent
+}
+
+/** A computed color, rgb(r, g, b), as #RRGGBB, or as it is if it isn't one. */
+function hex(color: string) {
+  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1)
+  return channels
+    ? `#${channels.map((channel) => Number(channel).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+    : color
 }
 
 /** The hitter the player card shows. */

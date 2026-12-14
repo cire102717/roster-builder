@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
 import { seasonRange } from '../format.ts'
+import { MARCEL_WEIGHTS } from '../marcel.ts'
 
 export const Route = createFileRoute('/sources')({
   head: () => ({ meta: [{ title: 'Data & Sources · roster-builder' }] }),
@@ -13,7 +14,10 @@ function Sources() {
   const { snapshot, club } = Route.useRouteContext()
   // Savant fills the snapshot's season, which Lahman hasn't published yet.
   const savantSeason = snapshot.season
-  const seasons = snapshot.league.map((league) => league.season)
+  // Savant's files cover the seasons Marcel projects from, for their run values. Lahman covers them too, all but the
+  // latest.
+  const savantSeasons = seasonRange(savantSeason - MARCEL_WEIGHTS.length + 1, savantSeason)
+  const overlapSeasons = seasonRange(savantSeason - MARCEL_WEIGHTS.length + 1, savantSeason - 1)
   const lahmanSeasons = snapshot.league.filter((league) => league.source === 'lahman').map((league) => league.season)
   return (
     <main>
@@ -29,8 +33,8 @@ function Sources() {
           Adapted from the <a href={LAHMAN.url}>{LAHMAN.name}</a>, {LAHMAN.copyright}, donated by Sean Lahman.
         </Entry>
         <Entry label="Used for">
-          Every hitter's batting lines for {spanOf(lahmanSeasons)}, each of those seasons' league context, and the
-          earlier lines the backtest projects from. Their names and birth years, and which players count as pitchers,
+          Every hitter's batting lines for {spanOf(lahmanSeasons)}, which take in the seasons the backtest projects
+          from, and each of those seasons' league context. Their names and birth years, and which players count as pitchers,
           from their games pitched. Where Lahman and Savant cover the same season, Lahman's lines are used.
         </Entry>
         <Entry label="License">
@@ -60,9 +64,9 @@ function Sources() {
         <Entry label="Used for">
           Each hitter's {savantSeason} batting lines, until Lahman publishes {savantSeason}, and their position, from
           their outs at each position in {savantSeason}. Their {savantSeason} team, the one Savant lists them under
-          for their baserunning. Their Fielding Run Value and baserunning run value for{' '}
-          {spanOf(seasons)}, which Projected WAR (approx.) adds. {savantSeason}'s league context and run environment.
-          Savant's {spanOf(lahmanSeasons)} batting lines are only compared with Lahman's, to prove the two agree, and
+          for their baserunning. Their Fielding Run Value and baserunning run value for {savantSeasons}, which
+          Projected WAR (approx.) adds. {savantSeason}'s league context and run environment. Savant's {overlapSeasons}{' '}
+          batting lines are only compared with Lahman's, to prove the two agree, and
           give the backtest its {savantSeason - 1} league context.
         </Entry>
         <Entry label="License">
