@@ -25,7 +25,12 @@ export function createAppRouter({
     parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)),
     stringifySearch: (search) => {
       const written = Object.entries(search).filter(([, value]) => value !== undefined)
-      const text = new URLSearchParams(written.map(([key, value]) => [key, String(value)])).toString()
+      // A list, such as the shortlist's IDs, is written with commas between, which a query
+      // allows as they are: "shortlist=682928,677800" rather than "682928%2C677800". A "%"
+      // typed into a search is written as "%25", so only a comma reads as "%2C".
+      const text = new URLSearchParams(written.map(([key, value]) => [key, String(value)]))
+        .toString()
+        .replaceAll('%2C', ',')
       return text ? `?${text}` : ''
     },
   })

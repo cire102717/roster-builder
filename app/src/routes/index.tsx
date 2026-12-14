@@ -1,21 +1,26 @@
 import { createFileRoute, useLocation } from '@tanstack/react-router'
-import { Fragment, type KeyboardEvent, type ReactNode, useRef, useState } from 'react'
+import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
-import { type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
+import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
 import type { ClubProfile } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
+import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, LIST, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
+import { readSharedLink } from '../shared-link.ts'
 import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
+  // The board's link, typed for its changes. The board reads its link itself as it renders
+  // (below), the shortlist with it, whose IDs are checked against the snapshot, which isn't
+  // to hand here.
+  validateSearch: (search: Record<string, unknown>): BoardLink => readLink(search, SORTS).search,
   component: Board,
 })
 
@@ -26,13 +31,18 @@ function Board() {
   const { snapshot, club } = Route.useRouteContext()
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
-  const { search, ignored } = readLink(useLocation({ select: (location) => location.search }), SORTS)
-  const { q = '', position, minAge, maxAge, minPa, need, pool, view = 'projection' } = search
+  const link = useLocation({ select: (location) => location.search })
+  const board = readLink(link, SORTS)
+  const shared = readSharedLink(link, snapshot)
+  const search: BoardLink = { ...board.search, ...shared.search }
+  const ignored = [...board.ignored, ...shared.ignored]
+  const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, view = 'projection' } = search
+  const { shortlist = [] } = search
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
   // each keystroke.
-  const update = (changes: BoardSearch) =>
+  const update = (changes: BoardLink) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
@@ -40,7 +50,7 @@ function Board() {
   const columns = view === 'projection' ? projectionView : seasonView
   // A link says only what differs from the default view, even when the link it came from
   // spelled a default out.
-  const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardSearch): BoardSearch => {
+  const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardLink): BoardLink => {
     const column = columnFor(sort)
     return {
       ...filters,
@@ -59,8 +69,33 @@ function Board() {
     update(changes)
     setChosen(null)
   }
+  // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it.
+  const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
+  const togglePin = (hitter: Hitter) => {
+    const pinned = isPinned(hitter)
+      ? shortlist.filter((id) => id !== hitter.mlbam_id)
+      : [...shortlist, hitter.mlbam_id]
+    update({ shortlist: pinned.length > 0 ? pinned : undefined })
+  }
   const buttons = useRef(new Map<number, HTMLButtonElement>())
+  const pins = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
+  const shortlistOnlyBox = useRef<HTMLInputElement>(null)
+  // A pin on the board pins its hitter, or unpins them, without choosing them for the player
+  // card. Under shortlist only, unpinning takes their row away. If they're on the player card,
+  // the next hitter takes their place there, or the one before if they were last. Focus on
+  // their pin goes to the pin of whoever's on the player card, or to Shortlist only when no
+  // one's left, rather than back to the start of the page.
+  const pinFromBoard = (hitter: Hitter, index: number) => (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    togglePin(hitter)
+    if (shortlistOnly === undefined || !isPinned(hitter)) return
+    const next = hitter === current ? (hitters[index + 1] ?? hitters[index - 1]) : current
+    if (hitter === current) setChosen(next?.mlbam_id ?? null)
+    if (document.activeElement !== event.currentTarget) return
+    if (next) pins.current.get(next.mlbam_id)?.focus()
+    else shortlistOnlyBox.current?.focus()
+  }
   // Focus goes to a hitter's name on the board.
   const focusHitter = (hitter: Hitter) => buttons.current.get(hitter.mlbam_id)?.focus()
   // The arrow keys move through the hitters, taking focus and the player card with them.
@@ -159,6 +194,15 @@ function Board() {
           />{' '}
           Pool only
         </label>
+        <label>
+          <input
+            ref={shortlistOnlyBox}
+            type="checkbox"
+            checked={shortlistOnly === true}
+            onChange={(event) => changeFilters({ shortlistOnly: event.target.checked || undefined })}
+          />{' '}
+          Shortlist only ({shortlist.length} pinned)
+        </label>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <fieldset className="mb-0 flex-wrap">
@@ -248,6 +292,11 @@ function Board() {
                   {/* The header stays on screen while the board scrolls down, and the hitter's name
                       while it scrolls across. */}
                   {header(name, 'sticky top-0 left-0 z-20 text-left')}
+                  {/* Named for assistive technology. The pins under it say what they do, so the
+                      column is no wider than they are, and wOBA still shows on a laptop. */}
+                  <th scope="col" className="sticky top-0 z-10 px-1">
+                    <span className="sr-only">Shortlist</span>
+                  </th>
                   {header(positionColumn, 'sticky top-0 z-10')}
                   {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
@@ -286,6 +335,21 @@ function Board() {
                         {hitter.name}
                       </button>
                     </th>
+                    <td className="px-1">
+                      {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
+                          right after their name. */}
+                      <PinButton
+                        hitter={hitter}
+                        pinned={isPinned(hitter)}
+                        onClick={pinFromBoard(hitter, index)}
+                        tabIndex={hitter === current ? 0 : -1}
+                        compact
+                        ref={(pin) => {
+                          if (pin) pins.current.set(hitter.mlbam_id, pin)
+                          else pins.current.delete(hitter.mlbam_id)
+                        }}
+                      />
+                    </td>
                     <td>{hitter.position}</td>
                     <td>{shownTeam(hitter.team, club.abbreviation)}</td>
                     {columns.map((column) => (
@@ -298,7 +362,14 @@ function Board() {
             {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
-        {current && <PlayerCard hitter={current} snapshot={snapshot} />}
+        {current && (
+          <PlayerCard
+            hitter={current}
+            snapshot={snapshot}
+            pinned={isPinned(current)}
+            onPinClick={() => togglePin(current)}
+          />
+        )}
       </div>
     </main>
   )

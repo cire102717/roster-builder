@@ -291,3 +291,24 @@ test('pool only lists only the targets, and counts only them', () => {
   expect(names(hitters)).toEqual(['Ann Target', 'Cal Target'])
   expect(counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 1 })
 })
+
+test("shortlist only lists only the pinned hitters, in the board's order, and counts only them", () => {
+  const ann = hitter('Ann Pinned', { position: 'C', projected: { war: 3 } })
+  const ben = hitter('Ben Unpinned', { position: 'C', projected: { war: 4 } })
+  const cal = hitter('Cal Pinned', { position: 'DH', target: true, projected: { war: 2 } })
+  const dee = hitter('Dee Pinned', { position: 'DH', projected: { war: 1 } })
+  const snapshot = snapshotOf(ann, ben, cal, dee)
+  // Pinned in another order than the board's.
+  const shortlist = [cal.mlbam_id, dee.mlbam_id, ann.mlbam_id]
+
+  const pinned = listHitters(snapshot, { shortlistOnly: true, shortlist })
+
+  expect(names(pinned.hitters)).toEqual(['Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
+  expect(pinned.counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 2 })
+  // With the other filters.
+  expect(names(listHitters(snapshot, { shortlistOnly: true, shortlist, pool: true }).hitters)).toEqual(['Cal Pinned'])
+  // With no one pinned, no one.
+  expect(names(listHitters(snapshot, { shortlistOnly: true }).hitters)).toEqual([])
+  // Off, a shortlist doesn't narrow the board.
+  expect(names(listHitters(snapshot, { shortlist }).hitters)).toEqual(['Ben Unpinned', 'Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
+})

@@ -5,15 +5,29 @@ import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
+import { PinButton } from './pin-button.tsx'
 import { Reliability } from './reliability.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
  * screen: what the projection says about them, and their last five seasons with the trend that
- * leads to it. v2 adds the contract and the surplus breakdown next.
+ * leads to it. Their pin, under their name, pins them to the shortlist. v2 adds the contract and
+ * the surplus breakdown next.
  */
-export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Snapshot }) {
+export function PlayerCard({
+  hitter,
+  snapshot,
+  pinned,
+  onPinClick,
+}: {
+  hitter: Hitter
+  snapshot: Snapshot
+  /** Whether the hitter is pinned to the shortlist. */
+  pinned: boolean
+  /** Pins the hitter, or unpins them. */
+  onPinClick: () => void
+}) {
   const latestSeason = snapshot.season
   const projectedSeason = firstProjectedSeason(latestSeason)
   const projected = projectedLine(hitter, projectedSeason)
@@ -27,6 +41,7 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
         {hitter.position} · age {projected?.age} in {projectedSeason} · reliability{' '}
         <Reliability value={hitter.projection.reliability} />
       </p>
+      <PinButton hitter={hitter} pinned={pinned} onClick={onPinClick} />
       {projected && (
         <>
           <p className="type-title">
