@@ -125,7 +125,7 @@ export function listHitters(
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
   const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, shortlist = [] } = search
   const needs = new Set(snapshot.positional_needs.map((positionalNeed) => positionalNeed.position))
-  const pinned = new Set(shortlist)
+  const pinnedIds = new Set(shortlist)
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const { war, sortColumn } = boardColumns(snapshot.season)
   const sort = sortColumn(search.sort)
@@ -139,7 +139,7 @@ export function listHitters(
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
       (pool === undefined || hitter.target) &&
-      (shortlistOnly === undefined || pinned.has(hitter.mlbam_id)),
+      (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
   // Ties go to the higher Projected WAR (approx.), so a position lists its best first.

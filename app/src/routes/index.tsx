@@ -1,7 +1,7 @@
 import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
-import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink, wholeNumber } from '../board-link.ts'
+import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
 import type { ClubProfile } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
@@ -12,15 +12,15 @@ import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, LIST, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
-import { readSharedLink } from '../shared-link.ts'
+import { readSharedLink, wholeNumber } from '../shared-link.ts'
 import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
-  // The board's link, typed for its changes. The board reads its link itself as it renders
-  // (below), the shortlist with it, whose IDs are checked against the snapshot, which isn't
-  // to hand here.
-  validateSearch: (search: Record<string, unknown>): BoardLink => readLink(search, SORTS).search,
+  // Only the board's own view. What this returns replaces what the link says, so the shortlist
+  // isn't read here: an ID dropped here couldn't be named in the notice. The board reads the
+  // shortlist from its link as it renders (below), with the snapshot its IDs are checked against.
+  validateSearch: (search: Record<string, unknown>): BoardSearch => readLink(search, SORTS).search,
   component: Board,
 })
 
@@ -32,10 +32,10 @@ function Board() {
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const link = useLocation({ select: (location) => location.search })
-  const board = readLink(link, SORTS)
-  const shared = readSharedLink(link, snapshot)
-  const search: BoardLink = { ...board.search, ...shared.search }
-  const ignored = [...board.ignored, ...shared.ignored]
+  const boardReading = readLink(link, SORTS)
+  const sharedReading = readSharedLink(link, snapshot)
+  const search: BoardLink = { ...boardReading.search, ...sharedReading.search }
+  const ignored = [...boardReading.ignored, ...sharedReading.ignored]
   const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, view = 'projection' } = search
   const { shortlist = [] } = search
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
@@ -69,32 +69,45 @@ function Board() {
     update(changes)
     setChosen(null)
   }
-  // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it.
-  const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
-  const togglePin = (hitter: Hitter) => {
-    const pinned = isPinned(hitter)
-      ? shortlist.filter((id) => id !== hitter.mlbam_id)
-      : [...shortlist, hitter.mlbam_id]
-    update({ shortlist: pinned.length > 0 ? pinned : undefined })
-  }
   const buttons = useRef(new Map<number, HTMLButtonElement>())
   const pins = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
   const shortlistOnlyBox = useRef<HTMLInputElement>(null)
-  // A pin on the board pins its hitter, or unpins them, without choosing them for the player
-  // card. Under shortlist only, unpinning takes their row away. If they're on the player card,
-  // the next hitter takes their place there, or the one before if they were last. Focus on
-  // their pin goes to the pin of whoever's on the player card, or to Shortlist only when no
-  // one's left, rather than back to the start of the page.
-  const pinFromBoard = (hitter: Hitter, index: number) => (event: MouseEvent<HTMLButtonElement>) => {
+  const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
+  // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it. Under
+  // shortlist only, unpinning takes their row away too. If they're on the player card, the next
+  // hitter takes their place there, or the one before if they were last. Returns whether their
+  // row went, and who's on the player card now.
+  const togglePin = (hitter: Hitter) => {
+    const wasPinned = isPinned(hitter)
+    const nextShortlist = wasPinned
+      ? shortlist.filter((id) => id !== hitter.mlbam_id)
+      : [...shortlist, hitter.mlbam_id]
+    update({ shortlist: nextShortlist.length > 0 ? nextShortlist : undefined })
+    const rowGone = wasPinned && shortlistOnly === true
+    if (!rowGone || hitter !== current) return { rowGone, onCard: current }
+    const index = hitters.indexOf(hitter)
+    const onCard = hitters[index + 1] ?? hitters[index - 1]
+    setChosen(onCard?.mlbam_id ?? null)
+    return { rowGone, onCard }
+  }
+  // When a pin's row goes, focus on it goes to the pin of whoever's on the player card, or to
+  // Shortlist only when no one's left, rather than back to the start of the page. A pin on the
+  // board doesn't choose its row's hitter for the player card.
+  const pinOnBoard = (hitter: Hitter) => (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
-    togglePin(hitter)
-    if (shortlistOnly === undefined || !isPinned(hitter)) return
-    const next = hitter === current ? (hitters[index + 1] ?? hitters[index - 1]) : current
-    if (hitter === current) setChosen(next?.mlbam_id ?? null)
-    if (document.activeElement !== event.currentTarget) return
-    if (next) pins.current.get(next.mlbam_id)?.focus()
+    const hadFocus = document.activeElement === event.currentTarget
+    const { rowGone, onCard } = togglePin(hitter)
+    if (!rowGone || !hadFocus) return
+    if (onCard) pins.current.get(onCard.mlbam_id)?.focus()
     else shortlistOnlyBox.current?.focus()
+  }
+  // The player card's pin stays where it is for whoever's on the card next, and keeps focus.
+  // When no one's left, the card goes, and focus moves to Shortlist only.
+  const pinOnCard = (hitter: Hitter) => (event: MouseEvent<HTMLButtonElement>) => {
+    const hadFocus = document.activeElement === event.currentTarget
+    const { onCard } = togglePin(hitter)
+    if (!onCard && hadFocus) shortlistOnlyBox.current?.focus()
   }
   // Focus goes to a hitter's name on the board.
   const focusHitter = (hitter: Hitter) => buttons.current.get(hitter.mlbam_id)?.focus()
@@ -143,7 +156,7 @@ function Board() {
           role="alert"
           className="rounded-md bg-caution px-4 py-2 text-caution-foreground [&_code]:bg-inherit [&_code]:px-0"
         >
-          This link had values the board can't use, so it's showing the defaults for them instead:{' '}
+          This link had values the board can't use, so it's ignored them:{' '}
           {LIST.formatToParts(ignored).map((part, i) =>
             part.type === 'element' ? <code key={i}>{part.value}</code> : part.value,
           )}
@@ -327,10 +340,7 @@ function Board() {
                         // One Tab stop for the board: the hitter on the player card.
                         tabIndex={hitter === current ? 0 : -1}
                         onKeyDown={moveFrom(index)}
-                        ref={(button) => {
-                          if (button) buttons.current.set(hitter.mlbam_id, button)
-                          else buttons.current.delete(hitter.mlbam_id)
-                        }}
+                        ref={keptIn(buttons.current, hitter)}
                       >
                         {hitter.name}
                       </button>
@@ -339,15 +349,12 @@ function Board() {
                       {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
                           right after their name. */}
                       <PinButton
-                        hitter={hitter}
+                        hitterName={hitter.name}
                         pinned={isPinned(hitter)}
-                        onClick={pinFromBoard(hitter, index)}
+                        onClick={pinOnBoard(hitter)}
                         tabIndex={hitter === current ? 0 : -1}
                         compact
-                        ref={(pin) => {
-                          if (pin) pins.current.set(hitter.mlbam_id, pin)
-                          else pins.current.delete(hitter.mlbam_id)
-                        }}
+                        ref={keptIn(pins.current, hitter)}
                       />
                     </td>
                     <td>{hitter.position}</td>
@@ -367,7 +374,7 @@ function Board() {
             hitter={current}
             snapshot={snapshot}
             pinned={isPinned(current)}
-            onPinClick={() => togglePin(current)}
+            onPinClick={pinOnCard(current)}
           />
         )}
       </div>
@@ -457,6 +464,15 @@ function PositionalNeeds({
       </p>
     </div>
   )
+}
+
+/** A ref that keeps `hitter`'s entry in `elements` as the element it's on, while that's on the
+ * page, so focus can be moved to it. */
+function keptIn(elements: Map<number, HTMLButtonElement>, hitter: Hitter) {
+  return (element: HTMLButtonElement | null) => {
+    if (element) elements.set(hitter.mlbam_id, element)
+    else elements.delete(hitter.mlbam_id)
+  }
 }
 
 // The id of the board's one Tab stop, the hitter on the player card, which Skip to hitters leads to.

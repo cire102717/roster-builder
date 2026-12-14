@@ -4,8 +4,8 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, within } from '@testing-library/react'
 import type { ClubProfile } from '../src/club.ts'
 import { createAppRouter } from '../src/router.tsx'
-import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 
 /** A snapshot with no hitters, league or backtest, for pages that show none of them: the

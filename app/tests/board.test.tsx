@@ -1034,7 +1034,7 @@ test("a link's values the board can't use fall back to the defaults, with a noti
     minPa: '250',
   })
   expect(screen.getByRole('alert').textContent).toBe(
-    "This link had values the board can't use, so it's showing the defaults for them instead: " +
+    "This link had values the board can't use, so it's ignored them: " +
       'position=XX, minAge=abc, maxAge=-3, sort=nope, order=up, and view=1.',
   )
 })

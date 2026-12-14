@@ -94,7 +94,9 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
 
-A list's items are written with commas between, as they are rather than as `%2C`. A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. So does a shortlist ID that isn't a whole number or names no hitter in the snapshot, which is dropped; an ID listed twice is pinned once, without a notice. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+A list's items are written with commas between, as they are rather than as `%2C`. A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+
+A shortlist ID that isn't a whole number, or names no hitter in the snapshot, is dropped and named in the same notice. An ID listed twice is pinned once, and an empty item between commas is skipped, neither with a notice. The route's `validateSearch` leaves the shortlist alone: what it returns replaces what the link says, so an ID it dropped couldn't be named.
 
 ## Tests
 

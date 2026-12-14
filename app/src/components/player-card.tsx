@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { percentileStep } from '../design/tokens.ts'
 import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
 import { firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
@@ -26,7 +27,7 @@ export function PlayerCard({
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
   /** Pins the hitter, or unpins them. */
-  onPinClick: () => void
+  onPinClick: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const latestSeason = snapshot.season
   const projectedSeason = firstProjectedSeason(latestSeason)
@@ -41,7 +42,7 @@ export function PlayerCard({
         {hitter.position} · age {projected?.age} in {projectedSeason} · reliability{' '}
         <Reliability value={hitter.projection.reliability} />
       </p>
-      <PinButton hitter={hitter} pinned={pinned} onClick={onPinClick} />
+      <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
       {projected && (
         <>
           <p className="type-title">

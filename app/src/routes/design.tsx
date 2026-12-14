@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Badge } from '../components/ui/badge.tsx'
+import { PinButton } from '../components/pin-button.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
   AA_MINIMUM,
@@ -109,6 +110,15 @@ function Design() {
             Link
           </Button>
         </div>
+        <h3>Pins</h3>
+        <p>
+          A pin is a toggle that pins a hitter to the shortlist, named for them. Pinned, it's filled with the text
+          color. The player card's is the size of a button; the board's are as tall as a line of its text.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <PinButton hitterName="A hitter" pinned={false} onClick={() => {}} />
+          <PinButton hitterName="A pinned hitter" pinned onClick={() => {}} />
+        </div>
         <h3>Badges</h3>
         <p>
           A caution badge marks what the reader should weigh with care, such as a projection's low reliability:{' '}
@@ -120,6 +130,9 @@ function Design() {
           <thead>
             <tr>
               <th scope="col">Hitter</th>
+              <th scope="col" className="px-1">
+                <span className="sr-only">Shortlist</span>
+              </th>
               <th scope="col">PA</th>
               <th scope="col">wOBA</th>
             </tr>
@@ -127,8 +140,19 @@ function Design() {
           <tbody>
             <tr>
               <th scope="row">A hitter</th>
+              <td className="px-1">
+                <PinButton hitterName="A hitter" pinned={false} onClick={() => {}} compact />
+              </td>
               <td>600</td>
               <td>.340</td>
+            </tr>
+            <tr>
+              <th scope="row">A pinned hitter</th>
+              <td className="px-1">
+                <PinButton hitterName="A pinned hitter" pinned onClick={() => {}} compact />
+              </td>
+              <td>550</td>
+              <td>.355</td>
             </tr>
           </tbody>
         </table>

@@ -77,15 +77,24 @@ test('the design page shows each component in use', async () => {
   await openDesign()
 
   const components = screen.getByRole('region', { name: 'Components' })
-  expect(within(components).getAllByRole('button').map((button) => button.textContent)).toEqual([
+  expect(within(components).getAllByRole('button', { name: /^(?!Pin )/ }).map((button) => button.textContent)).toEqual([
     'Primary',
     'Outline',
     'Ghost',
     'Link',
   ])
+  // A pin as the player card sets one, and as the board does, each unpinned and pinned.
+  const pins = within(components).getAllByRole('button', { name: /^Pin / })
+  expect(pins.map((pin) => [pin.getAttribute('aria-label'), pin.getAttribute('aria-pressed')])).toEqual([
+    ['Pin A hitter', 'false'],
+    ['Pin A pinned hitter', 'true'],
+    ['Pin A hitter', 'false'],
+    ['Pin A pinned hitter', 'true'],
+  ])
   expect(within(components).getByText('Low')).toBeTruthy()
   expect(rowsOf(within(components).getByRole('table', { name: 'A table, as the board sets one' }))).toEqual([
-    { Hitter: 'A hitter', PA: '600', wOBA: '.340' },
+    { Hitter: 'A hitter', Shortlist: 'Pin', PA: '600', wOBA: '.340' },
+    { Hitter: 'A pinned hitter', Shortlist: 'Pin', PA: '550', wOBA: '.355' },
   ])
   expect(within(components).getByRole('link', { name: 'A link to the methodology page' }).getAttribute('href'))
     .toBe('/methodology')

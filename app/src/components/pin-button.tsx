@@ -1,6 +1,5 @@
 import { cn } from 'cn'
 import type { MouseEvent, Ref } from 'react'
-import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { Button } from './ui/button.tsx'
 
 /**
@@ -10,14 +9,14 @@ import { Button } from './ui/button.tsx'
  * being filled with the text color.
  */
 export function PinButton({
-  hitter,
+  hitterName,
   pinned,
   onClick,
   tabIndex,
   ref,
   compact = false,
 }: {
-  hitter: Hitter
+  hitterName: string
   pinned: boolean
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
   /** -1 takes it out of the Tab order, as the board does every pin but one. */
@@ -32,7 +31,7 @@ export function PinButton({
     <Button
       type="button"
       variant="outline"
-      aria-label={`Pin ${hitter.name}`}
+      aria-label={`Pin ${hitterName}`}
       aria-pressed={pinned}
       tabIndex={tabIndex}
       ref={ref}

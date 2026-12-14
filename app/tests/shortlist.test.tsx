@@ -166,13 +166,15 @@ test('rendering the board from a copied link reproduces the shortlist, and short
 })
 
 test("a link's unknown or malformed IDs are dropped from the shortlist, with the board's notice naming them", async () => {
-  // 999 is no hitter's ID. Ben is listed twice, which needs no notice: he's pinned either way.
-  const { board, url } = await openBoardAt('/?shortlist=2,abc,999,2,-1,1.0,1&shortlistOnly=true')
+  // 999 is no hitter's ID. Ben is listed twice, which needs no notice: he's pinned either way. So
+  // does the empty item between the commas, which names no one. abc is named once, however often
+  // it's listed.
+  const { board, url } = await openBoardAt('/?shortlist=2,abc,999,,2,-1,abc,1.0,1&shortlistOnly=true')
 
   expect(hitters(board)).toEqual(['Ana Ace', 'Ben Bat'])
   expect(labelOf(shortlistOnly())).toBe('Shortlist only (2 pinned)')
   expect(screen.getByRole('alert').textContent).toBe(
-    "This link had values the board can't use, so it's showing the defaults for them instead: " +
+    "This link had values the board can't use, so it's ignored them: " +
       'shortlist=abc, shortlist=999, shortlist=-1, and shortlist=1.0.',
   )
 
@@ -207,6 +209,35 @@ test('under shortlist only, unpinning the hitter on the player card moves them a
   expect(hitters(board)).toEqual([])
   expect(document.activeElement).toBe(shortlistOnly())
 })
+
+test("under shortlist only, unpinning from the player card moves it to the next pinned hitter, with focus on its pin", async () => {
+  const { board } = await openBoardAt('/?shortlist=1,2,3&shortlistOnly=true')
+  fireEvent.click(within(board).getByRole('button', { name: 'Ben Bat' }))
+  cardPin('Ben Bat').focus()
+
+  fireEvent.click(cardPin('Ben Bat'))
+
+  expect(hitters(board)).toEqual(['Ana Ace', 'Cy Mask'])
+  expect(playerCardHitter()).toBe('Cy Mask')
+  expect(document.activeElement).toBe(cardPin('Cy Mask'))
+
+  // From the last, to the one before it.
+  fireEvent.click(cardPin('Cy Mask'))
+
+  expect(playerCardHitter()).toBe('Ana Ace')
+  expect(document.activeElement).toBe(cardPin('Ana Ace'))
+
+  // From the only one: the card goes, and focus moves to what's left the board empty.
+  fireEvent.click(cardPin('Ana Ace'))
+
+  expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
+  expect(document.activeElement).toBe(shortlistOnly())
+})
+
+/** The player card's pin, for the hitter named `name`. */
+function cardPin(name: string) {
+  return within(playerCard()).getByRole('button', { name: `Pin ${name}` })
+}
 
 /** The hitter the player card shows. */
 function playerCardHitter() {
@@ -259,7 +290,7 @@ function pin(board: HTMLElement, name: string) {
 
 /** Renders the app at `path`, a link to the board, and returns the board and the page's URL as
  * it stands. */
-async function openBoardAt(path: string, snapshot: Snapshot = SAMPLE) {
-  const { url } = renderRoute(path, snapshot)
+async function openBoardAt(path: string) {
+  const { url } = renderRoute(path, SAMPLE)
   return { board: await screen.findByRole('table', { name: 'Hitters, 2027 projection' }), url }
 }
