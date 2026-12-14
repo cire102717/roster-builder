@@ -84,6 +84,15 @@ function cellTexts(row: HTMLElement, hidden: (element: Element) => boolean) {
   return [...row.children].map(text).join(', ')
 }
 
+/** A color as getComputedStyle gives it, rgb(r, g, b), as #RRGGBB, or as it is if it isn't one. jsdom works colors
+ * out from the token variables the root route writes. */
+export function hex(color: string) {
+  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1)
+  return channels
+    ? `#${channels.map((channel) => Number(channel).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+    : color
+}
+
 /** Every mention of WAR in `text` that doesn't say it's approximate (ADR-0003), with the
  * words around it, so a failure shows where it is. */
 export function unqualifiedWar(text: string): string[] {

@@ -1,7 +1,10 @@
 /** Seam 4: the Data & Sources page, rendered whole from a sample snapshot. */
 
+import { readFileSync } from 'node:fs'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { seasonRange } from '../src/format.ts'
+import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, SNAPSHOT_WITHOUT_DATA, unqualifiedWar } from './routes.tsx'
 
@@ -70,6 +73,26 @@ test("the Data & Sources page credits MLBAM for Baseball Savant, with what it's 
       'use of it.',
   )
   expect(linkIn(savant, 'Baseball Savant')).toBe('https://baseballsavant.mlb.com/')
+})
+
+test("the Data & Sources page credits Savant for the seasons the committed snapshot's build read its files for", async () => {
+  // The page works the seasons out by Marcel's rule, and the pipeline reads them by its own, so the manifest, which
+  // names every file the build read, holds the two together.
+  const manifest = JSON.parse(readFileSync('../data/manifest.json', 'utf8')) as { source_sha256: Record<string, string> }
+  const read = Object.keys(manifest.source_sha256)
+    .map((path) => /^savant\/batting-(\d{4})\.csv$/.exec(path)?.[1])
+    .filter((season) => season !== undefined)
+    .map(Number)
+    .sort()
+  renderRoute('/sources', committedSnapshot)
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+  const savant = screen.getByRole('region', { name: 'Baseball Savant' })
+
+  // Every file read holds run values; the latest season's batting lines are the snapshot's, and the rest are compared.
+  expect(savant.textContent).toContain(
+    `Fielding Run Value and baserunning run value for ${seasonRange(read[0]!, read.at(-1)!)},`,
+  )
+  expect(savant.textContent).toContain(`Savant's ${seasonRange(read[0]!, read.at(-2)!)} batting lines are only compared`)
 })
 
 test("the Data & Sources page explains why Savant's files are downloaded by hand", async () => {

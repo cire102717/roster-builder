@@ -3,9 +3,8 @@
 
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { TrendChart } from '../src/components/trend-chart.tsx'
+import { TrendChart, trendScales } from '../src/components/trend-chart.tsx'
 import type { Hitter } from '../src/snapshot/snapshot.gen.ts'
-import { trendScales } from '../src/trend.ts'
 
 test("two hitters' charts drawn on one set of scales share their wOBA axis, so the same wOBA sits at the same height in both", () => {
   // Both hit .340 in 2024: the slugger in an off year, the slap hitter in a career year.
@@ -25,6 +24,26 @@ test("two hitters' charts drawn on one set of scales share their wOBA axis, so t
   expect(labelsOf(sluggers!)).toEqual(['.250', '.300', '.350', '.400', '.450', '2022', '2023', '2024', '2025', '2026', '2027'])
   expect(labelsAndPlaces(slappers!)).toEqual(labelsAndPlaces(sluggers!))
   expect(placeOf(slappers!, '2024, .340')).toEqual(placeOf(sluggers!, '2024, .340'))
+})
+
+test('a missed season breaks the line, and the projection is joined to the latest season by a dashed line', () => {
+  // Out for 2023, as after surgery.
+  const injured = hitter('Ira Injured', { 2022: 0.33, 2024: 0.31, 2025: 0.32, 2026: 0.34 }, 0.33)
+  render(<TrendChart hitter={injured} latestSeason={2026} scales={trendScales([injured], 2026)} />)
+
+  const chart = screen.getByRole('figure')
+  expect(lineOf(chart)).toEqual([['2022'], ['2024', '2025', '2026']])
+  expect(dashedOf(chart)).toEqual([['2026', '2027 projection']])
+})
+
+test('a projection after a missed latest season stands alone', () => {
+  // Out for 2026, and projected from the seasons before it.
+  const injured = hitter('Ira Injured', { 2023: 0.33, 2024: 0.31, 2025: 0.32 }, 0.32)
+  render(<TrendChart hitter={injured} latestSeason={2026} scales={trendScales([injured], 2026)} />)
+
+  const chart = screen.getByRole('figure')
+  expect(lineOf(chart)).toEqual([['2023', '2024', '2025']])
+  expect(dashedOf(chart)).toEqual([])
 })
 
 /** A hitter with a line in each of `wobas`' seasons, by its wOBA, and projected for 2027 at `projected`. Only
@@ -88,4 +107,33 @@ function placedLabels(chart: HTMLElement) {
 function placeOf(chart: HTMLElement, value: string) {
   const point = [...chart.querySelectorAll('circle')].find((circle) => circle.querySelector('title')?.textContent === value)
   return point && [point.getAttribute('cx'), point.getAttribute('cy')]
+}
+
+/** The season each of the chart's points stands for, by where it's drawn across. */
+function seasonsAcross(chart: HTMLElement) {
+  return new Map(
+    [...chart.querySelectorAll('circle')].map((point) => [
+      Number(point.getAttribute('cx')),
+      point.querySelector('title')!.textContent!.split(',')[0]!,
+    ]),
+  )
+}
+
+/** The pieces of the chart's solid line, each as the seasons it runs through. */
+function lineOf(chart: HTMLElement) {
+  const seasons = seasonsAcross(chart)
+  const d = chart.querySelector('path')?.getAttribute('d') ?? ''
+  return d
+    .split('M')
+    .filter(Boolean)
+    .map((piece) => [...piece.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x]) => seasons.get(Number(x))))
+}
+
+/** The chart's dashed lines, each as the seasons it joins. */
+function dashedOf(chart: HTMLElement) {
+  const seasons = seasonsAcross(chart)
+  return [...chart.querySelectorAll('line[stroke-dasharray]')].map((dashed) => [
+    seasons.get(Number(dashed.getAttribute('x1'))),
+    seasons.get(Number(dashed.getAttribute('x2'))),
+  ])
 }

@@ -1,13 +1,12 @@
 import { percentileStep } from '../design/tokens.ts'
-import { baseballDecimal, ordinal, whole } from '../format.ts'
-import { lastSeasons, projectedLine } from '../lines.ts'
+import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
+import { firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
-import { trendScales } from '../trend.ts'
 import { Reliability } from './reliability.tsx'
-import { TrendChart } from './trend-chart.tsx'
+import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
@@ -44,7 +43,9 @@ export function PlayerCard({ hitter, snapshot }: { hitter: Hitter; snapshot: Sna
             </p>
           )}
           <table>
-            <caption>Last five seasons and {projectedSeason} projection</caption>
+            <caption>
+              Seasons {seasonRange(firstSeasonShown(latestSeason), latestSeason)} and {projectedSeason} projection
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Season</th>

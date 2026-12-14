@@ -2,10 +2,12 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
+import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { renderRoute, rowsOf, spokenRows, termsOf, unqualifiedWar } from './routes.tsx'
+import { hex, renderRoute, rowsOf, spokenRows, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -513,7 +515,7 @@ test("the player card lists the hitter's last five seasons, then their 2027 proj
   await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
-  expect(rowsOf(within(card).getByRole('table', { name: 'Last five seasons and 2027 projection' }))).toEqual([
+  expect(rowsOf(within(card).getByRole('table', { name: 'Seasons 2022–26 and 2027 projection' }))).toEqual([
     { Season: '2022', PA: '302', HR: '2', SB: '7', BB: '5', SO: '50', wOBA: '.267' },
     { Season: '2023', PA: '614', HR: '18', SB: '47', BB: '32', SO: '118', wOBA: '.306' },
     { Season: '2024', PA: '602', HR: '20', SB: '31', BB: '40', SO: '128', wOBA: '.322' },
@@ -528,7 +530,7 @@ test('the player card lists only the seasons the hitter played', async () => {
   const seasons = () =>
     rowsOf(
       within(screen.getByRole('region', { name: 'Player card' })).getByRole('table', {
-        name: 'Last five seasons and 2027 projection',
+        name: 'Seasons 2022–26 and 2027 projection',
       }),
     ).map(({ Season }) => Season)
 
@@ -546,13 +548,19 @@ test('the player card lists only the seasons the hitter played', async () => {
   expect(seasons()).toEqual(['2022', '2024', '2025', '2027'])
 })
 
+test('the committed snapshot covers the seasons the player card shows, and no others', () => {
+  // The pipeline decides which seasons the snapshot covers, and the card which it shows, each by its SEASONS_SHOWN.
+  const { season, league } = committedSnapshot
+  expect(league.map((context) => context.season)).toEqual(
+    Array.from({ length: SEASONS_SHOWN }, (_, i) => firstSeasonShown(season) + i),
+  )
+})
+
 test('the player card charts the trend in wOBA, which a screen reader reads as the list of values', async () => {
   const board = await openBoard(SAMPLE)
 
   const card = () => screen.getByRole('region', { name: 'Player card' })
-  expect(within(card()).getByRole('figure').querySelector('figcaption')?.textContent).toBe(
-    'wOBA by season, then the 2027 projection at reliability 0.86',
-  )
+  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection at reliability 0.86' })
   within(card()).getByRole('img', {
     name:
       'wOBA by season for CJ Abrams: 2022, .267; 2023, .306; 2024, .322; 2025, .323; 2026, .357; ' +
@@ -561,9 +569,7 @@ test('the player card charts the trend in wOBA, which a screen reader reads as t
 
   // A low reliability is badged, as it is elsewhere, and said.
   fireEvent.click(within(board).getByRole('button', { name: 'Rodolfo Durán' }))
-  expect(within(card()).getByRole('figure').querySelector('figcaption')?.textContent).toBe(
-    'wOBA by season, then the 2027 projection at reliability 0.27 Low',
-  )
+  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection at reliability 0.27 Low' })
   within(card()).getByRole('img', {
     name: 'wOBA by season for Rodolfo Durán: 2026, .236; then the 2027 projection, .293, at reliability 0.27, which is low.',
   })
@@ -1255,14 +1261,6 @@ function follow() {
 /** The name on whatever has focus. */
 function focusedName() {
   return document.activeElement?.textContent
-}
-
-/** A computed color, rgb(r, g, b), as #RRGGBB, or as it is if it isn't one. */
-function hex(color: string) {
-  const channels = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1)
-  return channels
-    ? `#${channels.map((channel) => Number(channel).toString(16).padStart(2, '0')).join('').toUpperCase()}`
-    : color
 }
 
 /** The hitter the player card shows. */

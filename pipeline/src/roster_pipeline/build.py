@@ -31,10 +31,11 @@ from roster_pipeline.models import (
 
 # The season Savant fills, because Lahman hasn't published it yet.
 SAVANT_SEASON = 2026
-# The snapshot covers the last five seasons, which the player card shows: the one Savant
-# fills, and the four before it, which Lahman has published. They take in the seasons the
-# backtest projects the Savant season from.
-SNAPSHOT_SEASONS = tuple(range(SAVANT_SEASON - 4, SAVANT_SEASON + 1))
+# How many seasons the player card shows, the latest last, as the app's SEASONS_SHOWN does. The
+# snapshot covers them: the one Savant fills, and those before it, which Lahman has published.
+# They take in the seasons the backtest projects the Savant season from.
+SEASONS_SHOWN = 5
+SNAPSHOT_SEASONS = tuple(range(SAVANT_SEASON - SEASONS_SHOWN + 1, SAVANT_SEASON + 1))
 LAHMAN_SEASONS = SNAPSHOT_SEASONS[:-1]
 BACKTEST_LAST = backtest.seasons_before(SAVANT_SEASON)[-1]
 # Projected seasons: the valuation horizon is at most six.
@@ -45,7 +46,7 @@ LAST_PROJECTED = SAVANT_SEASON + 6
 MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
 # Savant's exports cover the seasons Marcel projects from, for their fielding and baserunning.
 # The overlap check compares the sources in those of them Lahman covers too.
-SAVANT_SEASONS = tuple(sorted(MARCEL_SEASONS))
+SAVANT_SEASONS = tuple(backtest.seasons_before(FIRST_PROJECTED))
 OVERLAP_SEASONS = tuple(season for season in LAHMAN_SEASONS if season in SAVANT_SEASONS)
 # The first season of MLB's ABS challenge system, which left catchers less to frame, and the
 # seasons Marcel projects from before it and since. Catchers' framing in those before it

@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
 import { seasonRange } from '../format.ts'
-import { MARCEL_WEIGHTS } from '../marcel.ts'
+import { firstProjectedSeason, marcelSeasons } from '../marcel.ts'
 
 export const Route = createFileRoute('/sources')({
   head: () => ({ meta: [{ title: 'Data & Sources · roster-builder' }] }),
@@ -14,10 +14,10 @@ function Sources() {
   const { snapshot, club } = Route.useRouteContext()
   // Savant fills the snapshot's season, which Lahman hasn't published yet.
   const savantSeason = snapshot.season
-  // Savant's files cover the seasons Marcel projects from, for their run values. Lahman covers them too, all but the
-  // latest.
-  const savantSeasons = seasonRange(savantSeason - MARCEL_WEIGHTS.length + 1, savantSeason)
-  const overlapSeasons = seasonRange(savantSeason - MARCEL_WEIGHTS.length + 1, savantSeason - 1)
+  // Savant's files cover the seasons Marcel projects from, for their run values. Lahman covers each of them but the
+  // latest, so those are the ones the overlap check compares.
+  const runValueSeasons = marcelSeasons(firstProjectedSeason(savantSeason))
+  const overlapSeasons = runValueSeasons.filter((season) => season < savantSeason)
   const lahmanSeasons = snapshot.league.filter((league) => league.source === 'lahman').map((league) => league.season)
   return (
     <main>
@@ -64,8 +64,8 @@ function Sources() {
         <Entry label="Used for">
           Each hitter's {savantSeason} batting lines, until Lahman publishes {savantSeason}, and their position, from
           their outs at each position in {savantSeason}. Their {savantSeason} team, the one Savant lists them under
-          for their baserunning. Their Fielding Run Value and baserunning run value for {savantSeasons}, which
-          Projected WAR (approx.) adds. {savantSeason}'s league context and run environment. Savant's {overlapSeasons}{' '}
+          for their baserunning. Their Fielding Run Value and baserunning run value for {spanOf(runValueSeasons)}, which
+          Projected WAR (approx.) adds. {savantSeason}'s league context and run environment. Savant's {spanOf(overlapSeasons)}{' '}
           batting lines are only compared with Lahman's, to prove the two agree, and
           give the backtest its {savantSeason - 1} league context.
         </Entry>
