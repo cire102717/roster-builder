@@ -68,8 +68,8 @@ The build stops if any file isn't the download the wizard asked for, and names e
 
 ## Rules
 
-- **Seasons:** the snapshot covers 2024–26. Lahman wins for every season it covers, 2024 and 2025. Savant fills 2026, which Lahman hasn't published, and that's the snapshot's `season`. The backtest also reads Lahman's 2023, which the snapshot doesn't cover.
-- **Hitters:** everyone in Savant's 2026 batting file, with any 2024–25 Lahman lines they have. Savant lists players with at least 10 PA, the lowest minimum it offers, so hitters with fewer in 2026 aren't on the board. A Lahman season with no plate appearances, such as a pure pinch runner's, is left out.
+- **Seasons:** the snapshot covers the last five seasons, 2022–26, which the player card shows. Lahman wins for every season it covers, 2022–25. Savant fills 2026, which Lahman hasn't published, and that's the snapshot's `season`. A hitter has a line only for the seasons they played. Marcel projects 2027 from 2024–26 and the backtest projects 2026 from 2023–25, so 2022 is on the player card only. Savant's files cover 2024–26, the seasons Marcel projects from.
+- **Hitters:** everyone in Savant's 2026 batting file, with any 2022–25 Lahman lines they have. Savant lists players with at least 10 PA, the lowest minimum it offers, so hitters with fewer in 2026 aren't on the board. A Lahman season with no plate appearances, such as a pure pinch runner's, is left out.
 - **Pitchers:** a player counts as a pitcher, and is left out, when their games pitched are at least half of their total games, across all teams, in the latest season Lahman has for them. Two-way players and hitters who pitched in a blowout stay in. So do players Lahman doesn't have yet and players with no Appearances row; the 2025 release has a few, one with 591 PA. Lahman leaves games blank in some early seasons, and a blank counts as none. Nobody in the 2026 batting file is a pitcher by this rule.
 - **Stints:** a hitter who played for more than one team gets one combined Lahman line. Savant's lines are already combined.
 - **Plate appearances:** PA is AB + BB + HBP + SH + SF in both sources. Savant's own PA also counts catcher's interference, which Lahman doesn't.
@@ -77,7 +77,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Identity:** each player in the 2026 batting file is linked by their MLBAM ID through the Chadwick register to the Baseball-Reference ID, and from there to Lahman's People file through its `bbrefID`. Lahman's own `playerID` can't be used: for nine of the 2025 hitters it isn't their Baseball-Reference ID. A blank Baseball-Reference ID never matches.
 - **Hitters Lahman doesn't have yet:** a player in the 2026 batting file whom the register has, but Lahman doesn't, debuted after Lahman's latest release. They have no `lahman_id`, and their name comes from the register. There are 97 in 2026, and the register shows every one of them debuting that year.
 - **Unmatched players:** a player in the 2026 batting file whose MLBAM ID isn't in the register is left out of the snapshot and listed in the manifest with the reason `not_in_register`. Nobody is dropped silently.
-- **Missing sources stop the build:** so does a 2024–25 Lahman batting line with no People row, since there'd be no name or ID to link them by.
+- **Missing sources stop the build:** so does a 2022–25 Lahman batting line with no People row, since there'd be no name or ID to link them by.
 - **Position:** each hitter's primary position in 2026, by the rule in [Projected WAR (approx.)](#position).
 - **The club:** `data/club.json`, the club profile, is the only place the club is defined. Besides the club's name, abbreviation and colors, it holds payroll room's default, with the season it's for and how it's read from the report it cites, and the competitive window, with its reason and the reports it rests on. `src/roster_pipeline/models.py` defines its shape, and the build writes its JSON Schema to `data/club.schema.json`, which the app's type is generated from. A window that ends before it starts is rejected. The pipeline reads only the abbreviation, to tell the club's own hitters by their 2026 team; the app shows the rest. Its tests use a fake club, `tests/fake_club.py`.
 - **Positional needs (ADR-0009):** a position is a need when the club's best 2027 Projected WAR (approx.) there, from any of its hitters, regulars or not, is below the median of the regulars there, the club's own included. A regular has at least 250 PA in 2026. Where the club has no hitter, its best is 0, replacement level. A position with no regulars isn't a need. The snapshot records each need with the club's best and the regulars' median.
@@ -86,7 +86,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Order:** hitters are listed by MLBAM ID so data PRs show clean diffs.
 - **Schema version:** `schema_version` changes on every breaking change to the snapshot's shape. The schema is generated from the Pydantic models, so the models are the single source of truth.
 - **No unexpected fields:** the models and the schema reject any key they don't define, so a raw source column can't slip into the snapshot.
-- **Each line's source:** every season line and league context says where it came from, `"source": "lahman"` or `"source": "savant"`, so a reader can tell the snapshot's 2026 lines from its 2024–25 ones. That's what marks them [in the schema](#data-license).
+- **Each line's source:** every season line and league context says where it came from, `"source": "lahman"` or `"source": "savant"`, so a reader can tell the snapshot's 2026 lines from its 2022–25 ones. That's what marks them [in the schema](#data-license).
 
 ## The overlap check
 
@@ -155,7 +155,7 @@ On the real files, 292 hitters are scored. Left out are 23 with no season in 202
 
 ## Linear weights and wOBA
 
-Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2024–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
+Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2022–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
 
 ### The method
 
@@ -300,7 +300,7 @@ Dependencies are pinned to exact versions, and `uv add` pins new ones the same w
 uv run pytest
 ```
 
-- `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test.
+- `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season, 2022–26, also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test. The seasons the snapshot covers are checked on a hitter with lines for 2021–26 and one who missed 2023, and a 2022 line far worse than the seasons since is shown to change neither the projection nor the backtest.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule, and a hitter's team: one listed under one team in 2025 and another in 2026, and one missing from 2026's baserunning file. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons. The framing factor is checked on leagues of catchers made up for each test, each season with a shortstop who didn't catch: the factor from their framing, and with no spread before ABS; a catcher's framing scaled before ABS and counted in full since; the factor scaling as the snapshot stores it; and a fielder who didn't catch, left as he was.
 - The license marks are checked on a shortstop who also caught a little, whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).
@@ -311,7 +311,7 @@ uv run pytest
 
 ## Data license
 
-The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/). The snapshot's 2024–25 lines are derived from it, so they carry the same license.
+The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/). The snapshot's 2022–25 lines are derived from it, so they carry the same license.
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
 

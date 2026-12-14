@@ -11,7 +11,8 @@ Baseball-Reference ID and with an MLBAM ID of their own, so a test only spells
 out the identity details it's about. Everyone is born in 1998 unless a test says
 otherwise, so they're 29 in 2027, the age at which Marcel's age adjustment is none.
 
-Savant covers 2024–26, as the wizard downloads it. Its 2024 and 2025 batting lines
+Lahman covers 2022–25, the seasons the snapshot takes from it. Savant covers 2024–26, as
+the wizard downloads it. Its 2024 and 2025 batting lines
 copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
 overlap check passes unless a test gives a player a Savant line of their own. Each
 season's fielding and baserunning files list everyone in that season's Savant batting
@@ -20,8 +21,8 @@ baserunning file played for SEA unless a test says otherwise.
 
 Each season also has the rest of the league, so that Base Runs can be fitted to a
 real league: MLB's 2025 totals, without pitchers, and its 2025 outs in the field, all at catcher.
-They're one Lahman player's 2024 and 2025 lines, copied to Savant, and a second player's
-2026 Savant line. The second
+They're one Lahman player's 2022–25 lines, with 2024 and 2025 copied to Savant, and a second
+player's 2026 Savant line. The second
 pitched in his latest Lahman season, so he isn't a hitter, but he counts toward 2026's
 league like everyone in Savant's file. Neither is in the snapshot. Tests that need to
 know every line in the league turn them off with `rest_of_league=False`.
@@ -80,6 +81,7 @@ BASERUNNING_RUN_VALUE_COLUMNS = [
     "simple_stolen_on_running_act_SB2", "simple_stolen_on_running_act_SB3",
     "N_runner_moved_SBX",
 ]
+LAHMAN_SEASONS = (2022, 2023, 2024, 2025)
 SAVANT_SEASONS = (2024, 2025, 2026)
 # Seasons Lahman has published, which Savant's lines copy by default.
 COPIED_SEASONS = (2024, 2025)
@@ -264,8 +266,9 @@ class SourceFiles:
         don't change anyone's MLBAM ID."""
         self._rest_of_league_added = True
         self.person("league01", "Rest of", "League", mlbam_id=599001)
-        for year in COPIED_SEASONS:
+        for year in LAHMAN_SEASONS:
             self.batting("league01", year, **REST_OF_LEAGUE)
+        for year in COPIED_SEASONS:
             self.fielding("league01", year, {"C": REST_OF_LEAGUE_CATCHERS_OUTS})
         self.person("league02", "Rest of", "League", mlbam_id=599002)
         self.appearance("league02", 2025, G_all=60, G_p=60)

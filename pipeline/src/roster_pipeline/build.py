@@ -29,21 +29,24 @@ from roster_pipeline.models import (
     snapshot_schema,
 )
 
-# The season Savant fills, because Lahman hasn't published it yet. The snapshot
-# covers it and the seasons before it that Lahman has published.
+# The season Savant fills, because Lahman hasn't published it yet.
 SAVANT_SEASON = 2026
-LAHMAN_SEASONS = (2024, 2025)
-SNAPSHOT_SEASONS = (*LAHMAN_SEASONS, SAVANT_SEASON)
-# The backtest projects the Savant season from the seasons before it, so the build also
-# reads Lahman's 2023, which the snapshot doesn't cover.
-HISTORY_SEASONS = tuple(backtest.seasons_before(SAVANT_SEASON))
-BACKTEST_LAST = HISTORY_SEASONS[-1]
+# The snapshot covers the last five seasons, which the player card shows: the one Savant
+# fills, and the four before it, which Lahman has published. They take in the seasons the
+# backtest projects the Savant season from.
+SNAPSHOT_SEASONS = tuple(range(SAVANT_SEASON - 4, SAVANT_SEASON + 1))
+LAHMAN_SEASONS = SNAPSHOT_SEASONS[:-1]
+BACKTEST_LAST = backtest.seasons_before(SAVANT_SEASON)[-1]
 # Projected seasons: the valuation horizon is at most six.
 FIRST_PROJECTED = SAVANT_SEASON + 1
 LAST_PROJECTED = SAVANT_SEASON + 6
 # The seasons Marcel projects the first of them from, most recent first, which fielding and
 # baserunning are weighted over too.
 MARCEL_SEASONS = tuple(reversed(backtest.seasons_before(FIRST_PROJECTED)))
+# Savant's exports cover the seasons Marcel projects from, for their fielding and baserunning.
+# The overlap check compares the sources in those of them Lahman covers too.
+SAVANT_SEASONS = tuple(sorted(MARCEL_SEASONS))
+OVERLAP_SEASONS = tuple(season for season in LAHMAN_SEASONS if season in SAVANT_SEASONS)
 # The first season of MLB's ABS challenge system, which left catchers less to frame, and the
 # seasons Marcel projects from before it and since. Catchers' framing in those before it
 # counts for the framing factor.
@@ -79,7 +82,7 @@ def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: date
     appearances = sources.read("lahman/Appearances.csv")
     pitching_seasons = _pitching_seasons(appearances)
     pitchers = _pitchers(appearances, pitching_seasons)
-    exports = savant.load(sources.read_table, SNAPSHOT_SEASONS)
+    exports = savant.load(sources.read_table, SAVANT_SEASONS)
     overlap_check = _overlap_check(lahman_lines, exports, identities)
     league = _league(lahman_lines, exports, pitching_seasons)
     # A season nobody batted in has no league to derive weights from, and no lines to weigh.
@@ -172,7 +175,7 @@ def _lahman_lines(batting: Rows, identities: _Identities) -> LahmanLines:
     # Only these seasons' rows are parsed, so blanks in early seasons can't matter.
     lines = {
         season: _season_lines([row for row in batting if int(row["yearID"]) == season], season)
-        for season in HISTORY_SEASONS
+        for season in LAHMAN_SEASONS
     }
     nameless = sorted({player_id for season_lines in lines.values()
                        for player_id, line in season_lines.items()
@@ -189,7 +192,7 @@ def _overlap_check(lahman_lines: LahmanLines, exports: savant.SavantExports,
     build, and the error lists them all."""
     mismatches = []
     seasons = []
-    for season in LAHMAN_SEASONS:
+    for season in OVERLAP_SEASONS:
         lahman_by_mlbam: dict[int, SeasonLine] = {}
         # Lahman's names win over Savant's.
         names = exports.player_names(season)
