@@ -112,8 +112,9 @@ function Design() {
         </div>
         <h3>Pins</h3>
         <p>
-          A pin is a toggle that pins a hitter to the shortlist, named for them. Pinned, it's filled with the text
-          color. The player card's is the size of a button; the board's are as tall as a line of its text.
+          A pin is a toggle that pins a hitter to the shortlist, named for them. It shows a pushpin, filled when
+          they're pinned. The player card's says "Pin" beside it, and is filled with the text color when pressed. The
+          board's is the pushpin alone, no bigger than a line of its text.
         </p>
         <div className="flex flex-wrap gap-3">
           <PinButton hitterName="A hitter" pinned={false} onClick={() => {}} />
@@ -130,7 +131,7 @@ function Design() {
           <thead>
             <tr>
               <th scope="col">Hitter</th>
-              <th scope="col" className="px-1">
+              <th scope="col" className="px-0.5">
                 <span className="sr-only">Shortlist</span>
               </th>
               <th scope="col">PA</th>
@@ -140,7 +141,7 @@ function Design() {
           <tbody>
             <tr>
               <th scope="row">A hitter</th>
-              <td className="px-1">
+              <td className="px-0.5">
                 <PinButton hitterName="A hitter" pinned={false} onClick={() => {}} compact />
               </td>
               <td>600</td>
@@ -148,7 +149,7 @@ function Design() {
             </tr>
             <tr>
               <th scope="row">A pinned hitter</th>
-              <td className="px-1">
+              <td className="px-0.5">
                 <PinButton hitterName="A pinned hitter" pinned onClick={() => {}} compact />
               </td>
               <td>550</td>

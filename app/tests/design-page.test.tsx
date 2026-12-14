@@ -93,8 +93,8 @@ test('the design page shows each component in use', async () => {
   ])
   expect(within(components).getByText('Low')).toBeTruthy()
   expect(rowsOf(within(components).getByRole('table', { name: 'A table, as the board sets one' }))).toEqual([
-    { Hitter: 'A hitter', Shortlist: 'Pin', PA: '600', wOBA: '.340' },
-    { Hitter: 'A pinned hitter', Shortlist: 'Pin', PA: '550', wOBA: '.355' },
+    { Hitter: 'A hitter', Shortlist: '', PA: '600', wOBA: '.340' },
+    { Hitter: 'A pinned hitter', Shortlist: '', PA: '550', wOBA: '.355' },
   ])
   expect(within(components).getByRole('link', { name: 'A link to the methodology page' }).getAttribute('href'))
     .toBe('/methodology')

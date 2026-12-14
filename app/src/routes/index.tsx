@@ -303,11 +303,12 @@ function Board() {
               <thead>
                 <tr>
                   {/* The header stays on screen while the board scrolls down, and the hitter's name
-                      while it scrolls across. */}
-                  {header(name, 'sticky top-0 left-0 z-20 text-left')}
-                  {/* Named for assistive technology. The pins under it say what they do, so the
-                      column is no wider than they are, and wOBA still shows on a laptop. */}
-                  <th scope="col" className="sticky top-0 z-10 px-1">
+                      while it scrolls across. Its column leaves little room on its right, where
+                      the pins come next. */}
+                  {header(name, 'sticky top-0 left-0 z-20 pr-1 text-left')}
+                  {/* Named for assistive technology. The pins under it are named for what they do,
+                      so the column is no wider than they are, and wOBA still shows on a laptop. */}
+                  <th scope="col" className="sticky top-0 z-10 px-0.5">
                     <span className="sr-only">Shortlist</span>
                   </th>
                   {header(positionColumn, 'sticky top-0 z-10')}
@@ -332,7 +333,7 @@ function Board() {
                         : 'cursor-pointer bg-background'
                     }
                   >
-                    <th scope="row" className="sticky left-0 bg-inherit whitespace-nowrap">
+                    <th scope="row" className="sticky left-0 bg-inherit pr-1 whitespace-nowrap">
                       <button
                         type="button"
                         id={hitter === current ? CURRENT_HITTER : undefined}
@@ -345,7 +346,7 @@ function Board() {
                         {hitter.name}
                       </button>
                     </th>
-                    <td className="px-1">
+                    <td className="px-0.5">
                       {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
                           right after their name. */}
                       <PinButton

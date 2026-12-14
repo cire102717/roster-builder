@@ -136,15 +136,15 @@ const WAR_2027 = '2027 Projected WAR (approx.)'
 const TEAM_2026 = '2026 team'
 // The card's by-season table heads its column without a year.
 const WAR_BY_SEASON = 'Projected WAR (approx.)'
-const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: 'Pin', Position: 'C', [TEAM_2026]: 'SD',
+const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
   [WAR_2027]: '0.8', Age: '29',
   Reliability: '0.27 Low', wOBA: '.293', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57' }
-const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: 'Pin', Position: 'RF', [TEAM_2026]: 'BOS',
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
   [WAR_2027]: '2.9', Age: '28',
   Reliability: '0.84', wOBA: '.336', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: 'Pin', Position: 'SS', [TEAM_2026]: 'WSH',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
   [WAR_2027]: '3.3', Age: '27',
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
@@ -285,13 +285,13 @@ test('Projected WAR (approx.) can be negative', async () => {
 
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: 'Pin', Position: 'C', [TEAM_2026]: 'SD',
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
   [WAR_2027]: '0.8', wOBA: '.236', G: '38',
   PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: 'Pin', Position: 'RF', [TEAM_2026]: 'BOS',
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
   [WAR_2027]: '2.9', wOBA: '.335', G: '157',
   PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: 'Pin', Position: 'SS', [TEAM_2026]: 'WSH',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
   [WAR_2027]: '3.3', wOBA: '.357', G: '152',
   PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
