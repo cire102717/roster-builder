@@ -1,5 +1,5 @@
-"""Seam 2: the committed snapshot, its schema and its provenance manifest, and the committed
-club profile and its schema."""
+"""Seam 2: the committed snapshot, its schema and its provenance manifest, the committed club
+profile and its schema, and the committed contract rows and theirs."""
 
 import json
 import re
@@ -9,7 +9,9 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
-from roster_pipeline.models import Backtest, BacktestLeftOut, club_profile_schema
+from roster_pipeline.contracts import contract_row_problems
+from roster_pipeline.models import (Backtest, BacktestLeftOut, club_profile_schema,
+                                    contract_rows_schema)
 
 from fake_club import FAKE_CLUB
 from source_files import SourceFiles
@@ -45,6 +47,29 @@ def test_the_committed_club_schema_matches_what_the_models_generate():
     committed = json.loads((DATA / "club.schema.json").read_text())
 
     assert committed == club_profile_schema()
+
+
+def test_the_committed_contract_rows_validate_against_the_committed_contract_rows_schema():
+    rows = json.loads((DATA / "contracts.json").read_text())
+    schema = json.loads((DATA / "contracts.schema.json").read_text())
+
+    errors = [e.message for e in Draft202012Validator(schema).iter_errors(rows)]
+
+    assert errors == []
+
+
+def test_the_committed_contract_rows_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "contracts.schema.json").read_text())
+
+    assert committed == contract_rows_schema()
+
+
+def test_the_committed_contract_rows_pass_the_contract_check_against_the_committed_snapshot():
+    # CI's contract check (ADR-0002): every row is well formed, cites its sources and is for a
+    # target. A target with no row isn't a problem until contracts enter the snapshot.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+
+    assert contract_row_problems((DATA / "contracts.json").read_text(), snapshot.hitters) == []
 
 
 def test_the_pipelines_code_names_the_club_nowhere():

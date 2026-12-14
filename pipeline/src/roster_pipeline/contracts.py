@@ -1,0 +1,108 @@
+"""The contract check: CI's check that every contract row is well formed, cites its sources and
+is for a target in the snapshot (ADR-0002)."""
+
+import json
+import re
+from collections.abc import Callable, Iterator, Sequence
+
+from pydantic import HttpUrl, ValidationError
+from pydantic_core import ErrorDetails
+
+from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, TeamControl
+
+
+def _on(url: HttpUrl, domain: str) -> bool:
+    """Whether `url` is on `domain` or one of its subdomains."""
+    return url.host == domain or (url.host or "").endswith(f".{domain}")
+
+
+# What contract rows never cite (ADR-0002): the contract databases, and MLB Trade Rumors'
+# arbitration projections, because arbitration salaries come from our own rule. MLB Trade
+# Rumors' reporting may be cited for a contract's terms and a hitter's status.
+NEVER_CITED: dict[str, Callable[[HttpUrl], bool]] = {
+    "Spotrac": lambda url: _on(url, "spotrac.com"),
+    "Cot's": lambda url: _on(url, "baseballprospectus.com") and "/cots" in (url.path or ""),
+    "FanGraphs": lambda url: _on(url, "fangraphs.com"),
+    "Baseball-Reference": lambda url: _on(url, "baseball-reference.com"),
+    # Any page whose path mentions both arbitration, or arb, and projections, in any case and
+    # either order. A news report that happens to match can be swapped for another.
+    "MLB Trade Rumors' arbitration projections": lambda url: (
+        _on(url, "mlbtraderumors.com")
+        and all(re.search(word, url.path or "", re.IGNORECASE) for word in ("arb", "project"))),
+}
+
+
+def contract_row_problems(rows_json: str, hitters: Sequence[Hitter]) -> list[str]:
+    """Every problem with the rows in `rows_json`, the rows file's text, against the snapshot's
+    `hitters`, or nothing if there are none. Each problem names its row. A malformed row is
+    reported, and the rows after it are still checked."""
+    by_id = {hitter.mlbam_id: hitter for hitter in hitters}
+    teams = {hitter.team for hitter in hitters if hitter.team is not None}
+    # The number of the first row for each hitter.
+    first_rows: dict[int, int] = {}
+    problems = []
+    for number, raw in enumerate(json.loads(rows_json), start=1):
+        label = _label(number, raw)
+        try:
+            row = ContractRow.model_validate(raw)
+        except ValidationError as error:
+            problems.extend(f"{label}: {_problem(detail)}." for detail in error.errors())
+            continue
+        if row.mlbam_id in first_rows:
+            problems.append(f"{label}: row {first_rows[row.mlbam_id]} is for them too.")
+            continue
+        first_rows[row.mlbam_id] = number
+        problems.extend(f"{label}: {problem}."
+                        for problem in _against_snapshot(row, by_id.get(row.mlbam_id), teams))
+    return problems
+
+
+def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str]) -> Iterator[str]:
+    """What's wrong with a well-formed `row` against the snapshot: against its `hitter`, if the
+    snapshot has them, and the `teams` the snapshot's hitters play for."""
+    if hitter is None:
+        yield "no hitter in the snapshot has this MLBAM ID"
+    elif hitter.name != row.name:
+        yield f"the snapshot's hitter with this MLBAM ID is {hitter.name}"
+    elif not hitter.target:
+        yield "they aren't a target in the snapshot"
+    if row.team is not None and row.team.abbreviation not in teams:
+        yield f"no hitter in the snapshot plays for {row.team.abbreviation}"
+    if hitter is not None and (problem := _starts_late_or_early(row, hitter)):
+        yield problem
+    for citation in row.citations():
+        for source, matches in NEVER_CITED.items():
+            if matches(citation.url):
+                yield f"{citation.url} is {source}, which contract rows never cite"
+
+
+def _starts_late_or_early(row: ContractRow, hitter: Hitter) -> str | None:
+    """Why what `row` says is owed doesn't start from `hitter`'s first projected season, where
+    the valuation starts, or None when it does."""
+    first = hitter.projection.seasons[0].season
+    contract = row.contract
+    if isinstance(contract, TeamControl) and contract.last_season < first:
+        return (f"their team control ends in {contract.last_season}, before their first "
+                f"projected season, {first}")
+    if isinstance(contract, GuaranteedContract) and contract.salaries[0].season != first:
+        return (f"their guaranteed seasons start in {contract.salaries[0].season}, but a row gives "
+                f"them from their first projected season, {first}")
+    return None
+
+
+def _problem(detail: ErrorDetails) -> str:
+    """A validation error, as the check reports it: where in the row it is, unless it's the
+    whole row, and what's wrong, in pydantic's words or a validator's own."""
+    message = detail["msg"].removeprefix("Value error, ")
+    if not detail["loc"]:
+        return message
+    return f"{'.'.join(map(str, detail['loc']))}: {message}"
+
+
+def _label(number: int, raw: object) -> str:
+    """How a problem names `raw`, the `number`th row in the file: by its number, and by its
+    hitter's name and MLBAM ID when it has both, even if it's malformed."""
+    if isinstance(raw, dict) and isinstance(raw.get("name"), str) and isinstance(
+            raw.get("mlbam_id"), int):
+        return f"Row {number}, {raw['name']} ({raw['mlbam_id']})"
+    return f"Row {number}"

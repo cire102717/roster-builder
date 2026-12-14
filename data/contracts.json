@@ -1,0 +1,228 @@
+[
+  {
+    "mlbam_id": 656941,
+    "name": "Kyle Schwarber",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
+          "published": "2026-11-17"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 30000000
+        },
+        {
+          "season": 2028,
+          "dollars": 30000000
+        },
+        {
+          "season": 2029,
+          "dollars": 30000000
+        },
+        {
+          "season": 2030,
+          "dollars": 30000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Kyle Schwarber, Phillies finalizing 5-year, $150M deal",
+          "publisher": "ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/47256861/sources-kyle-schwarber-phillies-reach-5-year-150m-deal",
+          "published": "2025-12-09"
+        },
+        {
+          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
+          "published": "2026-11-17"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 660271,
+    "name": "Shohei Ohtani",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
+          "publisher": "Fastball on SI",
+          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 46081476
+        },
+        {
+          "season": 2028,
+          "dollars": 46081476
+        },
+        {
+          "season": 2029,
+          "dollars": 46081476
+        },
+        {
+          "season": 2030,
+          "dollars": 46081476
+        },
+        {
+          "season": 2031,
+          "dollars": 46081476
+        },
+        {
+          "season": 2032,
+          "dollars": 46081476
+        },
+        {
+          "season": 2033,
+          "dollars": 46081476
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ohtani's Dodgers contract has $680 million deferred, lowering tax value to $46 million annually",
+          "publisher": "Associated Press, via NBC Sports",
+          "url": "https://www.nbcsports.com/mlb/news/ohtanis-dodgers-contract-has-680-million-deferred-lowering-tax-value-to-46-million-annually",
+          "published": "2023-12-11"
+        },
+        {
+          "title": "How Deferred Money Works in MLB Contracts: Present Value and CBT Rules",
+          "publisher": "VAVEL USA",
+          "url": "https://www.vavel.com/en-us/mlb/2026/12/13/1279912-how-deferred-money-works-in-mlb-contracts-present-value-cbt.html",
+          "published": "2026-12-13"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 670541,
+    "name": "Yordan Alvarez",
+    "team": {
+      "abbreviation": "HOU",
+      "sources": [
+        {
+          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
+          "publisher": "Fastball on SI",
+          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 19166667
+        },
+        {
+          "season": 2028,
+          "dollars": 19166667
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Outfielder Yordan Alvarez, Houston Astros finalize new six-year, $115 million deal",
+          "publisher": "Associated Press, via ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/34047789/houston-astros-outfielder-yordan-alvarez-finalize-new-six-year-115-million-dollar-deal",
+          "published": "2022-06-06"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 671056,
+    "name": "Ivan Herrera",
+    "team": {
+      "abbreviation": "STL",
+      "sources": [
+        {
+          "title": "These 8 Cardinals players could be traded right after the MLB lockout",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/these-8-cardinals-players-could-be-traded-right-after-the-mlb-lockout-01m9q12zt59w",
+          "published": "2026-12-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "The Cardinals Player Whose Trade Value May Not Get Higher (And Why They ShouldTrade Him)",
+          "publisher": "Cardinals on SI",
+          "url": "https://www.si.com/mlb/cardinals/onsi/the-cardinals-player-whose-trade-value-may-not-get-higher-and-why-they-shouldtrade-him-pat3",
+          "published": "2026-10-06"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 700250,
+    "name": "Ben Rice",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "Yankees 2026 Roster Report Cards: Ben Rice",
+          "publisher": "SB Nation, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/yankees-2026-roster-report-cards-120000842.html",
+          "published": "2026-11-25"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Yankees Have a Ben Rice Headache Due to Proposed MLB Rule",
+          "publisher": "Heavy, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/yankees-ben-rice-headache-due-202921220.html",
+          "published": "2026-11-09"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 800050,
+    "name": "Chase DeLauter",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Guardians Chase DeLauter Named Silver Slugger Finalist After Breakout Year",
+          "publisher": "Roundtable Sports, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/guardians-chase-delauter-named-silver-182030013.html",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  }
+]

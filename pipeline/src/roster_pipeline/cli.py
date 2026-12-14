@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
-from roster_pipeline.build import build
+from roster_pipeline.build import WRITTEN_FILES, build
 from roster_pipeline.git_repo import GitRepo
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.refresh import RefreshStopped, refresh
@@ -34,8 +34,8 @@ def main() -> None:
     snapshot, manifest = build(args.sources, args.out, club=_club(),
                                built_at=datetime.now(UTC).replace(microsecond=0),
                                pipeline_sha=pipeline_sha)
-    print(f"Wrote snapshot.json, snapshot.schema.json, manifest.json and club.schema.json to "
-          f"{args.out}")
+    *rest, last = WRITTEN_FILES
+    print(f"Wrote {', '.join(rest)} and {last} to {args.out}")
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
     check = manifest.overlap_check
     for season in check.seasons:

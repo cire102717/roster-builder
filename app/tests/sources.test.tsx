@@ -111,6 +111,42 @@ test("the Data & Sources page explains why Savant's files are downloaded by hand
   )
 })
 
+test('the Data & Sources page credits the contract sources and says how contract rows are drafted and checked', async () => {
+  const contracts = await openSection('Contracts')
+
+  expect(contracts.textContent).toContain(
+    "News reports and club announcements. Every contract row cites the reports it's taken from.",
+  )
+  expect(contracts.textContent).toContain(
+    "Each target's team as of the lockout, and what they're owed from 2027: nothing yet, as a free agent; the " +
+      'last season of their team control; or each guaranteed season of their contract, with its options and ' +
+      'opt-outs.',
+  )
+  expect(contracts.textContent).toContain(
+    "None. Each report remains its publisher's: a row records a contract's terms in its own words and links to " +
+      'the report rather than copying it.',
+  )
+  expect(within(contracts).getByRole('heading', { level: 3, name: 'Curated by hand' })).toBeTruthy()
+  expect(contracts.textContent).toContain(
+    'No source of contract data can be used without scraping, so the rows are curated by hand, for the targets ' +
+      'only. Claude, an AI model, drafts each row from individual news reports and club announcements, never ' +
+      "from Spotrac, Cot's Baseball Contracts, FanGraphs or Baseball-Reference. MLB Trade Rumors' reporting may " +
+      "be cited for a contract's terms and a hitter's status, but never its arbitration projections: the board " +
+      'estimates arbitration salaries by its own rule. The maintainer checks every row against its reports ' +
+      'before it is added.',
+  )
+})
+
+test("the Data & Sources page says where its stats and its contracts come from, and that nothing's scraped", async () => {
+  renderRoute('/sources', SAMPLE)
+  await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
+
+  expect(screen.getByRole('main').textContent).toContain(
+    'Nothing is scraped. Each stats source is a published database or a file its publisher offers for download, ' +
+      'and contracts come from news reports. No stats or contracts come from FanGraphs or Baseball-Reference.',
+  )
+})
+
 test("the Data & Sources page states the snapshot's license, the MLBAM exception and the code's license", async () => {
   const licenses = await openSection('Licenses')
 

@@ -24,8 +24,8 @@ function Sources() {
       <h1>Data &amp; Sources</h1>
       <p>
         Where the board's numbers come from, what each source is used for, and the terms it comes under. Nothing is
-        scraped. Each source is a published database or a file its publisher offers for download, and no stats come
-        from FanGraphs or Baseball-Reference.
+        scraped. Each stats source is a published database or a file its publisher offers for download, and
+        contracts come from news reports. No stats or contracts come from FanGraphs or Baseball-Reference.
       </p>
 
       <Section id="lahman" heading={LAHMAN.name}>
@@ -84,6 +84,30 @@ function Sources() {
           Everything after the download is automated, starting with a check that each file is the one asked for. The
           raw files stay on the maintainer's computer. They aren't in the project's repository, and only fields
           derived from them reach this site.
+        </p>
+      </Section>
+
+      <Section id="contracts" heading="Contracts">
+        <Entry label="Credit">
+          News reports and club announcements. Every contract row cites the reports it's taken from.
+        </Entry>
+        <Entry label="Used for">
+          Each target's team as of the lockout, and what they're owed from {firstProjectedSeason(savantSeason)}:
+          nothing yet, as a free agent; the last season of their team control; or each guaranteed season of their
+          contract, with its options and opt-outs.
+        </Entry>
+        <Entry label="License">
+          None. Each report remains its publisher's: a row records a contract's terms in its own words and links to
+          the report rather than copying it.
+        </Entry>
+        <h3>Curated by hand</h3>
+        <p>
+          No source of contract data can be used without scraping, so the rows are curated by hand, for the targets
+          only. Claude, an AI model, drafts each row from individual news reports and club announcements, never from
+          Spotrac, Cot's Baseball Contracts, FanGraphs or Baseball-Reference. MLB Trade Rumors' reporting may be cited
+          for a contract's terms and a hitter's status, but never its arbitration projections: the board estimates
+          arbitration salaries by its own rule. The maintainer checks every row against its reports before it is
+          added.
         </p>
       </Section>
 

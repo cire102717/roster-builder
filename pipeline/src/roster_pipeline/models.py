@@ -1,11 +1,12 @@
-"""The shapes of the snapshot and its provenance manifest. These models are the
-single source of truth for both."""
+"""The shapes of the snapshot, its provenance manifest, the club profile and the contract
+rows. These models are the single source of truth for each."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import (AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, RootModel,
+                      model_validator)
 
 
 class StrictModel(BaseModel):
@@ -96,6 +97,138 @@ class ClubProfile(StrictModel):
     colors: ClubColors
     payroll_room: PayrollRoom
     competitive_window: CompetitiveWindow
+
+
+# Contract rows are curated by hand, one for each target, from news reports and club
+# announcements (ADR-0002).
+
+# The reports a team or a contract in a contract row is taken from: at least one.
+Citations = Annotated[list[Citation], Field(min_length=1, description="The reports it's taken "
+                                                                      "from.")]
+# Money in a contract row, in whole dollars.
+Dollars = Annotated[int, Field(ge=0)]
+
+
+class TeamAsOfLockout(StrictModel):
+    """The team a hitter was on when the lockout began, and the reports that say so."""
+
+    abbreviation: str = Field(description="The team's abbreviation as Baseball Savant writes it, "
+                                          "such as LAD.")
+    sources: Citations
+
+
+class FreeAgent(StrictModel):
+    """A hitter with no contract for the first projected season."""
+
+    kind: Literal["free agent"]
+    sources: Citations
+
+
+class TeamControl(StrictModel):
+    """Team control through `last_season`, as a report states it."""
+
+    kind: Literal["team control"]
+    last_season: int = Field(description="The last season before the hitter can become a free "
+                                         "agent.")
+    sources: Citations
+
+
+class EstimatedTeamControl(StrictModel):
+    """Team control that no report states. The pipeline works its last season out from the
+    hitter's debut year, and the board badges it as estimated."""
+
+    kind: Literal["estimated team control"]
+
+
+class GuaranteedSeason(StrictModel):
+    """A guaranteed season and its salary: the contract's reported average annual value."""
+
+    season: int
+    dollars: Dollars = Field(description="The contract's reported average annual value.")
+
+
+class ContractOption(StrictModel):
+    """An option on a season, with its price and the buyout owed if it's declined."""
+
+    season: int
+    kind: Literal["club", "player", "mutual", "vesting"] = Field(
+        description="Who decides it. A vesting option counts as a club option.")
+    price: Dollars = Field(description="The season's salary if the option is exercised.")
+    buyout: Dollars = Field(description="What's owed if it's declined.")
+
+
+class GuaranteedContract(StrictModel):
+    """A guaranteed contract: each remaining guaranteed season, the options on the seasons after
+    them, and the seasons after which the hitter can opt out."""
+
+    kind: Literal["guaranteed contract"]
+    salaries: list[GuaranteedSeason] = Field(
+        min_length=1, description="Each guaranteed season from the first projected season on.")
+    options: list[ContractOption] = Field(description="The options on the seasons after the "
+                                                      "guaranteed ones.")
+    opt_outs_after: list[int] = Field(description="The seasons after which the hitter can opt out.")
+    sources: Citations
+
+    @model_validator(mode="after")
+    def _seasons_follow_one_another(self) -> "GuaranteedContract":
+        # The valuation needs a salary or an option for every season until the contract ends.
+        guaranteed = [salary.season for salary in self.salaries]
+        optional = [option.season for option in self.options]
+        seasons = guaranteed + optional
+        if seasons != list(range(seasons[0], seasons[0] + len(seasons))):
+            listed = _listed(guaranteed)
+            if optional:
+                listed += (f", then {'an option' if len(optional) == 1 else 'options'} on "
+                           f"{_listed(optional)}")
+            raise ValueError(f"its seasons must follow one another, the guaranteed ones and then "
+                             f"the options, but they're {listed}")
+        return self
+
+    @model_validator(mode="after")
+    def _opt_outs_come_between_guaranteed_seasons(self) -> "GuaranteedContract":
+        guaranteed = {salary.season for salary in self.salaries}
+        for season in self.opt_outs_after:
+            if not {season, season + 1} <= guaranteed:
+                raise ValueError(f"an opt-out after {season} must come between two of its "
+                                 f"guaranteed seasons")
+        return self
+
+
+def _listed(seasons: Sequence[int]) -> str:
+    """`seasons` as a sentence lists them: 2027, 2028 and 2029."""
+    *rest, last = map(str, seasons)
+    return f"{', '.join(rest)} and {last}" if rest else last
+
+
+class ContractRow(StrictModel):
+    """A target's contract, as a contract row records it."""
+
+    mlbam_id: int = Field(description="The hitter's MLBAM ID, as the snapshot gives it.")
+    name: str = Field(description="The hitter's name as the snapshot gives it, so a reviewer "
+                                  "can tell whose row it is.")
+    team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
+                                                     "free agent, and only for one.")
+    contract: Annotated[FreeAgent | TeamControl | EstimatedTeamControl | GuaranteedContract,
+                        Field(discriminator="kind")]
+
+    @model_validator(mode="after")
+    def _only_a_free_agent_has_no_team(self) -> "ContractRow":
+        free_agent = isinstance(self.contract, FreeAgent)
+        if free_agent and self.team is not None:
+            raise ValueError("a free agent has no team as of the lockout, so their team is null")
+        if not free_agent and self.team is None:
+            raise ValueError("only a free agent has no team as of the lockout")
+        return self
+
+    def citations(self) -> list[Citation]:
+        """Every report the row cites, for its team and its contract."""
+        team = self.team.sources if self.team else []
+        contract = [] if isinstance(self.contract, EstimatedTeamControl) else self.contract.sources
+        return team + contract
+
+
+class ContractRows(RootModel[list[ContractRow]]):
+    """The contract rows, one for each target, by MLBAM ID (ADR-0002)."""
 
 
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
@@ -457,6 +590,12 @@ class Manifest(StrictModel):
 def club_profile_schema() -> dict:
     """The JSON Schema for the club profile, which the app's type is generated from."""
     return ClubProfile.model_json_schema(mode="serialization")
+
+
+def contract_rows_schema() -> dict:
+    """The JSON Schema for the contract rows, which an editor can check them against as
+    they're written."""
+    return ContractRows.model_json_schema(mode="serialization")
 
 
 def snapshot_schema() -> dict:
