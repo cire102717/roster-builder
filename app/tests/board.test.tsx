@@ -6,7 +6,7 @@ import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { hex, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
+import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -1237,10 +1237,6 @@ function positionOptions() {
     .map(labelOf)
 }
 
-/** What `control`'s label reads. */
-function labelOf(control: HTMLInputElement) {
-  return control.labels?.[0]?.textContent?.trim()
-}
 
 /** Types `value` into the board's number box named `name`, replacing what was there. */
 function enter(name: string, value: string) {

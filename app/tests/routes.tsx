@@ -46,6 +46,11 @@ export function tab() {
   controls[controls.indexOf(document.activeElement as HTMLElement) + 1]?.focus()
 }
 
+/** What `control`'s label reads. */
+export function labelOf(control: HTMLInputElement) {
+  return control.labels?.[0]?.textContent?.trim()
+}
+
 /** Each body row of a table, keyed by column header, as the reader sees it. */
 export function rowsOf(table: HTMLElement) {
   const [header, ...rows] = within(table).getAllByRole('row')

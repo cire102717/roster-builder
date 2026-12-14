@@ -1,0 +1,196 @@
+import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import type { BoardLink } from '../board-link.ts'
+import {
+  type ComparisonLink,
+  type ComparisonSearch,
+  FEWEST_COMPARED,
+  MOST_COMPARED,
+  readComparisonLink,
+} from '../comparison-link.ts'
+import { LinkNotice } from '../components/link-notice.tsx'
+import { Reliability } from '../components/reliability.tsx'
+import { TrendChart, trendScales } from '../components/trend-chart.tsx'
+import { baseballDecimal, LIST, whole } from '../format.ts'
+import { COUNTS_SHOWN, projectedLine } from '../lines.ts'
+import { firstProjectedSeason } from '../marcel.ts'
+import { listOrNone, readSharedLink } from '../shared-link.ts'
+import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+
+export const Route = createFileRoute('/compare')({
+  head: () => ({ meta: [{ title: 'Comparison · roster-builder' }] }),
+  // The comparison reads its link as it renders, with the snapshot its IDs are checked against.
+  validateSearch: (): ComparisonSearch => ({}),
+  component: Comparison,
+})
+
+/**
+ * The comparison: two to four hitters from the shortlist side by side, their projections in one table and their
+ * trends drawn on one set of scales. The AGM chooses them from the shortlist, and the link keeps the choice.
+ */
+function Comparison() {
+  const { snapshot } = Route.useRouteContext()
+  // Read from the location, as the board reads its own.
+  const link = useLocation({ select: (location) => location.search })
+  const sharedReading = readSharedLink(link, snapshot)
+  const { shortlist = [] } = sharedReading.search
+  const comparisonReading = readComparisonLink(link, snapshot, shortlist)
+  const { compare = [] } = comparisonReading.search
+  const { notPinned, leftOut } = comparisonReading
+  const navigate = Route.useNavigate()
+  const hitterWith = (id: number) => snapshot.hitters.find((hitter) => hitter.mlbam_id === id)!
+  const namesOf = (ids: number[]) => LIST.format(ids.map((id) => hitterWith(id).name))
+  const pinned = shortlist.map(hitterWith)
+  const compared = compare.map(hitterWith)
+  const projectedSeason = firstProjectedSeason(snapshot.season)
+  // The board, listing only the shortlist.
+  const backToShortlist: BoardLink = { shortlist, shortlistOnly: true }
+  // Each choice replaces the link, so Back leaves the comparison rather than undoing each one.
+  const choose = (hitter: Hitter, chosen: boolean) => {
+    const next = chosen ? [...compare, hitter.mlbam_id] : compare.filter((id) => id !== hitter.mlbam_id)
+    const search: ComparisonLink = { shortlist: listOrNone(shortlist), compare: listOrNone(next) }
+    navigate({ search, replace: true })
+  }
+  return (
+    <main>
+      <h1>Comparison</h1>
+      {pinned.length > 0 && (
+        <p>
+          <Link to="/" search={backToShortlist}>
+            Back to the shortlist
+          </Link>
+        </p>
+      )}
+      <LinkNotice
+        page="comparison"
+        ignored={[...sharedReading.ignored, ...comparisonReading.ignored]}
+        notes={[
+          ...(notPinned.length > 0
+            ? [
+                `This link chose hitters who aren't on the shortlist, so the comparison leaves them out: ${namesOf(notPinned)}.`,
+              ]
+            : []),
+          ...(leftOut.length > 0
+            ? [
+                'This link chose more than four hitters, and a comparison takes at most four, so it leaves out ' +
+                  `${namesOf(leftOut)}.`,
+              ]
+            : []),
+        ]}
+      />
+      {pinned.length > 0 && (
+        <fieldset className="flex-wrap">
+          <legend>Choose two to four hitters from the shortlist</legend>
+          {pinned.map((hitter) => (
+            <label key={hitter.mlbam_id}>
+              <input
+                type="checkbox"
+                checked={compare.includes(hitter.mlbam_id)}
+                disabled={compare.length >= MOST_COMPARED && !compare.includes(hitter.mlbam_id)}
+                onChange={(event) => choose(hitter, event.target.checked)}
+              />{' '}
+              {hitter.name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <p role="status">
+        <NextStep pinned={shortlist} chosen={compared.length} />
+      </p>
+      {compared.length >= FEWEST_COMPARED && (
+        <>
+          <table>
+            <caption>{projectedSeason} projection</caption>
+            <thead>
+              <tr>
+                <td />
+                {compared.map((hitter) => (
+                  <th scope="col" key={hitter.mlbam_id}>
+                    {hitter.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {projectionRows(projectedSeason).map(([label, value]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  {compared.map((hitter) => (
+                    <td key={hitter.mlbam_id}>{value(hitter, projectedLine(hitter, projectedSeason))}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Trends hitters={compared} latestSeason={snapshot.season} />
+        </>
+      )}
+    </main>
+  )
+}
+
+/**
+ * What the AGM needs to do before the comparison can be drawn, with `pinned` on the shortlist and `chosen` hitters
+ * chosen from it: pin some on the board, or choose some here. Nothing, once two are chosen.
+ */
+function NextStep({ pinned, chosen }: { pinned: number[]; chosen: number }) {
+  // The whole board, where more can be pinned, rather than the shortlist alone.
+  const board: BoardLink = { shortlist: listOrNone(pinned) }
+  if (pinned.length === 0) {
+    return (
+      <>
+        No hitters are pinned to the shortlist. Pin them on <Link to="/">the board</Link>, then choose two to four here.
+      </>
+    )
+  }
+  if (pinned.length < FEWEST_COMPARED) {
+    return (
+      <>
+        Only one hitter is pinned to the shortlist. Pin at least one more on{' '}
+        <Link to="/" search={board}>
+          the board
+        </Link>{' '}
+        to compare.
+      </>
+    )
+  }
+  if (chosen === 0) return 'Choose two hitters to compare.'
+  if (chosen < FEWEST_COMPARED) return 'Choose one more hitter to compare.'
+  return null
+}
+
+/** Each hitter's trend, side by side, all drawn on one set of scales so their differences are
+ * honest. */
+function Trends({ hitters, latestSeason }: { hitters: Hitter[]; latestSeason: number }) {
+  const scales = trendScales(hitters, latestSeason)
+  return (
+    <section aria-labelledby="trends">
+      <h2 id="trends">Trends</h2>
+      {/* Side by side as the screen allows: two to a row on a tablet, all four on a wide screen. */}
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        {hitters.map((hitter) => (
+          <div key={hitter.mlbam_id}>
+            <h3>{hitter.name}</h3>
+            <TrendChart hitter={hitter} latestSeason={latestSeason} scales={scales} />
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** A row of the comparison's table: its label, and what it shows for a hitter, given their projection. */
+type ProjectionRow = readonly [string, (hitter: Hitter, line: ProjectedSeason | undefined) => ReactNode]
+
+/** The comparison's rows: what each hitter's projection of `projectedSeason` says, with the counts the player card
+ * shows. */
+function projectionRows(projectedSeason: number): ProjectionRow[] {
+  return [
+    ['Position', (hitter) => hitter.position],
+    [`Age in ${projectedSeason}`, (_, line) => line?.age],
+    ['Projected WAR (approx.)', (_, line) => line?.war.toFixed(1)],
+    ['Reliability', (hitter) => <Reliability value={hitter.projection.reliability} />],
+    ...COUNTS_SHOWN.map(([label, field]): ProjectionRow => [label, (_, line) => whole(line?.[field])]),
+    ['wOBA', (_, line) => line && baseballDecimal(line.woba, 3)],
+  ]
+}

@@ -1,10 +1,9 @@
 import type { MouseEvent } from 'react'
 import { percentileStep } from '../design/tokens.ts'
 import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
-import { firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
+import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
-import type { HitterSeason } from '../snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import { PinButton } from './pin-button.tsx'
 import { Reliability } from './reliability.tsx'
@@ -65,7 +64,7 @@ export function PlayerCard({
             <thead>
               <tr>
                 <th scope="col">Season</th>
-                {LINE.map(([label]) => (
+                {COUNTS_SHOWN.map(([label]) => (
                   <th scope="col" key={label}>
                     {label}
                   </th>
@@ -79,7 +78,7 @@ export function PlayerCard({
               {[...lastSeasons(hitter, latestSeason), projected].map((line) => (
                 <tr key={line.season}>
                   <th scope="row">{line.season}</th>
-                  {LINE.map(([label, field]) => (
+                  {COUNTS_SHOWN.map(([label, field]) => (
                     <td key={label}>{whole(line[field])}</td>
                   ))}
                   <td>{baseballDecimal(line.woba, 3)}</td>
@@ -239,12 +238,3 @@ function PercentileBar({ percentile }: { percentile: number }) {
     </span>
   )
 }
-
-// The counts the card sets side by side, from a season line or a projection.
-const LINE = [
-  ['PA', 'pa'],
-  ['HR', 'hr'],
-  ['SB', 'sb'],
-  ['BB', 'bb'],
-  ['SO', 'so'],
-] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>

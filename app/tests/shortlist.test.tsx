@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { renderRoute, rowsOf, tab } from './routes.tsx'
+import { labelOf, renderRoute, rowsOf, tab } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what the shortlist needs picked by hand:
  * their ID, name, position and 2027 Projected WAR (approx.), which ranks the board. The rest
@@ -249,10 +249,6 @@ function shortlistOnly() {
   return screen.getByRole<HTMLInputElement>('checkbox', { name: /^Shortlist only/ })
 }
 
-/** What `control`'s label reads. */
-function labelOf(control: HTMLInputElement) {
-  return control.labels?.[0]?.textContent?.trim()
-}
 
 /** The hitters `board` lists, in order. */
 function hitters(board: HTMLElement) {

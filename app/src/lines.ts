@@ -32,3 +32,12 @@ export function paIn(hitter: Hitter, season: number): number {
 export function projectedLine(hitter: Hitter, season: number): ProjectedSeason | undefined {
   return hitter.projection.seasons.find((line) => line.season === season)
 }
+
+/** The counts the player card and the comparison show from a line, each with its label. */
+export const COUNTS_SHOWN = [
+  ['PA', 'pa'],
+  ['HR', 'hr'],
+  ['SB', 'sb'],
+  ['BB', 'bb'],
+  ['SO', 'so'],
+] as const satisfies ReadonlyArray<readonly [string, keyof ProjectedSeason & keyof HitterSeason]>

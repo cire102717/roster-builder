@@ -6,9 +6,13 @@ import { TAB_STOPS } from './tab-stops.ts'
 // WCAG 2.1 levels A and AA. AA includes text contrast of at least 4.5:1 (1.4.3).
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
+// Four regulars since 2022, for a comparison filled in: Juan Soto, Aaron Judge, Shohei Ohtani
+// and Bobby Witt Jr. If a refresh drops one, the comparison still draws with a notice.
+const FOUR_HITTERS = '665742,592450,660271,677951'
+
 // Pages held to WCAG AA. /design shows every color pair in use, so axe measures each one
-// as the browser renders it.
-const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design']
+// as the browser renders it. The comparison is checked empty, and with four hitters.
+const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design', '/compare', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`]
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {
