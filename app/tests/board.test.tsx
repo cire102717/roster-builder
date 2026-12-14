@@ -5,9 +5,8 @@ import { expect, test } from 'vitest'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { hex, renderRoute, rowsOf, spokenRows, termsOf, unqualifiedWar } from './routes.tsx'
+import { hex, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -137,13 +136,16 @@ const WAR_2027 = '2027 Projected WAR (approx.)'
 const TEAM_2026 = '2026 team'
 // The card's by-season table heads its column without a year.
 const WAR_BY_SEASON = 'Projected WAR (approx.)'
-const DURAN_2027 = { Hitter: 'Rodolfo Durán', Position: 'C', [TEAM_2026]: 'SD', [WAR_2027]: '0.8', Age: '29',
+const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
+  [WAR_2027]: '0.8', Age: '29',
   Reliability: '0.27 Low', wOBA: '.293', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57' }
-const ABREU_2027 = { Hitter: 'Wilyer Abreu', Position: 'RF', [TEAM_2026]: 'BOS', [WAR_2027]: '2.9', Age: '28',
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
+  [WAR_2027]: '2.9', Age: '28',
   Reliability: '0.84', wOBA: '.336', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [WAR_2027]: '3.3', Age: '27',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
+  [WAR_2027]: '3.3', Age: '27',
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
 
@@ -249,24 +251,24 @@ test('the board ranks hitters by 2027 Projected WAR (approx.), highest first, wi
 
 test("each hitter's 2026 team comes right after their position, whichever season is shown", async () => {
   const projection = await openBoard(SAMPLE)
-  expect(headersOf(projection).slice(0, 3)).toEqual(['Hitter', 'Position', TEAM_2026])
+  expect(headersOf(projection).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026])
 
   fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
 
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
-  expect(headersOf(season).slice(0, 3)).toEqual(['Hitter', 'Position', TEAM_2026])
+  expect(headersOf(season).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026])
 })
 
 test('wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
   // wOBA leads the stats, rather than trailing them off screen on a laptop.
   const projection = await openBoard(SAMPLE)
-  expect(headersOf(projection)).toEqual(['Hitter', 'Position', TEAM_2026, WAR_2027, 'Age', 'Reliability',
+  expect(headersOf(projection)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026, WAR_2027, 'Age', 'Reliability',
     'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 
   fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
 
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
-  expect(headersOf(season)).toEqual(['Hitter', 'Position', TEAM_2026, WAR_2027,
+  expect(headersOf(season)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026, WAR_2027,
     'wOBA', 'G', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 })
 
@@ -283,11 +285,14 @@ test('Projected WAR (approx.) can be negative', async () => {
 
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Position: 'C', [TEAM_2026]: 'SD', [WAR_2027]: '0.8', wOBA: '.236', G: '38',
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
+  [WAR_2027]: '0.8', wOBA: '.236', G: '38',
   PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Position: 'RF', [TEAM_2026]: 'BOS', [WAR_2027]: '2.9', wOBA: '.335', G: '157',
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
+  [WAR_2027]: '2.9', wOBA: '.335', G: '157',
   PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Position: 'SS', [TEAM_2026]: 'WSH', [WAR_2027]: '3.3', wOBA: '.357', G: '152',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
+  [WAR_2027]: '3.3', wOBA: '.357', G: '152',
   PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
 test("the board can show each hitter's 2026 line instead, still ranked by 2027 Projected WAR (approx.)", async () => {
@@ -404,7 +409,7 @@ test('the board sorts by name, A to Z, then Z to A', async () => {
 test("the team column is named for the snapshot's season", async () => {
   const board = await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
 
-  expect(headersOf(board).slice(0, 3)).toEqual(['Hitter', 'Position', '2027 team'])
+  expect(headersOf(board).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', '2027 team'])
 })
 
 test("a hitter Savant has no 2026 team for says it's unknown, rather than leaving it blank", async () => {
@@ -1029,7 +1034,7 @@ test("a link's values the board can't use fall back to the defaults, with a noti
     minPa: '250',
   })
   expect(screen.getByRole('alert').textContent).toBe(
-    "This link had values the board can't use, so it's showing the defaults for them instead: " +
+    "This link had values the board can't use, so it's ignored them: " +
       'position=XX, minAge=abc, maxAge=-3, sort=nope, order=up, and view=1.',
   )
 })
@@ -1245,12 +1250,6 @@ function enter(name: string, value: string) {
 /** Presses `key` on whatever has focus. */
 function press(key: string) {
   fireEvent.keyDown(document.activeElement ?? document.body, { key })
-}
-
-/** Moves focus as Tab does: to the next of the controls Tab can reach, in the page's order. */
-function tab() {
-  const controls = [...document.querySelectorAll<HTMLElement>(TAB_STOPS)]
-  controls[controls.indexOf(document.activeElement as HTMLElement) + 1]?.focus()
 }
 
 /** Follows the focused link, as Enter does: Enter on a link clicks it. */

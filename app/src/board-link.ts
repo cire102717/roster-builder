@@ -5,6 +5,7 @@
  */
 
 import { isPosition, type Position } from './positions.ts'
+import { asWritten, type LinkReading, type SharedSearch, wholeNumber } from './shared-link.ts'
 
 /** Which way the board is sorted. */
 export type Direction = 'ascending' | 'descending'
@@ -35,6 +36,8 @@ export interface BoardSearch {
   need?: true
   /** Only the pool's hitters: the targets. Off until contracts exist (story 40 in #2). */
   pool?: true
+  /** Only the hitters pinned to the shortlist. */
+  shortlistOnly?: true
   /** The column the board is sorted by, when it isn't the first projected season's Projected
    * WAR (approx.). */
   sort?: string
@@ -44,10 +47,21 @@ export interface BoardSearch {
   view?: View
 }
 
-/** The parameters that narrow the board, which Clear filters resets. */
-export const FILTERS = ['q', 'position', 'minAge', 'maxAge', 'minPa', 'need', 'pool'] as const satisfies ReadonlyArray<
-  keyof BoardSearch
->
+/** Everything the board's link carries: its own view, and the shortlist every route shares. */
+export type BoardLink = BoardSearch & SharedSearch
+
+/** The parameters that narrow the board, which Clear filters resets. The shortlist itself isn't
+ * one: clearing turns Shortlist only off and leaves the pins. */
+export const FILTERS = [
+  'q',
+  'position',
+  'minAge',
+  'maxAge',
+  'minPa',
+  'need',
+  'pool',
+  'shortlistOnly',
+] as const satisfies ReadonlyArray<keyof BoardSearch>
 
 /** A link's value the board can't use. */
 const INVALID = Symbol('invalid')
@@ -64,6 +78,7 @@ const PARAMS: {
   minPa: (value) => wholeNumber(value) ?? INVALID,
   need: (value) => on(value) ?? INVALID,
   pool: (value) => on(value) ?? INVALID,
+  shortlistOnly: (value) => on(value) ?? INVALID,
   sort: (value, sorts) => (typeof value === 'string' && sorts.has(value) ? value : INVALID),
   order: (value) => DIRECTIONS.map((way) => ORDER[way]).find((order) => order === value) ?? INVALID,
   view: (value) => VIEWS.find((view) => view === value) ?? INVALID,
@@ -75,16 +90,13 @@ const PARAMS: {
  * is left at its default. An empty value means the default too. Parameters that aren't the
  * board's are left alone.
  */
-export function readLink(
-  link: Record<string, unknown>,
-  sorts: ReadonlySet<string>,
-): { search: BoardSearch; ignored: string[] } {
+export function readLink(link: Record<string, unknown>, sorts: ReadonlySet<string>): LinkReading<BoardSearch> {
   const search: Record<string, unknown> = {}
   const ignored: string[] = []
   for (const [key, value] of Object.entries(link)) {
     if (!Object.hasOwn(PARAMS, key) || value === '') continue
     const read = PARAMS[key as keyof BoardSearch](value, sorts)
-    if (read === INVALID) ignored.push(`${key}=${String(value)}`)
+    if (read === INVALID) ignored.push(asWritten(key, value))
     else search[key] = read
   }
   return { search, ignored }
@@ -94,11 +106,4 @@ export function readLink(
  * off is left out of the link. */
 function on(value: unknown): true | undefined {
   return value === true || value === 'true' ? true : undefined
-}
-
-/** `value` as a whole number of 0 or more, if it is one. A link writes it as text, "25"; the
- * board's own changes pass it as a number. */
-export function wholeNumber(value: unknown): number | undefined {
-  const number = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value
-  return typeof number === 'number' && Number.isSafeInteger(number) && number >= 0 ? number : undefined
 }

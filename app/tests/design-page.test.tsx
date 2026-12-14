@@ -36,6 +36,8 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'primary-foreground on primary', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'club-foreground on club', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'caution-foreground on caution', Sample: 'Aa', Contrast: '8.14:1', 'AA needs': '4.5:1' },
+    // A pressed toggle, the other way round from the page.
+    { Pair: 'background on foreground', Sample: 'Aa', Contrast: '17.40:1', 'AA needs': '4.5:1' },
     { Pair: 'ring on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'ring on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
@@ -75,15 +77,24 @@ test('the design page shows each component in use', async () => {
   await openDesign()
 
   const components = screen.getByRole('region', { name: 'Components' })
-  expect(within(components).getAllByRole('button').map((button) => button.textContent)).toEqual([
+  expect(within(components).getAllByRole('button', { name: /^(?!Pin )/ }).map((button) => button.textContent)).toEqual([
     'Primary',
     'Outline',
     'Ghost',
     'Link',
   ])
+  // A pin as the player card sets one, and as the board does, each unpinned and pinned.
+  const pins = within(components).getAllByRole('button', { name: /^Pin / })
+  expect(pins.map((pin) => [pin.getAttribute('aria-label'), pin.getAttribute('aria-pressed')])).toEqual([
+    ['Pin A hitter', 'false'],
+    ['Pin A pinned hitter', 'true'],
+    ['Pin A hitter', 'false'],
+    ['Pin A pinned hitter', 'true'],
+  ])
   expect(within(components).getByText('Low')).toBeTruthy()
   expect(rowsOf(within(components).getByRole('table', { name: 'A table, as the board sets one' }))).toEqual([
-    { Hitter: 'A hitter', PA: '600', wOBA: '.340' },
+    { Hitter: 'A hitter', Shortlist: '', PA: '600', wOBA: '.340' },
+    { Hitter: 'A pinned hitter', Shortlist: '', PA: '550', wOBA: '.355' },
   ])
   expect(within(components).getByRole('link', { name: 'A link to the methodology page' }).getAttribute('href'))
     .toBe('/methodology')

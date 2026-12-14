@@ -1,7 +1,7 @@
 /** The hitters the board lists, given the snapshot and the board's view as a link carries it,
  * and the columns it can be sorted by. What each column's cells show is the board's own. */
 
-import { type BoardSearch, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
+import { type BoardLink, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { firstProjectedSeason } from './marcel.ts'
 import { matchesName } from './name-search.ts'
@@ -117,13 +117,15 @@ export const SORTS: ReadonlySet<string> = new Set(boardColumns(0).sortable.map((
 
 /** The hitters to list for `search`, in order; how many hitters are at each position; and the
  * column they're sorted by, and which way. Unless `search` says otherwise, that's Projected WAR
- * (approx.), and a column's own first way. */
+ * (approx.), and a column's own first way. Shortlist only lists the pinned hitters in that
+ * order too, rather than the order they were pinned in. */
 export function listHitters(
   snapshot: Snapshot,
-  search: BoardSearch,
+  search: BoardLink,
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
-  const { q = '', position, minAge, maxAge, minPa, need, pool } = search
+  const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, shortlist = [] } = search
   const needs = new Set(snapshot.positional_needs.map((positionalNeed) => positionalNeed.position))
+  const pinnedIds = new Set(shortlist)
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const { war, sortColumn } = boardColumns(snapshot.season)
   const sort = sortColumn(search.sort)
@@ -136,7 +138,8 @@ export function listHitters(
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
-      (pool === undefined || hitter.target),
+      (pool === undefined || hitter.target) &&
+      (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
   // Ties go to the higher Projected WAR (approx.), so a position lists its best first.

@@ -88,11 +88,15 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
 | `need` | `true` shows only hitters at one of the club's positional needs. | `need=true` |
 | `pool` | `true` shows only the pool: the targets. It's off until contracts exist. | `pool=true` |
+| `shortlistOnly` | `true` shows only the hitters pinned to the shortlist. Clear filters turns it off and keeps the pins. | `shortlistOnly=true` |
+| `shortlist` | The hitters pinned to the shortlist, by MLBAM ID, in the order they were pinned. Every route shares it, so `src/shared-link.ts` reads it rather than `src/board-link.ts`, and checks each ID against the snapshot. | `shortlist=682928,677800` |
 | `sort` | Sorts by a column: `name`, `position`, `team` (each hitter's team in the latest season), `war` (the first projected season's Projected WAR (approx.), the default), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
 
-A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+A list's items are written with commas between, as they are rather than as `%2C`. A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+
+A shortlist ID that isn't a whole number, or names no hitter in the snapshot, is dropped and named in the same notice. An ID listed twice is pinned once, and an empty item between commas is skipped, neither with a notice. The route's `validateSearch` leaves the shortlist alone: what it returns replaces what the link says, so an ID it dropped couldn't be named.
 
 ## Tests
 
@@ -102,7 +106,8 @@ pnpm test
 ```
 
 - `tests/board.test.tsx` renders the board route from a sample snapshot, at `/` or from a link, including where the club stands: its positional needs, payroll room and competitive window. `renderRoute` returns the page's URL as it stands, the link a reader would copy, and a Back button.
-- `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count, with the positional-need filter and pool only among the filters. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
+- `tests/board-list.test.ts` tests the board's name search, filters and sort directly, through `listHitters` in `src/board-list.ts`: the hitters it lists for a link, in order, and each position's count, with the positional-need filter, pool only and shortlist only among the filters. A table sorts a sample by every column the board can be sorted by, both ways, and checks it covers every column in `SORTS`.
+- `tests/shortlist.test.tsx` renders the board from a sample snapshot to pin and unpin hitters, from the board and the player card, by mouse and by keyboard. It checks the link a pin writes and that a copied one reproduces the shortlist, shortlist only with the other filters, the notice for IDs it drops, and where focus goes when unpinning takes a hitter's row away.
 - `tests/valuation.test.ts` tests the valuation directly, through `valuation` in `src/valuation.ts`. One table of cases gives a hitter's Projected WAR (approx.), contract or free-agent status and assumptions, and the whole valuation, worked out by hand in comments beside it; another gives the inputs it can't value and the error each raises. It also follows the module's imports, with `dependencies` from `tests/source.ts`, to check that nothing from React, the router or the snapshot reaches it.
 - `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board. It checks every default assumption's value, its source or judgment label, and that it has a reason; payroll room's comes from the fake club's profile.

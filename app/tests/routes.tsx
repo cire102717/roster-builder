@@ -5,6 +5,7 @@ import { render, within } from '@testing-library/react'
 import type { ClubProfile } from '../src/club.ts'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 
 /** A snapshot with no hitters, league or backtest, for pages that show none of them: the
@@ -37,6 +38,12 @@ export function renderRoute(path: string, snapshot: Snapshot, club: ClubProfile 
   const history = createMemoryHistory({ initialEntries: [path] })
   render(<RouterProvider router={createAppRouter({ snapshot, club, history })} />)
   return { url: () => history.location.href, back: () => history.back() }
+}
+
+/** Moves focus as Tab does: to the next of the controls Tab can reach, in the page's order. */
+export function tab() {
+  const controls = [...document.querySelectorAll<HTMLElement>(TAB_STOPS)]
+  controls[controls.indexOf(document.activeElement as HTMLElement) + 1]?.focus()
 }
 
 /** Each body row of a table, keyed by column header, as the reader sees it. */

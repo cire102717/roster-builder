@@ -127,6 +127,8 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('primary-foreground', 'primary', 'text'),
     pair('club-foreground', 'club', 'text'),
     pair('caution-foreground', 'caution', 'text'),
+    // A pressed toggle, such as a pinned hitter's pin, is filled with the text color.
+    pair('background', 'foreground', 'text'),
     pair('ring', 'background', 'non-text'),
     // The board's sort buttons sit in table headers.
     pair('ring', 'muted', 'non-text'),
