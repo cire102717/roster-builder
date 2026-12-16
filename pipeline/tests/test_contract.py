@@ -66,10 +66,31 @@ def test_the_committed_contract_rows_schema_matches_what_the_models_generate():
 
 def test_the_committed_contract_rows_pass_the_contract_check_against_the_committed_snapshot():
     # CI's contract check (ADR-0002): every row is well formed, cites its sources and is for a
-    # target. A target with no row isn't a problem until contracts enter the snapshot.
+    # target. A target with no row isn't a problem for the check until contracts enter the
+    # snapshot. Until then,
+    # test_every_target_at_a_drafted_positional_need_has_a_contract_row covers the positional needs
+    # whose rows are drafted.
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
 
     assert contract_row_problems((DATA / "contracts.json").read_text(), snapshot.hitters) == []
+
+
+# The positional needs whose rows have been drafted, one PR each (ADR-0002). #85 replaces this
+# with the build's check that every target has a row.
+DRAFTED_NEEDS = {"DH", "C"}
+
+
+def test_every_target_at_a_drafted_positional_need_has_a_contract_row():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    hitters_with_rows = {row["mlbam_id"]
+                         for row in json.loads((DATA / "contracts.json").read_text())}
+
+    missing = [f"{hitter.name} ({hitter.mlbam_id}, {hitter.position})"
+               for hitter in snapshot.hitters
+               if hitter.target and hitter.position in DRAFTED_NEEDS
+               and hitter.mlbam_id not in hitters_with_rows]
+
+    assert missing == []
 
 
 def test_the_pipelines_code_names_the_club_nowhere():
