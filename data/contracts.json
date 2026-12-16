@@ -908,6 +908,12 @@
           "publisher": "ESPN, via TSN",
           "url": "https://www.tsn.ca/mlb/article/report-red-sox-to-acquire-1b-contreras-in-trade-with-cardinals-n1-47385039/",
           "published": "2025-12-21"
+        },
+        {
+          "title": "Red Sox Make Willson Contreras Contract Decision After Cardinals Trade",
+          "publisher": "Red Sox on SI",
+          "url": "https://www.si.com/mlb/red-sox/onsi/boston-red-sox-news/red-sox-make-willson-contreras-contract-decision-after-cardinals-trade-jackson3",
+          "published": "2025-12-22"
         }
       ]
     }
@@ -1020,16 +1026,16 @@
       "abbreviation": "BOS",
       "sources": [
         {
-          "title": "Report: Bauers joins BoSox in biggest MLB free agent splash yet",
-          "publisher": "ESPN, via TSN",
-          "url": "https://www.tsn.ca/mlb/article/report-bauers-joins-bosox-in-biggest-mlb-free-agent-splash-yet/",
-          "published": "2026-11-13"
-        },
-        {
           "title": "Ex-Brewer Jake Bauers says the city of Boston figured into his decision to sign with the Red Sox",
           "publisher": "Associated Press, via Spectrum News 1",
           "url": "https://spectrumnews1.com/wi/milwaukee/news/2026/11/18/brewers-jake-bauers-boston-red-sox-sign",
           "published": "2026-11-18"
+        },
+        {
+          "title": "Report: Bauers joins BoSox in biggest MLB free agent splash yet",
+          "publisher": "ESPN, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-bauers-joins-bosox-in-biggest-mlb-free-agent-splash-yet/",
+          "published": "2026-11-13"
         }
       ]
     },
@@ -1121,10 +1127,10 @@
       "opt_outs_after": [],
       "sources": [
         {
-          "title": "Red Sox deferring $75M on Devers' contract, paying through 2043",
-          "publisher": "Associated Press, via theScore",
-          "url": "https://www.thescore.com/mlb/news/2543121",
-          "published": "2023-01-12"
+          "title": "Red Sox deferring $75 million to Rafael Devers, paying through 2043",
+          "publisher": "Associated Press, via CBS News Boston",
+          "url": "https://www.cbsnews.com/boston/news/rafael-devers-contract-red-sox-deferred",
+          "published": "2023-01-11"
         }
       ]
     }
@@ -1247,6 +1253,12 @@
       "kind": "team control",
       "last_season": 2029,
       "sources": [
+        {
+          "title": "Getting to Know the Fish: Stowers a Joy for Fans ... for Now",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/players/getting-to-know-the-fish-stowers-a-joy-for-fans-for-now",
+          "published": "2026-01-28"
+        },
         {
           "title": "Marlins Outfielder is Generating Trade Interest",
           "publisher": "Roundtable Sports",
