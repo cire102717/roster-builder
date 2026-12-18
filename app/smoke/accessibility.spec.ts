@@ -142,6 +142,24 @@ for (const width of [390, 1440]) {
   }
 }
 
+test('keeps the focused sort button visible when the board narrows', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const sortButton = page.locator('main table thead button').nth(4)
+  await sortButton.focus()
+  await expect(sortButton).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 900 })
+  await expect(sortButton).toBeFocused()
+  await expect.poll(async () => sortButton.evaluate((button) => {
+    const box = button.getBoundingClientRect()
+    return [0.15, 0.5, 0.85].some((part) => button.contains(
+      document.elementFromPoint(box.left + box.width * part, box.top + box.height / 2),
+    ))
+  })).toBe(true)
+})
+
 /** The focused element, and whether it shows a focus ring. */
 function focused(page: Page) {
   return page.evaluate(() => {

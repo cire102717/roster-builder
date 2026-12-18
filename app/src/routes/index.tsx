@@ -404,14 +404,9 @@ function typedNumber(text: string, was: number | undefined) {
 function keepClearOfHeader(board: HTMLDivElement | null) {
   const header = board?.querySelector('thead')
   if (!board || !header) return
-  const observer = new ResizeObserver(() => {
-    board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
-  })
-  observer.observe(header)
   const pinned = header.querySelector('th')
   let frame = 0
-  const revealSortButton = (event: FocusEvent) => {
-    const button = event.target
+  const revealSortButton = (button: EventTarget | null) => {
     if (!(button instanceof HTMLButtonElement) || !header.contains(button) ||
         !pinned || pinned.contains(button)) return
     cancelAnimationFrame(frame)
@@ -432,10 +427,19 @@ function keepClearOfHeader(board: HTMLDivElement | null) {
       }
     })
   }
-  header.addEventListener('focusin', revealSortButton)
+  // A focused header can also become hidden when the board narrows or text grows.
+  const observer = new ResizeObserver(() => {
+    board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
+    revealSortButton(document.activeElement)
+  })
+  observer.observe(header)
+  observer.observe(board)
+  if (pinned) observer.observe(pinned)
+  const onFocusIn = (event: FocusEvent) => revealSortButton(event.target)
+  header.addEventListener('focusin', onFocusIn)
   return () => {
     observer.disconnect()
-    header.removeEventListener('focusin', revealSortButton)
+    header.removeEventListener('focusin', onFocusIn)
     cancelAnimationFrame(frame)
   }
 }
