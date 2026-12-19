@@ -1473,5 +1473,418 @@
         }
       ]
     }
+  },
+  {
+    "mlbam_id": 606466,
+    "name": "Ketel Marte",
+    "team": {
+      "abbreviation": "AZ",
+      "sources": [
+        {
+          "title": "Ketel Marte Trade Must Be Made By D-Backs Amid Latest MLB Rumors Ahead of 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25527516-ketel-marte-trade-must-be-made-d-backs-amid-latest-mlb-rumors-ahead-2027-season",
+          "published": "2026-10-31"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17500000
+        },
+        {
+          "season": 2028,
+          "dollars": 17500000
+        },
+        {
+          "season": 2029,
+          "dollars": 17500000
+        },
+        {
+          "season": 2030,
+          "dollars": 17500000
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "player",
+          "price": 11500000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ketel Marte agrees to new six-year, $116.5 million contract with Diamondbacks",
+          "publisher": "Associated Press, via NBC Sports",
+          "url": "https://www.nbcsports.com/mlb/news/ketel-marte-agrees-to-new-six-year-116-5-million-contract-with-diamondbacks",
+          "published": "2025-04-02"
+        },
+        {
+          "title": "Diamondbacks, Ketel Marte reach 6-year extension, agent says",
+          "publisher": "ESPN",
+          "url": "https://global.espn.com/mlb/story/_/id/44508589/diamondbacks-ketel-marte-reach-6-year-extension-agent-says",
+          "published": "2025-04-02"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 650333,
+    "name": "Luis Arraez",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "Yankees sign 3-time batting champ Luis Arraez to 3-year deal",
+          "publisher": "Field Level Media",
+          "url": "https://fieldlevelmedia.com/mlb/yankees-sign-3-time-batting-champ-luis-arraez-to-3-year-deal/",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Sources: Free agent Luis Arraez, Yankees agree to 3-year, $45M deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
+          "published": "2026-11-30"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15000000
+        },
+        {
+          "season": 2028,
+          "dollars": 15000000
+        },
+        {
+          "season": 2029,
+          "dollars": 15000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Yankees sign 3-time batting champ Luis Arraez to 3-year deal",
+          "publisher": "Field Level Media",
+          "url": "https://fieldlevelmedia.com/mlb/yankees-sign-3-time-batting-champ-luis-arraez-to-3-year-deal/",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Sources: Free agent Luis Arraez, Yankees agree to 3-year, $45M deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
+          "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 663538,
+    "name": "Nico Hoerner",
+    "team": {
+      "abbreviation": "CHC",
+      "sources": [
+        {
+          "title": "Cubs' Nico Hoerner Snubbed From NL Gold Glove Finalist",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/cubs/players/cubs-nico-hoerner-snubbed-from-nl-gold-glove-finalist",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 23500000
+        },
+        {
+          "season": 2028,
+          "dollars": 23500000
+        },
+        {
+          "season": 2029,
+          "dollars": 23500000
+        },
+        {
+          "season": 2030,
+          "dollars": 23500000
+        },
+        {
+          "season": 2031,
+          "dollars": 23500000
+        },
+        {
+          "season": 2032,
+          "dollars": 23500000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Hoerner's $141 million, six-year Cubs contract includes deferred money payable through 2047",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/hoerners-141-million-six-year-cubs-contract-includes-deferred-money-payable-through-2047/",
+          "published": "2026-04-01"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 664040,
+    "name": "Brandon Lowe",
+    "team": null,
+    "contract": {
+      "kind": "free agent",
+      "sources": [
+        {
+          "title": "Brandon Lowe declining Pirates' qualifying offer, will remain free agent",
+          "publisher": "Pittsburgh Baseball Now, via WPXI",
+          "url": "https://www.wpxi.com/news/local/brandon-lowe-declining-pirates-qualifying-offer-will-remain-free-agent/XHNOM2UH6JBVJDBWNPXKUXNE7M/",
+          "published": "2026-11-17"
+        },
+        {
+          "title": "What the MLB lockout means for the free agents left on the market",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
+          "published": "2026-12-03"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 665862,
+    "name": "Jazz Chisholm",
+    "team": {
+      "abbreviation": "TOR",
+      "sources": [
+        {
+          "title": "Sources: Blue Jays, Jazz Chisholm Jr. reach agreement on 1-year deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-blue-jays-jazz-chisholm-jr-reach-agreement-1-year-deal/20091884/",
+          "published": "2026-11-27"
+        },
+        {
+          "title": "Blue Jays introduce signings Taira, Morejon and Chisholm with back-to-back-to-back news conferences",
+          "publisher": "Associated Press, via Spectrum News NY1",
+          "url": "https://ny1.com/nyc/all-boroughs/ap-top-news/2026/11/30/toronto-introduces-signings-taira-morejon-and-chisholm-with-back-to-back-to-back-news-conferences",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 18500000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "player",
+          "price": 16000000,
+          "buyout": 1500000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Blue Jays, Jazz Chisholm Jr. reach agreement on 1-year deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-blue-jays-jazz-chisholm-jr-reach-agreement-1-year-deal/20091884/",
+          "published": "2026-11-27"
+        },
+        {
+          "title": "Blue Jays introduce signings Taira, Morejon and Chisholm with back-to-back-to-back news conferences",
+          "publisher": "Associated Press, via Spectrum News NY1",
+          "url": "https://ny1.com/nyc/all-boroughs/ap-top-news/2026/11/30/toronto-introduces-signings-taira-morejon-and-chisholm-with-back-to-back-to-back-news-conferences",
+          "published": "2026-12-01"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 668930,
+    "name": "Brice Turang",
+    "team": {
+      "abbreviation": "MIL",
+      "sources": [
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        },
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 669364,
+    "name": "Xavier Edwards",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Marlins' Infielder Xavier Edwards Mixes Solid Play with Steady Leadership",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/players/marlins-infielder-xavier-edwards-mixes-solid-play-with-steady-leadership",
+          "published": "2026-10-07"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 681082,
+    "name": "Bryson Stott",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "Phillies retain Marsh, Stott, Kerkering; trade for reliever",
+          "publisher": "NBC Sports Philadelphia",
+          "url": "https://www.nbcsportsphiladelphia.com/mlb/philadelphia-phillies/retain-marsh-stott-kerkering-trade-for-rehabbing-reliever/768329/",
+          "published": "2026-11-20"
+        },
+        {
+          "title": "Phillies stay or go: 2B/3B Bryson Stott",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-stay-or-go-2b-3b-ss-infielder-bryson-stott-mlb-trade-rumors-news-analysis/",
+          "published": "2026-10-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2027,
+      "sources": [
+        {
+          "title": "Phillies stay or go: 2B/3B Bryson Stott",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-stay-or-go-2b-3b-ss-infielder-bryson-stott-mlb-trade-rumors-news-analysis/",
+          "published": "2026-10-13"
+        },
+        {
+          "title": "Phillies' Bryson Stott Dilemma Has Become Very Real",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/phillies/news/phillies-bryson-stott-dilemma-has-become-very-real",
+          "published": "2026-08-08"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 683953,
+    "name": "Travis Bazzana",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Travis Bazzana singles home winning run in 10th inning as Cleveland Guardians top Detroit Tigers to sweep doubleheader",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/bazzana-singles-home-winning-run-in-10th-inning-as-guardians-top-tigers-to-sweep-doubleheader/",
+          "published": "2026-09-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 802139,
+    "name": "JJ Wetherholt",
+    "team": {
+      "abbreviation": "STL",
+      "sources": [
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        },
+        {
+          "title": "Kevin McGonigle, Sal Stewart Win AL, NL Rookie of the Year 2026 Awards, Full MLB Voting Results",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25531393-kevin-mcgonigle-wins-al-rookie-year-2026-award-full-voting-results",
+          "published": "2026-11-09"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 805367,
+    "name": "Chase Meidroth",
+    "team": {
+      "abbreviation": "CWS",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 807712,
+    "name": "Luke Keaschall",
+    "team": {
+      "abbreviation": "MIN",
+      "sources": [
+        {
+          "title": "Luke Keaschall Made His Homecoming One to Remember for the Twins",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/twins/players/luke-keaschall-made-his-homecoming-one-to-remember-for-the-twins",
+          "published": "2026-09-23"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
   }
 ]

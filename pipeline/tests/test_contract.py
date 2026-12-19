@@ -77,7 +77,7 @@ def test_the_committed_contract_rows_pass_the_contract_check_against_the_committ
 
 # The positional needs whose rows have been drafted, one PR each (ADR-0002). #85 replaces this
 # with the build's check that every target has a row.
-DRAFTED_NEEDS = {"DH", "C", "1B"}
+DRAFTED_NEEDS = {"DH", "C", "1B", "2B"}
 
 
 def test_every_target_at_a_drafted_positional_need_has_a_contract_row():
