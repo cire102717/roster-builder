@@ -148,7 +148,7 @@
       "salaries": [
         {
           "season": 2027,
-          "dollars": 10750000
+          "dollars": 7000000
         }
       ],
       "options": [
@@ -1611,15 +1611,9 @@
       "opt_outs_after": [],
       "sources": [
         {
-          "title": "Astros pick up Isaac Paredes’ $13.35 million club option for 2027",
-          "publisher": "ClutchPoints, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/astros-pick-isaac-paredes-13-024828384.html",
-          "published": "2026-11-02"
-        },
-        {
-          "title": "Houston Astros moves: Isaac Paredes' option exercised, Jake Meyers becomes free agent",
-          "publisher": "Houston Chronicle",
-          "url": "https://www.houstonchronicle.com/sports/astros/article/isaac-paredes-jake-meyers-moves-22507323.php",
+          "title": "Astros pick up $13.35 million option on Paredes",
+          "publisher": "NBC Sports",
+          "url": "https://www.nbcsports.com/fantasy/baseball/player-news/2026-11-02/astros-pick-up-13-35-million-option-on-paredes",
           "published": "2026-11-02"
         }
       ]
@@ -1908,12 +1902,6 @@
     "team": {
       "abbreviation": "CWS",
       "sources": [
-        {
-          "title": "White Sox trade Jordan Leasure to Phillies, tender contract offers to four arbitration-eligible players",
-          "publisher": "Chicago Sun-Times",
-          "url": "https://chicago.suntimes.com/white-sox/2026/11/20/white-sox-trade-jordan-leasure-to-phillies-tender-contract-offers-to-four-arbitration-eligible-players",
-          "published": "2026-11-20"
-        },
         {
           "title": "MLB Third Baseman Tier Rankings For 2027 Season",
           "publisher": "Bleacher Report",
