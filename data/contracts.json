@@ -1,775 +1,5 @@
 [
   {
-    "mlbam_id": 656941,
-    "name": "Kyle Schwarber",
-    "team": {
-      "abbreviation": "PHI",
-      "sources": [
-        {
-          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
-          "publisher": "PhillyVoice",
-          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
-          "published": "2026-11-17"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 30000000
-        },
-        {
-          "season": 2028,
-          "dollars": 30000000
-        },
-        {
-          "season": 2029,
-          "dollars": 30000000
-        },
-        {
-          "season": 2030,
-          "dollars": 30000000
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Sources: Kyle Schwarber, Phillies finalizing 5-year, $150M deal",
-          "publisher": "ESPN",
-          "url": "https://www.espn.com/mlb/story/_/id/47256861/sources-kyle-schwarber-phillies-reach-5-year-150m-deal",
-          "published": "2025-12-09"
-        },
-        {
-          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
-          "publisher": "PhillyVoice",
-          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
-          "published": "2026-11-17"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 660271,
-    "name": "Shohei Ohtani",
-    "team": {
-      "abbreviation": "LAD",
-      "sources": [
-        {
-          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
-          "publisher": "Fastball on SI",
-          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
-          "published": "2026-11-13"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 46081476
-        },
-        {
-          "season": 2028,
-          "dollars": 46081476
-        },
-        {
-          "season": 2029,
-          "dollars": 46081476
-        },
-        {
-          "season": 2030,
-          "dollars": 46081476
-        },
-        {
-          "season": 2031,
-          "dollars": 46081476
-        },
-        {
-          "season": 2032,
-          "dollars": 46081476
-        },
-        {
-          "season": 2033,
-          "dollars": 46081476
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Ohtani's Dodgers contract has $680 million deferred, lowering tax value to $46 million annually",
-          "publisher": "Associated Press, via NBC Sports",
-          "url": "https://www.nbcsports.com/mlb/news/ohtanis-dodgers-contract-has-680-million-deferred-lowering-tax-value-to-46-million-annually",
-          "published": "2023-12-11"
-        },
-        {
-          "title": "How Deferred Money Works in MLB Contracts: Present Value and CBT Rules",
-          "publisher": "VAVEL USA",
-          "url": "https://www.vavel.com/en-us/mlb/2026/12/13/1279912-how-deferred-money-works-in-mlb-contracts-present-value-cbt.html",
-          "published": "2026-12-13"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 670541,
-    "name": "Yordan Alvarez",
-    "team": {
-      "abbreviation": "HOU",
-      "sources": [
-        {
-          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
-          "publisher": "Fastball on SI",
-          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
-          "published": "2026-11-13"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 19166667
-        },
-        {
-          "season": 2028,
-          "dollars": 19166667
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Outfielder Yordan Alvarez, Houston Astros finalize new six-year, $115 million deal",
-          "publisher": "Associated Press, via ESPN",
-          "url": "https://www.espn.com/mlb/story/_/id/34047789/houston-astros-outfielder-yordan-alvarez-finalize-new-six-year-115-million-dollar-deal",
-          "published": "2022-06-06"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 671056,
-    "name": "Ivan Herrera",
-    "team": {
-      "abbreviation": "STL",
-      "sources": [
-        {
-          "title": "These 8 Cardinals players could be traded right after the MLB lockout",
-          "publisher": "FanSided",
-          "url": "https://fansided.com/mlb/these-8-cardinals-players-could-be-traded-right-after-the-mlb-lockout-01m9q12zt59w",
-          "published": "2026-12-13"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2029,
-      "sources": [
-        {
-          "title": "The Cardinals Player Whose Trade Value May Not Get Higher (And Why They ShouldTrade Him)",
-          "publisher": "Cardinals on SI",
-          "url": "https://www.si.com/mlb/cardinals/onsi/the-cardinals-player-whose-trade-value-may-not-get-higher-and-why-they-shouldtrade-him-pat3",
-          "published": "2026-10-06"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 700250,
-    "name": "Ben Rice",
-    "team": {
-      "abbreviation": "NYY",
-      "sources": [
-        {
-          "title": "Yankees 2026 Roster Report Cards: Ben Rice",
-          "publisher": "SB Nation, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/mlb/articles/yankees-2026-roster-report-cards-120000842.html",
-          "published": "2026-11-25"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2030,
-      "sources": [
-        {
-          "title": "Yankees Have a Ben Rice Headache Due to Proposed MLB Rule",
-          "publisher": "Heavy, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/yankees-ben-rice-headache-due-202921220.html",
-          "published": "2026-11-09"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 800050,
-    "name": "Chase DeLauter",
-    "team": {
-      "abbreviation": "CLE",
-      "sources": [
-        {
-          "title": "Guardians Chase DeLauter Named Silver Slugger Finalist After Breakout Year",
-          "publisher": "Roundtable Sports, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/guardians-chase-delauter-named-silver-182030013.html",
-          "published": "2026-11-05"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "estimated team control"
-    }
-  },
-  {
-    "mlbam_id": 608348,
-    "name": "Carson Kelly",
-    "team": null,
-    "contract": {
-      "kind": "free agent",
-      "sources": [
-        {
-          "title": "Carson Kelly's Projected Contract Revealed After Declining Option",
-          "publisher": "Roundtable Sports",
-          "url": "https://roundtable.io/sports/mlb/cubs/news/carson-kellys-projected-contract-revealed-after-declining-option",
-          "published": "2026-10-31"
-        },
-        {
-          "title": "Cubs GM Opens Door to Carson Kelly Reunion",
-          "publisher": "Roundtable Sports",
-          "url": "https://roundtable.io/sports/mlb/cubs/news/cubs-gm-opens-door-to-carson-kelly-reunion",
-          "published": "2026-11-13"
-        },
-        {
-          "title": "What the MLB lockout means for the free agents left on the market",
-          "publisher": "ESPN, via ABC7 New York",
-          "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
-          "published": "2026-12-03"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 661388,
-    "name": "William Contreras",
-    "team": {
-      "abbreviation": "MIL",
-      "sources": [
-        {
-          "title": "Brewers roster moves: Contreras option, Bauers offer, more",
-          "publisher": "FOX6 News Milwaukee",
-          "url": "https://www.fox6now.com/news/brewers-roster-moves-contreras-bauers",
-          "published": "2026-11-02"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 15500000
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Brewers pick up William Contreras club option before contract extension talks",
-          "publisher": "ClutchPoints",
-          "url": "https://clutchpoints.com/mlb/milwaukee-brewers/brewers-pick-up-william-contreras-club-option-before-contract-extension-talks",
-          "published": "2026-11-02"
-        },
-        {
-          "title": "Brewers roster moves: Contreras option, Bauers offer, more",
-          "publisher": "FOX6 News Milwaukee",
-          "url": "https://www.fox6now.com/news/brewers-roster-moves-contreras-bauers",
-          "published": "2026-11-02"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 663728,
-    "name": "Cal Raleigh",
-    "team": {
-      "abbreviation": "SEA",
-      "sources": [
-        {
-          "title": "The state of the Mariners' roster as MLB lockout begins",
-          "publisher": "Seattle Sports",
-          "url": "https://sports.mynorthwest.com/mlb/seattle-mariners/seattle-mariners-state-of-roster-mlb-lockout-begins",
-          "published": "2026-12-02"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 17166667
-        },
-        {
-          "season": 2028,
-          "dollars": 17166667
-        },
-        {
-          "season": 2029,
-          "dollars": 17166667
-        },
-        {
-          "season": 2030,
-          "dollars": 17166667
-        }
-      ],
-      "options": [
-        {
-          "season": 2031,
-          "kind": "player",
-          "price": 20000000,
-          "buyout": 2000000
-        }
-      ],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Sources: Mariners, Cal Raleigh reach 6-year, $105M extension",
-          "publisher": "ESPN",
-          "url": "https://www.espn.com/mlb/story/_/id/44403612/sources-mariners-cal-raleigh-reach-6-year-105m-extension",
-          "published": "2025-03-25"
-        },
-        {
-          "title": "Catcher Cal Raleigh and Mariners agree to $105 million, 6-year contract",
-          "publisher": "Associated Press, via FOX Sports",
-          "url": "https://www.foxsports.com/articles/mlb/catcher-cal-raleigh-and-mariners-agree-to-105-million-6year-contract",
-          "published": "2025-03-27"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 668939,
-    "name": "Adley Rutschman",
-    "team": {
-      "abbreviation": "BOS",
-      "sources": [
-        {
-          "title": "Adley Rutschman and Curtis Mead might be the Red Sox’ big pickups ... for 2027",
-          "publisher": "The Boston Globe",
-          "url": "https://www.bostonglobe.com/2026/11/11/sports/red-sox-adley-rustchman-curtis-mead/",
-          "published": "2026-11-11"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2027,
-      "sources": [
-        {
-          "title": "Red Sox land three-time All-Star Adley Rutschman, swoop in ahead of Yankees to reach deal with Orioles: report",
-          "publisher": "Fox News",
-          "url": "https://www.foxnews.com/sports/red-sox-land-three-time-all-star-adley-rutschman-swoop-ahead-yankees-reach-deal-orioles-report",
-          "published": "2026-08-03"
-        },
-        {
-          "title": "Adley Rutschman and Curtis Mead might be the Red Sox’ big pickups ... for 2027",
-          "publisher": "The Boston Globe",
-          "url": "https://www.bostonglobe.com/2026/11/11/sports/red-sox-adley-rustchman-curtis-mead/",
-          "published": "2026-11-11"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 669127,
-    "name": "Shea Langeliers",
-    "team": {
-      "abbreviation": "ATH",
-      "sources": [
-        {
-          "title": "MLB rumors: Athletics' trade candidate will catch Yankees' attention",
-          "publisher": "ClutchPoints",
-          "url": "https://clutchpoints.com/mlb/mlb-stories/mlb-rumors-athletics-shea-langeliers-trade-yankees-attention",
-          "published": "2026-11-13"
-        },
-        {
-          "title": "A's Superstar Reportedly Drawing Trade Interest Before Lockout",
-          "publisher": "Baseball Now, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/superstar-reportedly-drawing-trade-interest-142004786.html",
-          "published": "2026-11-19"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2028,
-      "sources": [
-        {
-          "title": "MLB rumors: Athletics' trade candidate will catch Yankees' attention",
-          "publisher": "ClutchPoints",
-          "url": "https://clutchpoints.com/mlb/mlb-stories/mlb-rumors-athletics-shea-langeliers-trade-yankees-attention",
-          "published": "2026-11-13"
-        },
-        {
-          "title": "A's Superstar Reportedly Drawing Trade Interest Before Lockout",
-          "publisher": "Baseball Now, via Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/superstar-reportedly-drawing-trade-interest-142004786.html",
-          "published": "2026-11-19"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 669224,
-    "name": "Austin Wells",
-    "team": {
-      "abbreviation": "NYY",
-      "sources": [
-        {
-          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
-          "publisher": "Bleacher Report",
-          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
-          "published": "2026-10-14"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "estimated team control"
-    }
-  },
-  {
-    "mlbam_id": 669257,
-    "name": "Will Smith",
-    "team": {
-      "abbreviation": "LAD",
-      "sources": [
-        {
-          "title": "Brewers stun Dodgers with back-to-back homers in 7th inning and take 3-0 lead in NLCS with 6-2 win",
-          "publisher": "ESPN, via ABC30",
-          "url": "https://abc30.com/post/brewers-stun-dodgers-back-homers-7th-inning-take-3-0-lead-nlcs-6-2-win/19939975/",
-          "published": "2026-10-15"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 12200000
-        },
-        {
-          "season": 2028,
-          "dollars": 12200000
-        },
-        {
-          "season": 2029,
-          "dollars": 12200000
-        },
-        {
-          "season": 2030,
-          "dollars": 12200000
-        },
-        {
-          "season": 2031,
-          "dollars": 12200000
-        },
-        {
-          "season": 2032,
-          "dollars": 12200000
-        },
-        {
-          "season": 2033,
-          "dollars": 12200000
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Dodgers, catcher Will Smith agree to 10-year, $140M extension",
-          "publisher": "ESPN, via ABC7",
-          "url": "https://abc7.com/sports/dodgers-catcher-will-smith-agree-to-10-year-$140m-extension/14578585/",
-          "published": "2024-03-28"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 672386,
-    "name": "Alejandro Kirk",
-    "team": {
-      "abbreviation": "TOR",
-      "sources": [
-        {
-          "title": "Blue Jays' Alejandro Kirk Has Career News Emerge Ahead of Expected MLB Lockout",
-          "publisher": "Heavy",
-          "url": "https://heavy.com/sports/mlb/toronto-blue-jays/alejandro-kirk-career-news-ahead-mlb-lockout/",
-          "published": "2026-11-18"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 11600000
-        },
-        {
-          "season": 2028,
-          "dollars": 11600000
-        },
-        {
-          "season": 2029,
-          "dollars": 11600000
-        },
-        {
-          "season": 2030,
-          "dollars": 11600000
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Blue Jays catcher Alejandro Kirk finalizes $58 million contract for 2026-30",
-          "publisher": "Associated Press, via NBC Sports",
-          "url": "https://nbcsports.com/mlb/news/blue-jays-catcher-alejandro-kirk-finalizes-58-million-contract-for-2026-30",
-          "published": "2025-03-26"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 672515,
-    "name": "Gabriel Moreno",
-    "team": {
-      "abbreviation": "AZ",
-      "sources": [
-        {
-          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
-          "publisher": "FanSided",
-          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
-          "published": "2026-11-05"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2028,
-      "sources": [
-        {
-          "title": "Diamondbacks president: I’m sure we’ll talk to Gabriel Moreno about his future",
-          "publisher": "Arizona Sports",
-          "url": "https://arizonasports.com/mlb/arizona-diamondbacks/diamondbacks-president-im-sure-well-talk-to-gabriel-moreno-about-his-future",
-          "published": "2026-07-28"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 680777,
-    "name": "Ryan Jeffers",
-    "team": {
-      "abbreviation": "MIN",
-      "sources": [
-        {
-          "title": "Yankees' Bednar, Twins' Jeffers accept $23.15M qualifying offer",
-          "publisher": "ESPN, via ABC7 New York",
-          "url": "https://abc7ny.com/post/yankees-bednar-twins-jeffers-accept-2315m-qualifying-offer/20048875/",
-          "published": "2026-11-17"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "guaranteed contract",
-      "salaries": [
-        {
-          "season": 2027,
-          "dollars": 23150000
-        }
-      ],
-      "options": [],
-      "opt_outs_after": [],
-      "sources": [
-        {
-          "title": "Yankees' Bednar, Twins' Jeffers accept $23.15M qualifying offer",
-          "publisher": "ESPN, via ABC7 New York",
-          "url": "https://abc7ny.com/post/yankees-bednar-twins-jeffers-accept-2315m-qualifying-offer/20048875/",
-          "published": "2026-11-17"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 682626,
-    "name": "Francisco Alvarez",
-    "team": {
-      "abbreviation": "NYM",
-      "sources": [
-        {
-          "title": "Mets Make Multiple Moves Related To Tender Deadline",
-          "publisher": "Roundtable Sports",
-          "url": "https://roundtable.io/sports/mlb/mets/news/mets-make-multiple-moves-related-to-tender-deadline",
-          "published": "2026-11-21"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2029,
-      "sources": [
-        {
-          "title": "The Mets Already Have Their Answer Behind the Plate for 2027",
-          "publisher": "Mets on SI",
-          "url": "https://www.si.com/mlb/mets/onsi/mets-already-have-answer-behind-plate-2027-01kxv848478p",
-          "published": "2026-07-19"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 686948,
-    "name": "Drake Baldwin",
-    "team": {
-      "abbreviation": "ATL",
-      "sources": [
-        {
-          "title": "MLB's lockout is here. Here is where Braves' roster stands",
-          "publisher": "Atlanta News First",
-          "url": "https://www.atlantanewsfirst.com/2026/12/02/mlbs-lockout-is-here-here-is-where-braves-roster-stands/",
-          "published": "2026-12-02"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2031,
-      "sources": [
-        {
-          "title": "New MLB Rumors on Drake Baldwin, Sal Stewart's Potential Braves, Reds Contract Extensions",
-          "publisher": "Bleacher Report",
-          "url": "https://bleacherreport.com/articles/25425110-new-mlb-rumors-drake-baldwin-sal-stewarts-potential-braves-reds-contract-extensions",
-          "published": "2026-05-05"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 689414,
-    "name": "Liam Hicks",
-    "team": {
-      "abbreviation": "TB",
-      "sources": [
-        {
-          "title": "Peralta, Hicks lift Rays to win over Guardians, evens ALCS at 1-1",
-          "publisher": "Associated Press, via TSN",
-          "url": "https://www.tsn.ca/mlb/article/peralta-hicks-lift-rays-to-win-over-guardians-evens-alcs-at-1-1/",
-          "published": "2026-10-13"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2030,
-      "sources": [
-        {
-          "title": "Rays Trade Package To Acquire Liam Hicks From Marlins Revealed",
-          "publisher": "Rays on SI",
-          "url": "https://www.si.com/mlb/rays/onsi/rays-trade-package-to-acquire-liam-hicks-from-marlins-revealed",
-          "published": "2026-08-03"
-        }
-      ]
-    }
-  },
-  {
-    "mlbam_id": 691788,
-    "name": "Joe Mack",
-    "team": {
-      "abbreviation": "MIA",
-      "sources": [
-        {
-          "title": "Former All-Star C Gary Sánchez and Marlins finalize one-year, $6.5M",
-          "publisher": "Associated Press, via TSN",
-          "url": "https://www.tsn.ca/mlb/article/former-all-star-c-sanchez-and-marlins-finalize-one-year-65m/",
-          "published": "2026-11-29"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "estimated team control"
-    }
-  },
-  {
-    "mlbam_id": 693307,
-    "name": "Dillon Dingler",
-    "team": {
-      "abbreviation": "DET",
-      "sources": [
-        {
-          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
-          "publisher": "FanSided",
-          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
-          "published": "2026-11-05"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "estimated team control"
-    }
-  },
-  {
-    "mlbam_id": 695600,
-    "name": "Carter Jensen",
-    "team": {
-      "abbreviation": "KC",
-      "sources": [
-        {
-          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
-          "publisher": "FanSided",
-          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
-          "published": "2026-11-05"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "estimated team control"
-    }
-  },
-  {
-    "mlbam_id": 696100,
-    "name": "Hunter Goodman",
-    "team": {
-      "abbreviation": "COL",
-      "sources": [
-        {
-          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
-          "publisher": "FanSided",
-          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
-          "published": "2026-11-05"
-        }
-      ]
-    },
-    "contract": {
-      "kind": "team control",
-      "last_season": 2029,
-      "sources": [
-        {
-          "title": "Will Rockies Move Goodman, Tovar at MLB Trade Deadline?",
-          "publisher": "Roundtable Sports",
-          "url": "https://roundtable.io/sports/mlb/rockies/news/will-rockies-move-goodman-tovar-at-mlb-trade-deadline",
-          "published": "2026-07-19"
-        }
-      ]
-    }
-  },
-  {
     "mlbam_id": 518692,
     "name": "Freddie Freeman",
     "team": {
@@ -914,6 +144,93 @@
           "publisher": "Red Sox on SI",
           "url": "https://www.si.com/mlb/red-sox/onsi/boston-red-sox-news/red-sox-make-willson-contreras-contract-decision-after-cardinals-trade-jackson3",
           "published": "2025-12-22"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 606466,
+    "name": "Ketel Marte",
+    "team": {
+      "abbreviation": "AZ",
+      "sources": [
+        {
+          "title": "Ketel Marte Trade Must Be Made By D-Backs Amid Latest MLB Rumors Ahead of 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25527516-ketel-marte-trade-must-be-made-d-backs-amid-latest-mlb-rumors-ahead-2027-season",
+          "published": "2026-10-31"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17500000
+        },
+        {
+          "season": 2028,
+          "dollars": 17500000
+        },
+        {
+          "season": 2029,
+          "dollars": 17500000
+        },
+        {
+          "season": 2030,
+          "dollars": 17500000
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "player",
+          "price": 11500000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ketel Marte agrees to new six-year, $116.5 million contract with Diamondbacks",
+          "publisher": "Associated Press, via NBC Sports",
+          "url": "https://www.nbcsports.com/mlb/news/ketel-marte-agrees-to-new-six-year-116-5-million-contract-with-diamondbacks",
+          "published": "2025-04-02"
+        },
+        {
+          "title": "Diamondbacks, Ketel Marte reach 6-year extension, agent says",
+          "publisher": "ESPN",
+          "url": "https://global.espn.com/mlb/story/_/id/44508589/diamondbacks-ketel-marte-reach-6-year-extension-agent-says",
+          "published": "2025-04-02"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 608348,
+    "name": "Carson Kelly",
+    "team": null,
+    "contract": {
+      "kind": "free agent",
+      "sources": [
+        {
+          "title": "Carson Kelly's Projected Contract Revealed After Declining Option",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/cubs/news/carson-kellys-projected-contract-revealed-after-declining-option",
+          "published": "2026-10-31"
+        },
+        {
+          "title": "Cubs GM Opens Door to Carson Kelly Reunion",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/cubs/news/cubs-gm-opens-door-to-carson-kelly-reunion",
+          "published": "2026-11-13"
+        },
+        {
+          "title": "What the MLB lockout means for the free agents left on the market",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
+          "published": "2026-12-03"
         }
       ]
     }
@@ -1136,6 +453,357 @@
     }
   },
   {
+    "mlbam_id": 650333,
+    "name": "Luis Arraez",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "Yankees sign 3-time batting champ Luis Arraez to 3-year deal",
+          "publisher": "Field Level Media",
+          "url": "https://fieldlevelmedia.com/mlb/yankees-sign-3-time-batting-champ-luis-arraez-to-3-year-deal/",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Sources: Free agent Luis Arraez, Yankees agree to 3-year, $45M deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
+          "published": "2026-11-30"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15000000
+        },
+        {
+          "season": 2028,
+          "dollars": 15000000
+        },
+        {
+          "season": 2029,
+          "dollars": 15000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Yankees sign 3-time batting champ Luis Arraez to 3-year deal",
+          "publisher": "Field Level Media",
+          "url": "https://fieldlevelmedia.com/mlb/yankees-sign-3-time-batting-champ-luis-arraez-to-3-year-deal/",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Sources: Free agent Luis Arraez, Yankees agree to 3-year, $45M deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
+          "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 656941,
+    "name": "Kyle Schwarber",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
+          "published": "2026-11-17"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 30000000
+        },
+        {
+          "season": 2028,
+          "dollars": 30000000
+        },
+        {
+          "season": 2029,
+          "dollars": 30000000
+        },
+        {
+          "season": 2030,
+          "dollars": 30000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Kyle Schwarber, Phillies finalizing 5-year, $150M deal",
+          "publisher": "ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/47256861/sources-kyle-schwarber-phillies-reach-5-year-150m-deal",
+          "published": "2025-12-09"
+        },
+        {
+          "title": "Phillies DH Kyle Schwarber wins another Silver Slugger",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-dh-kyle-schwarber-wins-another-silver-slugger-mlb-postseason-award/",
+          "published": "2026-11-17"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 660271,
+    "name": "Shohei Ohtani",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
+          "publisher": "Fastball on SI",
+          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 46081476
+        },
+        {
+          "season": 2028,
+          "dollars": 46081476
+        },
+        {
+          "season": 2029,
+          "dollars": 46081476
+        },
+        {
+          "season": 2030,
+          "dollars": 46081476
+        },
+        {
+          "season": 2031,
+          "dollars": 46081476
+        },
+        {
+          "season": 2032,
+          "dollars": 46081476
+        },
+        {
+          "season": 2033,
+          "dollars": 46081476
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ohtani's Dodgers contract has $680 million deferred, lowering tax value to $46 million annually",
+          "publisher": "Associated Press, via NBC Sports",
+          "url": "https://www.nbcsports.com/mlb/news/ohtanis-dodgers-contract-has-680-million-deferred-lowering-tax-value-to-46-million-annually",
+          "published": "2023-12-11"
+        },
+        {
+          "title": "How Deferred Money Works in MLB Contracts: Present Value and CBT Rules",
+          "publisher": "VAVEL USA",
+          "url": "https://www.vavel.com/en-us/mlb/2026/12/13/1279912-how-deferred-money-works-in-mlb-contracts-present-value-cbt.html",
+          "published": "2026-12-13"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 661388,
+    "name": "William Contreras",
+    "team": {
+      "abbreviation": "MIL",
+      "sources": [
+        {
+          "title": "Brewers roster moves: Contreras option, Bauers offer, more",
+          "publisher": "FOX6 News Milwaukee",
+          "url": "https://www.fox6now.com/news/brewers-roster-moves-contreras-bauers",
+          "published": "2026-11-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15500000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Brewers pick up William Contreras club option before contract extension talks",
+          "publisher": "ClutchPoints",
+          "url": "https://clutchpoints.com/mlb/milwaukee-brewers/brewers-pick-up-william-contreras-club-option-before-contract-extension-talks",
+          "published": "2026-11-02"
+        },
+        {
+          "title": "Brewers roster moves: Contreras option, Bauers offer, more",
+          "publisher": "FOX6 News Milwaukee",
+          "url": "https://www.fox6now.com/news/brewers-roster-moves-contreras-bauers",
+          "published": "2026-11-02"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 663538,
+    "name": "Nico Hoerner",
+    "team": {
+      "abbreviation": "CHC",
+      "sources": [
+        {
+          "title": "Cubs' Nico Hoerner Snubbed From NL Gold Glove Finalist",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/cubs/players/cubs-nico-hoerner-snubbed-from-nl-gold-glove-finalist",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 22916667
+        },
+        {
+          "season": 2028,
+          "dollars": 22916667
+        },
+        {
+          "season": 2029,
+          "dollars": 22916667
+        },
+        {
+          "season": 2030,
+          "dollars": 22916667
+        },
+        {
+          "season": 2031,
+          "dollars": 22916667
+        },
+        {
+          "season": 2032,
+          "dollars": 22916667
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Hoerner's $141 million, six-year Cubs contract includes deferred money payable through 2047",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/hoerners-141-million-six-year-cubs-contract-includes-deferred-money-payable-through-2047/",
+          "published": "2026-04-01"
+        },
+        {
+          "title": "Cubs, Nico Hoerner Agree To Extension",
+          "publisher": "MLB Trade Rumors",
+          "url": "https://www.mlbtraderumors.com/2026/03/cubs-nico-hoerner-agree-to-extension.html",
+          "published": "2026-03-29"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 663728,
+    "name": "Cal Raleigh",
+    "team": {
+      "abbreviation": "SEA",
+      "sources": [
+        {
+          "title": "The state of the Mariners' roster as MLB lockout begins",
+          "publisher": "Seattle Sports",
+          "url": "https://sports.mynorthwest.com/mlb/seattle-mariners/seattle-mariners-state-of-roster-mlb-lockout-begins",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17166667
+        },
+        {
+          "season": 2028,
+          "dollars": 17166667
+        },
+        {
+          "season": 2029,
+          "dollars": 17166667
+        },
+        {
+          "season": 2030,
+          "dollars": 17166667
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "player",
+          "price": 20000000,
+          "buyout": 2000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Mariners, Cal Raleigh reach 6-year, $105M extension",
+          "publisher": "ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/44403612/sources-mariners-cal-raleigh-reach-6-year-105m-extension",
+          "published": "2025-03-25"
+        },
+        {
+          "title": "Catcher Cal Raleigh and Mariners agree to $105 million, 6-year contract",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/articles/mlb/catcher-cal-raleigh-and-mariners-agree-to-105-million-6year-contract",
+          "published": "2025-03-27"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 664040,
+    "name": "Brandon Lowe",
+    "team": null,
+    "contract": {
+      "kind": "free agent",
+      "sources": [
+        {
+          "title": "Brandon Lowe declining Pirates' qualifying offer, will remain free agent",
+          "publisher": "Pittsburgh Baseball Now, via WPXI",
+          "url": "https://www.wpxi.com/news/local/brandon-lowe-declining-pirates-qualifying-offer-will-remain-free-agent/XHNOM2UH6JBVJDBWNPXKUXNE7M/",
+          "published": "2026-11-17"
+        },
+        {
+          "title": "What the MLB lockout means for the free agents left on the market",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
+          "published": "2026-12-03"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 665489,
     "name": "Vladimir Guerrero",
     "team": {
@@ -1218,6 +886,59 @@
     }
   },
   {
+    "mlbam_id": 665862,
+    "name": "Jazz Chisholm",
+    "team": {
+      "abbreviation": "TOR",
+      "sources": [
+        {
+          "title": "Sources: Blue Jays, Jazz Chisholm Jr. reach agreement on 1-year deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-blue-jays-jazz-chisholm-jr-reach-agreement-1-year-deal/20091884/",
+          "published": "2026-11-27"
+        },
+        {
+          "title": "Blue Jays introduce signings Taira, Morejon and Chisholm with back-to-back-to-back news conferences",
+          "publisher": "Associated Press, via Spectrum News NY1",
+          "url": "https://ny1.com/nyc/all-boroughs/ap-top-news/2026/11/30/toronto-introduces-signings-taira-morejon-and-chisholm-with-back-to-back-to-back-news-conferences",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 18500000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "player",
+          "price": 16000000,
+          "buyout": 1500000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Blue Jays, Jazz Chisholm Jr. reach agreement on 1-year deal",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/sources-blue-jays-jazz-chisholm-jr-reach-agreement-1-year-deal/20091884/",
+          "published": "2026-11-27"
+        },
+        {
+          "title": "Blue Jays introduce signings Taira, Morejon and Chisholm with back-to-back-to-back news conferences",
+          "publisher": "Associated Press, via Spectrum News NY1",
+          "url": "https://ny1.com/nyc/all-boroughs/ap-top-news/2026/11/30/toronto-introduces-signings-taira-morejon-and-chisholm-with-back-to-back-to-back-news-conferences",
+          "published": "2026-12-01"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 666018,
     "name": "Jonathan Aranda",
     "team": {
@@ -1233,6 +954,69 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 668930,
+    "name": "Brice Turang",
+    "team": {
+      "abbreviation": "MIL",
+      "sources": [
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        },
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 668939,
+    "name": "Adley Rutschman",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "Adley Rutschman and Curtis Mead might be the Red Sox’ big pickups ... for 2027",
+          "publisher": "The Boston Globe",
+          "url": "https://www.bostonglobe.com/2026/11/11/sports/red-sox-adley-rustchman-curtis-mead/",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2027,
+      "sources": [
+        {
+          "title": "Red Sox land three-time All-Star Adley Rutschman, swoop in ahead of Yankees to reach deal with Orioles: report",
+          "publisher": "Fox News",
+          "url": "https://www.foxnews.com/sports/red-sox-land-three-time-all-star-adley-rutschman-swoop-ahead-yankees-reach-deal-orioles-report",
+          "published": "2026-08-03"
+        },
+        {
+          "title": "Adley Rutschman and Curtis Mead might be the Red Sox’ big pickups ... for 2027",
+          "publisher": "The Boston Globe",
+          "url": "https://www.bostonglobe.com/2026/11/11/sports/red-sox-adley-rustchman-curtis-mead/",
+          "published": "2026-11-11"
+        }
+      ]
     }
   },
   {
@@ -1264,6 +1048,277 @@
           "publisher": "Roundtable Sports",
           "url": "https://roundtable.io/sports/mlb/marlins/news/marlins-outfielder-is-generating-trade-interest",
           "published": "2026-11-27"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 669127,
+    "name": "Shea Langeliers",
+    "team": {
+      "abbreviation": "ATH",
+      "sources": [
+        {
+          "title": "MLB rumors: Athletics' trade candidate will catch Yankees' attention",
+          "publisher": "ClutchPoints",
+          "url": "https://clutchpoints.com/mlb/mlb-stories/mlb-rumors-athletics-shea-langeliers-trade-yankees-attention",
+          "published": "2026-11-13"
+        },
+        {
+          "title": "A's Superstar Reportedly Drawing Trade Interest Before Lockout",
+          "publisher": "Baseball Now, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/superstar-reportedly-drawing-trade-interest-142004786.html",
+          "published": "2026-11-19"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2028,
+      "sources": [
+        {
+          "title": "MLB rumors: Athletics' trade candidate will catch Yankees' attention",
+          "publisher": "ClutchPoints",
+          "url": "https://clutchpoints.com/mlb/mlb-stories/mlb-rumors-athletics-shea-langeliers-trade-yankees-attention",
+          "published": "2026-11-13"
+        },
+        {
+          "title": "A's Superstar Reportedly Drawing Trade Interest Before Lockout",
+          "publisher": "Baseball Now, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/superstar-reportedly-drawing-trade-interest-142004786.html",
+          "published": "2026-11-19"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 669224,
+    "name": "Austin Wells",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 669257,
+    "name": "Will Smith",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "Brewers stun Dodgers with back-to-back homers in 7th inning and take 3-0 lead in NLCS with 6-2 win",
+          "publisher": "ESPN, via ABC30",
+          "url": "https://abc30.com/post/brewers-stun-dodgers-back-homers-7th-inning-take-3-0-lead-nlcs-6-2-win/19939975/",
+          "published": "2026-10-15"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 12200000
+        },
+        {
+          "season": 2028,
+          "dollars": 12200000
+        },
+        {
+          "season": 2029,
+          "dollars": 12200000
+        },
+        {
+          "season": 2030,
+          "dollars": 12200000
+        },
+        {
+          "season": 2031,
+          "dollars": 12200000
+        },
+        {
+          "season": 2032,
+          "dollars": 12200000
+        },
+        {
+          "season": 2033,
+          "dollars": 12200000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Dodgers, catcher Will Smith agree to 10-year, $140M extension",
+          "publisher": "ESPN, via ABC7",
+          "url": "https://abc7.com/sports/dodgers-catcher-will-smith-agree-to-10-year-$140m-extension/14578585/",
+          "published": "2024-03-28"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 669364,
+    "name": "Xavier Edwards",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Marlins' Infielder Xavier Edwards Mixes Solid Play with Steady Leadership",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/players/marlins-infielder-xavier-edwards-mixes-solid-play-with-steady-leadership",
+          "published": "2026-10-07"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 670541,
+    "name": "Yordan Alvarez",
+    "team": {
+      "abbreviation": "HOU",
+      "sources": [
+        {
+          "title": "2026 National and American League Most Valuable Player Award Winners Announced",
+          "publisher": "Fastball on SI",
+          "url": "https://www.si.com/fannation/mlb/fastball/news/2026-national-and-american-league-most-valuable-player-award-winners-announced-justin3",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 19166667
+        },
+        {
+          "season": 2028,
+          "dollars": 19166667
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Outfielder Yordan Alvarez, Houston Astros finalize new six-year, $115 million deal",
+          "publisher": "Associated Press, via ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/34047789/houston-astros-outfielder-yordan-alvarez-finalize-new-six-year-115-million-dollar-deal",
+          "published": "2022-06-06"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 671056,
+    "name": "Ivan Herrera",
+    "team": {
+      "abbreviation": "STL",
+      "sources": [
+        {
+          "title": "These 8 Cardinals players could be traded right after the MLB lockout",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/these-8-cardinals-players-could-be-traded-right-after-the-mlb-lockout-01m9q12zt59w",
+          "published": "2026-12-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "The Cardinals Player Whose Trade Value May Not Get Higher (And Why They ShouldTrade Him)",
+          "publisher": "Cardinals on SI",
+          "url": "https://www.si.com/mlb/cardinals/onsi/the-cardinals-player-whose-trade-value-may-not-get-higher-and-why-they-shouldtrade-him-pat3",
+          "published": "2026-10-06"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 672386,
+    "name": "Alejandro Kirk",
+    "team": {
+      "abbreviation": "TOR",
+      "sources": [
+        {
+          "title": "Blue Jays' Alejandro Kirk Has Career News Emerge Ahead of Expected MLB Lockout",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/toronto-blue-jays/alejandro-kirk-career-news-ahead-mlb-lockout/",
+          "published": "2026-11-18"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 11600000
+        },
+        {
+          "season": 2028,
+          "dollars": 11600000
+        },
+        {
+          "season": 2029,
+          "dollars": 11600000
+        },
+        {
+          "season": 2030,
+          "dollars": 11600000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Blue Jays catcher Alejandro Kirk finalizes $58 million contract for 2026-30",
+          "publisher": "Associated Press, via NBC Sports",
+          "url": "https://nbcsports.com/mlb/news/blue-jays-catcher-alejandro-kirk-finalizes-58-million-contract-for-2026-30",
+          "published": "2025-03-26"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 672515,
+    "name": "Gabriel Moreno",
+    "team": {
+      "abbreviation": "AZ",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2028,
+      "sources": [
+        {
+          "title": "Diamondbacks president: I’m sure we’ll talk to Gabriel Moreno about his future",
+          "publisher": "Arizona Sports",
+          "url": "https://arizonasports.com/mlb/arizona-diamondbacks/diamondbacks-president-im-sure-well-talk-to-gabriel-moreno-about-his-future",
+          "published": "2026-07-28"
         }
       ]
     }
@@ -1327,6 +1382,79 @@
     }
   },
   {
+    "mlbam_id": 680777,
+    "name": "Ryan Jeffers",
+    "team": {
+      "abbreviation": "MIN",
+      "sources": [
+        {
+          "title": "Yankees' Bednar, Twins' Jeffers accept $23.15M qualifying offer",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/yankees-bednar-twins-jeffers-accept-2315m-qualifying-offer/20048875/",
+          "published": "2026-11-17"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 23150000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Yankees' Bednar, Twins' Jeffers accept $23.15M qualifying offer",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/yankees-bednar-twins-jeffers-accept-2315m-qualifying-offer/20048875/",
+          "published": "2026-11-17"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 681082,
+    "name": "Bryson Stott",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "Phillies retain Marsh, Stott, Kerkering; trade for reliever",
+          "publisher": "NBC Sports Philadelphia",
+          "url": "https://www.nbcsportsphiladelphia.com/mlb/philadelphia-phillies/retain-marsh-stott-kerkering-trade-for-rehabbing-reliever/768329/",
+          "published": "2026-11-20"
+        },
+        {
+          "title": "Phillies stay or go: 2B/3B Bryson Stott",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-stay-or-go-2b-3b-ss-infielder-bryson-stott-mlb-trade-rumors-news-analysis/",
+          "published": "2026-10-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2027,
+      "sources": [
+        {
+          "title": "Phillies stay or go: 2B/3B Bryson Stott",
+          "publisher": "PhillyVoice",
+          "url": "https://www.phillyvoice.com/phillies-stay-or-go-2b-3b-ss-infielder-bryson-stott-mlb-trade-rumors-news-analysis/",
+          "published": "2026-10-13"
+        },
+        {
+          "title": "Phillies' Bryson Stott Dilemma Has Become Very Real",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/phillies/news/phillies-bryson-stott-dilemma-has-become-very-real",
+          "published": "2026-08-08"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 681198,
     "name": "TJ Rumfield",
     "team": {
@@ -1345,6 +1473,33 @@
     }
   },
   {
+    "mlbam_id": 682626,
+    "name": "Francisco Alvarez",
+    "team": {
+      "abbreviation": "NYM",
+      "sources": [
+        {
+          "title": "Mets Make Multiple Moves Related To Tender Deadline",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/mets/news/mets-make-multiple-moves-related-to-tender-deadline",
+          "published": "2026-11-21"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "The Mets Already Have Their Answer Behind the Plate for 2027",
+          "publisher": "Mets on SI",
+          "url": "https://www.si.com/mlb/mets/onsi/mets-already-have-answer-behind-plate-2027-01kxv848478p",
+          "published": "2026-07-19"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 683737,
     "name": "Michael Busch",
     "team": {
@@ -1355,6 +1510,114 @@
           "publisher": "Associated Press, via WTOP",
           "url": "https://wtop.com/news/2026/06/michael-busch-hits-3-run-homer-to-back-javier-assads-strong-start-cubs-beat-giants-5-1/",
           "published": "2026-06-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 683953,
+    "name": "Travis Bazzana",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Travis Bazzana singles home winning run in 10th inning as Cleveland Guardians top Detroit Tigers to sweep doubleheader",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/bazzana-singles-home-winning-run-in-10th-inning-as-guardians-top-tigers-to-sweep-doubleheader/",
+          "published": "2026-09-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 686948,
+    "name": "Drake Baldwin",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "MLB's lockout is here. Here is where Braves' roster stands",
+          "publisher": "Atlanta News First",
+          "url": "https://www.atlantanewsfirst.com/2026/12/02/mlbs-lockout-is-here-here-is-where-braves-roster-stands/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "New MLB Rumors on Drake Baldwin, Sal Stewart's Potential Braves, Reds Contract Extensions",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25425110-new-mlb-rumors-drake-baldwin-sal-stewarts-potential-braves-reds-contract-extensions",
+          "published": "2026-05-05"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 689414,
+    "name": "Liam Hicks",
+    "team": {
+      "abbreviation": "TB",
+      "sources": [
+        {
+          "title": "Peralta, Hicks lift Rays to win over Guardians, evens ALCS at 1-1",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/peralta-hicks-lift-rays-to-win-over-guardians-evens-alcs-at-1-1/",
+          "published": "2026-10-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Rays Trade Package To Acquire Liam Hicks From Marlins Revealed",
+          "publisher": "Rays on SI",
+          "url": "https://www.si.com/mlb/rays/onsi/rays-trade-package-to-acquire-liam-hicks-from-marlins-revealed",
+          "published": "2026-08-03"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 691788,
+    "name": "Joe Mack",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Former All-Star C Gary Sánchez and Marlins finalize one-year, $6.5M",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/former-all-star-c-sanchez-and-marlins-finalize-one-year-65m/",
+          "published": "2026-11-29"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 693307,
+    "name": "Dillon Dingler",
+    "team": {
+      "abbreviation": "DET",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
         }
       ]
     },
@@ -1378,6 +1641,78 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 695600,
+    "name": "Carter Jensen",
+    "team": {
+      "abbreviation": "KC",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 696100,
+    "name": "Hunter Goodman",
+    "team": {
+      "abbreviation": "COL",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Will Rockies Move Goodman, Tovar at MLB Trade Deadline?",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/rockies/news/will-rockies-move-goodman-tovar-at-mlb-trade-deadline",
+          "published": "2026-07-19"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 700250,
+    "name": "Ben Rice",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "Yankees 2026 Roster Report Cards: Ben Rice",
+          "publisher": "SB Nation, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/yankees-2026-roster-report-cards-120000842.html",
+          "published": "2026-11-25"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Yankees Have a Ben Rice Headache Due to Proposed MLB Rule",
+          "publisher": "Heavy, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/yankees-ben-rice-headache-due-202921220.html",
+          "published": "2026-11-09"
+        }
+      ]
     }
   },
   {
@@ -1438,6 +1773,140 @@
           "published": "2026-01-20"
         }
       ]
+    }
+  },
+  {
+    "mlbam_id": 800050,
+    "name": "Chase DeLauter",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Guardians Chase DeLauter Named Silver Slugger Finalist After Breakout Year",
+          "publisher": "Roundtable Sports, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/guardians-chase-delauter-named-silver-182030013.html",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 802139,
+    "name": "JJ Wetherholt",
+    "team": {
+      "abbreviation": "STL",
+      "sources": [
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        },
+        {
+          "title": "Kevin McGonigle, Sal Stewart Win AL, NL Rookie of the Year 2026 Awards, Full MLB Voting Results",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25531393-kevin-mcgonigle-wins-al-rookie-year-2026-award-full-voting-results",
+          "published": "2026-11-09"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 14062500
+        },
+        {
+          "season": 2028,
+          "dollars": 14062500
+        },
+        {
+          "season": 2029,
+          "dollars": 14062500
+        },
+        {
+          "season": 2030,
+          "dollars": 14062500
+        },
+        {
+          "season": 2031,
+          "dollars": 14062500
+        },
+        {
+          "season": 2032,
+          "dollars": 14062500
+        },
+        {
+          "season": 2033,
+          "dollars": 14062500
+        },
+        {
+          "season": 2034,
+          "dollars": 14062500
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Rookie JJ Wetherholt, Cardinals agree to 8-year deal",
+          "publisher": "ESPN",
+          "url": "https://africa.espn.com/mlb/story/_/id/49327569/rookie-jj-wetherholt-cardinals-agree-8-year-deal-sources-say",
+          "published": "2026-07-10"
+        },
+        {
+          "title": "Report: Cardinals agree to an 8-year, $112.5M extension with Wetherholt",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-cardinals-agree-to-an-8-year-1125m-extension-with-wetherholt/",
+          "published": "2026-07-10"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 805367,
+    "name": "Chase Meidroth",
+    "team": {
+      "abbreviation": "CWS",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 807712,
+    "name": "Luke Keaschall",
+    "team": {
+      "abbreviation": "MIN",
+      "sources": [
+        {
+          "title": "Luke Keaschall Made His Homecoming One to Remember for the Twins",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/twins/players/luke-keaschall-made-his-homecoming-one-to-remember-for-the-twins",
+          "published": "2026-09-23"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
     }
   },
   {
