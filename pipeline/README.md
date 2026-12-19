@@ -122,7 +122,7 @@ CI's contract check, `src/roster_pipeline/contracts.py`, checks the committed ro
 - **A row that doesn't match the snapshot:** a row for a hitter who isn't a target, for an MLBAM ID the snapshot doesn't have, or with a name that isn't the snapshot's, which usually means a mistyped ID. A second row for the same hitter fails too.
 - **A source rows never cite:** Spotrac, Cot's (on Baseball Prospectus), FanGraphs or Baseball-Reference, or MLB Trade Rumors' arbitration projections, which are any page on its site whose path mentions both "arb" and "project", in any case. A news report that happens to match can be swapped for another, and review catches a report that quotes the projections.
 
-A target with no row isn't a problem yet. When contracts enter the snapshot, the build will require a row for every target.
+A target with no row isn't a problem for the contract check yet. Until contracts enter the snapshot, `tests/test_contract.py` requires a row for every target at a positional need whose rows have been drafted, and each PR of rows adds its need. When contracts enter the snapshot, the build will require a row for every target.
 
 ### Drafting and review
 
@@ -348,7 +348,7 @@ uv run pytest
 - `tests/test_refresh.py` checks the diff summary on sample snapshots, built from the same sample files. A test that needs a projection or a backtest error to move by a set amount writes it into the built snapshot. It also drives the refresh with git and GitHub faked. They're system edges, like the source files and the clock, so the fake stands in for them and nothing else. The build stopping, an unchanged snapshot and manifest, CI failing, and git or gh failing or Ctrl-C after the push each stop it before a PR is opened, and each deletes the branch and leaves the committed files in place. The real `git` and `gh` calls, in `src/roster_pipeline/git_repo.py`, aren't run by the tests.
 - `tests/test_club.py` checks the club profile as the pipeline reads it: a competitive window that ends before it starts is rejected.
 - `tests/test_contract_rows.py` checks the contract check on rows and snapshot hitters written by hand: a well-formed row of each kind, and a row that fails each of its rules.
-- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models, and the same for the committed club profile and contract rows and their schemas. The committed rows must pass the contract check against the committed snapshot. It fails if the pipeline's code names the club, by the name or abbreviation in its profile. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
+- `tests/test_contract.py` checks the committed snapshot against the committed schema, and the schema against the models, and the same for the committed club profile and contract rows and their schemas. The committed rows must pass the contract check against the committed snapshot, and every target at a positional need whose rows have been drafted must have one. It fails if the pipeline's code names the club, by the name or abbreviation in its profile. It also checks that the committed manifest is valid, matches the snapshot, and was built from committed code. And it's CI's backtest gate: the committed backtest must show Marcel beating both baselines, and a doctored sample proves the gate trips.
 
 ## Data license
 
