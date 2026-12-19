@@ -768,5 +768,710 @@
         }
       ]
     }
+  },
+  {
+    "mlbam_id": 518692,
+    "name": "Freddie Freeman",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "Dodgers manager Roberts doesn't expect IL stint for Freeman",
+          "publisher": "ESPN, via ABC7",
+          "url": "https://abc7.com/post/dodgers-manager-roberts-doesnt-expect-il-stint-freeman/19832674/",
+          "published": "2026-09-15"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 27000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Dodgers' deferred payments top $1 billion to 7 players",
+          "publisher": "ESPN, via ABC7",
+          "url": "https://abc7.com/post/dodgers-deferred-payments-top-1-billion-7-players/15620552/",
+          "published": "2024-12-05"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 547180,
+    "name": "Bryce Harper",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "Why Phillies Should Not Trade Bryce Harper",
+          "publisher": "Phillies on SI",
+          "url": "https://www.si.com/mlb/phillies/onsi/why-phillies-should-not-trade-bryce-harper",
+          "published": "2026-10-10"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 25384615
+        },
+        {
+          "season": 2028,
+          "dollars": 25384615
+        },
+        {
+          "season": 2029,
+          "dollars": 25384615
+        },
+        {
+          "season": 2030,
+          "dollars": 25384615
+        },
+        {
+          "season": 2031,
+          "dollars": 25384615
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Bryce Harper, Phillies have agreed to a $330 million, 13-year contract: AP source",
+          "publisher": "Associated Press, via ABC7 New York",
+          "url": "https://abc7ny.com/post/bryce-harper-phillies-agree-to-$330m-13-year-contract-ap-source/5111199/",
+          "published": "2019-02-28"
+        },
+        {
+          "title": "Why Phillies Should Not Trade Bryce Harper",
+          "publisher": "Phillies on SI",
+          "url": "https://www.si.com/mlb/phillies/onsi/why-phillies-should-not-trade-bryce-harper",
+          "published": "2026-10-10"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 575929,
+    "name": "Willson Contreras",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        },
+        {
+          "title": "Ex-Brewer Jake Bauers says the city of Boston figured into his decision to sign with the Red Sox",
+          "publisher": "Associated Press, via Spectrum News 1",
+          "url": "https://spectrumnews1.com/wi/milwaukee/news/2026/11/18/brewers-jake-bauers-boston-red-sox-sign",
+          "published": "2026-11-18"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17000000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "club",
+          "price": 20000000,
+          "buyout": 7500000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Report: Red Sox to acquire 1B Contreras in trade with Cardinals",
+          "publisher": "ESPN, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-red-sox-to-acquire-1b-contreras-in-trade-with-cardinals-n1-47385039/",
+          "published": "2025-12-21"
+        },
+        {
+          "title": "Red Sox Make Willson Contreras Contract Decision After Cardinals Trade",
+          "publisher": "Red Sox on SI",
+          "url": "https://www.si.com/mlb/red-sox/onsi/boston-red-sox-news/red-sox-make-willson-contreras-contract-decision-after-cardinals-trade-jackson3",
+          "published": "2025-12-22"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 621566,
+    "name": "Matt Olson",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "MLB's lockout is here. Here is where Braves' roster stands",
+          "publisher": "Atlanta News First",
+          "url": "https://www.atlantanewsfirst.com/2026/12/02/mlbs-lockout-is-here-here-is-where-braves-roster-stands/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 21000000
+        },
+        {
+          "season": 2028,
+          "dollars": 21000000
+        },
+        {
+          "season": 2029,
+          "dollars": 21000000
+        }
+      ],
+      "options": [
+        {
+          "season": 2030,
+          "kind": "club",
+          "price": 20000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Atlanta Braves sign Matt Olson to 8-year, $168 million deal through 2029 season",
+          "publisher": "ESPN",
+          "url": "https://www.espn.com/mlb/story/_/id/33510396/atlanta-braves-sign-matt-olson-8-year-168-million-deal-2029-season",
+          "published": "2022-03-15"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 624413,
+    "name": "Pete Alonso",
+    "team": {
+      "abbreviation": "BAL",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        },
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 31000000
+        },
+        {
+          "season": 2028,
+          "dollars": 31000000
+        },
+        {
+          "season": 2029,
+          "dollars": 31000000
+        },
+        {
+          "season": 2030,
+          "dollars": 31000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Pete Alonso to be introduced by Orioles on Friday after finalizing $155 million, 5-year contract",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/articles/mlb/pete-alonso-to-be-introduced-by-orioles-on-friday-after-finalizing-155-million-5year-contract",
+          "published": "2025-12-11"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 641343,
+    "name": "Jake Bauers",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "Ex-Brewer Jake Bauers says the city of Boston figured into his decision to sign with the Red Sox",
+          "publisher": "Associated Press, via Spectrum News 1",
+          "url": "https://spectrumnews1.com/wi/milwaukee/news/2026/11/18/brewers-jake-bauers-boston-red-sox-sign",
+          "published": "2026-11-18"
+        },
+        {
+          "title": "Report: Bauers joins BoSox in biggest MLB free agent splash yet",
+          "publisher": "ESPN, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-bauers-joins-bosox-in-biggest-mlb-free-agent-splash-yet/",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 14500000
+        },
+        {
+          "season": 2028,
+          "dollars": 14500000
+        },
+        {
+          "season": 2029,
+          "dollars": 14500000
+        },
+        {
+          "season": 2030,
+          "dollars": 14500000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ex-Brewer Jake Bauers says the city of Boston figured into his decision to sign with the Red Sox",
+          "publisher": "Associated Press, via Spectrum News 1",
+          "url": "https://spectrumnews1.com/wi/milwaukee/news/2026/11/18/brewers-jake-bauers-boston-red-sox-sign",
+          "published": "2026-11-18"
+        },
+        {
+          "title": "Report: Bauers joins BoSox in biggest MLB free agent splash yet",
+          "publisher": "ESPN, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-bauers-joins-bosox-in-biggest-mlb-free-agent-splash-yet/",
+          "published": "2026-11-13"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 646240,
+    "name": "Rafael Devers",
+    "team": {
+      "abbreviation": "SF",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 31350000
+        },
+        {
+          "season": 2028,
+          "dollars": 31350000
+        },
+        {
+          "season": 2029,
+          "dollars": 31350000
+        },
+        {
+          "season": 2030,
+          "dollars": 31350000
+        },
+        {
+          "season": 2031,
+          "dollars": 31350000
+        },
+        {
+          "season": 2032,
+          "dollars": 31350000
+        },
+        {
+          "season": 2033,
+          "dollars": 31350000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Red Sox deferring $75 million to Rafael Devers, paying through 2043",
+          "publisher": "Associated Press, via CBS News Boston",
+          "url": "https://www.cbsnews.com/boston/news/rafael-devers-contract-red-sox-deferred",
+          "published": "2023-01-11"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 665489,
+    "name": "Vladimir Guerrero",
+    "team": {
+      "abbreviation": "TOR",
+      "sources": [
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 35714286
+        },
+        {
+          "season": 2028,
+          "dollars": 35714286
+        },
+        {
+          "season": 2029,
+          "dollars": 35714286
+        },
+        {
+          "season": 2030,
+          "dollars": 35714286
+        },
+        {
+          "season": 2031,
+          "dollars": 35714286
+        },
+        {
+          "season": 2032,
+          "dollars": 35714286
+        },
+        {
+          "season": 2033,
+          "dollars": 35714286
+        },
+        {
+          "season": 2034,
+          "dollars": 35714286
+        },
+        {
+          "season": 2035,
+          "dollars": 35714286
+        },
+        {
+          "season": 2036,
+          "dollars": 35714286
+        },
+        {
+          "season": 2037,
+          "dollars": 35714286
+        },
+        {
+          "season": 2038,
+          "dollars": 35714286
+        },
+        {
+          "season": 2039,
+          "dollars": 35714286
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Vladimir Guerrero Jr. agrees to 14-year, $500 million deal with Blue Jays, AP source says",
+          "publisher": "Associated Press, via NBC New York",
+          "url": "https://www.nbcnewyork.com/news/sports/guerrero-blue-jays-agree-to-a-500-million-14-year-deal-that-starts-in-2026-ap-source-says/6214473/",
+          "published": "2025-04-07"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 666018,
+    "name": "Jonathan Aranda",
+    "team": {
+      "abbreviation": "TB",
+      "sources": [
+        {
+          "title": "Rasmussen nearly perfect vs. Yankees as Rays take ALDS Game 1",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/rasmussen-perfect-yankees-rays-take-alds-game-1/19905880/",
+          "published": "2026-10-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 669065,
+    "name": "Kyle Stowers",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Marlins Outfielder is Generating Trade Interest",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/news/marlins-outfielder-is-generating-trade-interest",
+          "published": "2026-11-27"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Getting to Know the Fish: Stowers a Joy for Fans ... for Now",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/players/getting-to-know-the-fish-stowers-a-joy-for-fans-for-now",
+          "published": "2026-01-28"
+        },
+        {
+          "title": "Marlins Outfielder is Generating Trade Interest",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/marlins/news/marlins-outfielder-is-generating-trade-interest",
+          "published": "2026-11-27"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 676475,
+    "name": "Alec Burleson",
+    "team": {
+      "abbreviation": "STL",
+      "sources": [
+        {
+          "title": "Cardinals lock up RBI leader Alec Burleson with a 4-year, $55 million contract, AP source says",
+          "publisher": "Associated Press, via KY3",
+          "url": "https://www.ky3.com/2026/11/30/cardinals-lock-up-rbi-leader-alec-burleson-with-4-year-55-million-contract-ap-source-says/",
+          "published": "2026-11-30"
+        },
+        {
+          "title": "Cardinals sign Burleson to four-year, $55M extension",
+          "publisher": "Field Level Media, via News Tribune",
+          "url": "https://www.newstribune.com/news/2026/nov/30/cardinals-sign-burleson-to-four-year-55m-extension/",
+          "published": "2026-11-30"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 13750000
+        },
+        {
+          "season": 2028,
+          "dollars": 13750000
+        },
+        {
+          "season": 2029,
+          "dollars": 13750000
+        },
+        {
+          "season": 2030,
+          "dollars": 13750000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Cardinals lock up RBI leader Alec Burleson with a 4-year, $55 million contract, AP source says",
+          "publisher": "Associated Press, via KY3",
+          "url": "https://www.ky3.com/2026/11/30/cardinals-lock-up-rbi-leader-alec-burleson-with-4-year-55-million-contract-ap-source-says/",
+          "published": "2026-11-30"
+        },
+        {
+          "title": "Cardinals sign Burleson to four-year, $55M extension",
+          "publisher": "Field Level Media, via News Tribune",
+          "url": "https://www.newstribune.com/news/2026/nov/30/cardinals-sign-burleson-to-four-year-55m-extension/",
+          "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 681198,
+    "name": "TJ Rumfield",
+    "team": {
+      "abbreviation": "COL",
+      "sources": [
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 683737,
+    "name": "Michael Busch",
+    "team": {
+      "abbreviation": "CHC",
+      "sources": [
+        {
+          "title": "Michael Busch hits 3-run homer to back Javier Assad's strong start, Cubs beat Giants 5-1",
+          "publisher": "Associated Press, via WTOP",
+          "url": "https://wtop.com/news/2026/06/michael-busch-hits-3-run-homer-to-back-javier-assads-strong-start-cubs-beat-giants-5-1/",
+          "published": "2026-06-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 694384,
+    "name": "Nolan Schanuel",
+    "team": {
+      "abbreviation": "LAA",
+      "sources": [
+        {
+          "title": "Angels Issue Injury Updates On Three Players",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/angels/news/angels-issue-injury-updates-on-three-players",
+          "published": "2026-09-21"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 701398,
+    "name": "Sal Stewart",
+    "team": {
+      "abbreviation": "CIN",
+      "sources": [
+        {
+          "title": "Announcing the 2026 Silver Slugger finalists for American and National Leagues",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/announcing-the-2026-silver-slugger-finalists-for-american-and-national-leagues",
+          "published": "2026-11-05"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "New MLB Rumors on Drake Baldwin, Sal Stewart's Potential Braves, Reds Contract Extensions",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25425110-new-mlb-rumors-drake-baldwin-sal-stewarts-potential-braves-reds-contract-extensions",
+          "published": "2026-05-05"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 701762,
+    "name": "Nick Kurtz",
+    "team": {
+      "abbreviation": "ATH",
+      "sources": [
+        {
+          "title": "Nick Kurtz's Comments Don't Make an Extension with A's Seem Likely This Offseason",
+          "publisher": "Athletics on SI",
+          "url": "https://www.si.com/mlb/athletics/onsi/news/nick-kurtz-s-comments-don-t-make-an-extension-with-a-s-seem-likely-this-offseason",
+          "published": "2026-01-20"
+        },
+        {
+          "title": "A's Trying To Extend Superstar First Baseman Nick Kurtz",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/athletics/as-trying-to-extend-superstar-first-baseman-nick-kurtz/",
+          "published": "2026-02-26"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Nick Kurtz's Comments Don't Make an Extension with A's Seem Likely This Offseason",
+          "publisher": "Athletics on SI",
+          "url": "https://www.si.com/mlb/athletics/onsi/news/nick-kurtz-s-comments-don-t-make-an-extension-with-a-s-seem-likely-this-offseason",
+          "published": "2026-01-20"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 808959,
+    "name": "Munetaka Murakami",
+    "team": {
+      "abbreviation": "CWS",
+      "sources": [
+        {
+          "title": "Where White Sox Players Finished in AL Rookie of the Year Voting",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/white-sox/news/white-sox-will-venable-wins-al-manager-of-the-year",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "White Sox add Munetaka Murakami with $34 million, 2-year contract",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/articles/mlb/white-sox-add-munetaka-murakami-with-34-million-2year-contract",
+          "published": "2025-12-21"
+        }
+      ]
+    }
   }
 ]
