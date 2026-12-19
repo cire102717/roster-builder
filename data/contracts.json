@@ -90,6 +90,93 @@
     }
   },
   {
+    "mlbam_id": 571448,
+    "name": "Nolan Arenado",
+    "team": {
+      "abbreviation": "AZ",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 30555556
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Diamondbacks acquire 8-time All-Star 3B Nolan Arenado in a deal with the Cardinals",
+          "publisher": "Associated Press, via ClickOrlando",
+          "url": "https://www.clickorlando.com/sports/2026/01/13/diamondbacks-acquire-8-time-all-star-3b-nolan-arenado-in-a-deal-with-the-cardinals/",
+          "published": "2026-01-13"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 571970,
+    "name": "Max Muncy",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "PCA, Vladimir Guerrero Jr., Bobby Witt Headline Full List of 2026 MLB Gold Glove Award Finalists",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25510205-pca-vladimir-guerrero-jr-bobby-witt-headline-full-list-2026-mlb-gold-glove-award-finalists",
+          "published": "2026-10-14"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 10750000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "club",
+          "price": 10000000,
+          "buyout": 3000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Dodgers, Muncy Agree to Contract Extension",
+          "publisher": "Los Angeles Magazine",
+          "url": "https://lamag.com/sports/dodgers-muncy-agree-to-contract-exentension/",
+          "published": "2026-02-12"
+        },
+        {
+          "title": "Sources: Full breakdown of Max Muncy's latest extension with the Los Angeles Dodgers",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/sources-full-breakdown-of-max-muncy-s-latest-extension-with-the-los-angeles-dodgers",
+          "published": "2026-02-14"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 575929,
     "name": "Willson Contreras",
     "team": {
@@ -149,6 +236,70 @@
     }
   },
   {
+    "mlbam_id": 592518,
+    "name": "Manny Machado",
+    "team": {
+      "abbreviation": "SD",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 31818182
+        },
+        {
+          "season": 2028,
+          "dollars": 31818182
+        },
+        {
+          "season": 2029,
+          "dollars": 31818182
+        },
+        {
+          "season": 2030,
+          "dollars": 31818182
+        },
+        {
+          "season": 2031,
+          "dollars": 31818182
+        },
+        {
+          "season": 2032,
+          "dollars": 31818182
+        },
+        {
+          "season": 2033,
+          "dollars": 31818182
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Manny Machado, Padres finalize $350M, 11-year contract",
+          "publisher": "Associated Press, via ClickOnDetroit",
+          "url": "https://www.clickondetroit.com/sports/2023/02/28/manny-machado-padres-finalize-350m-11-year-contract/",
+          "published": "2023-02-28"
+        },
+        {
+          "title": "Machado, SD finalize 11-year, $350M extension",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/manny-machado-padres-contract-extension",
+          "published": "2023-02-28"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 606466,
     "name": "Ketel Marte",
     "team": {
@@ -203,6 +354,118 @@
           "publisher": "ESPN",
           "url": "https://global.espn.com/mlb/story/_/id/44508589/diamondbacks-ketel-marte-reach-6-year-extension-agent-says",
           "published": "2025-04-02"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 608070,
+    "name": "Jose Ramirez",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 25000000
+        },
+        {
+          "season": 2028,
+          "dollars": 25000000
+        },
+        {
+          "season": 2029,
+          "dollars": 25000000
+        },
+        {
+          "season": 2030,
+          "dollars": 25000000
+        },
+        {
+          "season": 2031,
+          "dollars": 25000000
+        },
+        {
+          "season": 2032,
+          "dollars": 25000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "José Ramírez agrees to 7-year, $175-million extension with Guardians, AP source says",
+          "publisher": "Associated Press, via Spectrum News 1",
+          "url": "https://spectrumnews1.com/oh/columbus/news/2026/01/24/jos--ram-rez-extension-with-guardians",
+          "published": "2026-01-24"
+        },
+        {
+          "title": "J-Ram extends stay with Guardians through 2032",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/guardians/news/jose-ramirez-2026-extension-with-guardians",
+          "published": "2026-01-29"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 608324,
+    "name": "Alex Bregman",
+    "team": {
+      "abbreviation": "CHC",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 35000000
+        },
+        {
+          "season": 2028,
+          "dollars": 35000000
+        },
+        {
+          "season": 2029,
+          "dollars": 35000000
+        },
+        {
+          "season": 2030,
+          "dollars": 35000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Cubs finalize contract with All-Star third baseman Bregman",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/cubs-finalize-contract-with-all-star-third-baseman-bregman/",
+          "published": "2026-01-14"
         }
       ]
     }
@@ -502,6 +765,52 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
           "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 656305,
+    "name": "Matt Chapman",
+    "team": {
+      "abbreviation": "SF",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 25166667
+        },
+        {
+          "season": 2028,
+          "dollars": 25166667
+        },
+        {
+          "season": 2029,
+          "dollars": 25166667
+        },
+        {
+          "season": 2030,
+          "dollars": 25166667
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Matt Chapman, Giants agree to 6-year, $151 million contract extension",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://amp.foxsports.com/stories/mlb/third-baseman-matt-chapman-and-giants-agree-to-151-million-6year-contract-for-202530",
+          "published": "2024-09-05"
         }
       ]
     }
@@ -957,6 +1266,59 @@
     }
   },
   {
+    "mlbam_id": 666182,
+    "name": "Bo Bichette",
+    "team": {
+      "abbreviation": "NYM",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Bo Bichette’s Personal Decision Pushed Mets Away From 27-Year-Old Slugger",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/new-york-mets/bo-bichettes-career-decision-teruaki-sato-tarik-skubal/",
+          "published": "2026-11-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 42000000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "player",
+          "price": 42000000,
+          "buyout": 5000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Bo Bichette and New York Mets finalize $126 million, 3-year contract",
+          "publisher": "Associated Press, via WFMZ",
+          "url": "https://www.wfmz.com/sports/bo-bichette-and-new-york-mets-finalize-126-million-3-year-contract/article_d4204397-a81d-40cb-a2a2-4f7770bdfbba.html",
+          "published": "2026-01-21"
+        },
+        {
+          "title": "Bo Bichette’s Personal Decision Pushed Mets Away From 27-Year-Old Slugger",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/new-york-mets/bo-bichettes-career-decision-teruaki-sato-tarik-skubal/",
+          "published": "2026-11-04"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 668930,
     "name": "Brice Turang",
     "team": {
@@ -1224,6 +1586,46 @@
     }
   },
   {
+    "mlbam_id": 670623,
+    "name": "Isaac Paredes",
+    "team": {
+      "abbreviation": "HOU",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 13350000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Astros pick up Isaac Paredes’ $13.35 million club option for 2027",
+          "publisher": "ClutchPoints, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/astros-pick-isaac-paredes-13-024828384.html",
+          "published": "2026-11-02"
+        },
+        {
+          "title": "Houston Astros moves: Isaac Paredes' option exercised, Jake Meyers becomes free agent",
+          "publisher": "Houston Chronicle",
+          "url": "https://www.houstonchronicle.com/sports/astros/article/isaac-paredes-jake-meyers-moves-22507323.php",
+          "published": "2026-11-02"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 671056,
     "name": "Ivan Herrera",
     "team": {
@@ -1324,6 +1726,125 @@
     }
   },
   {
+    "mlbam_id": 672580,
+    "name": "Maikel Garcia",
+    "team": {
+      "abbreviation": "SEA",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Mariners acquire Maikel Garcia from Royals in exchange for 3 pitchers, including Bryce Miller",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/breaking-news/article/mariners-acquire-maikel-garcia-from-royals-in-exchange-for-3-pitchers-including-bryce-miller-180118249.html",
+          "published": "2026-11-18"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 10860000
+        },
+        {
+          "season": 2028,
+          "dollars": 10860000
+        },
+        {
+          "season": 2029,
+          "dollars": 10860000
+        },
+        {
+          "season": 2030,
+          "dollars": 10860000
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "club",
+          "price": 21000000,
+          "buyout": 3200000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "5-year extension with Royals culmination of Garcia's growth",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/maikel-garcia-extension-royals",
+          "published": "2025-12-17"
+        },
+        {
+          "title": "Royals Announce Five-Year Contract Extension with Maikel Garcia",
+          "publisher": "Kansas City Royals, via MLB.com",
+          "url": "https://www.mlb.com/press-release/royals-announce-five-year-contract-extension-with-maikel-garcia",
+          "published": "2025-12-16"
+        },
+        {
+          "title": "Mariners acquire Maikel Garcia from Royals in exchange for 3 pitchers, including Bryce Miller",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/breaking-news/article/mariners-acquire-maikel-garcia-from-royals-in-exchange-for-3-pitchers-including-bryce-miller-180118249.html",
+          "published": "2026-11-18"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 672960,
+    "name": "Kazuma Okamoto",
+    "team": {
+      "abbreviation": "TOR",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15000000
+        },
+        {
+          "season": 2028,
+          "dollars": 15000000
+        },
+        {
+          "season": 2029,
+          "dollars": 15000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Infielder Kazuma Okamoto and Blue Jays finalize $60 million, 4-year contract",
+          "publisher": "Associated Press, via Yahoo Sports",
+          "url": "https://ca.sports.yahoo.com/news/infielder-kazuma-okamoto-blue-jays-232351484.html",
+          "published": "2026-01-04"
+        },
+        {
+          "title": "Japanese star Okamoto agrees to 4-year deal with Blue Jays",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/kazuma-okamoto-blue-jays-deal",
+          "published": "2026-01-04"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 676475,
     "name": "Alec Burleson",
     "team": {
@@ -1377,6 +1898,39 @@
           "publisher": "Field Level Media, via News Tribune",
           "url": "https://www.newstribune.com/news/2026/nov/30/cardinals-sign-burleson-to-four-year-55m-extension/",
           "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 678246,
+    "name": "Miguel Vargas",
+    "team": {
+      "abbreviation": "CWS",
+      "sources": [
+        {
+          "title": "White Sox trade Jordan Leasure to Phillies, tender contract offers to four arbitration-eligible players",
+          "publisher": "Chicago Sun-Times",
+          "url": "https://chicago.suntimes.com/white-sox/2026/11/20/white-sox-trade-jordan-leasure-to-phillies-tender-contract-offers-to-four-arbitration-eligible-players",
+          "published": "2026-11-20"
+        },
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Miguel Vargas more focused on improving defense than a long-term contract with White Sox",
+          "publisher": "Chicago Sun-Times",
+          "url": "https://chicago.suntimes.com/sports/2026/11/24/miguel-vargas-more-focused-on-improving-defense-than-a-long-term-contract-with-white-sox",
+          "published": "2026-11-24"
         }
       ]
     }
@@ -1590,6 +2144,127 @@
     }
   },
   {
+    "mlbam_id": 691406,
+    "name": "Junior Caminero",
+    "team": {
+      "abbreviation": "TB",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "PCA, Miz, Pete Alonso, Fernando Tatis Jr. Headline 2026 All-MLB Teams for AL, NL",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25532367-pca-miz-pete-alonso-fernando-tatis-jr-headline-2026-all-mlb-teams-al-nl",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Rays made big mistake with Junior Caminero",
+          "publisher": "The Big Lead, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/rays-made-big-mistake-junior-143739784.html",
+          "published": "2026-11-05"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 691594,
+    "name": "Javier Sanoja",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Sanoja signs 7-year extension with Marlins",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/javier-sanoja-marlins-extension",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 9285714
+        },
+        {
+          "season": 2028,
+          "dollars": 9285714
+        },
+        {
+          "season": 2029,
+          "dollars": 9285714
+        },
+        {
+          "season": 2030,
+          "dollars": 9285714
+        },
+        {
+          "season": 2031,
+          "dollars": 9285714
+        },
+        {
+          "season": 2032,
+          "dollars": 9285714
+        },
+        {
+          "season": 2033,
+          "dollars": 9285714
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Marlins give 7-year deal to Sanoja, sign an infielder. What else they’re planning",
+          "publisher": "Miami Herald, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/marlins-7-deal-sanoja-sign-152104724.html",
+          "published": "2026-11-30"
+        },
+        {
+          "title": "Sanoja signs 7-year extension with Marlins",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/javier-sanoja-marlins-extension",
+          "published": "2026-12-01"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 691720,
+    "name": "Kyle Karros",
+    "team": {
+      "abbreviation": "COL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
     "mlbam_id": 691788,
     "name": "Joe Mack",
     "team": {
@@ -1605,6 +2280,33 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 693304,
+    "name": "Nick Gonzales",
+    "team": {
+      "abbreviation": "PIT",
+      "sources": [
+        {
+          "title": "The Pirates retain all their arbitration-eligible players at the deadline",
+          "publisher": "Pittsburgh Post-Gazette",
+          "url": "https://www.post-gazette.com/sports/pirates/pirates-non-tender-deadline-arbitration-HJSUK3L4OVD4NA5PCC3RWJCIIQ/",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "9 Pirates who are good as gone after Konnor Griffin's nine-year extension",
+          "publisher": "FanSided",
+          "url": "https://fansided.com/mlb/9-pirates-good-as-gone-after-konnor-griffin-extension",
+          "published": "2026-04-02"
+        }
+      ]
     }
   },
   {
@@ -1773,6 +2475,30 @@
           "published": "2026-01-20"
         }
       ]
+    }
+  },
+  {
+    "mlbam_id": 702332,
+    "name": "Caleb Durbin",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Red Sox Receive Extension Update on Key Players",
+          "publisher": "NESN",
+          "url": "https://nesn.com/boston-red-sox/news/red-sox-extension-update-payton-tolle-abreu-durbin/233f1173f6e30717f5c38b12",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
     }
   },
   {
