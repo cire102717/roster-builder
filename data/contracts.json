@@ -1606,27 +1606,27 @@
       "salaries": [
         {
           "season": 2027,
-          "dollars": 23500000
+          "dollars": 22916667
         },
         {
           "season": 2028,
-          "dollars": 23500000
+          "dollars": 22916667
         },
         {
           "season": 2029,
-          "dollars": 23500000
+          "dollars": 22916667
         },
         {
           "season": 2030,
-          "dollars": 23500000
+          "dollars": 22916667
         },
         {
           "season": 2031,
-          "dollars": 23500000
+          "dollars": 22916667
         },
         {
           "season": 2032,
-          "dollars": 23500000
+          "dollars": 22916667
         }
       ],
       "options": [],
@@ -1637,6 +1637,12 @@
           "publisher": "Associated Press, via TSN",
           "url": "https://www.tsn.ca/mlb/article/hoerners-141-million-six-year-cubs-contract-includes-deferred-money-payable-through-2047/",
           "published": "2026-04-01"
+        },
+        {
+          "title": "Cubs, Nico Hoerner Agree To Extension",
+          "publisher": "MLB Trade Rumors",
+          "url": "https://www.mlbtraderumors.com/2026/03/cubs-nico-hoerner-agree-to-extension.html",
+          "published": "2026-03-29"
         }
       ]
     }
@@ -1842,7 +1848,57 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 14062500
+        },
+        {
+          "season": 2028,
+          "dollars": 14062500
+        },
+        {
+          "season": 2029,
+          "dollars": 14062500
+        },
+        {
+          "season": 2030,
+          "dollars": 14062500
+        },
+        {
+          "season": 2031,
+          "dollars": 14062500
+        },
+        {
+          "season": 2032,
+          "dollars": 14062500
+        },
+        {
+          "season": 2033,
+          "dollars": 14062500
+        },
+        {
+          "season": 2034,
+          "dollars": 14062500
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Rookie JJ Wetherholt, Cardinals agree to 8-year deal",
+          "publisher": "ESPN",
+          "url": "https://africa.espn.com/mlb/story/_/id/49327569/rookie-jj-wetherholt-cardinals-agree-8-year-deal-sources-say",
+          "published": "2026-07-10"
+        },
+        {
+          "title": "Report: Cardinals agree to an 8-year, $112.5M extension with Wetherholt",
+          "publisher": "Associated Press, via TSN",
+          "url": "https://www.tsn.ca/mlb/article/report-cardinals-agree-to-an-8-year-1125m-extension-with-wetherholt/",
+          "published": "2026-07-10"
+        }
+      ]
     }
   },
   {
