@@ -183,15 +183,16 @@ bash scripts/guard-raw-data.sh .output/public
 
 ## Deployment
 
-The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Previews are private (they need a Vercel login), and the production domain is public. To connect a fresh copy of the repo, run `scripts/connect-vercel.sh` from the repo root. It walks you through the Vercel dashboard and stores the one secret CI needs.
+The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Previews are private (they need a Vercel login), and the production domain is public. Each club's site is a Vercel project of its own, and `vercel-projects.json` lists each project with its club. To connect a club's site, run `scripts/connect-vercel.sh <club>` from the repo root, with the club's abbreviation, such as `WSH`. It refuses a club with no club profile. It walks you through the Vercel dashboard, sets `CLUB` to the club's abbreviation on its project for production and preview, and stores the project's bypass secret for the smoke tests.
 
 Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself.
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check six things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check seven things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
+- The frame names the club the deployment is for, read from that club's profile.
 - On a 1280×800 laptop, the board shows its wOBA column without being scrolled sideways, in both views.
 - Every page serves the security headers.
 - What the deployment ships has no credentials in a format gitleaks recognises (see [Credentials in each deployment](#credentials-in-each-deployment)).
@@ -200,15 +201,17 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. The results show up as the **Smoke tests** check on the PR, and a failed deployment fails the check.
 
-To reach private previews, requests to the deployment carry Vercel's automation bypass secret. It's stored only as the `VERCEL_AUTOMATION_BYPASS_SECRET` Actions secret, and the workflow sends it only to `vercel.app` URLs. Requests to any other origin go without it, including where a redirect leads. The runner records no traces, videos or reports, so no copy of the secret is kept.
+The workflow first works out which club the deployment is for. Vercel names each deployment by its project, a hash and the account's scope, such as `https://roster-builder-1h6ag2911-cire102717.vercel.app`, and reports that URL for previews and production alike. `scripts/deployment-club.sh` finds the project in `vercel-projects.json`, and the workflow passes its club to the tests as `CLUB`. A deployment from a project the list doesn't have fails the check rather than skipping it. `scripts/deployment-club.test.sh` tests the lookup, and CI's Workflow audit job runs it.
+
+To reach private previews, requests to the deployment carry Vercel's automation bypass secret. Each club's project has its own, stored only as the Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET_<club>`, such as `VERCEL_AUTOMATION_BYPASS_SECRET_WSH`. The smoke step names each club's secret in turn, because picking one with `secrets[...]` would give the runner every secret in the repo, so a new club needs a line there. If the club has no secret, the check fails. The workflow sends the secret only to `vercel.app` URLs. Requests to any other origin go without it, including where a redirect leads. The runner records no traces, videos or reports, so no copy of the secret is kept.
 
 The workflow runs the code of the deployed commit, with the secret. Vercel's Git Fork Protection keeps a fork's pull request from deploying until you approve it. Before you approve one, review its workflow, Playwright config and lockfile changes as well as its app code.
 
-To run them yourself, install the browser once (`pnpm exec playwright install chromium`). Then read the secret without echoing it, so it stays out of your shell history and off disk, and point the tests at a deployment:
+To run them yourself, install the browser once (`pnpm exec playwright install chromium`). Then read the secret without echoing it, so it stays out of your shell history and off disk, and point the tests at a deployment and the club it's for:
 
 ```
 read -rs VERCEL_AUTOMATION_BYPASS_SECRET && export VERCEL_AUTOMATION_BYPASS_SECRET
-BASE_URL=https://<deployment-url> DEPLOYMENT_ENVIRONMENT=Preview pnpm smoke
+BASE_URL=https://<deployment-url> CLUB=WSH DEPLOYMENT_ENVIRONMENT=Preview pnpm smoke
 ```
 
-The secret is in the project's Deployment Protection settings in Vercel. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT`; the privacy test then skips.
+The secret is in the club's project's Deployment Protection settings in Vercel. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT`; the privacy test then skips.

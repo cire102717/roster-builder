@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { expect, PAGES, test } from './deployment.ts'
+import { deployedClub, expect, PAGES, test } from './deployment.ts'
 
 for (const { path, heading } of PAGES) {
   test(`${path} loads without errors`, async ({ page }) => {
@@ -17,6 +17,12 @@ for (const { path, heading } of PAGES) {
     expect(errors).toEqual([])
   })
 }
+
+test('the frame names the club the deployment is for', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page.getByRole('banner').getByText(deployedClub().name, { exact: true })).toBeVisible()
+})
 
 test('the board lists hitters', async ({ page }) => {
   await page.goto('/')
