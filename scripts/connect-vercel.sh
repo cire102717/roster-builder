@@ -181,17 +181,47 @@ finish() {
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: connect roster-builder to Vercel (issue #5).
+# STAGES: connect a club's site to Vercel (issues #5 and #106).
 #
-# Produces one value: the Protection Bypass for Automation secret, stored only as
-# the GitHub Actions secret VERCEL_AUTOMATION_BYPASS_SECRET, which
+# usage: scripts/connect-vercel.sh <club abbreviation>, e.g. WSH
+#
+# Each club has its own Vercel project, listed in app/vercel-projects.json. The
+# wizard sets CLUB on the club's project, and produces one value: the project's
+# Protection Bypass for Automation secret, stored only as the GitHub Actions
+# secret VERCEL_AUTOMATION_BYPASS_SECRET_<abbreviation>, which
 # .github/workflows/smoke.yml reads. Nothing is written to disk.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=6
+TOTAL_STAGES=7
 
 # Nothing is saved on this machine, so there are no earlier values to offer.
 ENV_FILE=/dev/null
+
+# gh secret set picks the repo from the clone, and the club profiles are in data/,
+# so run from the repo root.
+cd "$(git rev-parse --show-toplevel)"
+
+if ! command -v jq >/dev/null 2>&1; then
+  warn "This wizard reads the club profiles with jq. Install jq first."
+  exit 1
+fi
+
+# The club whose site this connects, by the abbreviation in its club profile.
+CLUB="${1:-}"
+# Each club profile's abbreviation and name, one club to a line.
+CLUBS=$(find data -name club.json -exec jq -r '[.abbreviation, .name] | @tsv' {} + | sort)
+KNOWN_CLUBS=$(cut -f1 <<<"$CLUBS" | paste -sd ' ' -)
+CLUB_NAME=$(awk -F '\t' -v club="$CLUB" 'club != "" && $1 == club { print $2 }' <<<"$CLUBS")
+if [[ -z "$CLUB_NAME" ]]; then
+  [[ -n "$CLUB" ]] && warn "No club profile has the abbreviation $CLUB."
+  warn "Give the club's abbreviation after the script's name, for example:"
+  say "scripts/connect-vercel.sh ${KNOWN_CLUBS%% *}"
+  note "The clubs with a profile: $KNOWN_CLUBS"
+  exit 1
+fi
+SECRET_NAME="VERCEL_AUTOMATION_BYPASS_SECRET_$CLUB"
+# The club's Vercel project, if it has one yet.
+PROJECT=$(jq -r --arg club "$CLUB" '.projects[] | select(.club == $club) | .project' app/vercel-projects.json)
 
 # Every stage waits for you, so the wizard needs a keyboard. Without one (Claude
 # Code's ! prompt, a pipe, CI) each prompt would read an empty answer at once.
@@ -200,16 +230,13 @@ if [[ ! -t 0 ]]; then
   exit 1
 fi
 
-# gh secret set picks the repo from the clone, so run from the repo root.
-cd "$(git rev-parse --show-toplevel)"
-
 if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
   warn "This wizard stores a GitHub secret with gh. Install gh and run 'gh auth login' first."
   exit 1
 fi
 REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
-banner "Connect $REPO to Vercel"
+banner "Connect the site for the $CLUB_NAME to Vercel"
 
 stage "Sign in to Vercel"
 say "The site runs on Vercel's free Hobby plan. Sign in with your GitHub account,"
@@ -221,17 +248,30 @@ note "the steps you've finished only take a moment to confirm."
 pause "Press Enter once you're on the Vercel dashboard."
 
 stage "Import the repository"
-open_url "https://vercel.com/new"
-step "Under Import Git Repository, find $REPO and choose Import."
-note "If it's not listed, choose the option to adjust the GitHub App's permissions and"
-note "give Vercel access to $REPO only, not all repositories."
-step "Root Directory: choose Edit, then select app."
-step "Leave the framework, build settings and environment variables as Vercel set them."
-note "Nitro writes Vercel's build output itself, and the app needs no environment variables."
-step "Choose Deploy."
-warn "This first deploy builds main, which predates the Vercel setup, so it may fail."
-warn "That's expected: the pull request's preview is the deploy that counts."
-pause "Press Enter once the deploy has finished, whether or not it succeeded."
+say "Each club's site is a Vercel project of its own, all built from $REPO."
+if [[ -n "$PROJECT" ]] && confirm "Is $PROJECT, the project for the $CLUB_NAME, already on your Vercel dashboard?"; then
+  step "Open $PROJECT. There's nothing to import."
+  pause "Press Enter once it's open."
+else
+  open_url "https://vercel.com/new"
+  step "Under Import Git Repository, find $REPO and choose Import."
+  note "If it's not listed, choose the option to adjust the GitHub App's permissions and"
+  note "give Vercel access to $REPO only, not all repositories."
+  if [[ -n "$PROJECT" ]]; then
+    step "Project Name: $PROJECT."
+  else
+    step "Project Name: one of its own for the $CLUB_NAME. You'll add it to"
+    step "app/vercel-projects.json at the end."
+  fi
+  step "Root Directory: choose Edit, then select app."
+  step "Leave the framework and build settings as Vercel set them."
+  note "Nitro writes Vercel's build output itself. The one environment variable the app"
+  note "needs is set in a later stage."
+  step "Choose Deploy."
+  warn "This first deploy builds before the club is set, so it may fail. That's expected:"
+  warn "the deploys after the club is set are the ones that count."
+  pause "Press Enter once the deploy has finished, whether or not it succeeded."
+fi
 
 stage "Check the build settings"
 say "The board reads data/snapshot.json from outside app/, so the build needs the whole repo."
@@ -240,6 +280,15 @@ step "In the Root Directory section, check that it's app and that including file
 step "outside the root directory in the build step is turned on. Save if you changed it."
 note "Leave the Node.js version alone: the engines field in app/package.json selects Node 26."
 pause "Press Enter when the settings are right."
+
+stage "Set the club"
+say "CLUB tells the build which club the site is for: $CLUB, the $CLUB_NAME."
+step "In the project, open Settings, then Environment Variables."
+step "Add CLUB with the value $CLUB, for Production and Preview, and save."
+step "If CLUB is already there, check that it's $CLUB for both."
+note "It isn't a secret, so it doesn't need to be marked sensitive. A change applies"
+note "to the next deploy, not to the ones already built."
+pause "Press Enter once CLUB is $CLUB for Production and Preview."
 
 stage "Keep previews private"
 step "In the project, open Settings, then Deployment Protection."
@@ -250,22 +299,24 @@ pause "Press Enter once Vercel Authentication shows as enabled."
 
 stage "Create the bypass secret for the smoke tests"
 say "The smoke tests reach private previews with Vercel's automation bypass secret."
-say "It's stored only as a GitHub Actions secret, never in the repo or on disk."
+say "Each club's project has its own. It's stored only as the GitHub Actions secret"
+say "$SECRET_NAME, never in the repo or on disk."
 step "On the same Deployment Protection page, find Protection Bypass for Automation."
-step "Add a secret (leave the optional note empty), then copy its value."
-ask_secret VERCEL_AUTOMATION_BYPASS_SECRET "Paste the bypass secret (input is hidden):"
+step "If the project has a secret already, copy its value. Otherwise add one (leave"
+step "the optional note empty), then copy its value."
+ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
 attempts=1
-while [[ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]]; do
+while [[ -z "$bypass_secret" ]]; do
   if (( attempts >= 3 )); then
     warn "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
     exit 1
   fi
   warn "Nothing was pasted."
-  ask_secret VERCEL_AUTOMATION_BYPASS_SECRET "Paste the bypass secret (input is hidden):"
+  ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
   attempts=$((attempts + 1))
 done
-set_secret VERCEL_AUTOMATION_BYPASS_SECRET "$VERCEL_AUTOMATION_BYPASS_SECRET"
-unset VERCEL_AUTOMATION_BYPASS_SECRET
+set_secret "$SECRET_NAME" "$bypass_secret"
+unset bypass_secret
 pause "Press Enter to continue."
 
 stage "Check the Git settings"
@@ -282,6 +333,18 @@ note "lockfile changes too: the smoke run uses the fork's own copies of them."
 pause "Press Enter once both are on."
 
 finish
+# The smoke tests need the project in the list, and its secret named in smoke.yml.
+SMOKE_NAMES_SECRET=$(grep -cwF "secrets.$SECRET_NAME" .github/workflows/smoke.yml || true)
+if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 ]]; then
+  say "Next: tell the smoke tests about the $CLUB_NAME site."
+  if [[ -z "$PROJECT" ]]; then
+    step "Add the project to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\" }."
+  fi
+  if [[ "$SMOKE_NAMES_SECRET" == 0 ]]; then
+    step "In .github/workflows/smoke.yml, give $SECRET_NAME a line in the smoke step."
+  fi
+  printf '\n'
+fi
 say "Next: tell Claude you're done. It pushes the branch and opens the pull request;"
 say "Vercel deploys its preview, and the Smoke tests check runs against it."
 say "The production domain is on the project's overview page in Vercel."

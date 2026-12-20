@@ -52,6 +52,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Each club has its own Vercel project. A deployment from a project that isn't in
+      # app/vercel-projects.json fails the check rather than skipping it.
+      - name: Find the club the deployment is for
+        id: deployment
+        run: |
+          club=$(bash scripts/deployment-club.sh "$BASE_URL" vercel-projects.json)
+          echo "club=$club" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: app/package.json
@@ -64,9 +71,20 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Smoke-test the deployment
         id: smoke
-        run: pnpm smoke
+        run: |
+          if [[ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]]; then
+            echo "::error::There's no bypass secret for $CLUB. Run scripts/connect-vercel.sh $CLUB, and check this step passes VERCEL_AUTOMATION_BYPASS_SECRET_$CLUB."
+            exit 1
+          fi
+          pnpm smoke
         env:
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          CLUB: ${{ steps.deployment.outputs.club }}
+          # Each club's project has its own secret, named here one club at a time: picking
+          # it with secrets[...] would hand every secret in the repo to the runner. Add a
+          # line for each new club.
+          VERCEL_AUTOMATION_BYPASS_SECRET: >-
+            ${{ steps.deployment.outputs.club == 'WSH' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_WSH
+            || '' }}
       # The smoke tests collect what the deployment ships into test-results/deployed-bundle
       # (smoke/bundle.spec.ts). The scan runs whenever they did, even if one failed, so a
       # failing page can't hide a key. Like CI's Bundle scan, it runs in the gitleaks image,
