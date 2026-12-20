@@ -1,21 +1,24 @@
-"""Builds the snapshot and its provenance manifest from the source files."""
+"""Builds the snapshot, its provenance manifest and each club's pool from the source files."""
 
 import csv
 import hashlib
 import io
 import json
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
+from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
 from roster_pipeline.models import (
     ClubProfile,
     Hitter,
     LeagueContext,
     Manifest,
     OverlapCheck,
+    Pool,
     Position,
     ProjectedSeason,
     Projection,
@@ -27,6 +30,7 @@ from roster_pipeline.models import (
     WobaWeights,
     club_profile_schema,
     contract_rows_schema,
+    pool_schema,
     snapshot_schema,
 )
 
@@ -56,13 +60,15 @@ ABS_CHALLENGE_FIRST_SEASON = 2026
 PRE_ABS_SEASONS = tuple(s for s in MARCEL_SEASONS if s < ABS_CHALLENGE_FIRST_SEASON)
 ABS_SEASONS = tuple(s for s in MARCEL_SEASONS if s >= ABS_CHALLENGE_FIRST_SEASON)
 
-# The files a build writes into its output directory, which are all a refresh commits.
+# The files a build writes into its output directory, which a refresh commits with each club's
+# pool.
 SNAPSHOT_FILE = "snapshot.json"
 SCHEMA_FILE = "snapshot.schema.json"
 MANIFEST_FILE = "manifest.json"
 CLUB_SCHEMA_FILE = "club.schema.json"
+POOL_SCHEMA_FILE = "pool.schema.json"
 CONTRACTS_SCHEMA_FILE = "contracts.schema.json"
-WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE,
+WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE, POOL_SCHEMA_FILE,
                  CONTRACTS_SCHEMA_FILE)
 
 Rows = list[dict[str, str]]
@@ -70,11 +76,12 @@ Rows = list[dict[str, str]]
 LahmanLines = dict[int, dict[str, SeasonLine]]
 
 
-def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: datetime,
+def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], built_at: datetime,
           pipeline_sha: str) -> tuple[Snapshot, Manifest]:
-    """Builds the snapshot, its schema, the provenance manifest and the club profile's schema
-    into `out_dir`, and returns the snapshot and the manifest. `club` is the club the
-    positional needs and the pool are worked out for.
+    """Builds the snapshot, its schema, the provenance manifest, the club profile's and the
+    pool's schemas, and the pool of each of `clubs`, in its folder under `out_dir`'s clubs
+    directory, into `out_dir`. Returns the snapshot and the manifest. It writes nothing unless
+    every check passes.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.
@@ -97,20 +104,13 @@ def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: date
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
-    hitters = [_hitter(hitter, league, weights, latest, run_values) for hitter in linked]
-    needs = pool.positional_needs(hitters, club_abbreviation=club.abbreviation,
-                                  season=SAVANT_SEASON)
-    in_pool = pool.targets(hitters, needs, club_abbreviation=club.abbreviation,
-                           season=SAVANT_SEASON)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
                 for context in contexts],
         war_inputs=latest.war_inputs,
         upgrade_margin=pool.UPGRADE_MARGIN,
-        positional_needs=needs,
-        hitters=[hitter.model_copy(update={"target": hitter.mlbam_id in in_pool})
-                 for hitter in hitters],
+        hitters=[_hitter(hitter, league, weights, latest, run_values) for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
              for hitter in linked],
@@ -128,14 +128,38 @@ def build(sources_dir: Path, out_dir: Path, *, club: ClubProfile, built_at: date
         unmatched=unmatched,
         overlap_check=overlap_check,
     )
+    pools = {club.abbreviation: pool.club_pool(snapshot, club) for club in clubs}
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / SNAPSHOT_FILE).write_text(snapshot.model_dump_json(indent=2) + "\n")
     (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
     (out_dir / MANIFEST_FILE).write_text(manifest.model_dump_json(indent=2) + "\n")
     (out_dir / CLUB_SCHEMA_FILE).write_text(json.dumps(club_profile_schema(), indent=2) + "\n")
+    (out_dir / POOL_SCHEMA_FILE).write_text(json.dumps(pool_schema(), indent=2) + "\n")
     (out_dir / CONTRACTS_SCHEMA_FILE).write_text(
         json.dumps(contract_rows_schema(), indent=2) + "\n")
+    _write_pools(out_dir, pools)
     return snapshot, manifest
+
+
+def build_pools(data_dir: Path) -> dict[str, Pool]:
+    """Builds the pool of every club in `data_dir`'s clubs directory from the snapshot in
+    `data_dir`, with neither the source files nor a refresh, and writes each in its club's
+    folder. Returns them, by the club's abbreviation. It writes nothing unless every club's
+    pool can be worked out."""
+    snapshot = Snapshot.model_validate_json((data_dir / SNAPSHOT_FILE).read_text())
+    pools = {club.abbreviation: pool.club_pool(snapshot, club)
+             for club in read_clubs(data_dir / CLUBS_FOLDER)}
+    _write_pools(data_dir, pools)
+    return pools
+
+
+def _write_pools(data_dir: Path, pools: dict[str, Pool]) -> None:
+    """Writes each club's pool in `pools`, by the club's abbreviation, into its folder under
+    `data_dir`."""
+    for abbreviation, club_pool in pools.items():
+        path = pool_file(data_dir, abbreviation)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(club_pool.model_dump_json(indent=2) + "\n")
 
 
 class _Identities:

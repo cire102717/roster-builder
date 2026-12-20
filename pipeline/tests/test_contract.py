@@ -1,5 +1,5 @@
 """Seam 2: the committed snapshot, its schema and its provenance manifest, each committed club's
-profile and their schema, and the committed contract rows and theirs."""
+profile and pool and their schemas, and the committed contract rows and theirs."""
 
 import json
 import re
@@ -9,16 +9,23 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
-from roster_pipeline.clubs import PROFILE_FILE, read_clubs
+from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, pool_file, read_clubs
 from roster_pipeline.contracts import contract_row_problems
-from roster_pipeline.models import (Backtest, BacktestLeftOut, club_profile_schema,
-                                    contract_rows_schema)
+from roster_pipeline.models import (Backtest, BacktestLeftOut, Pool, club_profile_schema,
+                                    contract_rows_schema, pool_schema)
+from roster_pipeline.pool import club_pool
 
-from fake_club import FAKE_CLUB
 from source_files import SourceFiles
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 CLUBS = DATA / "clubs"
+
+
+def committed_pools() -> dict[str, Pool]:
+    """Each committed club's pool, by its abbreviation."""
+    return {club.abbreviation: Pool.model_validate_json(
+                pool_file(DATA, club.abbreviation).read_text())
+            for club in read_clubs(CLUBS)}
 
 
 def test_the_committed_snapshot_validates_against_the_committed_schema():
@@ -66,6 +73,36 @@ def test_the_committed_club_schema_matches_what_the_models_generate():
     assert committed == club_profile_schema()
 
 
+def test_each_committed_clubs_pool_validates_against_the_committed_pool_schema():
+    schema = json.loads((DATA / "pool.schema.json").read_text())
+    pools = {folder.name: json.loads((folder / POOL_FILE).read_text())
+             for folder in sorted(CLUBS.iterdir()) if folder.is_dir()}
+
+    errors = [f"{folder}: {e.message}" for folder, pool in pools.items()
+              for e in Draft202012Validator(schema).iter_errors(pool)]
+
+    assert pools
+    assert errors == []
+
+
+def test_the_committed_pool_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "pool.schema.json").read_text())
+
+    assert committed == pool_schema()
+
+
+def test_each_committed_clubs_pool_is_what_the_pool_rules_give_from_the_committed_snapshot():
+    # A pool is derived from the snapshot (ADR-0005), so a stale or hand-edited one fails.
+    # `uv run build-pools` rebuilds every club's pool from the committed snapshot.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    pools = committed_pools()
+
+    stale = [club.abbreviation for club in read_clubs(CLUBS)
+             if pools[club.abbreviation] != club_pool(snapshot, club)]
+
+    assert stale == []
+
+
 def test_the_committed_contract_rows_validate_against_the_committed_contract_rows_schema():
     rows = json.loads((DATA / "contracts.json").read_text())
     schema = json.loads((DATA / "contracts.schema.json").read_text())
@@ -82,14 +119,15 @@ def test_the_committed_contract_rows_schema_matches_what_the_models_generate():
 
 
 def test_the_committed_contract_rows_pass_the_contract_check_against_the_committed_snapshot():
-    # CI's contract check (ADR-0002): every row is well formed, cites its sources and is for a
-    # target. A target with no row isn't a problem for the check until contracts enter the
-    # snapshot. Until then,
-    # test_every_target_at_a_drafted_positional_need_has_a_contract_row covers the positional needs
-    # whose rows are drafted.
+    # CI's contract check (ADR-0002): every row is well formed, cites its sources and is for
+    # some club's target. A target with no row isn't a problem for the check until contracts
+    # enter the snapshot. Until then,
+    # test_every_target_at_a_clubs_drafted_positional_need_has_a_contract_row covers the
+    # positional needs whose rows are drafted.
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
 
-    assert contract_row_problems((DATA / "contracts.json").read_text(), snapshot.hitters) == []
+    assert contract_row_problems((DATA / "contracts.json").read_text(), snapshot.hitters,
+                                 committed_pools().values()) == []
 
 
 def test_the_committed_contract_rows_are_listed_by_mlbam_id():
@@ -99,20 +137,26 @@ def test_the_committed_contract_rows_are_listed_by_mlbam_id():
     assert ids == sorted(ids)
 
 
-# The positional needs whose rows have been drafted, one PR each (ADR-0002). #85 replaces this
-# with the build's check that every target has a row.
-DRAFTED_NEEDS = {"DH", "C", "1B", "2B", "3B"}
+# Each club's positional needs whose rows have been drafted, by the club's abbreviation, one PR
+# each (ADR-0002). A club starts with none. #85 replaces this with the build's check that every
+# club's targets have rows.
+DRAFTED_NEEDS = {"WSH": {"DH", "C", "1B", "2B", "3B"}}
 
 
-def test_every_target_at_a_drafted_positional_need_has_a_contract_row():
+def test_every_committed_club_lists_its_drafted_positional_needs():
+    assert sorted(DRAFTED_NEEDS) == [club.abbreviation for club in read_clubs(CLUBS)]
+
+
+def test_every_target_at_a_clubs_drafted_positional_need_has_a_contract_row():
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    by_id = {hitter.mlbam_id: hitter for hitter in snapshot.hitters}
     hitters_with_rows = {row["mlbam_id"]
                          for row in json.loads((DATA / "contracts.json").read_text())}
 
-    missing = [f"{hitter.name} ({hitter.mlbam_id}, {hitter.position})"
-               for hitter in snapshot.hitters
-               if hitter.target and hitter.position in DRAFTED_NEEDS
-               and hitter.mlbam_id not in hitters_with_rows]
+    missing = [f"{club}: {by_id[mlbam_id].name} ({mlbam_id}, {by_id[mlbam_id].position})"
+               for club, pool in committed_pools().items() for mlbam_id in pool.targets
+               if by_id[mlbam_id].position in DRAFTED_NEEDS.get(club, set())
+               and mlbam_id not in hitters_with_rows]
 
     assert missing == []
 
@@ -170,7 +214,7 @@ def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baseline
         (sources.person(player_id, "Test", player_id)
          .batting(player_id, 2025, **stats)
          .savant_batting(player_id, 2026, **stats))
-    snapshot, _ = build(sources.write(), tmp_path / "out", club=FAKE_CLUB,
+    snapshot, _ = build(sources.write(), tmp_path / "out", clubs=[],
                         built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
 
     assert (snapshot.backtest.last_season_repeated,

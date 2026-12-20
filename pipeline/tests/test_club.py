@@ -1,14 +1,13 @@
 """Seam 1: the club profiles, as the pipeline reads them from the club folders in data/clubs."""
 
-import re
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from roster_pipeline.clubs import PROFILE_FILE, only_club, read_clubs
+from roster_pipeline.clubs import PROFILE_FILE, read_clubs
 from roster_pipeline.models import ClubProfile
 
-from fake_club import FAKE_CLUB
+from fake_club import FAKE_CLUB, SECOND_CLUB
 
 
 def clubs_dir(tmp_path: Path, profiles: dict[str, ClubProfile]) -> Path:
@@ -27,28 +26,12 @@ def test_a_club_whose_profile_gives_another_abbreviation_than_its_folders_name_i
         read_clubs(clubs)
 
 
-def test_the_build_serves_the_one_club(tmp_path):
-    # Until each club has its own pool (#108), the snapshot holds one club's needs and targets.
-    assert only_club(clubs_dir(tmp_path, {"RIV": FAKE_CLUB})) == FAKE_CLUB
+def test_every_club_is_read_in_order_of_abbreviation(tmp_path):
+    # The build works out every club's pool, and the refresh's diff summary has a section for
+    # each, in this order.
+    clubs = clubs_dir(tmp_path, {"RIV": FAKE_CLUB, "BAY": SECOND_CLUB})
 
-
-@pytest.mark.parametrize(("abbreviations", "named"), [
-    (["RIV", "BAY"], "The clubs are BAY and RIV."),
-    (["RIV", "BAY", "OAK"], "The clubs are BAY, OAK, and RIV."),
-])
-def test_a_second_club_stops_the_build_until_each_club_has_its_own_pool(tmp_path, abbreviations, named):
-    clubs = clubs_dir(tmp_path, {abbreviation: FAKE_CLUB.model_copy(update={"abbreviation": abbreviation})
-                                 for abbreviation in abbreviations})
-
-    with pytest.raises(ValueError, match=r"The build serves one club until each club has its own "
-                                         r"pool \(#108\). " + re.escape(named)):
-        only_club(clubs)
-
-
-def test_no_club_stops_the_build(tmp_path):
-    with pytest.raises(ValueError, match=r"The build serves one club until each club has its own "
-                                         r"pool \(#108\). There are no clubs."):
-        only_club(tmp_path)
+    assert read_clubs(clubs) == [SECOND_CLUB, FAKE_CLUB]
 
 
 def test_a_competitive_window_that_ends_before_it_starts_is_rejected():

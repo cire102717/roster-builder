@@ -1,16 +1,33 @@
-"""The club's positional needs and the pool, by the rules in ADR-0009."""
+"""A club's positional needs and its pool, by the rules in ADR-0009."""
 
 import statistics
 from collections.abc import Sequence
 from typing import get_args
 
-from roster_pipeline.models import Hitter, Position, PositionalNeed
+from roster_pipeline.models import ClubProfile, Hitter, Pool, Position, PositionalNeed, Snapshot
 
 # The fewest PA in the latest season that make a hitter a regular.
 REGULAR_MIN_PA = 250
 # How much more 2027 Projected WAR (approx.) than the club's best at a need makes a hitter an
 # upgrade. It keeps the pool small enough to curate contracts for by hand (ADR-0009).
 UPGRADE_MARGIN = 1.0
+
+
+def club_pool(snapshot: Snapshot, club: ClubProfile) -> Pool:
+    """The club's positional needs and its pool, worked out from the snapshot's hitters by the
+    rules below, with the snapshot's season as the latest. Fails on a club no hitter in the
+    snapshot plays for."""
+    if not any(hitter.team == club.abbreviation for hitter in snapshot.hitters):
+        # Most likely a mistyped abbreviation, which would quietly give the club a best of 0 at
+        # every position.
+        raise ValueError(f"No hitter in the snapshot plays for {club.abbreviation}, the "
+                         f"abbreviation the {club.name}' club profile gives. A club's "
+                         f"abbreviation is the team Baseball Savant lists its hitters under.")
+    needs = positional_needs(snapshot.hitters, club_abbreviation=club.abbreviation,
+                             season=snapshot.season)
+    in_pool = targets(snapshot.hitters, needs, club_abbreviation=club.abbreviation,
+                      season=snapshot.season)
+    return Pool(positional_needs=needs, targets=sorted(in_pool))
 
 
 def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,

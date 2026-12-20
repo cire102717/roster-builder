@@ -1,5 +1,5 @@
-"""The shapes of the snapshot, its provenance manifest, the club profile and the contract
-rows. These models are the single source of truth for each."""
+"""The shapes of the snapshot, its provenance manifest, the club profile, a club's pool and
+the contract rows. These models are the single source of truth for each."""
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
@@ -366,9 +366,6 @@ class Hitter(StrictModel):
                             Field(discriminator="source")]]
     # Every projection rests on Savant's lines and run values as well as Lahman's lines.
     projection: Projection = Field(json_schema_extra=MLBAM)
-    # Whether they're in the pool: a target. Until contracts exist, "not on the club" goes by
-    # their 2026 team.
-    target: bool = Field(default=False, json_schema_extra=MLBAM)
 
     def pa_in(self, season: int) -> int:
         """Their PA in `season`. A hitter with no line for it had none."""
@@ -513,22 +510,34 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[12] = 12
+    schema_version: Literal[13] = 13
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
     league: list[Annotated[LahmanLeagueContext | SavantLeagueContext,
                            Field(discriminator="source")]]
     war_inputs: WarInputs
-    # How much more 2027 Projected WAR (approx.) than the club's best at a need makes a hitter
-    # an upgrade.
+    # How much more 2027 Projected WAR (approx.) than a club's best at a need makes a hitter
+    # an upgrade. Every club's pool uses the same one.
     upgrade_margin: float
-    # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
-    positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
     hitters: list[Hitter]
     # None when no hitter could be scored, which fails CI's backtest gate. Its actuals and
     # the league of the season before come from Savant's files.
     backtest: Backtest | None = Field(json_schema_extra=MLBAM)
+
+
+class Pool(StrictModel):
+    """A club's positional needs and its pool, worked out from the snapshot by the pool rules
+    (ADR-0009). Each club has its own, in its folder beside its club profile. It's derived from
+    the snapshot, so it's licensed as the snapshot is, and all of it rests on the positions,
+    teams and projections that MLB Advanced Media's data feeds, so all of it is marked
+    "x-copyright": "© MLBAM" and that license excludes it (ADR-0005)."""
+
+    # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
+    positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
+    # The MLBAM IDs of the club's targets, in ascending order. Until contracts exist, "not on
+    # the club" goes by a hitter's 2026 team.
+    targets: list[int] = Field(json_schema_extra=MLBAM)
 
 
 # Why a 2026 player couldn't be linked: the register has no one with their MLBAM ID.
@@ -596,6 +605,12 @@ def contract_rows_schema() -> dict:
     """The JSON Schema for the contract rows, which an editor can check them against as
     they're written."""
     return ContractRows.model_json_schema(mode="serialization")
+
+
+def pool_schema() -> dict:
+    """The JSON Schema for a club's pool, one for every club, which the app's type is generated
+    from."""
+    return Pool.model_json_schema(mode="serialization")
 
 
 def snapshot_schema() -> dict:
