@@ -7,11 +7,15 @@ An offseason acquisition board for an MLB club. It ranks hitters the club could 
 ### Club and stakeholders
 
 **Club**:
-The MLB organization the board is prepared for; currently the Washington Nationals. Every other MLB organization is a team.
+The MLB organization a deployment is prepared for. To a deployment, every other MLB organization is a team.
 _Avoid_: client, org, franchise
 
+**Deployment**:
+The site built for one club, which shows nothing of any other club.
+_Avoid_: instance, tenant
+
 **Club profile**:
-The club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the report, and its competitive window. It's the only place the club is defined.
+A club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the report, and its competitive window. Each club has its own, and it's the only place that club is defined.
 _Avoid_: config, settings
 
 **Positional need**:

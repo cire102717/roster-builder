@@ -20,7 +20,7 @@ The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including AD
 
 ## The club
 
-The board is prepared for one club, currently the Washington Nationals, described by its club profile in `data/club.json`. Nothing else in the code names the club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
+Each deployment of the board is prepared for one club, chosen when it's built (ADR-0010). Today that's the Washington Nationals, and the Detroit Tigers are next. Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`. Nothing else in the code names a club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
 
 ## Data
 
