@@ -1,5 +1,5 @@
-/** `pnpm gen:types`: writes the snapshot's and the club profile's TypeScript types from the
- * committed JSON Schemas. */
+/** `pnpm gen:types`: writes the snapshot's, the club profile's and the pool's TypeScript types
+ * from the committed JSON Schemas. */
 
 import { writeFile } from 'node:fs/promises'
 import { relative } from 'node:path'

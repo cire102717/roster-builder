@@ -3,7 +3,7 @@ import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, 
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
 import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
-import type { ClubProfile } from '../club.ts'
+import type { ClubProfile, PositionalNeed } from '../club.ts'
 import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
@@ -15,7 +15,7 @@ import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.t
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
-import type { Hitter, PositionalNeed } from '../snapshot/snapshot.gen.ts'
+import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 
 export const Route = createFileRoute('/')({
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/')({
 const PAGE = 10
 
 function Board() {
-  const { snapshot, club } = Route.useRouteContext()
+  const { snapshot, club, pool: clubPool } = Route.useRouteContext()
   // Read from the location rather than the route's match, which updates a moment after each
   // keystroke: the search box would lose what was just typed.
   const link = useLocation({ select: (location) => location.search })
@@ -40,7 +40,7 @@ function Board() {
   const ignored = [...boardReading.ignored, ...sharedReading.ignored]
   const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, view = 'projection' } = search
   const { shortlist = [] } = search
-  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, search)
+  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
   // each keystroke.
@@ -156,7 +156,7 @@ function Board() {
     <main>
       <h1>Acquisition board</h1>
       <LinkNotice page="board" ignored={ignored} />
-      <ClubSituation club={club} needs={snapshot.positional_needs} projectedSeason={projectedSeason} />
+      <ClubSituation club={club} needs={clubPool.positional_needs} projectedSeason={projectedSeason} />
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name

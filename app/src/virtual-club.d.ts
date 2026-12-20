@@ -1,8 +1,9 @@
-/** The club the site is built for: the club profile in the folder CLUB chooses
- * (scripts/club-choice.ts). Tests get the fake club (vitest.config.ts).
+/** The club the site is built for: the club profile and the pool in the folder CLUB chooses
+ * (scripts/club-choice.ts). Tests get the fake club and its pool (vitest.config.ts).
  *
- * A module declaration can't import relatively, so the type is named inline. An import
- * statement here would fail silently, under skipLibCheck, and leave `profile` untyped. */
+ * A module declaration can't import relatively, so the types are named inline. An import
+ * statement here would fail silently, under skipLibCheck, and leave them untyped. */
 declare module 'virtual:club' {
   export const profile: import('./club.gen.ts').ClubProfile
+  export const pool: import('./pool.gen.ts').Pool
 }

@@ -1,6 +1,6 @@
 import { createRootRouteWithContext, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { ClubProfile } from '../club.ts'
+import type { ClubProfile, Pool } from '../club.ts'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
 import { tokenStylesheet } from '../design/tokens.ts'
 import { day } from '../format.ts'
@@ -10,6 +10,7 @@ import appCss from '../styles.css?url'
 interface RouterContext {
   snapshot: Snapshot
   club: ClubProfile
+  pool: Pool
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({

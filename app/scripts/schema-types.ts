@@ -1,5 +1,5 @@
-/** Generates the app's TypeScript types for the snapshot and the club profile from the JSON
- * Schemas the pipeline commits. */
+/** Generates the app's TypeScript types for the snapshot, the club profile and the pool from the
+ * JSON Schemas the pipeline commits. */
 
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -23,6 +23,12 @@ export const GENERATED_TYPES = [
     rootType: 'ClubProfile',
     typesFile: 'src/club.gen.ts',
     shapeOf: 'the club profile',
+  }),
+  schemaTypes({
+    schema: 'pool.schema.json',
+    rootType: 'Pool',
+    typesFile: 'src/pool.gen.ts',
+    shapeOf: 'the pool',
   }),
 ]
 

@@ -1,5 +1,5 @@
-/** Which club a build or the dev server serves, and the module that gives the app that club.
- * vite.config.ts chooses the club from CLUB and adds the module. */
+/** Which club a build or the dev server serves, and the module that gives the app that club's
+ * profile and pool. vite.config.ts chooses the club from CLUB and adds the module. */
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -8,6 +8,9 @@ import type { ClubProfile } from '../src/club.gen.ts'
 
 /** The file in each club's folder that holds its club profile. */
 export const PROFILE_FILE = 'club.json'
+
+/** The file in each club's folder that holds its pool, which the pipeline builds. */
+const POOL_FILE = 'pool.json'
 
 /** The abbreviations of the clubs in `clubsDir`, in order. Each club has a folder there, named
  * by its abbreviation, holding its club profile. Anything else there isn't a club. */
@@ -53,9 +56,11 @@ function nameTheClubs(clubs: string[]): string {
 const CLUB_MODULE = 'virtual:club'
 
 /** A Vite plugin serving `virtual:club`, the one module the app reads its club from: the club
- * profile in `folder` and no other club's. The dev server reloads it when the profile changes. */
+ * profile and the pool in `folder` and no other club's. The dev server reloads it when either
+ * changes. */
 export function clubModule(folder: string): Plugin {
   const profile = join(folder, PROFILE_FILE)
+  const pool = join(folder, POOL_FILE)
   return {
     name: 'club',
     resolveId: (id) => (id === CLUB_MODULE ? `\0${CLUB_MODULE}` : undefined),
@@ -64,7 +69,11 @@ export function clubModule(folder: string): Plugin {
         return undefined
       }
       this.addWatchFile(profile)
-      return `export const profile = ${readFileSync(profile, 'utf8')}`
+      this.addWatchFile(pool)
+      return [
+        `export const profile = ${readFileSync(profile, 'utf8')}`,
+        `export const pool = ${readFileSync(pool, 'utf8')}`,
+      ].join('\n')
     },
   }
 }

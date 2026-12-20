@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type Basis, defaultAssumptions, shownValue } from '../assumptions.ts'
-import type { ClubProfile } from '../club.ts'
+import type { ClubProfile, Pool } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
 import { baseballDecimal, LIST, seasonRange } from '../format.ts'
 import { paIn } from '../lines.ts'
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/methodology')({
 })
 
 function Methodology() {
-  const { snapshot, club } = Route.useRouteContext()
+  const { snapshot, club, pool } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projected = firstProjectedSeason(snapshot.season)
   const { backtest, war_inputs: warInputs } = snapshot
@@ -97,7 +97,7 @@ function Methodology() {
 
       <section aria-labelledby="pool">
         <h2 id="pool">Positional needs and the pool</h2>
-        <Pool snapshot={snapshot} club={club} />
+        <NeedsAndPool snapshot={snapshot} club={club} pool={pool} />
       </section>
 
       <section aria-labelledby="assumptions">
@@ -214,11 +214,13 @@ function BasisOf({ basis }: { basis: Basis }) {
 }
 
 /** How the club's positional needs and the pool are worked out (ADR-0009), with the snapshot's
- * margin, needs and count of targets, and the limit they share: the club's 2026 roster. */
-function Pool({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
-  const { season, upgrade_margin: margin, positional_needs: needs } = snapshot
+ * margin, the club's needs and count of targets from its pool, and the limit they share: the
+ * club's 2026 roster. */
+function NeedsAndPool({ snapshot, club, pool }: { snapshot: Snapshot; club: ClubProfile; pool: Pool }) {
+  const { season, upgrade_margin: margin } = snapshot
+  const { positional_needs: needs, targets } = pool
   const projectedSeason = firstProjectedSeason(season)
-  const targetCount = snapshot.hitters.filter((hitter) => hitter.target).length
+  const targetCount = targets.length
   return (
     <>
       <p>

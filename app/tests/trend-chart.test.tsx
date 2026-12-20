@@ -58,7 +58,6 @@ function hitter(name: string, wobas: Record<number, number>, projected: number):
     name,
     position: 'DH',
     team: null,
-    target: false,
     seasons: Object.entries(wobas).map(([season, woba]) => ({
       season: Number(season),
       source: 'lahman' as const,

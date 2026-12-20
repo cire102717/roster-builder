@@ -1,23 +1,25 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
-import { type ClubProfile, deploymentClub } from './club.ts'
+import { type ClubProfile, deploymentClub, deploymentPool, type Pool } from './club.ts'
 import { routeTree } from './routeTree.gen.ts'
 import { committedSnapshot } from './snapshot/committed.ts'
 import type { Snapshot } from './snapshot/snapshot.gen.ts'
 
-/** The app's router, serving the given snapshot for the given club. Tests pass a sample
- * snapshot, a fake club and a history. */
+/** The app's router, serving the given snapshot for the given club, with the club's pool. Tests
+ * pass a sample snapshot, a fake club, a fake pool and a history. */
 export function createAppRouter({
   snapshot,
   club,
+  pool,
   history,
 }: {
   snapshot: Snapshot
   club: ClubProfile
+  pool: Pool
   history?: RouterHistory
 }) {
   return createRouter({
     routeTree,
-    context: { snapshot, club },
+    context: { snapshot, club, pool },
     history,
     // A link's parameters stay text, as written, and each route reads its own. The router's
     // default guesses at types, so "?q=true" would arrive as a boolean, and a search for "7"
@@ -36,9 +38,10 @@ export function createAppRouter({
   })
 }
 
-/** TanStack Start's entry point: the app as served, from the committed snapshot and club profile. */
+/** TanStack Start's entry point: the app as served, from the committed snapshot and the club
+ * profile and pool CLUB chose. */
 export function getRouter() {
-  return createAppRouter({ snapshot: committedSnapshot, club: deploymentClub })
+  return createAppRouter({ snapshot: committedSnapshot, club: deploymentClub, pool: deploymentPool })
 }
 
 declare module '@tanstack/react-router' {

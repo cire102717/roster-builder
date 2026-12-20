@@ -1,17 +1,18 @@
 /** Seam 4, the board: its name search, filters and sort, tested through the module the route
- * lists hitters with rather than rendered whole. A snapshot and the board's view as a link
- * carries it go in; the hitters to list come out, in order, with each position's count. */
+ * lists hitters with rather than rendered whole. A snapshot, the club's pool and the board's
+ * view as a link carries it go in; the hitters to list come out, in order, with each position's
+ * count. */
 
 import { expect, test } from 'vitest'
 import type { BoardSearch } from '../src/board-link.ts'
 import { listHitters, SORTS } from '../src/board-list.ts'
 import type { HitterSeason } from '../src/snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { FAKE_POOL } from './fake-pool.ts'
 import { SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what a test reads picked by hand: their
- * position, 2026 team and reliability, whether they're a target, and any of their 2027
- * projection and their 2026 line. A
+ * position, 2026 team and reliability, and any of their 2027 projection and their 2026 line. A
  * `projected` of null means no 2027 projection, and a `latest` of null no 2026 line. The rest
  * is filler, the same for every hitter. */
 function hitter(
@@ -20,19 +21,17 @@ function hitter(
     position?: Hitter['position']
     team?: string | null
     reliability?: number
-    target?: boolean
     projected?: Partial<ProjectedSeason> | null
     latest?: Partial<HitterSeason> | null
   } = {},
 ): Hitter {
-  const { position = 'SS', team = 'BOS', reliability = 0.8, target = false, projected = {}, latest = {} } = picked
+  const { position = 'SS', team = 'BOS', reliability = 0.8, projected = {}, latest = {} } = picked
   return {
     mlbam_id: nextId++,
     lahman_id: null,
     name,
     position,
     team,
-    target,
     seasons:
       latest === null
         ? []
@@ -77,13 +76,13 @@ test('with nothing searched for or filtered, every hitter is listed by 2027 Proj
     hitter('Cal Middle', { projected: { war: 1.5 } }),
   )
 
-  expect(names(listHitters(snapshot, {}).hitters)).toEqual(['Ben High', 'Cal Middle', 'Ann Low'])
+  expect(names(listHitters(snapshot, FAKE_POOL, {}).hitters)).toEqual(['Ben High', 'Cal Middle', 'Ann Low'])
 })
 
 test('the name search lists only the hitters it matches, whatever their accents and case', () => {
   const snapshot = snapshotOf(hitter('Rodolfo Durán'), hitter('Wilyer Abreu'), hitter('Jarren Duran'))
 
-  expect(names(listHitters(snapshot, { q: 'DURAN' }).hitters)).toEqual(['Rodolfo Durán', 'Jarren Duran'])
+  expect(names(listHitters(snapshot, FAKE_POOL, { q: 'DURAN' }).hitters)).toEqual(['Rodolfo Durán', 'Jarren Duran'])
 })
 
 test('choosing a position lists only the hitters who play it', () => {
@@ -93,7 +92,7 @@ test('choosing a position lists only the hitters who play it', () => {
     hitter('Cal Catcher', { position: 'C' }),
   )
 
-  expect(names(listHitters(snapshot, { position: 'C' }).hitters)).toEqual(['Ann Catcher', 'Cal Catcher'])
+  expect(names(listHitters(snapshot, FAKE_POOL, { position: 'C' }).hitters)).toEqual(['Ann Catcher', 'Cal Catcher'])
 })
 
 test('the age filter lists the hitters whose 2027 age is in its range, and none without a 2027 projection', () => {
@@ -103,7 +102,7 @@ test('the age filter lists the hitters whose 2027 age is in its range, and none 
     hitter('Cal Veteran', { projected: { age: 30 } }),
     hitter('Dee Unprojected', { projected: null }),
   )
-  const listed = (search: BoardSearch) => names(listHitters(snapshot, search).hitters)
+  const listed = (search: BoardSearch) => names(listHitters(snapshot, FAKE_POOL, search).hitters)
 
   expect(listed({ minAge: 28 })).toEqual(['Ben Prime', 'Cal Veteran'])
   expect(listed({ maxAge: 28 })).toEqual(['Ann Young', 'Ben Prime'])
@@ -119,7 +118,7 @@ test('the PA filter lists the hitters with at least that many PA in 2026, counti
     hitter('Cal Threshold', { latest: { pa: 250 } }),
     hitter('Dee Injured', { latest: null }),
   )
-  const listed = (search: BoardSearch) => names(listHitters(snapshot, search).hitters)
+  const listed = (search: BoardSearch) => names(listHitters(snapshot, FAKE_POOL, search).hitters)
 
   expect(listed({ minPa: 250 })).toEqual(['Ann Regular', 'Cal Threshold'])
   expect(listed({ minPa: 1 })).toEqual(['Ann Regular', 'Ben Bench', 'Cal Threshold'])
@@ -134,7 +133,7 @@ test("each position's count is of the hitters the other filters leave there, whi
     hitter('Dee Fielder', { position: 'RF', projected: { age: 26 } }),
   )
   const none = { C: 0, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 0 }
-  const counts = (search: BoardSearch) => listHitters(snapshot, search).counts
+  const counts = (search: BoardSearch) => listHitters(snapshot, FAKE_POOL, search).counts
 
   expect(counts({})).toEqual({ ...none, C: 2, SS: 1, RF: 1 })
   expect(counts({ q: 'catcher' })).toEqual({ ...none, C: 2 })
@@ -232,8 +231,8 @@ test('every column the board can be sorted by has its order checked here', () =>
 })
 
 test.each(DESCENDING)('sorting by %s lists the hitters one way, then the other', (sort, descending) => {
-  expect(names(listHitters(SORTABLE, { sort, order: 'desc' }).hitters)).toEqual(descending)
-  expect(names(listHitters(SORTABLE, { sort, order: 'asc' }).hitters)).toEqual([...descending].reverse())
+  expect(names(listHitters(SORTABLE, FAKE_POOL, { sort, order: 'desc' }).hitters)).toEqual(descending)
+  expect(names(listHitters(SORTABLE, FAKE_POOL, { sort, order: 'asc' }).hitters)).toEqual([...descending].reverse())
 })
 
 test('hitters tied in the sorted column are listed by 2027 Projected WAR (approx.), highest first, either way', () => {
@@ -244,16 +243,16 @@ test('hitters tied in the sorted column are listed by 2027 Projected WAR (approx
     hitter('Cal Backup', { position: 'SS', projected: { war: 1.2 } }),
     hitter('Dee Starter', { position: 'SS', projected: { war: 4.0 } }),
   )
-  const listed = (search: BoardSearch) => names(listHitters(snapshot, search).hitters)
+  const listed = (search: BoardSearch) => names(listHitters(snapshot, FAKE_POOL, search).hitters)
 
   expect(listed({ sort: 'position', order: 'asc' })).toEqual(['Ben Starter', 'Ann Backup', 'Dee Starter', 'Cal Backup'])
   expect(listed({ sort: 'position', order: 'desc' })).toEqual(['Dee Starter', 'Cal Backup', 'Ben Starter', 'Ann Backup'])
 })
 
 test("a sort without an order runs the column's first way: names A to Z, numbers highest first", () => {
-  const byName = listHitters(SORTABLE, { sort: 'name' })
-  const byGames = listHitters(SORTABLE, { sort: 'season-g' })
-  const unsorted = listHitters(SORTABLE, {})
+  const byName = listHitters(SORTABLE, FAKE_POOL, { sort: 'name' })
+  const byGames = listHitters(SORTABLE, FAKE_POOL, { sort: 'season-g' })
+  const unsorted = listHitters(SORTABLE, FAKE_POOL, {})
 
   expect(names(byName.hitters)).toEqual([QUARRY, STONE, RIDGE, PIKE, UNSEEN])
   expect([byName.sort.id, byName.direction]).toEqual(['name', 'ascending'])
@@ -262,31 +261,31 @@ test("a sort without an order runs the column's first way: names A to Z, numbers
   expect([unsorted.sort.id, unsorted.direction]).toEqual(['war', 'descending'])
 })
 
-test('the positional-need filter lists only the hitters at a positional need, and counts only them', () => {
-  const snapshot = {
-    ...snapshotOf(
-      hitter('Ann Catcher', { position: 'C' }),
-      hitter('Ben Shortstop', { position: 'SS' }),
-      hitter('Cal First', { position: '1B' }),
-    ),
+test("the positional-need filter lists only the hitters at one of the club's positional needs, and counts only them", () => {
+  const snapshot = snapshotOf(
+    hitter('Ann Catcher', { position: 'C' }),
+    hitter('Ben Shortstop', { position: 'SS' }),
+    hitter('Cal First', { position: '1B' }),
+  )
+  const pool = {
     positional_needs: [
       { position: 'C' as const, club_best: 1.3, regulars_median: 2.2 },
       { position: '1B' as const, club_best: 0.6, regulars_median: 1.4 },
     ],
+    targets: [],
   }
-  const { hitters, counts } = listHitters(snapshot, { need: true })
+  const { hitters, counts } = listHitters(snapshot, pool, { need: true })
 
   expect(names(hitters)).toEqual(['Ann Catcher', 'Cal First'])
   expect(counts).toEqual({ C: 1, '1B': 1, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 0 })
 })
 
-test('pool only lists only the targets, and counts only them', () => {
-  const snapshot = snapshotOf(
-    hitter('Ann Target', { position: 'C', target: true }),
-    hitter('Ben Incumbent', { position: 'C' }),
-    hitter('Cal Target', { position: 'DH', target: true }),
-  )
-  const { hitters, counts } = listHitters(snapshot, { pool: true })
+test("pool only lists only the club's targets, and counts only them", () => {
+  const ann = hitter('Ann Target', { position: 'C' })
+  const ben = hitter('Ben Incumbent', { position: 'C' })
+  const cal = hitter('Cal Target', { position: 'DH' })
+  const pool = { positional_needs: [], targets: [ann.mlbam_id, cal.mlbam_id] }
+  const { hitters, counts } = listHitters(snapshotOf(ann, ben, cal), pool, { pool: true })
 
   expect(names(hitters)).toEqual(['Ann Target', 'Cal Target'])
   expect(counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 1 })
@@ -295,20 +294,23 @@ test('pool only lists only the targets, and counts only them', () => {
 test("shortlist only lists only the pinned hitters, in the board's order, and counts only them", () => {
   const ann = hitter('Ann Pinned', { position: 'C', projected: { war: 3 } })
   const ben = hitter('Ben Unpinned', { position: 'C', projected: { war: 4 } })
-  const cal = hitter('Cal Pinned', { position: 'DH', target: true, projected: { war: 2 } })
+  const cal = hitter('Cal Pinned', { position: 'DH', projected: { war: 2 } })
   const dee = hitter('Dee Pinned', { position: 'DH', projected: { war: 1 } })
   const snapshot = snapshotOf(ann, ben, cal, dee)
   // Pinned in another order than the board's.
   const shortlist = [cal.mlbam_id, dee.mlbam_id, ann.mlbam_id]
 
-  const pinned = listHitters(snapshot, { shortlistOnly: true, shortlist })
+  const pinned = listHitters(snapshot, FAKE_POOL, { shortlistOnly: true, shortlist })
 
   expect(names(pinned.hitters)).toEqual(['Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
   expect(pinned.counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 2 })
-  // With the other filters.
-  expect(names(listHitters(snapshot, { shortlistOnly: true, shortlist, pool: true }).hitters)).toEqual(['Cal Pinned'])
+  // With the other filters: Cal Pinned is the club's one target.
+  const calTargeted = { positional_needs: [], targets: [cal.mlbam_id] }
+  expect(names(listHitters(snapshot, calTargeted, { shortlistOnly: true, shortlist, pool: true }).hitters)).toEqual([
+    'Cal Pinned',
+  ])
   // With no one pinned, no one.
-  expect(names(listHitters(snapshot, { shortlistOnly: true }).hitters)).toEqual([])
+  expect(names(listHitters(snapshot, FAKE_POOL, { shortlistOnly: true }).hitters)).toEqual([])
   // Off, a shortlist doesn't narrow the board.
-  expect(names(listHitters(snapshot, { shortlist }).hitters)).toEqual(['Ben Unpinned', 'Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
+  expect(names(listHitters(snapshot, FAKE_POOL, { shortlist }).hitters)).toEqual(['Ben Unpinned', 'Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
 })
