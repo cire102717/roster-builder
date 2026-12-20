@@ -214,7 +214,8 @@ KNOWN_CLUBS=$(cut -f1 <<<"$CLUBS" | paste -sd ' ' -)
 CLUB_NAME=$(awk -F '\t' -v club="$CLUB" 'club != "" && $1 == club { print $2 }' <<<"$CLUBS")
 if [[ -z "$CLUB_NAME" ]]; then
   [[ -n "$CLUB" ]] && warn "No club profile has the abbreviation $CLUB."
-  warn "Name the club whose site to connect: scripts/connect-vercel.sh <club>"
+  warn "Give the club's abbreviation after the script's name, for example:"
+  say "scripts/connect-vercel.sh ${KNOWN_CLUBS%% *}"
   note "The clubs with a profile: $KNOWN_CLUBS"
   exit 1
 fi
