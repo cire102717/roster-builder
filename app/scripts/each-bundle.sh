@@ -15,7 +15,7 @@ bundles="${2:?usage: each-bundle.sh <check-script> <bundles-dir>}"
 shopt -s nullglob
 club_bundles=("$bundles"/*/)
 if (( ${#club_bundles[@]} == 0 )); then
-  echo "::error::There are no club bundles in $bundles to check."
+  echo "::error::There's no club's bundle or build in $bundles to check."
   exit 1
 fi
 

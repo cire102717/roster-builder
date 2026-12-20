@@ -93,6 +93,7 @@ with_script() {
 
 expect pass "a clean build passes" bash "$guard" "$build" "$clubs"
 expect pass "a clean build passes with the committed clubs" bash "$guard" "$build"
+expect pass "a clean build named with a trailing slash passes" bash "$guard" "$build/" "$clubs"
 expect fail "a missing build fails" bash "$guard" "$fixtures/missing/$club" "$clubs"
 expect fail "a missing build fails with the committed clubs" bash "$guard" "$fixtures/missing/$club"
 mkdir -p "$fixtures/empty/$club/public"
@@ -119,9 +120,10 @@ server_code=$(copy server-code)
 printf ';const club={name:"Testville Herons"};\n' >> "$(find "$server_code" -name '*.mjs' | sort | tail -n 1)"
 expect fail "the test club's name in the server's code fails" bash "$guard" "$server_code" "$clubs"
 
-# A profile copied into the site as it is, such as one put in app/public.
+# A profile copied into the site as it is, such as one put in app/public, which the build
+# copies into public/.
 copied=$(copy copied-profile)
-cp "$clubs/TEST/club.json" "$(find "$copied" -name '*.js' | head -n 1 | xargs dirname)/club.json"
+cp "$clubs/TEST/club.json" "$copied/public/club.json"
 expect fail "the test club's profile copied into the site fails" bash "$guard" "$copied" "$clubs"
 
 # A report both clubs cite is the build's own club's as well, and its URL is in the build.

@@ -19,6 +19,7 @@ set -euo pipefail
 export LC_ALL=C
 
 build="${1:?usage: guard-club.sh <build-dir> [clubs-dir]}"
+build="${build%/}"
 clubs="${2:-$(dirname "$0")/../../data/clubs}"
 club=$(basename "$build")
 if [[ ! -d "$build" ]]; then
@@ -29,26 +30,28 @@ if [[ ! -f "$clubs/$club/club.json" ]]; then
   echo "::error::$build isn't named for a club. Each club's build is named by its abbreviation, as its folder in $clubs is."
   exit 1
 fi
-if [[ -z "$(find "$build" -type f \( -name '*.js' -o -name '*.mjs' \))" ]]; then
+# The canary goes in this script, in a copy of the build.
+first_script=$(find "$build" -type f \( -name '*.js' -o -name '*.mjs' \) | sort | head -n 1)
+if [[ -z "$first_script" ]]; then
   echo "::error::$build has no scripts, so it isn't a build of the app."
   exit 1
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# terms <profile> prints the club's name and every URL its profile cites, wherever in the
-# profile it cites it.
-terms() {
+# names_and_urls <profile> prints the club's name and every URL its profile cites, wherever
+# in the profile it cites it.
+names_and_urls() {
   jq -r '.name, (.. | strings | select(test("^https?://")))' "$1"
 }
 
-terms "$clubs/$club/club.json" | sort -u > "$work/own"
+names_and_urls "$clubs/$club/club.json" | sort -u > "$work/own"
 : > "$work/others"
 for folder in "$clubs"/*/; do
   [[ "$(basename "$folder")" == "$club" ]] && continue
-  terms "$folder/club.json" >> "$work/others"
+  names_and_urls "$folder/club.json" >> "$work/others"
 done
-# A report the build's own club cites too is its own as well.
+# The names and URLs to look for. A report the build's own club cites too is its own as well.
 sort -u "$work/others" | comm -23 - "$work/own" > "$work/terms"
 if [[ ! -s "$work/terms" ]]; then
   echo "There's no other club, so no other club's profile can be in $club's build."
@@ -66,7 +69,7 @@ found() {
 
 # The canary: a copy of the build with every name and URL in a script.
 cp -R "$build" "$work/build"
-planted_file=$(find "$work/build" -type f \( -name '*.js' -o -name '*.mjs' \) | sort | head -n 1)
+planted_file="$work/build/${first_script#"$build"/}"
 sed 's/.*/"&"/' "$work/terms" >> "$planted_file"
 missed=$(found "$work/build" -h | sort -u | comm -23 "$work/terms" -)
 if [[ -n "$missed" ]]; then
