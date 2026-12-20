@@ -78,10 +78,10 @@ LahmanLines = dict[int, dict[str, SeasonLine]]
 
 def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], built_at: datetime,
           pipeline_sha: str) -> tuple[Snapshot, Manifest]:
-    """Builds the snapshot, its schema, the provenance manifest, the club profile's and the
-    pool's schemas, and the pool of each of `clubs`, in its folder under `out_dir`'s clubs
-    directory, into `out_dir`. Returns the snapshot and the manifest. It writes nothing unless
-    every check passes.
+    """Builds the snapshot, its schema, the provenance manifest, and the club profile's, the
+    pool's and the contract rows' schemas into `out_dir`, and the pool of each of `clubs` into
+    the club's folder in `out_dir`'s clubs directory. Returns the snapshot and the manifest. It
+    writes nothing unless every check passes.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.

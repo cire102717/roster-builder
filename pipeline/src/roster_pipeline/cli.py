@@ -11,7 +11,7 @@ from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline.build import WRITTEN_FILES, build, build_pools
-from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
+from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
 from roster_pipeline.git_repo import GitRepo
 from roster_pipeline.models import Pool
 from roster_pipeline.refresh import RefreshStopped, refresh
@@ -42,8 +42,8 @@ def main() -> None:
                                pipeline_sha=pipeline_sha)
     *rest, last = WRITTEN_FILES
     print(f"Wrote {', '.join(rest)} and {last} to {args.out}")
-    _print_pools(args.out, {club.abbreviation: Pool.model_validate_json(
-        pool_file(args.out, club.abbreviation).read_text()) for club in clubs})
+    _print_pools(args.out, {club.abbreviation: read_pool(args.out, club.abbreviation)
+                            for club in clubs})
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
     check = manifest.overlap_check
     for season in check.seasons:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from roster_pipeline import backtest
 from roster_pipeline.build import MANIFEST_FILE, SNAPSHOT_FILE
-from roster_pipeline.clubs import pool_file
+from roster_pipeline.clubs import read_pool
 from roster_pipeline.models import (
     Backtest,
     ClubProfile,
@@ -42,9 +42,7 @@ class BuiltSnapshot:
         their order."""
         return cls(Snapshot.model_validate_json((data_dir / SNAPSHOT_FILE).read_text()),
                    Manifest.model_validate_json((data_dir / MANIFEST_FILE).read_text()),
-                   {club.name: Pool.model_validate_json(
-                        pool_file(data_dir, club.abbreviation).read_text())
-                    for club in clubs})
+                   {club.name: read_pool(data_dir, club.abbreviation) for club in clubs})
 
 
 def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:

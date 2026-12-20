@@ -9,7 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
-from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, pool_file, read_clubs
+from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems
 from roster_pipeline.models import (Backtest, BacktestLeftOut, Pool, club_profile_schema,
                                     contract_rows_schema, pool_schema)
@@ -23,9 +23,7 @@ CLUBS = DATA / "clubs"
 
 def committed_pools() -> dict[str, Pool]:
     """Each committed club's pool, by its abbreviation."""
-    return {club.abbreviation: Pool.model_validate_json(
-                pool_file(DATA, club.abbreviation).read_text())
-            for club in read_clubs(CLUBS)}
+    return {club.abbreviation: read_pool(DATA, club.abbreviation) for club in read_clubs(CLUBS)}
 
 
 def test_the_committed_snapshot_validates_against_the_committed_schema():

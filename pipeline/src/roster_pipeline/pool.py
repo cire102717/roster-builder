@@ -21,7 +21,7 @@ def club_pool(snapshot: Snapshot, club: ClubProfile) -> Pool:
         # Most likely a mistyped abbreviation, which would quietly give the club a best of 0 at
         # every position.
         raise ValueError(f"No hitter in the snapshot plays for {club.abbreviation}, the "
-                         f"abbreviation the {club.name}' club profile gives. A club's "
+                         f"abbreviation in the club profile of the {club.name}. A club's "
                          f"abbreviation is the team Baseball Savant lists its hitters under.")
     needs = positional_needs(snapshot.hitters, club_abbreviation=club.abbreviation,
                              season=snapshot.season)

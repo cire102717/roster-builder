@@ -142,9 +142,9 @@ def test_a_club_no_hitter_plays_for_stops_the_build_before_it_writes_anything(tm
     out_dir = tmp_path / "out"
 
     with pytest.raises(ValueError, match=r"No hitter in the snapshot plays for BYA, the "
-                                         r"abbreviation the Bayport Gulls' club profile gives\. "
-                                         r"A club's abbreviation is the team Baseball Savant "
-                                         r"lists its hitters under\."):
+                                         r"abbreviation in the club profile of the Bayport "
+                                         r"Gulls\. A club's abbreviation is the team Baseball "
+                                         r"Savant lists its hitters under\."):
         build(two_clubs_sources(tmp_path / "raw").write(), out_dir, clubs=[FAKE_CLUB, mistyped],
               built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
 

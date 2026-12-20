@@ -3,7 +3,7 @@ its club profile, which is written by hand, and its pool, which the pipeline bui
 
 from pathlib import Path
 
-from roster_pipeline.models import ClubProfile
+from roster_pipeline.models import ClubProfile, Pool
 
 # The clubs directory, in the data directory.
 CLUBS_FOLDER = "clubs"
@@ -15,6 +15,12 @@ def pool_file(data_dir: Path, abbreviation: str) -> Path:
     """Where the pool of the club with this abbreviation is, under the data directory
     `data_dir`: in the club's folder."""
     return data_dir / CLUBS_FOLDER / abbreviation / POOL_FILE
+
+
+def read_pool(data_dir: Path, abbreviation: str) -> Pool:
+    """The pool of the club with this abbreviation, under the data directory `data_dir`, checked
+    against its model."""
+    return Pool.model_validate_json(pool_file(data_dir, abbreviation).read_text())
 
 
 def read_clubs(clubs_dir: Path) -> list[ClubProfile]:

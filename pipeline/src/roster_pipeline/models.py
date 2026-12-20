@@ -529,9 +529,9 @@ class Snapshot(StrictModel):
 class Pool(StrictModel):
     """A club's positional needs and its pool, worked out from the snapshot by the pool rules
     (ADR-0009). Each club has its own, in its folder beside its club profile. It's derived from
-    the snapshot, so it's licensed as the snapshot is, and all of it rests on the positions,
-    teams and projections that MLB Advanced Media's data feeds, so all of it is marked
-    "x-copyright": "© MLBAM" and that license excludes it (ADR-0005)."""
+    the snapshot, so it's licensed as the snapshot is. All of it rests on the positions, teams
+    and projections that MLB Advanced Media's data feeds, so all of it is marked
+    "x-copyright": "© MLBAM", and CC BY-SA doesn't cover it (ADR-0005)."""
 
     # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
     positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
