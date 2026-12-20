@@ -1,40 +1,61 @@
-/** Which club a build or the dev server serves. vite.config.ts chooses it from CLUB. */
+/** Which club a build or the dev server serves, and the module that gives the app that club.
+ * vite.config.ts chooses the club from CLUB and adds the module. */
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
+import type { ClubProfile } from '../src/club.gen.ts'
 
-/** The folder of the club `club` names, by its abbreviation, in `clubsDir`: each club has a
- * folder there, named by its abbreviation, holding its club profile. */
-export function chooseClub(club: string | undefined, clubsDir: string): string {
-  const clubs = readdirSync(clubsDir, { withFileTypes: true })
+/** The file in each club's folder that holds its club profile. */
+export const PROFILE_FILE = 'club.json'
+
+/** The abbreviations of the clubs in `clubsDir`, in order. Each club has a folder there, named
+ * by its abbreviation, holding its club profile. Anything else there isn't a club. */
+export function clubFolders(clubsDir: string): string[] {
+  return readdirSync(clubsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
-  const theClubs =
-    clubs.length === 1 ? `The only club is ${clubs[0]}.` : `The clubs are ${new Intl.ListFormat('en').format(clubs)}.`
+}
+
+/** The club profile in a club's folder. */
+export function readClubProfile(folder: string): ClubProfile {
+  return JSON.parse(readFileSync(join(folder, PROFILE_FILE), 'utf8')) as ClubProfile
+}
+
+/** The folder of the club `club` names, by its abbreviation, in `clubsDir`. */
+export function chooseClub(club: string | undefined, clubsDir: string): string {
+  const clubs = clubFolders(clubsDir)
   if (!club) {
-    throw new Error(`Set CLUB to the club to serve, by its abbreviation. ${theClubs}`)
+    throw new Error(`Set CLUB to the club to serve, by its abbreviation. ${nameTheClubs(clubs)}`)
   }
   if (!clubs.includes(club)) {
-    throw new Error(`There's no club ${club}. ${theClubs}`)
+    throw new Error(`There's no club ${club}. ${nameTheClubs(clubs)}`)
   }
   const folder = join(clubsDir, club)
-  const { abbreviation } = JSON.parse(readFileSync(join(folder, 'club.json'), 'utf8')) as { abbreviation: string }
+  const { abbreviation } = readClubProfile(folder)
   if (abbreviation !== club) {
     throw new Error(
-      `The club profile in ${club}'s folder gives its abbreviation as ${abbreviation}. A club's folder is named by its abbreviation.`,
+      `The club profile in ${club}'s folder gives its abbreviation as ${abbreviation}. ` +
+        `A club's folder is named by its abbreviation. ${nameTheClubs(clubs)}`,
     )
   }
   return folder
 }
 
+/** A sentence naming the clubs there are. */
+function nameTheClubs(clubs: string[]): string {
+  if (clubs.length === 0) return 'There are no clubs.'
+  if (clubs.length === 1) return `The only club is ${clubs[0]}.`
+  return `The clubs are ${new Intl.ListFormat('en').format(clubs)}.`
+}
+
 const CLUB_MODULE = 'virtual:club'
 
 /** A Vite plugin serving `virtual:club`, the one module the app reads its club from: the club
- * profile in `folder` and no other club's. */
+ * profile in `folder` and no other club's. The dev server reloads it when the profile changes. */
 export function clubModule(folder: string): Plugin {
-  const profile = join(folder, 'club.json')
+  const profile = join(folder, PROFILE_FILE)
   return {
     name: 'club',
     resolveId: (id) => (id === CLUB_MODULE ? `\0${CLUB_MODULE}` : undefined),

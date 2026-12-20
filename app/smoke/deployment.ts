@@ -8,10 +8,9 @@
  * including where a redirect leads, goes out without it.
  */
 
-import { globSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test as base, expect } from '@playwright/test'
+import { chooseClub, readClubProfile } from '../scripts/club-choice.ts'
 import type { ClubProfile } from '../src/club.ts'
 
 export { expect }
@@ -28,26 +27,18 @@ export const PAGES = [
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
 export const isPreview = /preview/i.test(process.env.DEPLOYMENT_ENVIRONMENT ?? '')
 
-const DATA_DIR = fileURLToPath(new URL('../../data/', import.meta.url))
+const CLUBS_DIR = fileURLToPath(new URL('../../data/clubs', import.meta.url))
 
 /**
  * The club the deployment is for, read from its club profile. CI sets CLUB from the Vercel
  * project the deployment comes from (vercel-projects.json).
  */
 export function deployedClub(): ClubProfile {
-  const abbreviation = process.env.CLUB
-  if (!abbreviation) {
+  const club = process.env.CLUB
+  if (!club) {
     throw new Error('Set CLUB to the abbreviation of the club the deployment is for, e.g. CLUB=WSH pnpm smoke')
   }
-  const profiles = globSync('**/club.json', { cwd: DATA_DIR }).map(
-    (path) => JSON.parse(readFileSync(join(DATA_DIR, path), 'utf8')) as ClubProfile,
-  )
-  const club = profiles.find((profile) => profile.abbreviation === abbreviation)
-  if (!club) {
-    const clubs = profiles.map((profile) => profile.abbreviation).join(', ')
-    throw new Error(`No club profile has the abbreviation ${abbreviation}. The clubs are ${clubs}.`)
-  }
-  return club
+  return readClubProfile(chooseClub(club, CLUBS_DIR))
 }
 
 /** Vercel's automation bypass secret, which lets the tests reach private previews. Never log it or save it. */

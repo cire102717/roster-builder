@@ -121,10 +121,10 @@ def test_the_pipelines_code_names_no_committed_club():
     # A club's profile is the only place it's defined, so the same pipeline serves any club.
     # Each club's name and abbreviation come from its profile.
     source = Path(__file__).resolve().parents[1] / "src"
+    mentions = [mention for club in read_clubs(CLUBS) for mention in (club.name, club.abbreviation)]
 
     naming = [f"{path.relative_to(source)}: {mention}"
-              for path in sorted(source.rglob("*.py")) for club in read_clubs(CLUBS)
-              for mention in (club.name, club.abbreviation) if mention in path.read_text()]
+              for path in sorted(source.rglob("*.py")) for mention in mentions if mention in path.read_text()]
 
     assert naming == []
 

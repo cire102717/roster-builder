@@ -1,4 +1,5 @@
-/** Seam 4: the /design style guide, rendered whole for a fake club. */
+/** Seam 4: the /design style guide, rendered whole for a fake club, and for every committed club
+ * where a club's colors show or mustn't. */
 
 import { cleanup, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
@@ -19,6 +20,23 @@ test('the design page lists every color token, with the club its colors come fro
   expect(tokens).toContainEqual({ Token: '--club', Value: '#0B5149', Use: "The club's color: the header and footer" })
   expect(tokens).toContainEqual({ Token: '--ring', Value: '#B4400B', Use: 'Focus rings on the page: the club accent' })
   expect(tokens).toContainEqual({ Token: '--background', Value: '#FFFFFF', Use: 'The page' })
+})
+
+test("the design page lists each club's colors as its club tokens", async () => {
+  for (const club of [FAKE_CLUB, ...committedClubs()]) {
+    await openDesign(club)
+
+    const rows = rowsOf(screen.getByRole('table', { name: 'Color tokens' }))
+    expect(Object.fromEntries(rows.map((token) => [token.Token, token.Value]))).toMatchObject({
+      '--club': club.colors.primary,
+      '--club-foreground': club.colors.on_primary,
+      '--club-accent': club.colors.accent,
+      '--primary': club.colors.primary,
+      '--primary-foreground': club.colors.on_primary,
+      '--ring': club.colors.accent,
+    })
+    cleanup()
+  }
 })
 
 test('the design page shows the contrast of every color in use against what it sits on', async () => {

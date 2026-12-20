@@ -1,11 +1,20 @@
 /** Seam 4: the frame every page shares, rendered for a club from its club profile. */
 
 import { cleanup, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { profile } from 'virtual:club'
+import { expect, expectTypeOf, test } from 'vitest'
+import type { ClubProfile } from '../src/club.ts'
 import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { renderRoute, SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 import { sourceFiles } from './source.ts'
+
+test('the club module gives the club as a club profile, and the tests the fake club', () => {
+  // Checked by `pnpm typecheck`: an untyped module would let the app read any field.
+  expectTypeOf(profile).not.toBeAny()
+  expectTypeOf(profile).toEqualTypeOf<ClubProfile>()
+  expect(profile).toEqual(FAKE_CLUB)
+})
 
 test('the header names the club, in text, with no logo', async () => {
   renderRoute('/', SNAPSHOT_WITHOUT_DATA, FAKE_CLUB)
@@ -39,7 +48,7 @@ test("switching clubs changes the frame's name and colors", async () => {
 // Every committed club, as anything hard-coded would name it: in full, by any word of its
 // name, such as its city or nickname, by its abbreviation, or by one of its colors. White is
 // everyone's.
-const COMMITTED_CLUBS = committedClubs()
+const COMMITTED_CLUB_MENTIONS = committedClubs()
   .flatMap((club) => [
     club.name,
     ...club.name.split(' '),
@@ -55,7 +64,7 @@ test.each(PAGES)("%s shows nothing of any committed club when it's served for th
   await screen.findByRole('heading', { level: 1 })
 
   const page = document.documentElement.outerHTML
-  expect(COMMITTED_CLUBS.filter((mention) => mention.test(page)).map(String)).toEqual([])
+  expect(COMMITTED_CLUB_MENTIONS.filter((mention) => mention.test(page)).map(String)).toEqual([])
 })
 
 test("a club's profile is the only place it's defined, and the design tokens the only place a color is", () => {
@@ -66,7 +75,7 @@ test("a club's profile is the only place it's defined, and the design tokens the
     .filter(({ path }) => !path.endsWith('design/tokens.ts'))
     .flatMap(({ path, text }) =>
       text.split('\n').flatMap((line, i) => {
-        const named = COMMITTED_CLUBS.some((mention) => mention.test(line))
+        const named = COMMITTED_CLUB_MENTIONS.some((mention) => mention.test(line))
         return named || COLOR.test(line) ? [`${path}:${i + 1}: ${line.trim()}`] : []
       }),
     )

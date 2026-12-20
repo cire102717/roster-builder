@@ -7,7 +7,7 @@ An offseason acquisition board for an MLB club. It ranks hitters the club could 
 ### Club and stakeholders
 
 **Club**:
-The MLB organization a deployment is prepared for. The Washington Nationals are the club today, and the Detroit Tigers are next. To a deployment, every other MLB organization is a team.
+The MLB organization a deployment is prepared for. To a deployment, every other MLB organization is a team.
 _Avoid_: client, org, franchise
 
 **Deployment**:

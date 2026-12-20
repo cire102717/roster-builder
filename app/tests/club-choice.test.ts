@@ -42,6 +42,14 @@ test('an unknown club fails, naming the clubs that exist', () => {
     "There's no club OAK. The clubs are BAY and RIV.",
   )
   expect(() => chooseClub('OAK', clubsDir('RIV'))).toThrow('The only club is RIV.')
+  expect(() => chooseClub('OAK', clubsDir())).toThrow("There's no club OAK. There are no clubs.")
+})
+
+test('a file beside the club folders is not a club', () => {
+  const dir = clubsDir('RIV', 'BAY')
+  writeFileSync(join(dir, '.DS_Store'), '')
+
+  expect(() => chooseClub('.DS_Store', dir)).toThrow("There's no club .DS_Store. The clubs are BAY and RIV.")
 })
 
 test("a club whose profile gives another abbreviation than its folder's name fails", () => {
@@ -49,6 +57,6 @@ test("a club whose profile gives another abbreviation than its folder's name fai
   writeFileSync(join(dir, 'BAY', 'club.json'), JSON.stringify({ ...FAKE_CLUB, abbreviation: 'BYS' }))
 
   expect(() => chooseClub('BAY', dir)).toThrow(
-    "The club profile in BAY's folder gives its abbreviation as BYS. A club's folder is named by its abbreviation.",
+    "The club profile in BAY's folder gives its abbreviation as BYS. A club's folder is named by its abbreviation. The clubs are BAY and RIV.",
   )
 })
