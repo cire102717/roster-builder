@@ -1,6 +1,7 @@
 /**
  * Seam 6: the deployed site. Smoke tests import `test` and `expect` from here, so
  * every request they make reaches the deployment the way Vercel expects automation to.
+ * It also says what the deployment is: its pages, whether it's a preview, and its club.
  *
  * Previews are private. Requests to the deployment carry Vercel's automation bypass
  * secret, and only those requests: anything the page fetches from another origin,
@@ -11,7 +12,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test as base, expect } from '@playwright/test'
-import type { ClubProfile } from '../src/club.gen.ts'
+import type { ClubProfile } from '../src/club.ts'
 
 export { expect }
 
@@ -27,7 +28,7 @@ export const PAGES = [
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
 export const isPreview = /preview/i.test(process.env.DEPLOYMENT_ENVIRONMENT ?? '')
 
-const DATA = fileURLToPath(new URL('../../data/', import.meta.url))
+const DATA_DIR = fileURLToPath(new URL('../../data/', import.meta.url))
 
 /**
  * The club the deployment is for, read from its club profile. CI sets CLUB from the Vercel
@@ -38,8 +39,8 @@ export function deployedClub(): ClubProfile {
   if (!abbreviation) {
     throw new Error('Set CLUB to the abbreviation of the club the deployment is for, e.g. CLUB=WSH pnpm smoke')
   }
-  const profiles = globSync('**/club.json', { cwd: DATA }).map(
-    (path) => JSON.parse(readFileSync(join(DATA, path), 'utf8')) as ClubProfile,
+  const profiles = globSync('**/club.json', { cwd: DATA_DIR }).map(
+    (path) => JSON.parse(readFileSync(join(DATA_DIR, path), 'utf8')) as ClubProfile,
   )
   const club = profiles.find((profile) => profile.abbreviation === abbreviation)
   if (!club) {

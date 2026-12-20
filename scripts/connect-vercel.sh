@@ -208,11 +208,10 @@ fi
 
 # The club whose site this connects, by the abbreviation in its club profile.
 CLUB="${1:-}"
-KNOWN_CLUBS=$(find data -name club.json -exec jq -r .abbreviation {} + | sort | paste -sd ' ' -)
-CLUB_NAME=""
-if [[ -n "$CLUB" ]]; then
-  CLUB_NAME=$(find data -name club.json -exec jq -r --arg club "$CLUB" 'select(.abbreviation == $club) | .name' {} +)
-fi
+# Each club profile's abbreviation and name, one club to a line.
+CLUBS=$(find data -name club.json -exec jq -r '[.abbreviation, .name] | @tsv' {} + | sort)
+KNOWN_CLUBS=$(cut -f1 <<<"$CLUBS" | paste -sd ' ' -)
+CLUB_NAME=$(awk -F '\t' -v club="$CLUB" 'club != "" && $1 == club { print $2 }' <<<"$CLUBS")
 if [[ -z "$CLUB_NAME" ]]; then
   [[ -n "$CLUB" ]] && warn "No club profile has the abbreviation $CLUB."
   warn "Name the club whose site to connect: scripts/connect-vercel.sh <club>"
@@ -333,10 +332,16 @@ note "lockfile changes too: the smoke run uses the fork's own copies of them."
 pause "Press Enter once both are on."
 
 finish
-if [[ -z "$PROJECT" ]]; then
-  say "Next: list the new project, so the smoke tests know it's the $CLUB_NAME site."
-  step "Add it to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\" }."
-  step "In .github/workflows/smoke.yml, give $SECRET_NAME a line in the smoke step."
+# The smoke tests need the project in the list, and its secret named in smoke.yml.
+SMOKE_NAMES_SECRET=$(grep -cwF "secrets.$SECRET_NAME" .github/workflows/smoke.yml || true)
+if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 ]]; then
+  say "Next: tell the smoke tests about the $CLUB_NAME site."
+  if [[ -z "$PROJECT" ]]; then
+    step "Add the project to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\" }."
+  fi
+  if [[ "$SMOKE_NAMES_SECRET" == 0 ]]; then
+    step "In .github/workflows/smoke.yml, give $SECRET_NAME a line in the smoke step."
+  fi
   printf '\n'
 fi
 say "Next: tell Claude you're done. It pushes the branch and opens the pull request;"

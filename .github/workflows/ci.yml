@@ -120,5 +120,6 @@ jobs:
           advanced-security: false
           annotations: true
       # The Smoke workflow finds the club a deployment is for with this lookup.
+      # app/README.md#smoke-tests explains it.
       - name: Test the smoke workflow's club lookup
         run: bash app/scripts/deployment-club.test.sh
