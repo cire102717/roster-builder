@@ -136,7 +136,7 @@ pnpm test
 
 ## Bundle scan
 
-CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data. A deployment serves one club, so the job builds the app once per club folder, in turn, and copies each club's bundle to `bundles/` under its abbreviation. `scripts/each-bundle.sh` runs each check on every club's bundle, and fails if there are none, so a build loop that went wrong can't pass as clean. `scripts/each-bundle.test.sh` tests it, and CI runs that first. The smoke tests scan each deployment for credentials as well.
+CI's Bundle scan job checks the built client bundle for credentials and for raw source data, and each club's whole build for another club's profile. A deployment serves one club, so the job builds the app once per club folder, in turn. It copies each club's client bundle to `bundles/`, and its whole build, the server's code included, to `builds/`, both under the club's abbreviation. `scripts/each-bundle.sh` runs each check on every club's bundle or build, and fails if there are none, so a build loop that went wrong can't pass as clean. `scripts/each-bundle.test.sh` tests it, and CI runs that first. The smoke tests scan each deployment for credentials as well.
 
 ### Credentials
 
@@ -182,6 +182,19 @@ Like the credentials scan, the guard proves itself before it trusts a clean resu
 CLUB=WSH pnpm build
 bash scripts/guard-raw-data.test.sh .output/public
 bash scripts/guard-raw-data.sh .output/public
+```
+
+### Club guard
+
+A deployment serves one club (ADR-0010), so `scripts/guard-club.sh` fails if another club's profile is in a club's build: the other club's name, or any URL its profile cites, wherever in the profile it cites it. It checks the whole build, not only the client bundle, because the server's code renders every page. The build's folder is named by its club's abbreviation, which is how the guard knows whose build it is. The other clubs are the other folders in `data/clubs/`. A report the build's own club cites too is its own as well, so its URL may appear. With only one club, there's nothing to look for, and the build passes. The guard looks for each name and URL exactly as the profile writes it, anywhere in a file, so a copy that's reworded, split up or escaped would pass it. It reads the profiles with jq, which GitHub's runners have.
+
+Like the other two checks, the guard proves itself before it trusts a clean result. It plants every other club's name and URLs in a copy of the build, and fails unless it finds each one. `scripts/guard-club.test.sh` tests it against copies of a club's build, with a test club standing in for a second club, so the guard is tested before there is one. It covers a clean build; a missing build, a build with no scripts and one not named for a club; another club with no profile; the test club's name, a URL from each part of its profile, or its whole profile in a client script; its name in the server's code; its profile copied into the site; a URL both clubs cite; and a guard whose search finds nothing. CI runs it before the guard. To run both yourself, from this directory:
+
+```
+CLUB=WSH pnpm build
+rm -rf builds/WSH && mkdir -p builds && cp -R .output builds/WSH
+bash scripts/guard-club.test.sh builds/WSH
+bash scripts/guard-club.sh builds/WSH
 ```
 
 ## Deployment
