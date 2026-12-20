@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# Runs a check on each club's built client bundle: CI's Bundle scan builds the app once
-# per club, into a folder named by the club's abbreviation.
+# Runs a check on each club's built client bundle, or on each club's whole build: CI's
+# Bundle scan builds the app once per club, and copies each into a folder named by the
+# club's abbreviation.
 #
 # usage: each-bundle.sh <check-script> <bundles-dir>
 
