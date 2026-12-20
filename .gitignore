@@ -19,8 +19,10 @@ node_modules/
 app/dist/
 app/.tanstack/
 
-# Build output: Nitro's Node server, and Vercel's build output and project link
+# Build output: Nitro's Node server, CI's client bundle for each club, and Vercel's build
+# output and project link
 app/.output/
+app/bundles/
 .vercel/
 
 # Playwright results

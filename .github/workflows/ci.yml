@@ -82,25 +82,39 @@ jobs:
           node-version-file: app/.node-version
       - name: Install from the lockfile
         run: pnpm install --frozen-lockfile
-      - name: Build the client bundle
-        run: pnpm build
+      # Each check below runs on every club's bundle, through each-bundle.sh, which fails
+      # if there are none.
+      - name: Test the bundle loop
+        run: bash scripts/each-bundle.test.sh
+      # A deployment serves one club, so the app is built once per club folder, each build
+      # into bundles/ under the club's abbreviation: the next build empties .output.
+      - name: Build the client bundle for each club
+        run: |
+          for folder in ../data/clubs/*/; do
+            club=$(basename "$folder")
+            echo "::group::The build for $club"
+            CLUB="$club" pnpm build
+            mkdir -p bundles
+            cp -R .output/public "bundles/$club"
+            echo "::endgroup::"
+          done
       # The next two steps run in the gitleaks image, from the repo root, because
       # defaults.run doesn't apply to them. app/README.md#bundle-scan explains the scan.
       - name: Test the scan
         uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         with:
           entrypoint: bash
-          args: app/scripts/scan-bundle.test.sh app/.output/public
+          args: app/scripts/each-bundle.sh app/scripts/scan-bundle.test.sh app/bundles
       - name: Scan the client bundle for credentials
         uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         with:
           entrypoint: bash
-          args: app/scripts/scan-bundle.sh app/.output/public
+          args: app/scripts/each-bundle.sh app/scripts/scan-bundle.sh app/bundles
       # Only derived fields may ship (ADR-0005). app/README.md#raw-data-guard explains it.
       - name: Test the raw-data guard
-        run: bash scripts/guard-raw-data.test.sh .output/public
+        run: bash scripts/each-bundle.sh scripts/guard-raw-data.test.sh bundles
       - name: Check the client bundle for raw source data
-        run: bash scripts/guard-raw-data.sh .output/public
+        run: bash scripts/each-bundle.sh scripts/guard-raw-data.sh bundles
 
   workflows:
     name: Workflow audit

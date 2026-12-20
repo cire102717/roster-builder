@@ -1,5 +1,5 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
-import { type ClubProfile, committedClub } from './club.ts'
+import { type ClubProfile, deploymentClub } from './club.ts'
 import { routeTree } from './routeTree.gen.ts'
 import { committedSnapshot } from './snapshot/committed.ts'
 import type { Snapshot } from './snapshot/snapshot.gen.ts'
@@ -38,7 +38,7 @@ export function createAppRouter({
 
 /** TanStack Start's entry point: the app as served, from the committed snapshot and club profile. */
 export function getRouter() {
-  return createAppRouter({ snapshot: committedSnapshot, club: committedClub })
+  return createAppRouter({ snapshot: committedSnapshot, club: deploymentClub })
 }
 
 declare module '@tanstack/react-router' {

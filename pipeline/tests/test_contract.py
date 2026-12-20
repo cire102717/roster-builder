@@ -1,5 +1,5 @@
-"""Seam 2: the committed snapshot, its schema and its provenance manifest, the committed club
-profile and its schema, and the committed contract rows and theirs."""
+"""Seam 2: the committed snapshot, its schema and its provenance manifest, each committed club's
+profile and their schema, and the committed contract rows and theirs."""
 
 import json
 import re
@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
+from roster_pipeline.clubs import PROFILE_FILE, read_clubs
 from roster_pipeline.contracts import contract_row_problems
 from roster_pipeline.models import (Backtest, BacktestLeftOut, club_profile_schema,
                                     contract_rows_schema)
@@ -17,6 +18,7 @@ from fake_club import FAKE_CLUB
 from source_files import SourceFiles
 
 DATA = Path(__file__).resolve().parents[2] / "data"
+CLUBS = DATA / "clubs"
 
 
 def test_the_committed_snapshot_validates_against_the_committed_schema():
@@ -34,13 +36,28 @@ def test_the_committed_schema_matches_what_the_models_generate():
     assert committed == snapshot_schema()
 
 
-def test_the_committed_club_profile_validates_against_the_committed_club_schema():
-    club = json.loads((DATA / "club.json").read_text())
+def test_each_committed_club_profile_validates_against_the_committed_club_schema():
     schema = json.loads((DATA / "club.schema.json").read_text())
+    profiles = {folder.name: json.loads((folder / PROFILE_FILE).read_text())
+                for folder in sorted(CLUBS.iterdir()) if folder.is_dir()}
 
-    errors = [e.message for e in Draft202012Validator(schema).iter_errors(club)]
+    errors = [f"{folder}: {e.message}" for folder, profile in profiles.items()
+              for e in Draft202012Validator(schema).iter_errors(profile)]
 
+    assert profiles
     assert errors == []
+
+
+def test_each_committed_clubs_abbreviation_is_its_folders_name_and_a_team_in_the_committed_snapshot():
+    # A typo would otherwise give the club a best of 0.0 at every position, as if it had no
+    # hitters. read_clubs fails on a profile whose abbreviation isn't its folder's name.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    teams = {hitter.team for hitter in snapshot.hitters}
+
+    clubs = read_clubs(CLUBS)
+
+    assert clubs
+    assert [club.abbreviation for club in clubs if club.abbreviation not in teams] == []
 
 
 def test_the_committed_club_schema_matches_what_the_models_generate():
@@ -100,14 +117,14 @@ def test_every_target_at_a_drafted_positional_need_has_a_contract_row():
     assert missing == []
 
 
-def test_the_pipelines_code_names_the_club_nowhere():
-    # The club profile is the only place the club is defined, so the same pipeline serves any
-    # club. The real club's name and abbreviation come from its profile.
-    club = json.loads((DATA / "club.json").read_text())
+def test_the_pipelines_code_names_no_committed_club():
+    # A club's profile is the only place it's defined, so the same pipeline serves any club.
+    # Each club's name and abbreviation come from its profile.
     source = Path(__file__).resolve().parents[1] / "src"
 
-    naming = [str(path.relative_to(source)) for path in sorted(source.rglob("*.py"))
-              if club["name"] in path.read_text() or club["abbreviation"] in path.read_text()]
+    naming = [f"{path.relative_to(source)}: {mention}"
+              for path in sorted(source.rglob("*.py")) for club in read_clubs(CLUBS)
+              for mention in (club.name, club.abbreviation) if mention in path.read_text()]
 
     assert naming == []
 

@@ -9,14 +9,16 @@ from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline.build import WRITTEN_FILES, build
+from roster_pipeline.clubs import only_club
 from roster_pipeline.git_repo import GitRepo
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SOURCES = REPO_ROOT / "data" / "raw"
-# The club profile, the only place the club is defined.
-CLUB_PROFILE = REPO_ROOT / "data" / "club.json"
+# The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
+# only place the club is defined.
+CLUBS_DIR = REPO_ROOT / "data" / "clubs"
 
 
 def main() -> None:
@@ -72,8 +74,8 @@ def refresh_snapshot() -> None:
 
 
 def _club() -> ClubProfile:
-    """The club profile, checked against its model."""
-    return ClubProfile.model_validate_json(CLUB_PROFILE.read_text())
+    """The club the build serves, its profile checked against its model."""
+    return only_club(CLUBS_DIR)
 
 
 def _sources_argument(parser: argparse.ArgumentParser) -> None:

@@ -8,10 +8,10 @@ You need the Node version in `.node-version` and pnpm. If you don't have pnpm, i
 
 ```
 pnpm install
-pnpm dev
+CLUB=WSH pnpm dev
 ```
 
-The board is at http://localhost:3000.
+`CLUB` chooses the club the board is prepared for, by its abbreviation (see [The club](#the-club)). The board is at http://localhost:3000.
 
 ## Dependencies
 
@@ -30,7 +30,9 @@ pnpm gen:types
 
 ## The club
 
-One deployment serves one club, described by its club profile in `data/club.json`. It's the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape. The profile holds the club's name, its abbreviation, three colors and its situation.
+One deployment serves one club (ADR-0010). Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`. The profile is the only place the club is defined, and the pipeline's `ClubProfile` model defines its shape, one schema for every club. It holds the club's name, its abbreviation, three colors and its situation.
+
+`CLUB` chooses the club, by its abbreviation, for `pnpm build` and `pnpm dev` alike. There's no default: without `CLUB`, with a club that has no folder, or with a profile whose abbreviation isn't its folder's name, both stop and name the clubs there are. `scripts/club-choice.ts` makes the choice, and `vite.config.ts` calls it. The app reads the club from one module, `virtual:club`, which the build makes from the chosen folder's profile and no other (`src/virtual-club.d.ts` declares it). `src/club.ts` exports it as `deploymentClub`. In tests, `virtual:club` is the fake club, so a test can only render a real club by passing it in.
 
 - `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `LAD`. A hitter whose 2026 team is the club's is marked "(ours)" on the board. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
 
@@ -124,16 +126,17 @@ pnpm test
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot, and follows the site navigation between it and the board. It checks every default assumption's value, its source or judgment label, and that it has a reason; payroll room's comes from the fake club's profile.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, including the contract sources and how contract rows are drafted and checked, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
-- `tests/club.test.tsx` renders the frame every page shares, for the real club and a fake one. It also checks that no page shows the real club when serving another, and that the source names the club, by its name or its abbreviation, or writes a color, nowhere but the club profile and the design tokens.
+- `tests/club.test.tsx` renders the frame every page shares, for every committed club and a fake one. It also checks that no page shows any committed club when serving the fake one, and that the source names no committed club, by its name or its abbreviation, or writes a color, anywhere but the club profiles and the design tokens. `tests/committed-clubs.ts` reads every committed club's profile.
+- `tests/club-choice.test.ts` tests the club choice against club folders made for each case: a missing `CLUB` and an unknown club fail, naming the clubs there are, and so does a profile whose abbreviation isn't its folder's name. A known club resolves to its folder.
 - `tests/comparison.test.tsx` renders the comparison from a sample snapshot: choosing hitters from the shortlist, the link a choice writes and that a copied one reproduces it, that every trend chart in it is drawn on the same scales, the four-hitter cap, the notices for links it can't fully use, its keyboard use, and the five-minute flow from the board: filter, pin to the shortlist, compare four.
 - `tests/trend-chart.test.tsx` renders the trend chart on its own, as the comparison draws several: two hitters' charts drawn on one set of scales from `trendScales` show the same wOBA axis, and a wOBA they share sits at the same height in both. `tests/charts.ts` reads a chart's axis labels and points for both test files. This one also reads the line's pieces and the dashed join by the seasons they run through: a missed season breaks the line, and a projection after a missed latest season stands alone. The player card's chart, its text alternative and the colors it's painted in are checked in `tests/board.test.tsx`, which also checks that the committed snapshot covers the seasons the card shows. `tests/sources.test.tsx` checks the seasons the Data & Sources page credits Savant for against the files the committed manifest says the build read.
-- `tests/design-tokens.test.ts` checks the contrast of every color in use for both clubs, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
+- `tests/design-tokens.test.ts` checks the contrast of every color in use for every committed club and the fake one, that the source paints with no color that isn't checked, that `styles.css` lists every token and type role, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide.
 - `tests/generated-types.test.ts` fails if the committed snapshot or club profile types differ from what their committed schemas generate.
 
 ## Bundle scan
 
-CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data. The smoke tests scan each deployment for credentials as well.
+CI's Bundle scan job checks the built client bundle twice: for credentials, and for raw source data. A deployment serves one club, so the job builds the app once per club folder, in turn, and copies each club's bundle to `bundles/` under its abbreviation. `scripts/each-bundle.sh` runs each check on every club's bundle, and fails if there are none, so a build loop that went wrong can't pass as clean. `scripts/each-bundle.test.sh` tests it, and CI runs that first. The smoke tests scan each deployment for credentials as well.
 
 ### Credentials
 
@@ -147,7 +150,7 @@ Nothing can excuse a finding. Only gitleaks' built-in rules apply, so the scan i
 `scripts/scan-bundle.test.sh` tests the script against copies of the built bundle. It covers a clean bundle, a bundle with a key, a broken scanner, and each way a finding could be excused. CI runs it before the scan. To run both yourself, with Docker running, from this directory:
 
 ```
-pnpm build
+CLUB=WSH pnpm build
 image=$(grep -o -m1 'ghcr.io/gitleaks/gitleaks:[^[:space:]]*' ../.github/workflows/ci.yml)
 docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.test.sh app/.output/public
 docker run --rm --network none -v "$PWD/..:/work:ro" -w /work --entrypoint bash "$image" app/scripts/scan-bundle.sh app/.output/public
@@ -176,7 +179,7 @@ Only derived fields may ship (ADR-0005), so `scripts/guard-raw-data.sh` fails if
 Like the credentials scan, the guard proves itself before it trusts a clean result. It plants every listed column in a copy of the bundle, and fails unless it finds each one. `scripts/guard-raw-data.test.sh` tests it against copies of the built bundle: raw rows from each source, a raw file imported as text, a raw file copied into the site, a name that only contains a raw column, and a guard whose search finds nothing. CI runs it before the guard. To run both yourself, from this directory:
 
 ```
-pnpm build
+CLUB=WSH pnpm build
 bash scripts/guard-raw-data.test.sh .output/public
 bash scripts/guard-raw-data.sh .output/public
 ```

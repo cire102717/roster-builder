@@ -2,10 +2,10 @@
  * on staff can read it. */
 
 import { expect, test } from 'vitest'
-import { committedClub } from '../src/club.ts'
 import { allColorTokens, colorPairs, contrastRatio, DATA_PALETTE, PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import { TYPE_SCALE } from '../src/design/type-scale.ts'
 import { closestPair, difference, type Vision } from './color-vision.ts'
+import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { sourceFiles } from './source.ts'
 
@@ -24,8 +24,8 @@ test('contrast ratios match the published ones', () => {
 const AA = { text: 4.5, 'non-text': 3 }
 
 test.each([
-  ['the real club', committedClub],
-  ['a fake club', FAKE_CLUB],
+  ...committedClubs().map((club) => [club.name, club] as const),
+  ['a fake club', FAKE_CLUB] as const,
 ])('every color in use meets WCAG AA against what it sits on, for %s', (_, club) => {
   const pairs = colorPairs(club)
 
@@ -124,7 +124,9 @@ test('the color-blind check fails the red and green that deuteranopes confuse', 
 test("the data palette is the same whatever the club's colors", () => {
   const data = (club: typeof FAKE_CLUB) => colorPairs(club).filter(({ color }) => color.name.startsWith('data-'))
 
-  expect(data(FAKE_CLUB)).toEqual(data(committedClub))
+  for (const club of committedClubs()) {
+    expect(data(club)).toEqual(data(FAKE_CLUB))
+  }
   expect(data(FAKE_CLUB)).toHaveLength(4)
 })
 
@@ -132,6 +134,8 @@ test("the percentile scale is the same whatever the club's colors", () => {
   const scale = (club: typeof FAKE_CLUB) =>
     colorPairs(club).filter(({ color }) => color.name.startsWith('percentile-'))
 
-  expect(scale(FAKE_CLUB)).toEqual(scale(committedClub))
+  for (const club of committedClubs()) {
+    expect(scale(club)).toEqual(scale(FAKE_CLUB))
+  }
   expect(scale(FAKE_CLUB)).toHaveLength(9)
 })

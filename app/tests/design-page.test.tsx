@@ -2,7 +2,7 @@
 
 import { cleanup, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { committedClub } from '../src/club.ts'
+import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
@@ -101,7 +101,7 @@ test('the design page shows each component in use', async () => {
 })
 
 test('the design page shows the data palette, the same whatever the club', async () => {
-  for (const club of [FAKE_CLUB, committedClub]) {
+  for (const club of [FAKE_CLUB, ...committedClubs()]) {
     await openDesign(club)
 
     // The four colors of Okabe and Ito's palette for color-blind readers that stand out
@@ -117,7 +117,7 @@ test('the design page shows the data palette, the same whatever the club', async
 })
 
 test('the design page shows the percentile scale, the same whatever the club', async () => {
-  for (const club of [FAKE_CLUB, committedClub]) {
+  for (const club of [FAKE_CLUB, ...committedClubs()]) {
     await openDesign(club)
 
     // Nine steps in equal bands of 0 to 100, from data-1's blue through a grey to data-2's
