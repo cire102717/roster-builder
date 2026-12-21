@@ -54,6 +54,7 @@ function hitter(name: string, wobas: Record<number, number>, projected: number):
   const rest = { ibb: 0, hbp: 0, sh: 0, sf: 0, gidp: 0 }
   return {
     mlbam_id: 1,
+    contract: null,
     lahman_id: null,
     name,
     position: 'DH',

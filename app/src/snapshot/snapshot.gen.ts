@@ -10,7 +10,7 @@
  * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
  */
 export interface Snapshot {
-  schema_version: 13;
+  schema_version: 14;
   built_at: string;
   season: number;
   league: (LahmanLeagueContext | SavantLeagueContext)[];
@@ -85,6 +85,7 @@ export interface Hitter {
   team: string | null;
   seasons: (LahmanHitterSeason | SavantHitterSeason)[];
   projection: Projection;
+  contract: Contract | null;
 }
 /**
  * A season of a hitter's from Lahman.
@@ -179,6 +180,151 @@ export interface ProjectedSeason {
   positional_runs: number;
   replacement_runs: number;
   war: number;
+}
+/**
+ * A target's contract, as the snapshot carries it from their contract row, with estimated
+ * team control worked out.
+ */
+export interface Contract {
+  /**
+   * Their team as of the lockout. Null for a free agent, and only for one.
+   */
+  team: TeamAsOfLockout | null;
+  /**
+   * What they're owed from the first projected season, or that they're a free agent.
+   */
+  terms: FreeAgent | TeamControl | TeamControlEstimate | GuaranteedContract;
+}
+/**
+ * The team a hitter was on when the lockout began, and the reports that say so.
+ */
+export interface TeamAsOfLockout {
+  /**
+   * The team's abbreviation as Baseball Savant writes it, such as LAD.
+   */
+  abbreviation: string;
+  /**
+   * The reports it's taken from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
+}
+/**
+ * A public report a figure is taken from.
+ */
+export interface Citation {
+  /**
+   * The report's title, which a link to it reads.
+   */
+  title: string;
+  /**
+   * Who published it.
+   */
+  publisher: string;
+  url: string;
+  /**
+   * The day it was published.
+   */
+  published: string;
+}
+/**
+ * A hitter with no contract for the first projected season.
+ */
+export interface FreeAgent {
+  kind: "free agent";
+  /**
+   * The reports it's taken from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
+}
+/**
+ * Team control through `last_season`, as a report states it.
+ */
+export interface TeamControl {
+  kind: "team control";
+  /**
+   * The last season before the hitter can become a free agent.
+   */
+  last_season: number;
+  /**
+   * The reports it's taken from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
+}
+/**
+ * Team control that no report states, as the snapshot carries it: worked out from the
+ * hitter's MLB debut year (ADR-0002). The board badges it as estimated, with its rule.
+ */
+export interface TeamControlEstimate {
+  kind: "estimated team control";
+  /**
+   * The year of the hitter's first MLB game, from the Chadwick register.
+   */
+  debut: number;
+  /**
+   * The last season before the hitter can become a free agent: six after their debut year.
+   */
+  last_season: number;
+}
+/**
+ * A guaranteed contract: each remaining guaranteed season, the options on the seasons after
+ * them, and the seasons after which the hitter can opt out.
+ */
+export interface GuaranteedContract {
+  kind: "guaranteed contract";
+  /**
+   * Each guaranteed season from the first projected season on.
+   *
+   * @minItems 1
+   */
+  salaries: GuaranteedSeason[];
+  /**
+   * The options on the seasons after the guaranteed ones.
+   */
+  options: ContractOption[];
+  /**
+   * The seasons after which the hitter can opt out.
+   */
+  opt_outs_after: number[];
+  /**
+   * The reports it's taken from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
+}
+/**
+ * A guaranteed season and its salary: the contract's reported average annual value.
+ */
+export interface GuaranteedSeason {
+  season: number;
+  /**
+   * The contract's reported average annual value.
+   */
+  dollars: number;
+}
+/**
+ * An option on a season, with its price and the buyout owed if it's declined.
+ */
+export interface ContractOption {
+  season: number;
+  /**
+   * Who decides it. A vesting option counts as a club option.
+   */
+  kind: "club" | "player" | "mutual" | "vesting";
+  /**
+   * The season's salary if the option is exercised.
+   */
+  price: number;
+  /**
+   * What's owed if it's declined.
+   */
+  buyout: number;
 }
 /**
  * Marcel's backtest: `season` projected from the three seasons before it and scored

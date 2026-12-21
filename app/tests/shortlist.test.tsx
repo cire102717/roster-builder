@@ -12,6 +12,7 @@ import { labelOf, renderRoute, rowsOf, tab } from './routes.tsx'
 function hitter(mlbam_id: number, name: string, position: Position, war: number): Hitter {
   return {
     mlbam_id,
+    contract: null,
     lahman_id: null,
     name,
     position,
@@ -35,7 +36,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
 
 // Four hitters, ranked as listed: two shortstops, a first baseman and a catcher.
 const SAMPLE: Snapshot = {
-  schema_version: 13,
+  schema_version: 14,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],

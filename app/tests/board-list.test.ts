@@ -28,6 +28,7 @@ function hitter(
   const { position = 'SS', team = 'BOS', reliability = 0.8, projected = {}, latest = {} } = picked
   return {
     mlbam_id: nextId++,
+    contract: null,
     lahman_id: null,
     name,
     position,

@@ -35,6 +35,7 @@ function hitter(
     sf: 3, gidp: 10 }
   return {
     mlbam_id,
+    contract: null,
     lahman_id: null,
     name,
     position,
