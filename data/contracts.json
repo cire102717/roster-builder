@@ -658,6 +658,40 @@
     }
   },
   {
+    "mlbam_id": 641857,
+    "name": "Ryan McMahon",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 16000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ryan McMahon, Rockies agree to $70M, 6-year contract",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/articles/mlb/ryan-mcmahon-rockies-agree-to-$70m-6year-contract",
+          "published": "2022-03-21"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 646240,
     "name": "Rafael Devers",
     "team": {
@@ -1032,6 +1066,67 @@
     }
   },
   {
+    "mlbam_id": 663586,
+    "name": "Austin Riley",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 21200000
+        },
+        {
+          "season": 2028,
+          "dollars": 21200000
+        },
+        {
+          "season": 2029,
+          "dollars": 21200000
+        },
+        {
+          "season": 2030,
+          "dollars": 21200000
+        },
+        {
+          "season": 2031,
+          "dollars": 21200000
+        },
+        {
+          "season": 2032,
+          "dollars": 21200000
+        }
+      ],
+      "options": [
+        {
+          "season": 2033,
+          "kind": "club",
+          "price": 20000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "All-Star Riley agrees to $212M, 10-year deal with Braves",
+          "publisher": "Associated Press, via News4JAX",
+          "url": "https://www.news4jax.com/sports/2022/08/01/all-star-riley-agreed-to-212m-10-year-deal-with-braves/",
+          "published": "2022-08-01"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 663728,
     "name": "Cal Raleigh",
     "team": {
@@ -1108,6 +1203,56 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
           "published": "2026-12-03"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 664761,
+    "name": "Alec Bohm",
+    "team": {
+      "abbreviation": "KC",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Royals agree to 2-year, $20M deal with free-agent infielder Bohm",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/alec-bohm-royals-contract",
+          "published": "2026-11-27"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 10000000
+        },
+        {
+          "season": 2028,
+          "dollars": 10000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Kansas City Royals reach 2-year, $20M agreement with free agent Alec Bohm, AP source says",
+          "publisher": "Associated Press, via KY3",
+          "url": "https://www.ky3.com/2026/11/25/kansas-city-royals-reach-2-year-20m-agreement-with-free-agent-alec-bohm-ap-source-says/",
+          "published": "2026-11-25"
+        },
+        {
+          "title": "Royals agree to 2-year, $20M deal with free-agent infielder Bohm",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/alec-bohm-royals-contract",
+          "published": "2026-11-27"
         }
       ]
     }
@@ -1258,6 +1403,30 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/rasmussen-perfect-yankees-rays-take-alds-game-1/19905880/",
           "published": "2026-10-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 666152,
+    "name": "David Hamilton",
+    "team": {
+      "abbreviation": "MIL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Brewers keep all eligible players in fold at non-tender deadline",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/brewers-sign-4-players-to-1-year-deals-tender-contracts-to-8-others",
+          "published": "2026-11-21"
         }
       ]
     },
@@ -1839,6 +2008,33 @@
     }
   },
   {
+    "mlbam_id": 673962,
+    "name": "Josh Jung",
+    "team": {
+      "abbreviation": "TEX",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2028,
+      "sources": [
+        {
+          "title": "Rangers Have Stealthy Josh Jung Replacement Preparing for Minor League Debut",
+          "publisher": "Rangers on SI",
+          "url": "https://www.si.com/mlb/rangers/onsi/news/rangers-stealthy-josh-jung-replacement-preparing-minor-league-debut",
+          "published": "2026-01-27"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 676475,
     "name": "Alec Burleson",
     "team": {
@@ -1897,6 +2093,33 @@
     }
   },
   {
+    "mlbam_id": 677942,
+    "name": "Blaze Alexander",
+    "team": {
+      "abbreviation": "BAL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "O's offseason trades paying big dividends so far",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/grading-orioles-trades-shane-baz-blaze-alexander-taylor-ward",
+          "published": "2026-06-23"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 678246,
     "name": "Miguel Vargas",
     "team": {
@@ -1921,6 +2144,57 @@
           "published": "2026-11-24"
         }
       ]
+    }
+  },
+  {
+    "mlbam_id": 678554,
+    "name": "Curtis Mead",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "One-year wonders? Why Red Sox don't believe that for Mead, Bauers",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/jake-bauers-curtis-mead-looking-to-stay-hot-with-red-sox-in-2027",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Red Sox acquire slugging infielder Mead for LHP Early in trade with Nats",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/curtis-mead-red-sox-trade",
+          "published": "2026-07-26"
+        },
+        {
+          "title": "What Red Sox Are Getting in Connelly Early-Curtis Mead Stunner",
+          "publisher": "Red Sox on SI",
+          "url": "https://www.si.com/mlb/red-sox/onsi/what-red-sox-are-getting-in-connelly-early-curtis-mead-stunner-pat3",
+          "published": "2026-07-26"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 679845,
+    "name": "Nick Loftin",
+    "team": {
+      "abbreviation": "KC",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
     }
   },
   {
@@ -1953,6 +2227,33 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/yankees-bednar-twins-jeffers-accept-2315m-qualifying-offer/20048875/",
           "published": "2026-11-17"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 680869,
+    "name": "Zack Gelof",
+    "team": {
+      "abbreviation": "ATH",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Where Each A's Player's Contract Stands Entering Offseason",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/athletics/news/where-each-as-players-contract-stands-entering-offseason",
+          "published": "2026-08-18"
         }
       ]
     }
@@ -2015,6 +2316,33 @@
     }
   },
   {
+    "mlbam_id": 682177,
+    "name": "Daniel Schneemann",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "3 Guardians players who are still wasting 40-man roster spots after non-tender deadline passed",
+          "publisher": "Away Back Gone",
+          "url": "https://awaybackgone.com/3-guardians-players-who-are-still-wasting-40-man-roster-spots-after-non-tender-deadline-passed",
+          "published": "2026-11-25"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "3 Guardians Players That Could Still be Traded During the Offseason",
+          "publisher": "Cleveland Baseball Insider",
+          "url": "https://www.si.com/mlb/guardians/onsi/opinion/3-cleveland-guardians-players-could-be-traded-offseason",
+          "published": "2025-08-02"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 682626,
     "name": "Francisco Alvarez",
     "team": {
@@ -2037,6 +2365,39 @@
           "publisher": "Mets on SI",
           "url": "https://www.si.com/mlb/mets/onsi/mets-already-have-answer-behind-plate-2027-01kxv848478p",
           "published": "2026-07-19"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 683146,
+    "name": "Brett Baty",
+    "team": {
+      "abbreviation": "NYM",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        },
+        {
+          "title": "Mets tender 2027 contract to arb-eligible Vientos",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/mark-vientos-tendered-contract-2027-mets",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Brett Baty rumors: How do Mets follow Bo Bichette signing?",
+          "publisher": "amNewYork",
+          "url": "https://www.amny.com/sports/brett-baty-mets-bo-bichette-1-17-26/",
+          "published": "2026-01-18"
         }
       ]
     }
@@ -2075,6 +2436,33 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 686797,
+    "name": "Brooks Lee",
+    "team": {
+      "abbreviation": "MIN",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Should the Minnesota Twins Extend Brooks Lee?",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/twins/players/should-the-minnesota-twins-extend-brooks-lee",
+          "published": "2026-10-09"
+        }
+      ]
     }
   },
   {
@@ -2239,6 +2627,42 @@
     "name": "Kyle Karros",
     "team": {
       "abbreviation": "COL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 691723,
+    "name": "Coby Mayo",
+    "team": {
+      "abbreviation": "BAL",
+      "sources": [
+        {
+          "title": "MLB Third Baseman Tier Rankings For 2027 Season",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25545569-mlb-third-baseman-tier-rankings-2027-season",
+          "published": "2026-12-16"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 691781,
+    "name": "Brady House",
+    "team": {
+      "abbreviation": "WSH",
       "sources": [
         {
           "title": "MLB Third Baseman Tier Rankings For 2027 Season",
