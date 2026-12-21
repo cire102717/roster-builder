@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for guard-club.sh, against copies of a real club's build with a test club's profile
-# planted in them. The test club stands in for a second club, so the guard is tested before
-# there is one.
+# planted in them. The test club stands in for the other clubs, so the tests don't depend on
+# which clubs are committed.
 #
 # usage: guard-club.test.sh <build-dir>
 #   The build's folder is named by its club's abbreviation, as CI names each club's build.

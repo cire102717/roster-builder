@@ -20,7 +20,15 @@ The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including AD
 
 ## The club
 
-Each deployment of the board is prepared for one club, chosen when it's built (ADR-0010). Today that's the Washington Nationals, and the Detroit Tigers are next. Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`. Nothing else in the code names a club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
+Each deployment of the board is prepared for one club, chosen when it's built (ADR-0010). There are two clubs: the Washington Nationals, whose site is live, and the Detroit Tigers, whose site isn't deployed yet. Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`, and its pool, `pool.json`. Nothing else in the code names a club. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
+
+### Adding a club
+
+1. **Write its profile.** Make a folder in `data/clubs/`, named by the club's abbreviation as Baseball Savant writes it, and write the club's `club.json` in it ([`app/README.md`](app/README.md#the-club) describes each field). Its payroll room is read from one cited public report, with how it's read, and its competitive window is our reading of the club's public statements, with the reason and the reports it rests on. The maintainer checks both before the profile merges. Add the club to `DRAFTED_NEEDS` in `pipeline/tests/test_contract.py` with no positional needs.
+2. **Build its pool.** From `pipeline/`, run `uv run build-pools` ([`pipeline/README.md`](pipeline/README.md#building-the-pools-alone)). It writes the new club's pool from the committed snapshot and leaves every other club's as it was. It stops if no hitter in the snapshot plays for the club, which most likely means a mistyped abbreviation. Commit the pool with the profile. From then on, `CLUB=<ABBR> pnpm build` in `app/` builds the club's board, and CI builds it on every PR, checks its colors meet WCAG AA, and guards each club's build against the others' profiles.
+3. **Add rows for its targets that don't have one.** A hitter who's already another club's target has a row. Draft the rest one PR per positional need, as [`pipeline/README.md`](pipeline/README.md#drafting-and-review) sets out, and add the need to the club's `DRAFTED_NEEDS` in the same PR.
+
+Nothing deploys the club's site until its Vercel project is connected.
 
 ## Data
 
