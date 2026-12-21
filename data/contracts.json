@@ -1622,10 +1622,10 @@
       "abbreviation": "MIL",
       "sources": [
         {
-          "title": "3 Takeaways From Brewers Roster Decisions at Non-Tender Deadline",
-          "publisher": "Brewers on SI",
-          "url": "https://www.si.com/mlb/brewers/onsi/3-takeaways-roster-decisions-non-tender-deadline-michael3",
-          "published": "2026-11-20"
+          "title": "Brewers keep all eligible players in fold at non-tender deadline",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/brewers-sign-4-players-to-1-year-deals-tender-contracts-to-8-others",
+          "published": "2026-11-21"
         }
       ]
     },
@@ -2277,49 +2277,49 @@
         {
           "season": 2030,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2031,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2032,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2033,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2034,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2035,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2036,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         },
         {
           "season": 2037,
           "kind": "club",
-          "price": 25000000,
+          "price": 30000000,
           "buyout": 0
         }
       ],
@@ -2330,6 +2330,12 @@
           "publisher": "Associated Press, via KSAT",
           "url": "https://www.ksat.com/sports/2022/08/26/rodriguez-1993m-deal-could-jump-to-3993m-for-15-years/",
           "published": "2022-08-26"
+        },
+        {
+          "title": "It's too soon to fret over Mariners' upcoming $240M Julio Rodríguez decision",
+          "publisher": "Sodo Mojo",
+          "url": "https://sodomojo.com/it-s-too-soon-to-fret-over-mariners-upcoming-240m-julio-rodriguez-decision",
+          "published": "2026-10-09"
         }
       ]
     }
@@ -3288,35 +3294,35 @@
       "salaries": [
         {
           "season": 2027,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2028,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2029,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2030,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2031,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2032,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2033,
-          "dollars": 15000000
+          "dollars": 15555556
         },
         {
           "season": 2034,
-          "dollars": 15000000
+          "dollars": 15555556
         }
       ],
       "options": [
@@ -3334,6 +3340,18 @@
           "publisher": "Associated Press, via CBS News Baltimore",
           "url": "https://www.cbsnews.com/baltimore/news/maryland-jackson-merrill-san-diego-padres-baseball/",
           "published": "2025-04-02"
+        },
+        {
+          "title": "Padres sign Jackson Merrill to nine-year contract through 2034 season",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/press-release-padres-sign-jackson-merrill-to-nine-year-contract-through-2034-season",
+          "published": "2025-04-02"
+        },
+        {
+          "title": "Padres Roundup: SD Officially Releases 2 Players, Signs Ex-Dodgers Pitcher, Jackson Merrill Earns $5 Million",
+          "publisher": "Padres on SI",
+          "url": "https://www.si.com/mlb/padres/onsi/padres-roundup-sd-officially-releases-2-players-signs-ex-dodgers-pitcher-jackson-merrill-earns-5-million",
+          "published": "2026-08-15"
         }
       ]
     }
@@ -3525,12 +3543,6 @@
           "publisher": "MLB.com",
           "url": "https://www.mlb.com/news/jakob-marsee-left-elbow-discomfort",
           "published": "2026-10-08"
-        },
-        {
-          "title": "Marlins Eye Corner Bat As Marsee Recovery Timeline Looms",
-          "publisher": "Sportswire Miami",
-          "url": "https://sportswiremiami.com/marlins-eye-corner-bat-as-marsee-recovery-timeline-looms/",
-          "published": "2026-11-04"
         }
       ]
     },
