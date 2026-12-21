@@ -12,7 +12,8 @@ from pathlib import Path
 
 from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
-from roster_pipeline.contracts import ROWS_FILE, contract_row_problems, snapshot_contract
+from roster_pipeline.contracts import (ROWS_FILE, contract_row_problems, snapshot_contract,
+                                       well_formed_rows)
 from roster_pipeline.models import (
     ClubProfile,
     Contract,
@@ -115,7 +116,8 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
-    rows = {row.mlbam_id: row for row in ContractRows.model_validate_json(rows_json).root}
+    # Malformed rows are left out here, and the contract check below stops the build on them.
+    rows = {row.mlbam_id: row for row in well_formed_rows(rows_json)}
     contracts = _contracts(linked, rows, identities)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
@@ -146,7 +148,7 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
     pools = {club.abbreviation: pool.club_pool(snapshot, club, list(rows.values()))
              for club in clubs}
     if problems := contract_row_problems(rows_json, snapshot.hitters, pools,
-                                         both_ways=not rows_may_disagree):
+                                         rows_may_disagree=rows_may_disagree):
         raise ValueError(f"The contract check found problems with {ROWS_FILE}:\n"
                          + "\n".join(f"  {problem}" for problem in problems))
     out_dir.mkdir(parents=True, exist_ok=True)

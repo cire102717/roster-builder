@@ -245,6 +245,14 @@ test('the board starts from the pool, All hitters widens it and the positional-n
   expect(linkParams(reopened.url())).toEqual({})
 })
 
+test("a link from before the board started from the pool, with pool=true, shows the pool without a notice", async () => {
+  // pool=true asked for what the board now shows by default.
+  const { board } = await openBoardAt('/?pool=true', SAMPLE, NEEDS)
+
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 // SAMPLE's hitters with contracts: Abreu traded to the Yankees and under team control through
 // 2029, Durán a free agent, and Abrams, no club's target, with none.
 const CONTRACTED: Snapshot = {

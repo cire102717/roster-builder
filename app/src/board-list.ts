@@ -91,20 +91,19 @@ const TEAM: Column = {
 const TEAM_ORDER: Record<BoardTeam['kind'], number> = { team: 0, 'free agent': 1, unknown: 2 }
 
 /** The board's columns for a snapshot of `latestSeason`: each hitter's name and position;
- * their team in that season, which both views show after their position; Projected WAR
- * (approx.) for the season after, which both views show and the board is ranked by until
- * another column is chosen; each view's columns; and every column it can be sorted by. */
+ * their team, which both views show after their position; Projected WAR (approx.) for the
+ * season after, which both views show and the board is ranked by until another column is
+ * chosen; each view's columns; and every column it can be sorted by. */
 export function boardColumns(latestSeason: number) {
   const projectedSeason = firstProjectedSeason(latestSeason)
-  const team = TEAM
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
   const seasonView = [war, ...seasonColumns(latestSeason)]
-  const sortable = [NAME, POSITION, team, ...projectionView, ...seasonView]
+  const sortable = [NAME, POSITION, TEAM, ...projectionView, ...seasonView]
   return {
     name: NAME,
     position: POSITION,
-    team,
+    team: TEAM,
     war,
     projectionView,
     seasonView,

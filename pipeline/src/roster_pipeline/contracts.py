@@ -33,6 +33,20 @@ def snapshot_contract(row: ContractRow, debut: int | None) -> Contract:
     return Contract(team=row.team, terms=terms)
 
 
+def well_formed_rows(rows_json: str) -> list[ContractRow]:
+    """The rows in `rows_json`, the rows file's text, that the schema allows, each hitter's
+    first. The contract check reports the rest, so the build can work out the pools from these
+    and still stop with every problem listed."""
+    rows: dict[int, ContractRow] = {}
+    for raw in json.loads(rows_json):
+        try:
+            row = ContractRow.model_validate(raw)
+        except ValidationError:
+            continue
+        rows.setdefault(row.mlbam_id, row)
+    return list(rows.values())
+
+
 def _on(url: HttpUrl, domain: str) -> bool:
     """Whether `url` is on `domain` or one of its subdomains."""
     return url.host == domain or (url.host or "").endswith(f".{domain}")
@@ -55,14 +69,14 @@ NEVER_CITED: dict[str, Callable[[HttpUrl], bool]] = {
 
 
 def contract_row_problems(rows_json: str, hitters: Sequence[Hitter], pools: Mapping[str, Pool],
-                          *, both_ways: bool = True) -> list[str]:
+                          *, rows_may_disagree: bool = False) -> list[str]:
     """Every problem with the rows in `rows_json`, the rows file's text, against the snapshot's
     `hitters` and every club's pool in `pools`, by the club's abbreviation, or nothing if there
     are none. Each problem with a row names it. A malformed row is reported, and the rows after
     it are still checked. Then each club's target with no row is reported, by MLBAM ID.
 
-    Unless `both_ways`, the rows and the pools may disagree: a row needn't be for any club's
-    target, nor a target have a row."""
+    With `rows_may_disagree`, as a refresh builds, a row needn't be for any club's target, nor a
+    target have a row."""
     by_id = {hitter.mlbam_id: hitter for hitter in hitters}
     teams = {hitter.team for hitter in hitters if hitter.team is not None}
     targets = {mlbam_id for club_pool in pools.values() for mlbam_id in club_pool.targets}
@@ -86,8 +100,8 @@ def contract_row_problems(rows_json: str, hitters: Sequence[Hitter], pools: Mapp
         first_rows[row.mlbam_id] = number
         problems.extend(f"{label}: {problem}." for problem in _against_snapshot(
             row, by_id.get(row.mlbam_id), teams,
-            is_target=row.mlbam_id in targets or not both_ways))
-    for mlbam_id in sorted(targets - with_rows if both_ways else set()):
+            is_target=row.mlbam_id in targets or rows_may_disagree))
+    for mlbam_id in sorted(set() if rows_may_disagree else targets - with_rows):
         clubs = sorted(club for club, club_pool in pools.items() if mlbam_id in club_pool.targets)
         problems.append(f"{by_id[mlbam_id].name} ({mlbam_id}) is a target of {_and(clubs)}, but "
                         f"has no contract row.")

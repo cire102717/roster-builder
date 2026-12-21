@@ -141,6 +141,23 @@ def test_a_target_of_either_club_with_no_row_stops_the_build_before_it_writes_an
     assert not out_dir.exists()
 
 
+def test_a_malformed_row_stops_the_build_with_every_problem_the_contract_check_lists(tmp_path):
+    # As CI's check does: each problem names its row, and the rows after it are still checked.
+    out_dir = tmp_path / "out"
+    stu, sid, cal, fox = every_targets_row()
+    rows = [{**stu, "nickname": "Stu"}, sid, {**cal, "name": "Cal Wrong"}, fox]
+
+    with pytest.raises(ValueError) as stopped:
+        build_for_two_clubs(two_clubs(tmp_path / "raw"), out_dir, rows)
+
+    assert str(stopped.value).splitlines() == [
+        "The contract check found problems with contracts.json:",
+        "  Row 1, Stu Strong (3): nickname: Extra inputs are not permitted.",
+        "  Row 3, Cal Wrong (6): the snapshot's hitter with this MLBAM ID is Cal Strong.",
+    ]
+    assert not out_dir.exists()
+
+
 def test_a_row_that_puts_a_hitter_on_a_club_takes_them_out_of_that_clubs_pool_and_no_other(
         tmp_path):
     # Stu Strong, both clubs' target by his 2026 team, was on the first club by the lockout.
