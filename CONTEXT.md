@@ -67,7 +67,7 @@ A hitter in the pool.
 _Avoid_: candidate, prospect
 
 **Board**:
-The ranked view of the pool, which can be widened to all hitters. Hitters outside the pool show no surplus value.
+The ranked view of the pool, which can be widened to all hitters. Each hitter with a contract shows their surplus value, or their break-even salary as a free agent. A hitter without one shows "no contract on file" instead, never a blank or a zero.
 _Avoid_: dashboard, leaderboard, table
 
 **Player card**:

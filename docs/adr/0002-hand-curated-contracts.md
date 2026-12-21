@@ -12,5 +12,5 @@ Each row records the hitter's team as of the lockout. Team control is entered by
 
 ## Consequences
 
-- The pool stays small (about 60–80 hitters). Hitters outside it show no surplus value.
+- The pool stays small (about 60–80 hitters). Hitters without a contract row show no surplus value.
 - Super Two isn't modeled, so a Super Two hitter's first arbitration year is priced as pre-arbitration.
