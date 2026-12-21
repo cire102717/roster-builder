@@ -125,6 +125,10 @@ function Design() {
           A caution badge marks what the reader should weigh with care, such as a projection's low reliability:{' '}
           <Badge>Low</Badge>
         </p>
+        <p>
+          A neutral badge marks a plain fact about a figure, such as a salary a report gives:{' '}
+          <Badge variant="neutral">Sourced</Badge>
+        </p>
         <h3>Tables</h3>
         <table>
           <caption>A table, as the board sets one</caption>

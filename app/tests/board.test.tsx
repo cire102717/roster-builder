@@ -6,7 +6,7 @@ import type { Pool } from '../src/club.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { freeAgent, teamControl } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
@@ -560,6 +560,75 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
     'BB%, 7.8%, 25th percentile',
     'ISO, .200, 75th percentile',
   ])
+})
+
+/** SAMPLE, with CJ Abrams, the top-ranked hitter and so the one on the player card, under
+ * `contract`, or with none. */
+function abramsUnder(contract: Contract | null): Snapshot {
+  return {
+    ...SAMPLE,
+    hitters: SAMPLE.hitters.map((hitter) => (hitter.mlbam_id === 682928 ? { ...hitter, contract } : hitter)),
+  }
+}
+
+/** The contract on the player card. */
+function cardContract() {
+  return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Contract' })
+}
+
+// How a citation of one of tests/contracts.ts's reports reads.
+const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
+
+test("the player card shows a guaranteed contract: the team as of the lockout, each guaranteed season's salary badged as sourced and linked to its report, the options and the opt-outs", async () => {
+  await openBoard(abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000, [2027])))
+  const contract = cardContract()
+
+  expect(termsOf(contract)).toEqual({
+    'Team as of the lockout': `NYY, from ${cited('nyy-roster')}`,
+    Status: `Guaranteed contract, from ${cited('signs-extension')}`,
+    'Opt-outs': 'After 2027',
+  })
+  expect(rowsOf(within(contract).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
+    { Season: '2027', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
+    { Season: '2028', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
+    { Season: '2029', Salary: 'Club option: $22.0M, or a $2.0M buyout', Source: cited('signs-extension') },
+  ])
+  const links = within(contract).getAllByRole('link', { name: 'Report: signs-extension' })
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(
+    Array(4).fill('https://news.example.com/signs-extension'),
+  )
+})
+
+test('the player card shows team control as a report states it, and team control no report states badged as estimated, with its rule', async () => {
+  await openBoard(abramsUnder(teamControl('SEA', 2029)))
+
+  expect(termsOf(cardContract())).toEqual({
+    'Team as of the lockout': `SEA, from ${cited('sea-roster')}`,
+    Status: `Team control through 2029, from ${cited('avoids-arbitration')}`,
+  })
+  cleanup()
+
+  await openBoard(abramsUnder(estimatedTeamControl('TEX', 2024)))
+
+  expect(termsOf(cardContract())).toEqual({
+    'Team as of the lockout': `TEX, from ${cited('tex-roster')}`,
+    Status: 'Team control through 2030 Estimated: their MLB debut year, 2024, plus six, because no report states when it ends',
+  })
+  expect(within(cardContract()).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
+})
+
+test("the player card shows a free agent, and says when a hitter has no contract because they aren't any club's target", async () => {
+  await openBoard(abramsUnder(freeAgent()))
+
+  expect(termsOf(cardContract())).toEqual({
+    'Team as of the lockout': 'None',
+    Status: `Free agent, from ${cited('elects-free-agency')}`,
+  })
+  cleanup()
+
+  await openBoard(abramsUnder(null))
+
+  expect(cardContract().textContent).toBe("ContractNo contract on file: they aren't any club's target.")
 })
 
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {

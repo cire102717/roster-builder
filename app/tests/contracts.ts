@@ -41,8 +41,13 @@ export function estimatedTeamControl(teamAbbreviation: string, debut: number): C
 
 /** A guaranteed contract for a hitter on `teamAbbreviation`: `dollars` a season, the contract's
  * average annual value, for each of `seasons`, then a club option, $22 million with a $2 million
- * buyout, on the season after. */
-export function guaranteed(teamAbbreviation: string, seasons: number[], dollars = 20_000_000): Contract {
+ * buyout, on the season after, and opt-outs after `optOutsAfter`. */
+export function guaranteed(
+  teamAbbreviation: string,
+  seasons: number[],
+  dollars = 20_000_000,
+  optOutsAfter: number[] = [],
+): Contract {
   const last = seasons[seasons.length - 1] ?? 2026
   return {
     team: team(teamAbbreviation),
@@ -50,7 +55,7 @@ export function guaranteed(teamAbbreviation: string, seasons: number[], dollars 
       kind: 'guaranteed contract',
       salaries: seasons.map((season) => ({ season, dollars })),
       options: [{ season: last + 1, kind: 'club', price: 22_000_000, buyout: 2_000_000 }],
-      opt_outs_after: [],
+      opt_outs_after: optOutsAfter,
       sources: [report('signs-extension')],
     },
   }

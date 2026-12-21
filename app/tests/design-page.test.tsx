@@ -109,7 +109,8 @@ test('the design page shows each component in use', async () => {
     ['Pin A hitter', 'false'],
     ['Pin A pinned hitter', 'true'],
   ])
-  expect(within(components).getByText('Low')).toBeTruthy()
+  expect(within(components).getByText('Low').getAttribute('data-variant')).toBe('caution')
+  expect(within(components).getByText('Sourced').getAttribute('data-variant')).toBe('neutral')
   expect(rowsOf(within(components).getByRole('table', { name: 'A table, as the board sets one' }))).toEqual([
     { Hitter: 'A hitter', Shortlist: '', PA: '600', wOBA: '.340' },
     { Hitter: 'A pinned hitter', Shortlist: '', PA: '550', wOBA: '.355' },
