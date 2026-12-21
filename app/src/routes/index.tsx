@@ -1,7 +1,15 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import { defaultAssumptions, shownValue } from '../assumptions.ts'
-import { type BoardLink, type BoardSearch, FILTERS, ORDER, readLink } from '../board-link.ts'
+import {
+  type BoardLink,
+  type BoardSearch,
+  CONTRACT_FILTERS,
+  type ContractFilter,
+  FILTERS,
+  ORDER,
+  readLink,
+} from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
 import type { ClubProfile, PositionalNeed } from '../club.ts'
 import type { ComparisonLink } from '../comparison-link.ts'
@@ -38,7 +46,7 @@ function Board() {
   const sharedReading = readSharedLink(link, snapshot)
   const search: BoardLink = { ...boardReading.search, ...sharedReading.search }
   const ignored = [...boardReading.ignored, ...sharedReading.ignored]
-  const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, view = 'projection' } = search
+  const { q = '', position, minAge, maxAge, minPa, need, all, contract, shortlistOnly, view = 'projection' } = search
   const { shortlist = [] } = search
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search)
   const navigate = Route.useNavigate()
@@ -191,14 +199,13 @@ function Board() {
           />{' '}
           At a positional need
         </label>
-        {/* Off until contracts exist, when the board starts from the pool (story 40 in #2). */}
         <label>
           <input
             type="checkbox"
-            checked={pool === true}
-            onChange={(event) => changeFilters({ pool: event.target.checked || undefined })}
+            checked={all === true}
+            onChange={(event) => changeFilters({ all: event.target.checked || undefined })}
           />{' '}
-          Pool only
+          All hitters
         </label>
         <label>
           <input
@@ -222,6 +229,25 @@ function Board() {
                 onChange={() => changeFilters({ position: option })}
               />{' '}
               {option ?? 'All'} ({option === undefined ? countAll : counts[option]})
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {/* The last filter, Clear filters and the link to the comparison share the line with whose
+          lines are shown, which has room for them on a laptop, so the board's header row stays
+          where it was. Clear filters comes after every filter, and the skip link after it. */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <fieldset className="mb-0 flex-wrap">
+          <legend>Contract</legend>
+          {[undefined, ...CONTRACT_FILTERS].map((option) => (
+            <label key={option ?? 'Any'}>
+              <input
+                type="radio"
+                name="contract"
+                checked={contract === option}
+                onChange={() => changeFilters({ contract: option })}
+              />{' '}
+              {option === undefined ? 'Any' : CONTRACT_FILTER_LABELS[option]}
             </label>
           ))}
         </fieldset>
@@ -253,10 +279,6 @@ function Board() {
             Skip to hitters
           </a>
         )}
-      </div>
-      {/* The link to the comparison shares the line with whose lines are shown, which has room
-          for it on a laptop, so the board's header row stays where it was. */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <fieldset className="mb-0">
           <legend>Show</legend>
           <label>
@@ -360,7 +382,7 @@ function Board() {
                       />
                     </td>
                     <td>{hitter.position}</td>
-                    <td>{shownTeam(hitter.team, club.abbreviation)}</td>
+                    <td>{shownTeam(hitter, club.abbreviation)}</td>
                     {columns.map((column) => (
                       <td key={column.id}>{cell(column, hitter)}</td>
                     ))}
@@ -482,6 +504,12 @@ const CURRENT_HITTER = 'current-hitter'
 
 // A filter's label sits above its box.
 const FILTER_LABEL = 'flex flex-col gap-1 type-small font-medium'
+
+/** How the contract filter names each of its choices. */
+const CONTRACT_FILTER_LABELS: Record<ContractFilter, string> = {
+  'free-agent': 'Free agent',
+  'under-contract': 'Under contract',
+}
 
 /** A box for a filter that takes a whole number, empty while the filter is off. */
 function NumberFilter({

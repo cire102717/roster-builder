@@ -10,15 +10,21 @@ from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
 from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
-from roster_pipeline.contracts import contract_row_problems
-from roster_pipeline.models import (Backtest, BacktestLeftOut, Pool, club_profile_schema,
-                                    contract_rows_schema, pool_schema)
+from roster_pipeline.contracts import contract_row_problems, snapshot_contract
+from roster_pipeline.models import (Backtest, BacktestLeftOut, ContractRow, ContractRows, Pool,
+                                    TeamControlEstimate, club_profile_schema, contract_rows_schema,
+                                    pool_schema)
 from roster_pipeline.pool import club_pool
 
 from source_files import SourceFiles
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 CLUBS = DATA / "clubs"
+
+
+def committed_rows() -> list[ContractRow]:
+    """The committed contract rows."""
+    return ContractRows.model_validate_json((DATA / "contracts.json").read_text()).root
 
 
 def committed_pools() -> dict[str, Pool]:
@@ -90,13 +96,14 @@ def test_the_committed_pool_schema_matches_what_the_models_generate():
 
 
 def test_each_committed_clubs_pool_is_what_the_pool_rules_give_from_the_committed_snapshot():
-    # A pool is derived from the snapshot (ADR-0005), so a stale or hand-edited one fails.
-    # `uv run build-pools` rebuilds every club's pool from the committed snapshot.
+    # A pool is derived from the snapshot and the rows' teams (ADR-0005), so a stale or
+    # hand-edited one fails. `uv run build-pools` rebuilds every club's pool from the committed
+    # snapshot and rows.
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
     pools = committed_pools()
 
     stale = [club.abbreviation for club in read_clubs(CLUBS)
-             if pools[club.abbreviation] != club_pool(snapshot, club)]
+             if pools[club.abbreviation] != club_pool(snapshot, club, committed_rows())]
 
     assert stale == []
 
@@ -117,15 +124,25 @@ def test_the_committed_contract_rows_schema_matches_what_the_models_generate():
 
 
 def test_the_committed_contract_rows_pass_the_contract_check_against_the_committed_snapshot():
-    # CI's contract check (ADR-0002): every row is well formed, cites its sources and is for
-    # some club's target. A target with no row isn't a problem for the check until contracts
-    # enter the snapshot. Until then,
-    # test_every_target_at_a_clubs_drafted_positional_need_has_a_contract_row covers the
-    # positional needs whose rows are drafted.
+    # CI's contract check (ADR-0002, ADR-0009): every row is well formed, cites its sources and
+    # is for some club's target, and every club's target has a row.
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
 
     assert contract_row_problems((DATA / "contracts.json").read_text(), snapshot.hitters,
-                                 committed_pools().values()) == []
+                                 committed_pools()) == []
+
+
+def test_the_committed_snapshot_carries_the_contract_each_committed_row_gives():
+    # The snapshot carries each target's contract, so a row edited without rebuilding the snapshot
+    # fails. `uv run build-snapshot` rebuilds it. Estimated team control is worked out from the
+    # debut year the snapshot records with it, which the register gave the build.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    carried = {hitter.mlbam_id: hitter.contract for hitter in snapshot.hitters if hitter.contract}
+    debuts = {mlbam_id: contract.terms.debut for mlbam_id, contract in carried.items()
+              if isinstance(contract.terms, TeamControlEstimate)}
+
+    assert carried == {row.mlbam_id: snapshot_contract(row, debuts.get(row.mlbam_id))
+                       for row in committed_rows()}
 
 
 def test_the_committed_contract_rows_are_listed_by_mlbam_id():
@@ -133,30 +150,6 @@ def test_the_committed_contract_rows_are_listed_by_mlbam_id():
     ids = [row["mlbam_id"] for row in json.loads((DATA / "contracts.json").read_text())]
 
     assert ids == sorted(ids)
-
-
-# Each club's positional needs whose rows have been drafted, by the club's abbreviation, one PR
-# each (ADR-0002). A club starts with none. #85 replaces this with the build's check that every
-# club's targets have rows.
-DRAFTED_NEEDS = {"DET": {"3B", "CF", "RF"}, "WSH": {"DH", "C", "1B", "2B", "3B"}}
-
-
-def test_every_committed_club_lists_its_drafted_positional_needs():
-    assert sorted(DRAFTED_NEEDS) == [club.abbreviation for club in read_clubs(CLUBS)]
-
-
-def test_every_target_at_a_clubs_drafted_positional_need_has_a_contract_row():
-    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
-    by_id = {hitter.mlbam_id: hitter for hitter in snapshot.hitters}
-    hitters_with_rows = {row["mlbam_id"]
-                         for row in json.loads((DATA / "contracts.json").read_text())}
-
-    missing = [f"{club}: {by_id[mlbam_id].name} ({mlbam_id}, {by_id[mlbam_id].position})"
-               for club, pool in committed_pools().items() for mlbam_id in pool.targets
-               if by_id[mlbam_id].position in DRAFTED_NEEDS.get(club, set())
-               and mlbam_id not in hitters_with_rows]
-
-    assert missing == []
 
 
 def test_the_pipelines_code_names_no_committed_club():
@@ -212,7 +205,7 @@ def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baseline
         (sources.person(player_id, "Test", player_id)
          .batting(player_id, 2025, **stats)
          .savant_batting(player_id, 2026, **stats))
-    snapshot, _ = build(sources.write(), tmp_path / "out", clubs=[],
+    snapshot, _ = build(sources.write(), tmp_path / "out", clubs=[], rows_json="[]",
                         built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
 
     assert (snapshot.backtest.last_season_repeated,

@@ -59,9 +59,10 @@ class GitRepo:
             raise RefreshStopped(f"CI hasn't finished on {branch}, so no PR was opened: {url}")
         return CiRun(passed=conclusion == "completed success", url=url)
 
-    def open_pull_request(self, branch: str, title: str, body: str) -> str:
+    def open_pull_request(self, branch: str, title: str, body: str, *, draft: bool) -> str:
         url = self._run("gh", "pr", "create", "--base", "main", "--head", branch,
-                        "--title", title, "--body-file", "-", stdin=body)
+                        "--title", title, "--body-file", "-", *(["--draft"] if draft else []),
+                        stdin=body)
         return url.splitlines()[-1]
 
     def delete_branch(self, branch: str) -> None:

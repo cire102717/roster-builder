@@ -7,12 +7,12 @@ import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { FAKE_POOL } from './fake-pool.ts'
+import { everyoneTargeted } from './fake-pool.ts'
 
 /** A snapshot with no hitters, league or backtest, for pages that show none of them: the
  * frame every page shares, and the /design style guide. */
 export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
-  schema_version: 13,
+  schema_version: 14,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [],
@@ -32,10 +32,15 @@ export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
   backtest: null,
 }
 
-/** Renders the app at `path`, serving `snapshot` for `club`, with the club's `pool`. `url` gives
- * the page's URL as it stands, the link a reader would copy, and `back` is the browser's Back
- * button. */
-export function renderRoute(path: string, snapshot: Snapshot, club: ClubProfile = FAKE_CLUB, pool: Pool = FAKE_POOL) {
+/** Renders the app at `path`, serving `snapshot` for `club`, with the club's `pool`: unless it's
+ * given, one whose targets are every hitter in `snapshot`. `url` gives the page's URL as it stands,
+ * the link a reader would copy, and `back` is the browser's Back button. */
+export function renderRoute(
+  path: string,
+  snapshot: Snapshot,
+  club: ClubProfile = FAKE_CLUB,
+  pool: Pool = everyoneTargeted(snapshot),
+) {
   const history = createMemoryHistory({ initialEntries: [path] })
   render(<RouterProvider router={createAppRouter({ snapshot, club, pool, history })} />)
   return { url: () => history.location.href, back: () => history.back() }

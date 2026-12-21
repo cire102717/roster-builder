@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from roster_pipeline import build
 from roster_pipeline.build import WRITTEN_FILES
-from roster_pipeline.models import ClubProfile, Pool, PositionalNeed
+from roster_pipeline.models import ClubProfile, Contract, Pool, PositionalNeed
 from roster_pipeline.refresh import CiRun, RefreshStopped, refresh
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -28,9 +28,13 @@ CLUBS = [FAKE_CLUB, SECOND_CLUB]
 
 def built(sources: SourceFiles, data_dir: Path, *, clubs: Sequence[ClubProfile] = (),
           built_at: datetime = COMMITTED_AT) -> BuiltSnapshot:
-    """The build of `sources` into `data_dir`, for `clubs`. Unless a test is about the clubs'
-    pools, it's for none: the rest of the summary is the same for every club."""
-    build(sources.write(), data_dir, clubs=clubs, built_at=built_at, pipeline_sha=PIPELINE_SHA)
+    """The build of `sources` into `data_dir`, for `clubs`, with no contract rows, which a
+    refresh reads from `data_dir` too. Unless a test is about the clubs' pools, it's for none:
+    the rest of the summary is the same for every club."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "contracts.json").write_text("[]")
+    build(sources.write(), data_dir, clubs=clubs, rows_json="[]", built_at=built_at,
+          pipeline_sha=PIPELINE_SHA)
     return BuiltSnapshot.read(data_dir, clubs)
 
 
@@ -68,6 +72,13 @@ def with_ben_slugging(sources: SourceFiles) -> SourceFiles:
     return sources.savant_batting("baker01", 2026, G=155, AB=560, H=200, HR=50, BB=100)
 
 
+def with_a_rookie(sources: SourceFiles) -> SourceFiles:
+    """The sources with Rio Rookie, MLBAM ID 800123, added: a 2026 debut, too few PA to be a
+    regular, so no club's pool changes."""
+    return (sources.not_in_lahman("Rio", "Rookie", mlbam_id=800123)
+            .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15))
+
+
 def projecting(built_snapshot: BuiltSnapshot,
                first_season: dict[int, tuple[float, float]]) -> BuiltSnapshot:
     """The snapshot with each listed hitter's first projected season set to the
@@ -93,6 +104,22 @@ def pooling(built_snapshot: BuiltSnapshot,
         for name, (needs, targets) in pools.items()})
 
 
+def contracting(built_snapshot: BuiltSnapshot, mlbam_ids: set[int]) -> BuiltSnapshot:
+    """The snapshot with each listed hitter, by MLBAM ID, carrying a contract row's contract, as a
+    free agent, and no one else."""
+    snapshot = built_snapshot.snapshot.model_copy(deep=True)
+    for hitter in snapshot.hitters:
+        hitter.contract = Contract.model_validate({
+            "team": None,
+            "terms": {"kind": "free agent",
+                      "sources": [{"title": f"{hitter.name} is a free agent",
+                                   "publisher": "The Daily Example",
+                                   "url": f"https://news.example.com/{hitter.mlbam_id}",
+                                   "published": "2026-12-01"}]},
+        }) if hitter.mlbam_id in mlbam_ids else None
+    return replace(built_snapshot, snapshot=snapshot)
+
+
 def scoring(built_snapshot: BuiltSnapshot, **backtest) -> BuiltSnapshot:
     """The snapshot with its backtest's results set to those given."""
     snapshot = built_snapshot.snapshot.model_copy(
@@ -111,6 +138,7 @@ class PullRequest:
     branch: str
     title: str
     body: str
+    draft: bool
 
 
 class FakeRepo:
@@ -127,6 +155,8 @@ class FakeRepo:
         # The files committed to the branch pushed.
         self.committed: list[Path] = []
         self.deleted: list[str] = []
+        # The branches CI ran on.
+        self.ci_runs: list[str] = []
         self.pull_requests: list[PullRequest] = []
 
     def check_ready(self) -> None:
@@ -140,12 +170,13 @@ class FakeRepo:
 
     def run_ci(self, branch: str) -> CiRun:
         self._step("run_ci")
+        self.ci_runs.append(branch)
         return CiRun(passed=self.ci_passes,
                      url="https://github.com/owner/repo/actions/runs/1")
 
-    def open_pull_request(self, branch: str, title: str, body: str) -> str:
+    def open_pull_request(self, branch: str, title: str, body: str, *, draft: bool) -> str:
         self._step("open_pull_request")
-        self.pull_requests.append(PullRequest(branch, title, body))
+        self.pull_requests.append(PullRequest(branch, title, body, draft))
         return "https://github.com/owner/repo/pull/50"
 
     def delete_branch(self, branch: str) -> None:
@@ -192,7 +223,9 @@ def test_a_hitter_new_to_the_snapshot_is_listed_as_added(tmp_path):
 def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_added_and_removed(
         tmp_path):
     names = ["Ann Abel", "Ben Baker", "Cal Cobb"]
-    sample = built(hitters(tmp_path / "raw", names), tmp_path / "data")
+    # Every target has a row, before the refresh and after it.
+    sample = contracting(built(hitters(tmp_path / "raw", names), tmp_path / "data"),
+                         {600001, 600002, 600003})
     committed = pooling(sample, {"Bayport Gulls": ([("1B", 0.0, 0.75)], {600001}),
                                  "Riverton Otters": ([("C", 0.8, 2.2)], {600001, 600002})})
     refreshed = pooling(sample, {"Bayport Gulls": ([("1B", 0.0, 0.75)], {600001}),
@@ -207,7 +240,8 @@ def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
         "| 1B | 0.0 against 0.75 | 0.0 against 0.75 |",
-        "1 target, as before: none added and none removed. Each target needs a contract row.",
+        "1 target, as before: none added and none removed.",
+        "No contract rows to add or remove.",
     ]
     assert section(summary, "Riverton Otters: positional needs and the pool") == [
         "2 positional needs, up from 1. Each is the club's best 2027 Projected WAR (approx.) "
@@ -216,11 +250,36 @@ def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_
         "| --- | --- | --- |",
         "| C | 0.8 against 2.2 | 0.9 against 2.2 |",
         "| 1B | not a need | 0.0 against 0.75 |",
-        "2 targets, as before: 1 added and 1 removed. Each target needs a contract row.",
+        "2 targets, as before: 1 added and 1 removed.",
         "Added:",
         "- Cal Cobb (MLBAM 600003)",
         "Removed:",
         "- Ann Abel (MLBAM 600001)",
+        "No contract rows to add or remove.",
+    ]
+
+
+def test_each_clubs_section_lists_the_contract_rows_to_add_and_remove(tmp_path):
+    # The rows are unchanged. Cal Cobb joins the first club's pool, with no row. Dee Dunn leaves
+    # it and is no club's target now, so his row goes. Ann Abel leaves it too, but she's still
+    # the second club's target, so her row stays.
+    names = ["Ann Abel", "Ben Baker", "Cal Cobb", "Dee Dunn"]
+    sample = contracting(built(hitters(tmp_path / "raw", names), tmp_path / "data"),
+                         {600001, 600002, 600004})
+    committed = pooling(sample, {"Bayport Gulls": ([], {600001}),
+                                 "Riverton Otters": ([], {600001, 600002, 600004})})
+    refreshed = pooling(sample, {"Bayport Gulls": ([], {600001}),
+                                 "Riverton Otters": ([], {600002, 600003})})
+
+    summary = diff_summary(committed, refreshed)
+
+    assert section(summary, "Bayport Gulls: positional needs and the pool")[-1] == (
+        "No contract rows to add or remove.")
+    assert section(summary, "Riverton Otters: positional needs and the pool")[-4:] == [
+        "Contract rows to add:",
+        "- Cal Cobb (MLBAM 600003)",
+        "Contract rows to remove, as no club's target:",
+        "- Dee Dunn (MLBAM 600004)",
     ]
 
 
@@ -386,7 +445,7 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 13 | 13 |",
+        "| Schema version | 14 | 14 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",
@@ -427,10 +486,11 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
 
     assert url == "https://github.com/owner/repo/pull/50"
     [pull_request] = repo.pull_requests
-    assert (pull_request.branch, pull_request.title) == (
-        REFRESH_BRANCH, "data: refresh the snapshot, built 2026-12-11",
+    assert (pull_request.branch, pull_request.title, pull_request.draft) == (
+        REFRESH_BRANCH, "data: refresh the snapshot, built 2026-12-11", False,
     )
-    assert (repo.pushed, repo.deleted, repo.on_main) == ([REFRESH_BRANCH], [], True)
+    assert (repo.pushed, repo.ci_runs, repo.deleted, repo.on_main) == (
+        [REFRESH_BRANCH], [REFRESH_BRANCH], [], True)
     body = pull_request.body.splitlines()
     assert body[0] == ("Refreshed with `uv run refresh-snapshot`. CI passed on this commit "
                        "before the PR opened: https://github.com/owner/repo/actions/runs/1")
@@ -453,20 +513,46 @@ def test_a_refresh_commits_every_clubs_pool_and_summarizes_each(tmp_path):
                               data_dir / "clubs" / "RIV" / "pool.json",
                               data_dir / "clubs" / "BAY" / "pool.json"]
     [pull_request] = repo.pull_requests
-    assert section(pull_request.body, "Riverton Otters: positional needs and the pool")[-3:] == [
-        "1 target, up from none: 1 added and none removed. Each target needs a contract row.",
+    assert section(pull_request.body, "Riverton Otters: positional needs and the pool")[-5:] == [
+        "1 target, up from none: 1 added and none removed.",
         "Added:",
         "- Ben Baker (MLBAM 600002)",
+        "Contract rows to add:",
+        "- Ben Baker (MLBAM 600002)",
     ]
-    assert section(pull_request.body, "Bayport Gulls: positional needs and the pool")[-1] == (
-        "0 targets, as before: none added and none removed. Each target needs a contract row.")
+    assert section(pull_request.body, "Bayport Gulls: positional needs and the pool")[-2:] == [
+        "0 targets, as before: none added and none removed.",
+        "No contract rows to add or remove.",
+    ]
+
+
+def test_a_refresh_whose_pools_and_rows_disagree_opens_a_draft_pr_without_running_ci(tmp_path):
+    # Ben Baker becomes the first fake club's target, with no row yet. CI fails until the rows
+    # agree with the pools, and they're drafted on the refresh's own branch (ADR-0009).
+    data_dir = tmp_path / "data"
+    built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
+    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    repo = FakeRepo()
+
+    url = refresh(sources, data_dir, repo, clubs=CLUBS, built_at=REFRESHED_AT,
+                  pipeline_sha=PIPELINE_SHA)
+
+    assert url == "https://github.com/owner/repo/pull/50"
+    [pull_request] = repo.pull_requests
+    assert (pull_request.branch, pull_request.draft) == (REFRESH_BRANCH, True)
+    assert (repo.pushed, repo.ci_runs, repo.deleted, repo.on_main) == (
+        [REFRESH_BRANCH], [], [], True)
+    assert pull_request.body.splitlines()[0] == (
+        "Refreshed with `uv run refresh-snapshot`. It's a draft because the clubs' pools and the "
+        "contract rows disagree, so CI fails until they agree. Add and remove the rows each "
+        "club's section lists on this branch, then rebuild with `uv run build-snapshot`.")
 
 
 def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):
     data_dir = tmp_path / "data"
     built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
     committed = committed_files(data_dir)
-    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    sources = with_a_rookie(two_clubs(tmp_path / "raw")).write()
     repo = FakeRepo(ci_passes=False)
 
     with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-091500, so "
@@ -541,7 +627,7 @@ def test_anything_going_wrong_after_the_build_leaves_no_branch_and_the_committed
     data_dir = tmp_path / "data"
     built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
     committed = committed_files(data_dir)
-    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    sources = with_a_rookie(two_clubs(tmp_path / "raw")).write()
     repo = FakeRepo(failing={failing_step: failure})
 
     with pytest.raises(type(failure)):

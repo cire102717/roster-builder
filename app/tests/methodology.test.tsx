@@ -11,7 +11,7 @@ import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 13,
+  schema_version: 14,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -324,7 +324,7 @@ test("the methodology page's count of regulars follows the snapshot", async () =
   expect(section.textContent).toContain("Fielding is ranked among fielders only: the 1 regular who isn't a DH.")
 })
 
-test("the methodology page says where each hitter's 2026 team comes from, and which a traded one shows", async () => {
+test("the methodology page says where each hitter's team comes from: a target's contract row, or for anyone else Savant's 2026 file", async () => {
   // Two hitters Savant's baserunning file leaves out, and one of the club's own. The page is
   // served for the fake club, the Riverton Otters.
   await openMethodology({
@@ -337,17 +337,19 @@ test("the methodology page says where each hitter's 2026 team comes from, and wh
     ],
   })
 
-  const section = screen.getByRole('region', { name: "Each hitter's 2026 team" })
+  const section = screen.getByRole('region', { name: "Each hitter's team" })
   for (const sentence of [
-    "A hitter's 2026 team is the one Savant's 2026 baserunning file lists them under. Savant's batting file " +
-      "doesn't give one.",
+    "A target's team is the one their contract row gives as of the lockout, from the reports it cites, and a free " +
+      'agent shows as Free agent.',
+    "Anyone else's is their 2026 team, the one Savant's 2026 baserunning file lists them under. Savant's batting " +
+      "file doesn't give one.",
     'Savant lists a hitter traded during the season under the last team they batted for, so they show the team ' +
       'they were traded to.',
-    "It's their team at the end of 2026, not now. A free agent has left theirs since, and a hitter traded since " +
-      'still shows the team they were traded from.',
-    "2 of the 4 hitters on the board aren't in the baserunning file, none with more than 52 PA in 2026, so their " +
-      'team shows as Unknown.',
-    'Hitters Savant lists under RIV, the Riverton Otters, are marked (ours) on the board.',
+    "That's their team at the end of 2026, not now, so a hitter who isn't a target and was traded since still " +
+      'shows the team they were traded from.',
+    "2 of the 4 hitters on the board aren't targets and aren't in the baserunning file, none with more than 52 PA " +
+      'in 2026, so their team shows as Unknown.',
+    'Hitters on RIV, the Riverton Otters, are marked (ours) on the board.',
   ]) {
     expect(section.textContent).toContain(sentence)
   }
@@ -356,24 +358,24 @@ test("the methodology page says where each hitter's 2026 team comes from, and wh
 test("the methodology page's count of hitters without a team follows the snapshot", async () => {
   await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'SS', 600), hitterWith(2, 'DH', 12, null)] })
 
-  expect(screen.getByRole('region', { name: "Each hitter's 2026 team" }).textContent).toContain(
-    "1 of the 2 hitters on the board isn't in the baserunning file, with 12 PA in 2026, so their team shows as " +
-      'Unknown.',
+  expect(screen.getByRole('region', { name: "Each hitter's team" }).textContent).toContain(
+    "1 of the 2 hitters on the board isn't a target and isn't in the baserunning file, with 12 PA in 2026, so " +
+      'their team shows as Unknown.',
   )
   cleanup()
 
   await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'DH', 12, null)] })
 
-  expect(screen.getByRole('region', { name: "Each hitter's 2026 team" }).textContent).toContain(
-    "1 of the 1 hitter on the board isn't in the baserunning file, with 12 PA in 2026, so their team shows as " +
-      'Unknown.',
+  expect(screen.getByRole('region', { name: "Each hitter's team" }).textContent).toContain(
+    "1 of the 1 hitter on the board isn't a target and isn't in the baserunning file, with 12 PA in 2026, so " +
+      'their team shows as Unknown.',
   )
   cleanup()
 
   await openMethodology({ ...SAMPLE, hitters: [hitterWith(1, 'SS', 600)] })
 
-  const section = screen.getByRole('region', { name: "Each hitter's 2026 team" })
-  expect(section.textContent).toContain('Every hitter on the board is in the baserunning file.')
+  const section = screen.getByRole('region', { name: "Each hitter's team" })
+  expect(section.textContent).toContain('Every hitter on the board is a target or in the baserunning file.')
   expect(section.textContent).not.toContain('Unknown')
 })
 
@@ -403,7 +405,8 @@ test('the methodology page explains positional needs, the upgrade margin and the
     "A target is a regular who isn't on the club, at a positional need, and projects at least 1.5 Projected WAR " +
       "(approx.) more than the club's best there in 2027: an upgrade. The pool is the targets. The margin keeps " +
       'it small enough to curate a contract for each target by hand.',
-    'Until contracts exist, a hitter is on the club when Savant lists them under RIV, the Riverton Otters, in 2026.',
+    'A hitter is on the club when Savant lists them under RIV, the Riverton Otters, in 2026, or when their ' +
+      'contract row puts them on it as of the lockout. The board starts from the pool, and All hitters widens it.',
     'This snapshot has 2 positional needs, C and RF, and 1 target.',
     "The needs rest on the club's 2026 roster. Its moves since the 2026 season aren't in the snapshot, so a need " +
       "it has filled since still shows, and one it has opened since doesn't.",
@@ -526,6 +529,7 @@ function hitterWith(
 ): Hitter {
   return {
     mlbam_id,
+    contract: null,
     lahman_id: null,
     name: `Hitter ${mlbam_id}`,
     position,

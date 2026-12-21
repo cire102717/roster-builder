@@ -2,7 +2,7 @@
  * link carries it, and the columns it can be sorted by. What each column's cells show is the
  * board's own. */
 
-import { type BoardLink, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
+import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { firstProjectedSeason } from './marcel.ts'
@@ -10,6 +10,7 @@ import { matchesName } from './name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from './positions.ts'
 import type { HitterSeason } from './snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.ts'
+import { type BoardTeam, boardTeam } from './teams.ts'
 
 /** One column of the board: its header, and how it orders hitters. */
 export interface Column {
@@ -71,38 +72,38 @@ const POSITION: Column = {
   reads: { ascending: 'C to DH', descending: 'DH to C' },
 }
 
-/** Hitters by the team Savant lists them under in `season`, A to Z. A hitter Savant lists
- * under no team sorts after Z. */
-function teamColumn(season: number): Column {
-  const label = `${season} team`
-  return {
-    id: 'team',
-    label,
-    name: label,
-    compare: (a, b) =>
-      a.team === null || b.team === null
-        ? Number(a.team === null) - Number(b.team === null)
-        : a.team.localeCompare(b.team, 'en'),
-    first: 'ascending',
-    reads: { ascending: 'A to Z', descending: 'Z to A' },
-  }
+/** Hitters by their team as the board shows it, A to Z, then the free agents, then the hitters
+ * with no contract whom Savant lists under no team. */
+const TEAM: Column = {
+  id: 'team',
+  label: 'Team',
+  name: 'team',
+  compare: (a, b) => {
+    const [first, second] = [boardTeam(a), boardTeam(b)]
+    if (first.kind === 'team' && second.kind === 'team') return first.abbreviation.localeCompare(second.abbreviation, 'en')
+    return TEAM_ORDER[first.kind] - TEAM_ORDER[second.kind]
+  },
+  first: 'ascending',
+  reads: { ascending: 'A to Z', descending: 'Z to A' },
 }
 
+/** Where each kind of team sorts, A to Z: teams, then free agents, then the unknown. */
+const TEAM_ORDER: Record<BoardTeam['kind'], number> = { team: 0, 'free agent': 1, unknown: 2 }
+
 /** The board's columns for a snapshot of `latestSeason`: each hitter's name and position;
- * their team in that season, which both views show after their position; Projected WAR
- * (approx.) for the season after, which both views show and the board is ranked by until
- * another column is chosen; each view's columns; and every column it can be sorted by. */
+ * their team, which both views show after their position; Projected WAR (approx.) for the
+ * season after, which both views show and the board is ranked by until another column is
+ * chosen; each view's columns; and every column it can be sorted by. */
 export function boardColumns(latestSeason: number) {
   const projectedSeason = firstProjectedSeason(latestSeason)
-  const team = teamColumn(latestSeason)
   const war = warColumn(projectedSeason)
   const projectionView = [war, ...projectionColumns(projectedSeason)]
   const seasonView = [war, ...seasonColumns(latestSeason)]
-  const sortable = [NAME, POSITION, team, ...projectionView, ...seasonView]
+  const sortable = [NAME, POSITION, TEAM, ...projectionView, ...seasonView]
   return {
     name: NAME,
     position: POSITION,
-    team,
+    team: TEAM,
     war,
     projectionView,
     seasonView,
@@ -118,16 +119,16 @@ export function boardColumns(latestSeason: number) {
 export const SORTS: ReadonlySet<string> = new Set(boardColumns(0).sortable.map(({ id }) => id))
 
 /** The hitters to list for `search`, in order; how many hitters are at each position; and the
- * column they're sorted by, and which way. Unless `search` says otherwise, that's Projected WAR
- * (approx.), and a column's own first way. Shortlist only lists the pinned hitters in that
- * order too, rather than the order they were pinned in. The positional-need filter and pool
- * only go by the club's `clubPool`. */
+ * column they're sorted by, and which way. Unless `search` says otherwise, the hitters are the
+ * club's targets, in its `clubPool`, and they're sorted by Projected WAR (approx.), a column's own
+ * first way. Shortlist only lists the pinned hitters in that order too, rather than the order
+ * they were pinned in. The positional-need filter goes by the club's `clubPool` too. */
 export function listHitters(
   snapshot: Snapshot,
   clubPool: Pool,
   search: BoardLink,
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
-  const { q = '', position, minAge, maxAge, minPa, need, pool, shortlistOnly, shortlist = [] } = search
+  const { q = '', position, minAge, maxAge, minPa, need, all, contract, shortlistOnly, shortlist = [] } = search
   const needs = new Set(clubPool.positional_needs.map((positionalNeed) => positionalNeed.position))
   const targets = new Set(clubPool.targets)
   const pinnedIds = new Set(shortlist)
@@ -143,7 +144,8 @@ export function listHitters(
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
-      (pool === undefined || targets.has(hitter.mlbam_id)) &&
+      (all === true || targets.has(hitter.mlbam_id)) &&
+      (contract === undefined || contractFilter(hitter) === contract) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
@@ -156,6 +158,13 @@ export function listHitters(
     sort,
     direction,
   }
+}
+
+/** Which of the contract filter's choices lists `hitter`, if either does: none for a hitter with
+ * no contract, who isn't any club's target. */
+function contractFilter(hitter: Hitter): ContractFilter | undefined {
+  if (hitter.contract === null) return undefined
+  return hitter.contract.terms.kind === 'free agent' ? 'free-agent' : 'under-contract'
 }
 
 /** Whether `value` is from `min` to `max`. Either can be left open; when neither is, so is

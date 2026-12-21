@@ -35,10 +35,12 @@ expect() {
 }
 
 # The clubs: the build's own, as committed, and the test club. The test club's folder is
-# TEST, which no club's can be: Savant's abbreviations are two or three letters.
+# TEST, which no club's can be: Savant's abbreviations are two or three letters. Beside them is
+# the snapshot every club's build shares, as committed, which the test club's profile isn't in.
 clubs="$fixtures/clubs"
 mkdir -p "$clubs/$club" "$clubs/TEST"
 cp "$here/../../data/clubs/$club/club.json" "$clubs/$club/club.json"
+cp "$here/../../data/snapshot.json" "$fixtures/snapshot.json"
 cat > "$clubs/TEST/club.json" <<'EOF'
 {
   "name": "Testville Herons",
@@ -134,6 +136,38 @@ own_url=$(jq -r '[.. | strings | select(test("^https?://"))][0]' "$clubs/$club/c
 jq --arg url "$own_url" '.payroll_room.source.url = $url' "$clubs/TEST/club.json" > "$shared/TEST/club.json"
 expect pass "fixture: the build cites a URL of its own club's" grep -rqF "$own_url" "$build"
 expect pass "a URL the build's own club cites too passes" bash "$guard" "$build" "$shared"
+
+# The guard reads the snapshot beside the clubs.
+no_snapshot="$fixtures/no-snapshot/clubs"
+mkdir -p "$no_snapshot"
+cp -R "$clubs/$club" "$clubs/TEST" "$no_snapshot/"
+expect fail "clubs with no snapshot beside them fail" bash "$guard" "$build" "$no_snapshot"
+
+# Every club's build has the snapshot, so what it holds isn't another club's profile, such as
+# the test club's name, or the URL its payroll room cites, in the title or link of a report a
+# contract row cites. Its profile still gives itself away by the other URL it cites.
+in_snapshot="$fixtures/in-snapshot"
+mkdir -p "$in_snapshot"
+cp -R "$clubs" "$in_snapshot/clubs"
+cat > "$in_snapshot/snapshot.json" <<'EOF'
+{"hitters": [{"contract": {"team": {"sources": [
+  {"title": "Rally sinks the Testville Herons", "url": "https://www.example.com/herons/payroll-2027"}
+]}}}]}
+EOF
+expect pass "the test club's name, when the snapshot holds it too, passes" \
+  bash "$guard" "$(with_script snapshot-name ';const title="Rally sinks the Testville Herons";')" "$in_snapshot/clubs"
+expect pass "a URL the test club cites, when the snapshot holds it too, passes" \
+  bash "$guard" "$(with_script snapshot-url ';const url="https://www.example.com/herons/payroll-2027";')" "$in_snapshot/clubs"
+expect fail "the test club's whole profile fails, though the snapshot holds its name" \
+  bash "$guard" "$(with_script snapshot-profile ";const club=$(cat "$clubs/TEST/club.json");")" "$in_snapshot/clubs"
+
+# A snapshot that holds every name and URL the test club's profile cites leaves nothing to look
+# for, so a clean result would mean nothing.
+everything="$fixtures/everything-in-snapshot"
+mkdir -p "$everything"
+cp -R "$clubs" "$everything/clubs"
+cp "$clubs/TEST/club.json" "$everything/snapshot.json"
+expect fail "a snapshot that holds all of the test club's profile fails" bash "$guard" "$build" "$everything/clubs"
 
 # A broken guard: a grep that never finds anything.
 mkdir "$fixtures/bin"
