@@ -1,19 +1,19 @@
-"""Seam 1: the contract check, on contract rows and snapshot hitters written by hand. Each problem
-names the row it's in, so one run of the check lists everything to fix."""
+"""Seam 1: the contract check, on contract rows, snapshot hitters and clubs' pools written by hand.
+Each problem names the row it's in, so one run of the check lists everything to fix."""
 
 import json
 from collections.abc import Sequence
 
 from roster_pipeline.contracts import contract_row_problems
-from roster_pipeline.models import Hitter
+from roster_pipeline.models import Hitter, Pool
 
 # The latest season, and the first projected one after it.
 SEASON = 2026
 
 
-def hitter(mlbam_id: int, name: str, *, target: bool = True, team: str | None = "BOS") -> Hitter:
-    """A hitter with only what the check reads picked: their MLBAM ID, name and team, and whether
-    they're a target. They're projected for 2027–28. The rest is filler, the same for all."""
+def hitter(mlbam_id: int, name: str, *, team: str | None = "BOS") -> Hitter:
+    """A hitter with only what the check reads picked: their MLBAM ID, name and team. They're
+    projected for 2027–28. The rest is filler, the same for all."""
     counts = dict(ab=540, r=70, h=140, doubles=28, triples=3, hr=20, rbi=70, sb=10, cs=3, bb=50,
                   so=120, ibb=3, hbp=6, sh=1, sf=4, gidp=10)
     projected = {"age": 28, "pa": 580.0, "woba": 0.318,
@@ -29,8 +29,12 @@ def hitter(mlbam_id: int, name: str, *, target: bool = True, team: str | None = 
             "fielding_runs_per_full_season": 0.0,
             "seasons": [{"season": season, **projected} for season in (SEASON + 1, SEASON + 2)],
         },
-        "target": target,
     })
+
+
+def pool(*targets: int) -> Pool:
+    """A club's pool with the targets given, by MLBAM ID. The check doesn't read its needs."""
+    return Pool(positional_needs=[], targets=sorted(targets))
 
 
 def report(slug: str) -> dict:
@@ -39,9 +43,12 @@ def report(slug: str) -> dict:
             "url": f"https://news.example.com/{slug}", "published": "2026-12-01"}
 
 
-def check(*rows: dict, hitters: list[Hitter]) -> list[str]:
-    """The problems the check finds in `rows`, written as the rows file is."""
-    return contract_row_problems(json.dumps(list(rows)), hitters)
+def check(*rows: dict, hitters: list[Hitter], pools: list[Pool] | None = None) -> list[str]:
+    """The problems the check finds in `rows`, written as the rows file is, against the
+    clubs' `pools`: unless they're given, one club whose targets are all of `hitters`."""
+    if pools is None:
+        pools = [pool(*(hitter.mlbam_id for hitter in hitters))]
+    return contract_row_problems(json.dumps(list(rows)), hitters, pools)
 
 
 def test_well_formed_rows_for_targets_have_no_problems():
@@ -80,11 +87,14 @@ def free_agent(mlbam_id: int, name: str) -> dict:
             "contract": {"kind": "free agent", "sources": [report(f"{mlbam_id}-free-agent")]}}
 
 
-def test_a_row_for_a_hitter_who_isnt_a_target_is_a_problem():
-    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper", target=False)]
+def test_a_row_for_any_clubs_target_passes_and_a_row_for_no_clubs_target_is_a_problem():
+    # One club's target is Sam Slugger, and the other club's is Pat Slapper. Lee Leadoff is
+    # neither's.
+    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff")]
 
-    assert check(free_agent(1, "Sam Slugger"), free_agent(2, "Pat Slapper"), hitters=hitters) == [
-        "Row 2, Pat Slapper (2): they aren't a target in the snapshot.",
+    assert check(free_agent(1, "Sam Slugger"), free_agent(2, "Pat Slapper"),
+                 free_agent(3, "Lee Leadoff"), hitters=hitters, pools=[pool(1), pool(2)]) == [
+        "Row 3, Lee Leadoff (3): they aren't any club's target.",
     ]
 
 
@@ -115,16 +125,15 @@ def test_a_second_row_for_the_same_hitter_is_a_problem():
 
 
 def test_a_malformed_row_is_a_problem_and_the_other_rows_are_still_checked():
-    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff",
-                                                                          target=False)]
+    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff")]
     misspelled = free_agent(2, "Pat Slapper")
     misspelled["contract"]["source"] = misspelled["contract"].pop("sources")
 
     assert check(free_agent(1, "Sam Slugger"), misspelled, free_agent(3, "Lee Leadoff"),
-                 hitters=hitters) == [
+                 hitters=hitters, pools=[pool(1, 2)]) == [
         "Row 2, Pat Slapper (2): contract.free agent.sources: Field required.",
         "Row 2, Pat Slapper (2): contract.free agent.source: Extra inputs are not permitted.",
-        "Row 3, Lee Leadoff (3): they aren't a target in the snapshot.",
+        "Row 3, Lee Leadoff (3): they aren't any club's target.",
     ]
 
 

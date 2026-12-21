@@ -1,11 +1,26 @@
 """The clubs: each a folder in the clubs directory, named by the club's abbreviation and holding
-its club profile."""
+its club profile, which is written by hand, and its pool, which the pipeline builds."""
 
 from pathlib import Path
 
-from roster_pipeline.models import ClubProfile
+from roster_pipeline.models import ClubProfile, Pool
 
+# The clubs directory, in the data directory.
+CLUBS_FOLDER = "clubs"
 PROFILE_FILE = "club.json"
+POOL_FILE = "pool.json"
+
+
+def pool_file(data_dir: Path, abbreviation: str) -> Path:
+    """Where the pool of the club with this abbreviation is, under the data directory
+    `data_dir`: in the club's folder."""
+    return data_dir / CLUBS_FOLDER / abbreviation / POOL_FILE
+
+
+def read_pool(data_dir: Path, abbreviation: str) -> Pool:
+    """The pool of the club with this abbreviation, under the data directory `data_dir`, checked
+    against its model."""
+    return Pool.model_validate_json(pool_file(data_dir, abbreviation).read_text())
 
 
 def read_clubs(clubs_dir: Path) -> list[ClubProfile]:
@@ -20,24 +35,3 @@ def read_clubs(clubs_dir: Path) -> list[ClubProfile]:
                              f"abbreviation.")
         clubs.append(club)
     return clubs
-
-
-def only_club(clubs_dir: Path) -> ClubProfile:
-    """The one club the build serves. The snapshot holds that club's needs and targets until
-    each club has its own pool (#108)."""
-    clubs = read_clubs(clubs_dir)
-    if len(clubs) != 1:
-        raise ValueError(f"The build serves one club until each club has its own pool (#108). "
-                         f"{_name_the_clubs(clubs)}")
-    return clubs[0]
-
-
-def _name_the_clubs(clubs: list[ClubProfile]) -> str:
-    """A sentence naming the clubs there are, when there's none or several, listed the way the
-    app lists them."""
-    abbreviations = [club.abbreviation for club in clubs]
-    if not abbreviations:
-        return "There are no clubs."
-    if len(abbreviations) == 2:
-        return f"The clubs are {abbreviations[0]} and {abbreviations[1]}."
-    return f"The clubs are {', '.join(abbreviations[:-1])}, and {abbreviations[-1]}."

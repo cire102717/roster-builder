@@ -53,7 +53,7 @@ A hitter with at least 250 PA in the latest season. A hitter with no line for it
 _Avoid_: everyday player, qualified hitter
 
 **Pool**:
-The hitters who meet the pool rules, about 60–80. Each either has a contract on file or is a free agent.
+The hitters who meet the pool rules for a club, about 60–80. Each club has its own, worked out from the snapshot and kept in the club's folder with the positional needs it rests on. Each target either has a contract on file or is a free agent.
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:
@@ -233,7 +233,7 @@ A Brief that failed the citation check after one retry. It is never shown.
 ### Data
 
 **Snapshot**:
-The derived dataset the board serves, built from the sources at one point in time.
+The derived dataset the board serves, built from the sources at one point in time. It's the same for every club.
 _Avoid_: dataset, database, dump
 
 **Provenance manifest**:
@@ -248,7 +248,7 @@ _Avoid_: update, reload, sync
 A comparison of Lahman and Savant counting stats for seasons both sources cover. A refresh fails if they disagree beyond a tolerance.
 
 **Contract check**:
-CI's check that every contract row is well formed, cites its sources and is for a target.
+CI's check that every contract row is well formed, cites its sources and is for some club's target.
 
 **Unmatched player**:
 A player whose IDs can't be linked across sources. Listed in the provenance manifest, never dropped silently.

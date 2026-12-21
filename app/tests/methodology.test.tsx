@@ -2,13 +2,16 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import type { Pool } from '../src/club.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { FAKE_CLUB } from './fake-club.ts'
+import { FAKE_POOL } from './fake-pool.ts'
 import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
 
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 12,
+  schema_version: 13,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -37,7 +40,6 @@ const SAMPLE: Snapshot = {
     ],
   },
   upgrade_margin: 1,
-  positional_needs: [],
   hitters: [],
   backtest: {
     season: 2026,
@@ -376,16 +378,22 @@ test("the methodology page's count of hitters without a team follows the snapsho
 })
 
 test('the methodology page explains positional needs, the upgrade margin and the pool, and says they rest on the 2026 roster', async () => {
-  // A margin other than the real one, so the page has to read it from the snapshot.
-  await openMethodology({
-    ...SAMPLE,
-    upgrade_margin: 1.5,
-    positional_needs: [
-      { position: 'C', club_best: 0, regulars_median: 1.25 },
-      { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
-    ],
-    hitters: [hitterWith(1, 'C', 600), { ...hitterWith(2, 'RF', 600), target: true }, hitterWith(3, 'SS', 600)],
-  })
+  // A margin other than the real one, so the page has to read it from the snapshot, and the
+  // needs and the target count from the club's pool.
+  await openMethodology(
+    {
+      ...SAMPLE,
+      upgrade_margin: 1.5,
+      hitters: [hitterWith(1, 'C', 600), hitterWith(2, 'RF', 600), hitterWith(3, 'SS', 600)],
+    },
+    {
+      positional_needs: [
+        { position: 'C', club_best: 0, regulars_median: 1.25 },
+        { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
+      ],
+      targets: [2],
+    },
+  )
 
   const section = screen.getByRole('region', { name: 'Positional needs and the pool' })
   for (const sentence of [
@@ -522,7 +530,6 @@ function hitterWith(
     name: `Hitter ${mlbam_id}`,
     position,
     team,
-    target: false,
     seasons:
       pa === null
         ? []
@@ -535,7 +542,7 @@ function hitterWith(
 }
 
 /** Renders the app at the methodology page's URL, and waits for the page. */
-function openMethodology(snapshot: Snapshot) {
-  renderRoute('/methodology', snapshot)
+function openMethodology(snapshot: Snapshot, pool: Pool = FAKE_POOL) {
+  renderRoute('/methodology', snapshot, FAKE_CLUB, pool)
   return screen.findByRole('heading', { level: 1, name: 'Methodology' })
 }

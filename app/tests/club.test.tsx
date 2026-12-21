@@ -1,19 +1,23 @@
 /** Seam 4: the frame every page shares, rendered for a club from its club profile. */
 
 import { cleanup, screen } from '@testing-library/react'
-import { profile } from 'virtual:club'
+import { pool, profile } from 'virtual:club'
 import { expect, expectTypeOf, test } from 'vitest'
-import type { ClubProfile } from '../src/club.ts'
+import type { ClubProfile, Pool } from '../src/club.ts'
 import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
+import { FAKE_POOL } from './fake-pool.ts'
 import { renderRoute, SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 import { sourceFiles } from './source.ts'
 
-test('the club module gives the club as a club profile, and the tests the fake club', () => {
+test('the club module gives the club as a club profile and its pool as a pool, and the tests the fake club and its pool', () => {
   // Checked by `pnpm typecheck`: an untyped module would let the app read any field.
   expectTypeOf(profile).not.toBeAny()
   expectTypeOf(profile).toEqualTypeOf<ClubProfile>()
+  expectTypeOf(pool).not.toBeAny()
+  expectTypeOf(pool).toEqualTypeOf<Pool>()
   expect(profile).toEqual(FAKE_CLUB)
+  expect(pool).toEqual(FAKE_POOL)
 })
 
 test('the header names the club, in text, with no logo', async () => {

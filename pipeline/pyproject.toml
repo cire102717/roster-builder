@@ -9,6 +9,7 @@ dependencies = [
 
 [project.scripts]
 build-snapshot = "roster_pipeline.cli:main"
+build-pools = "roster_pipeline.cli:pools"
 refresh-snapshot = "roster_pipeline.cli:refresh_snapshot"
 
 [build-system]

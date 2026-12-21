@@ -1,5 +1,7 @@
-"""`build-snapshot` builds the committed snapshot from the raw source files.
-`refresh-snapshot` rebuilds it and opens it as a `data:` PR, once CI has passed on it."""
+"""`build-snapshot` builds the committed snapshot and every club's pool from the raw source files.
+`build-pools` builds every club's pool alone, from the committed snapshot.
+`refresh-snapshot` rebuilds the snapshot and the pools and opens them as a `data:` PR, once CI
+has passed on it."""
 
 import argparse
 import subprocess
@@ -8,36 +10,40 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
-from roster_pipeline.build import WRITTEN_FILES, build
-from roster_pipeline.clubs import only_club
+from roster_pipeline.build import WRITTEN_FILES, build, build_pools
+from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
 from roster_pipeline.git_repo import GitRepo
-from roster_pipeline.models import ClubProfile
+from roster_pipeline.models import Pool
 from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SOURCES = REPO_ROOT / "data" / "raw"
+DATA = REPO_ROOT / "data"
+SOURCES = DATA / "raw"
 # The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
-# only place the club is defined.
-CLUBS_DIR = REPO_ROOT / "data" / "clubs"
+# only place the club is defined, and its pool.
+CLUBS_DIR = DATA / CLUBS_FOLDER
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="build-snapshot",
-        description="Build the snapshot, its JSON Schema and the provenance manifest "
-                    "from the raw source files.",
+        description="Build the snapshot, its JSON Schema, the provenance manifest and every "
+                    "club's pool from the raw source files.",
     )
     _sources_argument(parser)
-    parser.add_argument("--out", type=Path, default=REPO_ROOT / "data",
-                        help="where to write the snapshot, the schemas and the manifest "
-                             "(default: data)")
+    parser.add_argument("--out", type=Path, default=DATA,
+                        help="where to write the snapshot, the schemas and the manifest, and "
+                             "each club's pool under clubs/ (default: data)")
     args = parser.parse_args()
     pipeline_sha = _pipeline_sha()
-    snapshot, manifest = build(args.sources, args.out, club=_club(),
+    clubs = read_clubs(CLUBS_DIR)
+    snapshot, manifest = build(args.sources, args.out, clubs=clubs,
                                built_at=datetime.now(UTC).replace(microsecond=0),
                                pipeline_sha=pipeline_sha)
     *rest, last = WRITTEN_FILES
     print(f"Wrote {', '.join(rest)} and {last} to {args.out}")
+    _print_pools(args.out, {club.abbreviation: read_pool(args.out, club.abbreviation)
+                            for club in clubs})
     print(f"{len(manifest.unmatched)} unmatched players are listed in the manifest")
     check = manifest.overlap_check
     for season in check.seasons:
@@ -56,16 +62,26 @@ def main() -> None:
               "Commit them and build again.")
 
 
+def pools() -> None:
+    argparse.ArgumentParser(
+        prog="build-pools",
+        description="Build every club's pool from the committed snapshot and the club's "
+                    "profile, without the raw source files or a refresh.",
+    ).parse_args()
+    _print_pools(DATA, build_pools(DATA))
+
+
 def refresh_snapshot() -> None:
     parser = argparse.ArgumentParser(
         prog="refresh-snapshot",
-        description="Rebuild the snapshot from the raw source files on a new branch, run CI "
-                    "on it, and open it as a data: PR with the diff summary once CI passes.",
+        description="Rebuild the snapshot and every club's pool from the raw source files on a "
+                    "new branch, run CI on it, and open it as a data: PR with the diff summary "
+                    "once CI passes.",
     )
     _sources_argument(parser)
     args = parser.parse_args()
     try:
-        url = refresh(args.sources, REPO_ROOT / "data", GitRepo(REPO_ROOT), club=_club(),
+        url = refresh(args.sources, DATA, GitRepo(REPO_ROOT), clubs=read_clubs(CLUBS_DIR),
                       built_at=datetime.now(UTC).replace(microsecond=0),
                       pipeline_sha=_pipeline_sha())
     except RefreshStopped as stopped:
@@ -73,9 +89,15 @@ def refresh_snapshot() -> None:
     print(f"Opened {url}")
 
 
-def _club() -> ClubProfile:
-    """The club the build serves, its profile checked against its model."""
-    return only_club(CLUBS_DIR)
+def _print_pools(data_dir: Path, written: dict[str, Pool]) -> None:
+    """Says where each club's pool in `written`, by abbreviation, was written under `data_dir`,
+    and what's in it."""
+    if not written:
+        print(f"There are no clubs in {CLUBS_DIR}, so no pools were written")
+    for abbreviation, pool in written.items():
+        needs = ", ".join(need.position for need in pool.positional_needs) or "none"
+        print(f"Wrote {pool_file(data_dir, abbreviation)}: positional needs {needs}, and "
+              f"{len(pool.targets)} targets")
 
 
 def _sources_argument(parser: argparse.ArgumentParser) -> None:

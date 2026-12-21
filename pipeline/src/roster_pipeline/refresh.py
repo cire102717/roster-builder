@@ -1,12 +1,14 @@
-"""A refresh: rebuild the snapshot from updated sources and open it as a `data:` PR, once CI
-has passed on it, with the diff summary as its description (ADR-0005)."""
+"""A refresh: rebuild the snapshot and every club's pool from updated sources and open them as
+a `data:` PR, once CI has passed on it, with the diff summary as its description (ADR-0005)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
 from roster_pipeline.build import WRITTEN_FILES, build
+from roster_pipeline.clubs import pool_file
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -46,23 +48,25 @@ class Repo(Protocol):
         """Move the checkout back to main. The local branch is kept."""
 
 
-def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, club: ClubProfile,
+def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[ClubProfile],
             built_at: datetime, pipeline_sha: str) -> str:
-    """Rebuild the snapshot in `data_dir` from `sources_dir` for `club` and open it as a
-    `data:` PR.
+    """Rebuild the snapshot in `data_dir` from `sources_dir`, and the pool of each of `clubs`,
+    and open them as a `data:` PR.
     Returns the PR's URL. Whatever stops it before the PR is opened, the checkout ends on
     main with the committed files, and the branch isn't left on GitHub."""
     repo.check_ready()
-    committed = BuiltSnapshot.read(data_dir)
-    committed_files = {name: (data_dir / name).read_bytes() for name in WRITTEN_FILES}
+    committed = BuiltSnapshot.read(data_dir, clubs)
+    paths = [*(data_dir / name for name in WRITTEN_FILES),
+             *(pool_file(data_dir, club.abbreviation) for club in clubs)]
+    committed_files = {path: path.read_bytes() for path in paths}
     try:
         # The build checks every source and writes nothing unless they all pass.
-        build(sources_dir, data_dir, club=club, built_at=built_at, pipeline_sha=pipeline_sha)
+        build(sources_dir, data_dir, clubs=clubs, built_at=built_at, pipeline_sha=pipeline_sha)
     except (ValueError, FileNotFoundError) as error:
         raise RefreshStopped(f"The build stopped, so nothing was pushed.\n{error}") from error
-    refreshed = BuiltSnapshot.read(data_dir)
+    refreshed = BuiltSnapshot.read(data_dir, clubs)
     if _traced(refreshed) == _traced(committed):
-        _put_back(data_dir, committed_files)
+        _put_back(committed_files)
         raise RefreshStopped("The refreshed snapshot and manifest are the same as the "
                              "committed ones, so there's nothing to refresh.")
     # Worked out before anything is pushed, so it can't fail on a branch CI has passed.
@@ -70,7 +74,7 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, club: ClubProfile,
     branch = f"data/refresh-{built_at:%Y-%m-%d-%H%M%S}"
     title = f"data: refresh the snapshot, built {built_at:%Y-%m-%d}"
     try:
-        repo.push_branch(branch, [data_dir / name for name in WRITTEN_FILES], title)
+        repo.push_branch(branch, paths, title)
         ci = repo.run_ci(branch)
         if not ci.passed:
             raise RefreshStopped(f"CI failed on {branch}, so no PR was opened: {ci.url}\n"
@@ -85,20 +89,21 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, club: ClubProfile,
     except BaseException:
         repo.delete_branch(branch)
         repo.switch_to_main()
-        _put_back(data_dir, committed_files)
+        _put_back(committed_files)
         raise
     repo.switch_to_main()
     return url
 
 
-def _put_back(data_dir: Path, committed_files: dict[str, bytes]) -> None:
-    for name, contents in committed_files.items():
-        (data_dir / name).write_bytes(contents)
+def _put_back(committed_files: dict[Path, bytes]) -> None:
+    for path, contents in committed_files.items():
+        path.write_bytes(contents)
 
 
 def _traced(built: BuiltSnapshot) -> tuple[dict, dict]:
     """What a refresh changes when it changes anything: the snapshot, and what the manifest
     traces it to. When and by which commit it was built don't count, as every build has its
-    own."""
+    own. The pools don't count either: CI checks that each committed pool is what the pool
+    rules give from the committed snapshot, so they change only when it does."""
     return (built.snapshot.model_dump(exclude={"built_at"}),
             built.manifest.model_dump(exclude={"built_at", "pipeline_sha"}))

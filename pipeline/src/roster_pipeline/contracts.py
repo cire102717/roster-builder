@@ -1,14 +1,14 @@
 """The contract check: CI's check that every contract row is well formed, cites its sources and
-is for a target in the snapshot (ADR-0002)."""
+is for some club's target (ADR-0002)."""
 
 import json
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 
 from pydantic import HttpUrl, ValidationError
 from pydantic_core import ErrorDetails
 
-from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, TeamControl
+from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, Pool, TeamControl
 
 
 def _on(url: HttpUrl, domain: str) -> bool:
@@ -32,12 +32,14 @@ NEVER_CITED: dict[str, Callable[[HttpUrl], bool]] = {
 }
 
 
-def contract_row_problems(rows_json: str, hitters: Sequence[Hitter]) -> list[str]:
+def contract_row_problems(rows_json: str, hitters: Sequence[Hitter],
+                          pools: Iterable[Pool]) -> list[str]:
     """Every problem with the rows in `rows_json`, the rows file's text, against the snapshot's
-    `hitters`, or nothing if there are none. Each problem names its row. A malformed row is
-    reported, and the rows after it are still checked."""
+    `hitters` and every club's pool in `pools`, or nothing if there are none. Each problem names
+    its row. A malformed row is reported, and the rows after it are still checked."""
     by_id = {hitter.mlbam_id: hitter for hitter in hitters}
     teams = {hitter.team for hitter in hitters if hitter.team is not None}
+    targets = {mlbam_id for club_pool in pools for mlbam_id in club_pool.targets}
     # The number of the first row for each hitter.
     first_rows: dict[int, int] = {}
     problems = []
@@ -52,20 +54,22 @@ def contract_row_problems(rows_json: str, hitters: Sequence[Hitter]) -> list[str
             problems.append(f"{label}: row {first_rows[row.mlbam_id]} is for them too.")
             continue
         first_rows[row.mlbam_id] = number
-        problems.extend(f"{label}: {problem}."
-                        for problem in _against_snapshot(row, by_id.get(row.mlbam_id), teams))
+        problems.extend(f"{label}: {problem}." for problem in _against_snapshot(
+            row, by_id.get(row.mlbam_id), teams, is_target=row.mlbam_id in targets))
     return problems
 
 
-def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str]) -> Iterator[str]:
+def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str], *,
+                      is_target: bool) -> Iterator[str]:
     """What's wrong with a well-formed `row` against the snapshot: against its `hitter`, if the
-    snapshot has them, and the `teams` the snapshot's hitters play for."""
+    snapshot has them, and the `teams` the snapshot's hitters play for. `is_target` says
+    whether they're any club's target."""
     if hitter is None:
         yield "no hitter in the snapshot has this MLBAM ID"
     elif hitter.name != row.name:
         yield f"the snapshot's hitter with this MLBAM ID is {hitter.name}"
-    elif not hitter.target:
-        yield "they aren't a target in the snapshot"
+    elif not is_target:
+        yield "they aren't any club's target"
     if row.team is not None and row.team.abbreviation not in teams:
         yield f"no hitter in the snapshot plays for {row.team.abbreviation}"
     if hitter is not None and (problem := _starts_late_or_early(row, hitter)):

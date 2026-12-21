@@ -16,7 +16,6 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
     name,
     position,
     team: null,
-    target: false,
     seasons: [
       { season: 2026, source: 'savant', g: 140, pa: 560, ab: 500, r: 70, h: 135, doubles: 27, triples: 3, hr: 18,
         rbi: 70, sb: 10, cs: 3, bb: 50, so: 120, ibb: 3, hbp: 6, sh: 1, sf: 3, gidp: 10, woba: 0.32 },
@@ -36,7 +35,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
 
 // Four hitters, ranked as listed: two shortstops, a first baseman and a catcher.
 const SAMPLE: Snapshot = {
-  schema_version: 12,
+  schema_version: 13,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -52,7 +51,6 @@ const SAMPLE: Snapshot = {
     positional_adjustments: [],
   },
   upgrade_margin: 1,
-  positional_needs: [],
   hitters: [
     hitter(1, 'Ana Ace', 'SS', 5),
     hitter(2, 'Ben Bat', '1B', 4),

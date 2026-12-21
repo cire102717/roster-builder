@@ -24,3 +24,7 @@ FAKE_CLUB = ClubProfile(
                                      "publisher": "River Valley Sports",
                                      "url": "https://rivervalley.example/otters-ace",
                                      "published": "2026-08-14"}]})
+
+# A second club, for the tests that work out more than one club's pool. The pipeline reads only a
+# club's name and abbreviation, so the rest of its profile is the first fake club's.
+SECOND_CLUB = FAKE_CLUB.model_copy(update={"name": "Bayport Gulls", "abbreviation": "BAY"})

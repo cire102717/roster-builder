@@ -1,16 +1,20 @@
 """The diff summary for a refresh's `data:` PR: what changed between the committed snapshot
-and the refreshed one (ADR-0005)."""
+and each club's pool and the refreshed ones (ADR-0005)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 from roster_pipeline import backtest
 from roster_pipeline.build import MANIFEST_FILE, SNAPSHOT_FILE
+from roster_pipeline.clubs import read_pool
 from roster_pipeline.models import (
     Backtest,
+    ClubProfile,
     Hitter,
     Manifest,
+    Pool,
     PositionalNeed,
     ProjectedSeason,
     Snapshot,
@@ -25,26 +29,33 @@ MOST_CHANGES_LISTED = 10
 
 @dataclass(frozen=True)
 class BuiltSnapshot:
-    """A snapshot and its provenance manifest, as the build wrote them."""
+    """A snapshot, its provenance manifest and each club's pool, as the build wrote them."""
 
     snapshot: Snapshot
     manifest: Manifest
+    # Each club's pool, by the club's name.
+    pools: dict[str, Pool]
 
     @classmethod
-    def read(cls, data_dir: Path) -> "BuiltSnapshot":
+    def read(cls, data_dir: Path, clubs: Sequence[ClubProfile]) -> "BuiltSnapshot":
+        """The snapshot and the manifest in `data_dir`, and the pool of each of `clubs`, in
+        their order."""
         return cls(Snapshot.model_validate_json((data_dir / SNAPSHOT_FILE).read_text()),
-                   Manifest.model_validate_json((data_dir / MANIFEST_FILE).read_text()))
+                   Manifest.model_validate_json((data_dir / MANIFEST_FILE).read_text()),
+                   {club.name: read_pool(data_dir, club.abbreviation) for club in clubs})
 
 
 def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     """The refresh PR's diff summary, in Markdown: hitters added and removed, the biggest
-    projection changes, the club's positional needs and the targets added to and removed from
-    the pool, unmatched players, the backtest and the manifest's highlights."""
+    projection changes, each club's positional needs and the targets added to and removed from
+    its pool, unmatched players, the backtest and the manifest's highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
     lines = [
         *_hitters_section(before, after),
         *_projection_changes(before, after, refreshed.snapshot.season + 1),
-        *_pool(committed.snapshot, refreshed.snapshot),
+        *(line for name, pool in refreshed.pools.items()
+          for line in _pool(name, committed.pools[name], pool, before, after,
+                            refreshed.snapshot.season)),
         *_unmatched(len(committed.manifest.unmatched), len(refreshed.manifest.unmatched)),
         *_backtest(committed.snapshot.backtest, refreshed.snapshot.backtest),
         *_manifest_highlights(committed.manifest, refreshed.manifest),
@@ -81,29 +92,28 @@ def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
             *bullets, "", "</details>", ""]
 
 
-def _pool(committed: Snapshot, refreshed: Snapshot) -> list[str]:
-    """The needs, committed against refreshed, and the targets added and removed: the
-    contract rows to add and remove."""
+def _pool(club_name: str, committed: Pool, refreshed: Pool, before: dict[int, Hitter],
+          after: dict[int, Hitter], season: int) -> list[str]:
+    """The club's section: its needs, committed against refreshed, and the targets added and
+    removed, the contract rows to add and remove. A target is named from the hitters `before`
+    or `after` the refresh, by MLBAM ID, whichever snapshot their pool is from. `season` is the
+    refreshed snapshot's."""
     was = {need.position: need for need in committed.positional_needs}
     now = {need.position: need for need in refreshed.positional_needs}
     positions = [*now, *(position for position in was if position not in now)]
     return [
-        "### Positional needs and the pool",
+        f"### {club_name}: positional needs and the pool",
         "",
         f"{_counted(len(now), 'positional need')}, {_moved(len(was), len(now))}. Each is the "
-        f"club's best {refreshed.season + 1} Projected WAR (approx.) there, against the "
-        "regulars' median:",
+        f"club's best {season + 1} Projected WAR (approx.) there, against the regulars' median:",
         "",
         *_table([(position, _need(was.get(position)), _need(now.get(position)))
                  for position in positions]),
         "",
-        *_added_and_removed(_targets(committed), _targets(refreshed), "target",
-                            " Each target needs a contract row."),
+        *_added_and_removed({mlbam_id: before[mlbam_id] for mlbam_id in committed.targets},
+                            {mlbam_id: after[mlbam_id] for mlbam_id in refreshed.targets},
+                            "target", " Each target needs a contract row."),
     ]
-
-
-def _targets(snapshot: Snapshot) -> dict[int, Hitter]:
-    return {hitter.mlbam_id: hitter for hitter in snapshot.hitters if hitter.target}
 
 
 def _need(need: PositionalNeed | None) -> str:

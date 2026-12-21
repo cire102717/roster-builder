@@ -39,7 +39,6 @@ function hitter(
     name,
     position,
     team: null,
-    target: false,
     seasons: Object.entries(wobas).map(([season, woba]) => ({
       season: Number(season),
       source: Number(season) === 2026 ? ('savant' as const) : ('lahman' as const),

@@ -2,10 +2,12 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
+import type { Pool } from '../src/club.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { FAKE_CLUB } from './fake-club.ts'
+import { FAKE_POOL } from './fake-pool.ts'
 import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
@@ -16,7 +18,7 @@ import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifie
 // Durán debuted in 2026, so Lahman doesn't have him yet, and Abreu in 2023.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 12,
+  schema_version: 13,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -36,7 +38,6 @@ const SAMPLE: Snapshot = {
     ],
   },
   upgrade_margin: 1,
-  positional_needs: [],
   hitters: [
     {
       mlbam_id: 660710,
@@ -44,7 +45,6 @@ const SAMPLE: Snapshot = {
       name: 'Rodolfo Durán',
       position: 'C',
       team: 'SD',
-      target: false,
       seasons: [
         { season: 2026, source: 'savant', g: 38, pa: 91, ab: 82, r: 8, h: 12, doubles: 4, triples: 0, hr: 3,
           rbi: 8, sb: 0, cs: 0, bb: 7, so: 24, ibb: 0, hbp: 1, sh: 1, sf: 0, gidp: 3, woba: 0.236 },
@@ -68,7 +68,6 @@ const SAMPLE: Snapshot = {
       name: 'Wilyer Abreu',
       position: 'RF',
       team: 'BOS',
-      target: false,
       seasons: [
         { season: 2023, source: 'lahman', g: 28, pa: 85, ab: 76, r: 10, h: 24, doubles: 6, triples: 0, hr: 2,
           rbi: 14, sb: 3, cs: 1, bb: 9, so: 23, ibb: 0, hbp: 0, sh: 0, sf: 0, gidp: 0, woba: 0.375 },
@@ -98,7 +97,6 @@ const SAMPLE: Snapshot = {
       name: 'CJ Abrams',
       position: 'SS',
       team: 'WSH',
-      target: false,
       seasons: [
         { season: 2022, source: 'lahman', g: 90, pa: 302, ab: 284, r: 33, h: 70, doubles: 12, triples: 2, hr: 2,
           rbi: 21, sb: 7, cs: 4, bb: 5, so: 50, ibb: 0, hbp: 9, sh: 2, sf: 2, gidp: 5, woba: 0.267 },
@@ -149,20 +147,20 @@ const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
 
-// SAMPLE with two of the club's positional needs: catcher, where it has no hitter, and right
-// field. Abreu, a right fielder projected for 2.9, clears the club's best there by more than
-// the upgrade margin, so he's a target. Durán, a catcher projected for 0.8, falls short of it.
-const NEEDS: Snapshot = {
-  ...SAMPLE,
+// A pool for SAMPLE with two of the club's positional needs: catcher, where it has no hitter,
+// and right field. Abreu, a right fielder projected for 2.9, clears the club's best there by
+// more than the upgrade margin, so he's a target. Durán, a catcher projected for 0.8, falls
+// short of it.
+const NEEDS: Pool = {
   positional_needs: [
     { position: 'C', club_best: 0, regulars_median: 1.25 },
     { position: 'RF', club_best: 1.1, regulars_median: 1.4 },
   ],
-  hitters: SAMPLE.hitters.map((hitter) => ({ ...hitter, target: hitter.name === 'Wilyer Abreu' })),
+  targets: [677800],
 }
 
 test("the board shows each of the club's positional needs, with its best there against the regulars' median", async () => {
-  await openBoard(NEEDS)
+  await openBoard(SAMPLE, NEEDS)
   const needs = screen.getByRole('table', {
     name: 'Positional needs of the Riverton Otters, by 2027 Projected WAR (approx.)',
   })
@@ -212,7 +210,7 @@ test('with no positional needs, the board says the club has none, rather than sh
 })
 
 test('the positional-need filter and pool only narrow the board with the other filters, a link carries them, and Clear filters turns them off', async () => {
-  const { board, url } = await openBoardAt('/', NEEDS)
+  const { board, url } = await openBoardAt('/', SAMPLE, NEEDS)
   const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
   const poolOnly = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Pool only' })
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
@@ -231,7 +229,7 @@ test('the positional-need filter and pool only narrow the board with the other f
 
   const link = url()
   cleanup()
-  const reopened = await openBoardAt(link, NEEDS)
+  const reopened = await openBoardAt(link, SAMPLE, NEEDS)
 
   expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
   expect([atNeed().checked, poolOnly().checked]).toEqual([true, true])
@@ -1121,7 +1119,7 @@ test('rendering the board from a copied link reproduces the view', async () => {
 
   const link = url()
   cleanup()
-  await openBoardAt(link, FILTERED, 'Hitters, 2026 season')
+  await openBoardAt(link, FILTERED, FAKE_POOL, 'Hitters, 2026 season')
 
   expect(boardView()).toEqual(view)
 })
@@ -1149,7 +1147,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v12')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v13')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {
@@ -1263,16 +1261,22 @@ function playerCardHitter() {
   return within(screen.getByRole('region', { name: 'Player card' })).getByRole('heading', { level: 2 }).textContent
 }
 
-/** Renders the app at the board's URL and returns the board, named for the season it projects. */
-async function openBoard(snapshot: Snapshot) {
-  const { board } = await openBoardAt('/', snapshot)
+/** Renders the app at the board's URL, with the club's `pool`, and returns the board, named for
+ * the season it projects. */
+async function openBoard(snapshot: Snapshot, pool: Pool = FAKE_POOL) {
+  const { board } = await openBoardAt('/', snapshot, pool)
   return board
 }
 
-/** Renders the app at `path`, a link to the board, and returns the board, by its caption, and
- * the page's URL as it stands. */
-async function openBoardAt(path: string, snapshot: Snapshot, caption = `Hitters, ${snapshot.season + 1} projection`) {
-  const { url } = renderRoute(path, snapshot)
+/** Renders the app at `path`, a link to the board, with the club's `pool`, and returns the
+ * board, by its caption, and the page's URL as it stands. */
+async function openBoardAt(
+  path: string,
+  snapshot: Snapshot,
+  pool: Pool = FAKE_POOL,
+  caption = `Hitters, ${snapshot.season + 1} projection`,
+) {
+  const { url } = renderRoute(path, snapshot, FAKE_CLUB, pool)
   return { board: await screen.findByRole('table', { name: caption }), url }
 }
 
