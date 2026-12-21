@@ -754,6 +754,11 @@ const SURPLUS = "Surplus in 2027's dollars"
 const totalRow = (surplusValue: string) => ({
   Season: 'Total', 'Market value': 'Total', Salary: 'Total', [SURPLUS]: surplusValue,
 })
+// A heading over a group of the breakdown's seasons, which spans every column.
+const groupRow = (heading: string) => ({ Season: heading, 'Market value': heading, Salary: heading, [SURPLUS]: heading })
+// The fake club's competitive window is 2028–31.
+const BEFORE_WINDOW = groupRow('Before the competitive window')
+const IN_WINDOW = groupRow('In the competitive window, 2028–31')
 
 test('the player card breaks down estimated team control season by season: market value and the Projected WAR (approx.) behind it, each salary estimated by the rule it states, the surplus, and the total', async () => {
   // Abrams under team control through 2030, his debut year, 2024, plus six: pre-arbitration in
@@ -778,8 +783,10 @@ test('the player card breaks down estimated team control season by season: marke
   // Each season's market value shows the Projected WAR (approx.) it's worth, and its surplus is
   // in 2027's dollars, so the column adds up, then in its own season's dollars.
   expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' }))).toEqual([
+    BEFORE_WINDOW,
     { Season: '2027', 'Market value': '$37.06M 3.3 Projected WAR (approx.)',
       Salary: '$780,000 Estimated Pre-arbitration: the minimum salary', [SURPLUS]: '$36.28M' },
+    IN_WINDOW,
     { Season: '2028', 'Market value': '$34.2M 2.9 Projected WAR (approx.)',
       Salary: '$13.68M Estimated Arbitration year 1: 40% of market value', [SURPLUS]: "$19.54M $20.52M in 2028's dollars" },
     { Season: '2029', 'Market value': '$24.76M 2.0 Projected WAR (approx.)',
@@ -788,6 +795,31 @@ test('the player card breaks down estimated team control season by season: marke
       Salary: '$902,948 Estimated Arbitration year 3: the minimum salary',
       [SURPLUS]: "−$780,000 −$902,948 in 2030's dollars" },
     totalRow('$64.02M'),
+  ])
+})
+
+test("the surplus breakdown heads the seasons in the club's competitive window, and those before and after it, in words rather than color", async () => {
+  // Team control through 2032 fills the horizon's six seasons, which reach past the window.
+  await openBoard(abramsUnder(teamControl('SEA', 2032)))
+  const table = within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' })
+
+  expect(rowsOf(table).map((row) => row.Season)).toEqual([
+    'Before the competitive window',
+    '2027',
+    'In the competitive window, 2028–31',
+    '2028',
+    '2029',
+    '2030',
+    '2031',
+    'After the competitive window',
+    '2032',
+    'Total',
+  ])
+  // Each heads its group of rows for assistive technology.
+  expect([...table.querySelectorAll('th[scope="rowgroup"]')].map((heading) => heading.textContent)).toEqual([
+    'Before the competitive window',
+    'In the competitive window, 2028–31',
+    'After the competitive window',
   ])
 })
 

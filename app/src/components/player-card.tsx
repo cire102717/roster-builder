@@ -4,6 +4,7 @@ import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
 import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
+import type { ClubProfile } from '../club.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import { ContractDetails } from './contract-details.tsx'
 import { PinButton } from './pin-button.tsx'
@@ -20,11 +21,14 @@ import { TrendChart, trendScales } from './trend-chart.tsx'
 export function PlayerCard({
   hitter,
   snapshot,
+  club,
   pinned,
   onPinClick,
 }: {
   hitter: Hitter
   snapshot: Snapshot
+  /** The club the board is prepared for, whose competitive window the surplus breakdown marks. */
+  club: ClubProfile
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
   /** Pins the hitter, or unpins them. */
@@ -45,7 +49,7 @@ export function PlayerCard({
       </p>
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
       <ContractDetails hitter={hitter} label="Contract" />
-      <SurplusBreakdown hitter={hitter} />
+      <SurplusBreakdown hitter={hitter} competitiveWindow={club.competitive_window} />
       {projected && (
         <>
           <p className="type-title">

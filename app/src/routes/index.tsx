@@ -397,6 +397,7 @@ function Board() {
           <PlayerCard
             hitter={current}
             snapshot={snapshot}
+            club={club}
             pinned={isPinned(current)}
             onPinClick={pinOnCard(current)}
           />
