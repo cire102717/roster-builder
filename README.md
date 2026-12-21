@@ -1,6 +1,9 @@
 # roster-builder
 
-**Live site:** https://roster-builder-six.vercel.app
+**Live sites:**
+
+- Washington Nationals: https://roster-builder-six.vercel.app
+- Detroit Tigers: https://roster-builder-det.vercel.app
 
 ## What's next
 
@@ -20,15 +23,14 @@ The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including AD
 
 ## The club
 
-Each deployment of the board is prepared for one club, chosen when it's built (ADR-0010). There are two clubs: the Washington Nationals, whose site is live, and the Detroit Tigers, whose site isn't deployed yet. Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`, and its pool, `pool.json`. Nothing else in the app or the pipeline names a club, though until #85 the contract test lists each club's drafted positional needs. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
+Each deployment of the board is prepared for one club, chosen when it's built (ADR-0010). There are two clubs, each with a live site: the Washington Nationals and the Detroit Tigers. Each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`, and its pool, `pool.json`. Nothing else in the app or the pipeline names a club, though until #85 the contract test lists each club's drafted positional needs. [`app/README.md`](app/README.md#the-club) covers the profile and the design system it frames.
 
 ### Adding a club
 
 1. **Write its profile.** Make a folder in `data/clubs/`, named by the club's abbreviation as Baseball Savant writes it, and write the club's `club.json` in it ([`app/README.md`](app/README.md#the-club) describes each field). Its payroll room is read from one cited public report, with how it's read, and its competitive window is our reading of the club's public statements, with the reason and the reports it rests on. The maintainer checks both before the profile merges. Add the club to `DRAFTED_NEEDS` in `pipeline/tests/test_contract.py` with no positional needs.
 2. **Build its pool.** From `pipeline/`, run `uv run build-pools` ([`pipeline/README.md`](pipeline/README.md#building-the-pools-alone)). It writes every club's pool from the committed snapshot, so only the new club's changes. Commit the pool with the profile. From then on, `CLUB=<ABBR> pnpm build` in `app/` builds the club's board, and CI builds it on every PR, checks its colors meet WCAG AA, and guards each club's build against the others' profiles.
 3. **Add rows for its targets that don't have one.** A hitter who's also another club's target may have one already. Draft the rest one PR per positional need, as [`pipeline/README.md`](pipeline/README.md#drafting-and-review) sets out, and add the need to the club's `DRAFTED_NEEDS` in the same PR.
-
-Nothing deploys the club's site until its Vercel project is connected ([`app/README.md`](app/README.md#deployment)).
+4. **Connect its site.** This needn't wait for the rows. In a terminal window, run `scripts/connect-vercel.sh <ABBR>` from the repo root ([`app/README.md`](app/README.md#deployment)). It walks you through creating the club's Vercel project from this repo, sets `CLUB` on it for production and preview, and stores the project's bypass secret for the smoke tests. Then, in one PR, add the project to `app/vercel-projects.json`, give the club's secret a line in the smoke step of `.github/workflows/smoke.yml`, and link the site at the top of this README. From then on, merges to `main` deploy the club's site, and every PR gets a private preview of it. The club's smoke check, `Smoke tests (<ABBR>)`, and its Vercel status report on every PR, but neither is required: only the Nationals' gate merging.
 
 ## Data
 
@@ -59,10 +61,10 @@ The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers conn
   - App tests
   - Bundle scan
   - Workflow audit
-  - Smoke tests
-  - Vercel's deployment status
+  - Smoke tests, for the Nationals' deployment
+  - Vercel's deployment status, for the Nationals' deployment (`Vercel – roster-builder`)
 
-  Vercel's status is required as well as the smoke tests. While a preview is still building, the smoke job is skipped, and GitHub counts a skipped check as passing.
+  Only the Nationals' deployment gates merging (#111). Every other club's smoke check, `Smoke tests (<ABBR>)`, and its Vercel status report on every PR, but aren't required. Vercel names each project's status `Vercel – <project>`. Every deployment runs the smoke workflow on the same commit, and GitHub only counts the newest run's checks toward a merge. So the Smoke tests the ruleset requires isn't a check but a commit status, which the Nationals' run posts with its result and no other club's run touches.
 - **Forks wait for approval.** Workflows from any outside contributor's PR need a maintainer's approval before they run. The smoke tests start from Vercel's deployment report rather than the PR, so that approval doesn't cover them; Vercel's Git Fork Protection holds a fork's deployment instead.
 
 `scripts/harden-github.sh` applies the GitHub side: the `main` ruleset in `.github/rulesets/main.json`, SHA pinning, read-only tokens, fork approval and Dependabot alerts. Re-run it after editing the ruleset.
