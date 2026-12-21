@@ -51,9 +51,10 @@ expect_no_club() {
   fi
 }
 
-# Deployments Vercel reported for each club's project, on PR #123. Vercel names every
+# Previews Vercel reported for each club's project, on PR #123. Vercel names every
 # deployment's URL by the repo, whatever the project, so only the environment tells the
 # projects apart. The Tigers' project is named like the Nationals' with more on the end.
+# The production case assumes Vercel names production the way it names previews.
 nats_url=https://roster-builder-66hfbe9hz-cire102717.vercel.app
 tigers_url=https://roster-builder-gh1k4srow-cire102717.vercel.app
 expect_club WSH "a Nationals preview is the Nationals'" \

@@ -9,9 +9,11 @@ on:
 permissions: {}
 
 jobs:
-  # Each club has its own Vercel project, and both deploy every commit. This job finds
-  # the club a deployment is for, so the smoke job's check can carry the club's name: a
-  # job's name can use an earlier job's outputs, but not its own steps'.
+  # Each club has its own Vercel project, and every project deploys every commit. This
+  # job finds the club a deployment is for, so the smoke job's check can carry the club's
+  # name: a job's name can use an earlier job's outputs, but not its own steps'. Every
+  # deployment's run of this job reports under the same name, so it doesn't fail: a
+  # deployment whose club isn't found fails the smoke job, as Smoke tests (no club).
   club:
     name: Find the deployment's club
     permissions:
@@ -35,16 +37,19 @@ jobs:
           sparse-checkout-cone-mode: false
       # Every project's deployment URLs are named by the repo, so the project comes from
       # the environment Vercel reports, such as "Preview – roster-builder-det". A
-      # deployment from a project that isn't in app/vercel-projects.json fails this job,
-      # and the smoke job doesn't run.
-      - name: Look up the deployment's project
+      # deployment from a project that isn't in app/vercel-projects.json leaves the club
+      # empty, with the lookup's error as an annotation.
+      - name: Look up the deployment's club
         id: lookup
         env:
           BASE_URL: ${{ github.event.deployment_status.environment_url }}
           DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
         run: |
-          club=$(bash app/scripts/deployment-club.sh "$BASE_URL" "$DEPLOYMENT_ENVIRONMENT" app/vercel-projects.json)
-          echo "The deployment is for $club."
+          if club=$(bash app/scripts/deployment-club.sh "$BASE_URL" "$DEPLOYMENT_ENVIRONMENT" app/vercel-projects.json); then
+            echo "The deployment is for $club."
+          else
+            club=""
+          fi
           echo "club=$club" >> "$GITHUB_OUTPUT"
 
   smoke:
@@ -70,12 +75,18 @@ jobs:
       DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
       DEPLOYMENT_STATE: ${{ github.event.deployment_status.state }}
     steps:
-      # A failed deployment fails this check instead of skipping it.
+      # A failed deployment, or one whose club wasn't found, fails this check instead of
+      # skipping it. The club job checked the URL and environment too, but this job sends
+      # the secret to them, so it checks them itself.
       - name: Check the deployment
         working-directory: .
         run: |
           if [[ "$DEPLOYMENT_STATE" != success ]]; then
             echo "::error::Vercel reports the deployment as $DEPLOYMENT_STATE."
+            exit 1
+          fi
+          if [[ -z "$CLUB" ]]; then
+            echo "::error::The deployment's club wasn't found. The Find the deployment's club job's annotation says why."
             exit 1
           fi
           # The bypass secret only ever goes to a Vercel deployment URL.

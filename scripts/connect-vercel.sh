@@ -348,11 +348,15 @@ fi
 # The club's smoke check, named as smoke.yml names it. Only the Nationals' is required.
 if [[ "$CLUB" == WSH ]]; then
   SMOKE_CHECK="Smoke tests"
+  SMOKE_CHECK_NOTE=""
 else
   SMOKE_CHECK="Smoke tests ($CLUB)"
+  SMOKE_CHECK_NOTE="It reports on every PR, but it isn't required to merge."
 fi
 say "Next: tell Claude you're done. It pushes the branch and opens the pull request;"
 say "Vercel deploys its preview, and the $SMOKE_CHECK check runs against it."
-[[ "$CLUB" != WSH ]] && note "It reports on every PR, but it isn't required to merge."
+if [[ -n "$SMOKE_CHECK_NOTE" ]]; then
+  note "$SMOKE_CHECK_NOTE"
+fi
 say "The production domain is on the project's overview page in Vercel."
 printf '\n'
