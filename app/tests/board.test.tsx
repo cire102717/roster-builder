@@ -782,10 +782,10 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
 
 // The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters,
 // right after the filters, takes the keyboard past them.
-test('with no filter set, Tab from the position filter and then Enter skip to the hitter on the player card', async () => {
+test('with no filter set, Tab from the contract filter and then Enter skip to the hitter on the player card', async () => {
   const board = await openBoard(SAMPLE)
-  // Clear filters is off, so the position filter's choice is the last filter Tab reaches.
-  within(screen.getByRole('group', { name: 'Position' })).getByRole('radio', { checked: true }).focus()
+  // Clear filters is off, so the contract filter's choice is the last filter Tab reaches.
+  within(screen.getByRole('group', { name: 'Contract' })).getByRole('radio', { checked: true }).focus()
 
   tab()
   expect(focusedName()).toBe('Skip to hitters')

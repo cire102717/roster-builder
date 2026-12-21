@@ -68,8 +68,8 @@ test("the board's Skip to hitters link shows only while it has focus, and leads 
   // Hidden, it's a single pixel, so screen readers still find it.
   expect(await width()).toBeLessThanOrEqual(1)
 
-  // With no filter set, the position filter's choice is the last filter Tab reaches.
-  await page.getByRole('group', { name: 'Position' }).getByRole('radio', { checked: true }).focus()
+  // With no filter set, the contract filter's choice is the last filter Tab reaches.
+  await page.getByRole('group', { name: 'Contract' }).getByRole('radio', { checked: true }).focus()
   await page.keyboard.press('Tab')
 
   expect(await focused(page)).toEqual({ control: expect.stringContaining('Skip to hitters'), focusVisible: true })

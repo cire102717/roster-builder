@@ -207,20 +207,6 @@ function Board() {
           />{' '}
           All hitters
         </label>
-        <fieldset className="mb-0 flex-wrap">
-          <legend>Contract</legend>
-          {[undefined, ...CONTRACT_FILTERS].map((option) => (
-            <label key={option ?? 'Any'}>
-              <input
-                type="radio"
-                name="contract"
-                checked={contract === option}
-                onChange={() => changeFilters({ contract: option })}
-              />{' '}
-              {option === undefined ? 'Any' : CONTRACT_FILTER_LABELS[option]}
-            </label>
-          ))}
-        </fieldset>
         <label>
           <input
             ref={shortlistOnlyBox}
@@ -243,6 +229,25 @@ function Board() {
                 onChange={() => changeFilters({ position: option })}
               />{' '}
               {option ?? 'All'} ({option === undefined ? countAll : counts[option]})
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {/* The last filter, Clear filters and the link to the comparison share the line with whose
+          lines are shown, which has room for them on a laptop, so the board's header row stays
+          where it was. Clear filters comes after every filter, and the skip link after it. */}
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <fieldset className="mb-0 flex-wrap">
+          <legend>Contract</legend>
+          {[undefined, ...CONTRACT_FILTERS].map((option) => (
+            <label key={option ?? 'Any'}>
+              <input
+                type="radio"
+                name="contract"
+                checked={contract === option}
+                onChange={() => changeFilters({ contract: option })}
+              />{' '}
+              {option === undefined ? 'Any' : CONTRACT_FILTER_LABELS[option]}
             </label>
           ))}
         </fieldset>
@@ -274,10 +279,6 @@ function Board() {
             Skip to hitters
           </a>
         )}
-      </div>
-      {/* The link to the comparison shares the line with whose lines are shown, which has room
-          for it on a laptop, so the board's header row stays where it was. */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <fieldset className="mb-0">
           <legend>Show</legend>
           <label>
