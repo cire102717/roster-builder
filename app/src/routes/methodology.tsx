@@ -1,14 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type Basis, defaultAssumptions, shownValue } from '../assumptions.ts'
+import { type Basis, DEFAULT_VALUATION, defaultAssumptions, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
-import { baseballDecimal, LIST, seasonRange } from '../format.ts'
+import { baseballDecimal, dollars, LIST, seasonRange } from '../format.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 import { boardTeam, FREE_AGENT, OURS, UNKNOWN_TEAM } from '../teams.ts'
+import { type Salary, valuation } from '../valuation.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -100,6 +101,11 @@ function Methodology() {
         <NeedsAndPool snapshot={snapshot} club={club} pool={pool} />
       </section>
 
+      <section aria-labelledby="valuation">
+        <h2 id="valuation">How the board values a hitter</h2>
+        <ValuationMethod club={club} />
+      </section>
+
       <section aria-labelledby="assumptions">
         <h2 id="assumptions">Default assumptions</h2>
         <AssumptionsTable club={club} />
@@ -174,6 +180,133 @@ function Teams({ snapshot, club }: { snapshot: Snapshot; club: ClubProfile }) {
       </p>
     </>
   )
+}
+
+// The worked example's hitter: made up, so no refresh changes it, and under team control through
+// 2031, so it has two pre-arbitration seasons and then arbitration years 1–3. Their Projected WAR
+// (approx.) rises from 2.6 in 2027 to 3.0, as a young hitter's does.
+const EXAMPLE_WAR = [2.6, 2.8, 2.9, 3.0, 3.0, 3.0].map((war, i) => ({ season: 2027 + i, war }))
+const EXAMPLE_TEAM_CONTROL = { kind: 'team control', lastSeason: 2031, estimated: false } as const
+
+/** How the valuation turns Projected WAR (approx.) and a contract into surplus value or break-even
+ * salary (ADR-0006, ADR-0008), at `club`'s default assumptions, with an example the valuation
+ * itself works out, so the page can't drift from it. */
+function ValuationMethod({ club }: { club: ClubProfile }) {
+  const defaults = defaultAssumptions(club)
+  const { minimumSalary, dollarsPerWar, salaryInflation, discountRate, freeAgentContractLength } = defaults
+  const shares = LIST.format([defaults.arbitrationYear1, defaults.arbitrationYear2, defaults.arbitrationYear3].map(
+    ({ value }) => `${value}%`,
+  ))
+  const contractLength = shownValue(freeAgentContractLength)
+  const example = valuation(EXAMPLE_WAR, EXAMPLE_TEAM_CONTROL, DEFAULT_VALUATION)
+  const asFreeAgent = valuation(EXAMPLE_WAR, { kind: 'free agent' }, DEFAULT_VALUATION)
+  if (example.measure !== 'surplus value' || asFreeAgent.measure !== 'break-even salary') {
+    throw new Error('The worked example is under team control, then a free agent')
+  }
+  return (
+    <>
+      <p>
+        The board values each target from their contract and their Projected WAR (approx.) for each season. A
+        hitter under contract or team control gets surplus value. A free agent, who has no contract during the
+        lockout, gets a break-even salary instead.
+      </p>
+      <dl>
+        <dt>Market value</dt>
+        <dd>
+          What a season of Projected WAR (approx.) is worth: it times dollars per Projected WAR (approx.),{' '}
+          {shownValue(dollarsPerWar)} by default, grown by salary inflation, {shownValue(salaryInflation)}, for each
+          season after 2027. A season below replacement level is worth nothing, never less: the club can always play
+          a replacement-level hitter instead. The minimum salary and dollars per Projected WAR (approx.) are both read
+          as 2027's: 2027 uses them as they are, and each later season grows them by salary inflation. The minimum
+          salary's default, {shownValue(minimumSalary)}, is the expired CBA's figure for 2026, and dollars per
+          Projected WAR (approx.) comes from the 2025–26 offseason.
+        </dd>
+        <dt>Team control and estimated salaries</dt>
+        <dd>
+          A hitter under team control is paid by rule, so each of their salaries is estimated: the minimum salary for
+          a pre-arbitration season, and {shares} of market value for arbitration years 1, 2 and 3, the last three
+          seasons of team control, never less than the minimum salary. Team control no report states ends six
+          seasons after the hitter's MLB debut year, and is badged as estimated. A guaranteed contract's salaries are
+          sourced: each season's is the contract's reported average annual value.
+        </dd>
+        <dt>The option rule</dt>
+        <dd>
+          Whether an option is exercised is an assumption too. A club exercises its option when the season's market
+          value exceeds the option's price less its buyout, which it owes either way. A player exercises theirs when
+          the option's salary exceeds their market value. A mutual option is always declined, since both sides would
+          have to want it. A vesting option counts as a club option, and an opt-out as a player option on the next
+          season. A declined option or an opt-out taken ends the contract: that season's market value isn't counted,
+          but any buyout is.
+        </dd>
+        <dt>Discounting</dt>
+        <dd>
+          Each season's surplus, its market value less its salary, is discounted to 2027 at the discount rate,{' '}
+          {shownValue(discountRate)} by default, and the seasons are summed into surplus value. At a discount rate
+          equal to salary inflation, a projected win is worth the same in every season once discounted.
+        </dd>
+        <dt>The valuation horizon</dt>
+        <dd>
+          Surplus value covers the seasons from 2027 through the end of the contract or of team control, at most six.
+          A free agent's break-even salary covers the assumed contract length, {contractLength} by default.
+        </dd>
+        <dt>Break-even salary</dt>
+        <dd>
+          A free agent has no salary to subtract, so the board gives the highest yearly salary at which their surplus
+          value over the assumed contract length would be zero: worth up to that much a year over that many years.
+          It isn't a guess at what they'll sign for. When it falls below the minimum salary, the board says so,
+          rather than give a number that could be read as an offer.
+        </dd>
+      </dl>
+      <p>
+        A worked example, at the default assumptions: a made-up hitter under team control through 2031, projected
+        for {EXAMPLE_WAR[0]!.war.toFixed(1)} Projected WAR (approx.) in 2027. The board works it out the same way it
+        values every target.
+      </p>
+      <table>
+        <caption>Worked example: a hitter under team control through 2031</caption>
+        <thead>
+          <tr>
+            <th scope="col">Season</th>
+            <th scope="col">Projected WAR (approx.)</th>
+            <th scope="col">Status</th>
+            <th scope="col">Market value</th>
+            <th scope="col">Salary</th>
+            <th scope="col">Surplus</th>
+            <th scope="col">In 2027's dollars</th>
+          </tr>
+        </thead>
+        <tbody>
+          {example.seasons.map((season) => (
+            <tr key={season.season}>
+              <th scope="row">{season.season}</th>
+              <td>{season.war.toFixed(1)}</td>
+              <td>{season.status.charAt(0).toUpperCase() + season.status.slice(1)}</td>
+              <td>{dollars(season.marketValue)}</td>
+              <td>{salaryText(season.salary)}</td>
+              <td>{dollars(season.surplus)}</td>
+              <td>{dollars(season.presentValue)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Summed, their surplus value is {dollars(example.surplusValue)}.</p>
+      <p>
+        {asFreeAgent.breakEven === 'below the minimum salary'
+          ? `As a free agent, their break-even salary over ${contractLength} would be below the minimum salary.`
+          : `As a free agent, their break-even salary over ${contractLength} would be ${dollars(
+              asFreeAgent.breakEven.dollars,
+            )}: worth up to ${dollars(asFreeAgent.breakEven.dollars)} a year over ${contractLength}.`}
+      </p>
+    </>
+  )
+}
+
+/** A season's salary, with the rule an estimated one is set by. */
+function salaryText(salary: Salary): string {
+  if (salary.basis !== 'estimated') return dollars(salary.dollars)
+  const rule =
+    salary.rule === 'minimum salary' ? 'the minimum salary' : `${salary.rule.percentOfMarketValue}% of market value`
+  return `${dollars(salary.dollars)}, ${rule}`
 }
 
 /** Each assumption's default, with where it comes from and why. */
