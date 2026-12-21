@@ -1,9 +1,9 @@
 import { DEFAULT_VALUATION } from '../assumptions.ts'
 import type { ClubProfile } from '../club.ts'
-import { dollars, seasonRange } from '../format.ts'
+import { dollars, seasonRange, years } from '../format.ts'
 import { valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import type { OptionDecision, ValuedSeason } from '../valuation.ts'
+import type { OptionDecision, Valuation, ValuedSeason } from '../valuation.ts'
 import { Citations } from './contract-details.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -20,6 +20,9 @@ import { Badge } from './ui/badge.tsx'
  * Each option's decision follows, with why, and then the reports the sourced figures are taken
  * from. A contract row's reports cover the whole contract, so they're cited once, in full, rather
  * than in each season's cell.
+ *
+ * A free agent has no surplus value, so their break-even salary takes its place, after each
+ * season's market value over the assumed contract length. A hitter with no contract has neither.
  */
 export function SurplusBreakdown({
   hitter,
@@ -29,7 +32,10 @@ export function SurplusBreakdown({
   competitiveWindow: ClubProfile['competitive_window']
 }) {
   const valuation = valuationOf(hitter, DEFAULT_VALUATION)
-  if (valuation?.measure !== 'surplus value') return null
+  if (valuation === undefined) return null
+  if (valuation.measure === 'break-even salary') {
+    return <BreakEvenBreakdown valuation={valuation} competitiveWindow={competitiveWindow} />
+  }
   const { seasons, surplusValue, teamControl } = valuation
   const first = seasons[0]!.season
   const last = seasons[seasons.length - 1]!.season
@@ -115,6 +121,56 @@ export function SurplusBreakdown({
           Sourced figures are from <Citations sources={terms.sources} />.
         </p>
       )}
+    </section>
+  )
+}
+
+/** A free agent's market value for each season of the assumed contract length, in the club's
+ * competitive window or not, then their break-even salary over it: said plainly when it's below
+ * the minimum salary, so it's never read as an offer. */
+function BreakEvenBreakdown({
+  valuation: { contractLength, seasons, breakEven },
+  competitiveWindow,
+}: {
+  valuation: Extract<Valuation, { measure: 'break-even salary' }>
+  competitiveWindow: ClubProfile['competitive_window']
+}) {
+  return (
+    <section aria-label="Break-even salary">
+      <h3>Break-even salary</h3>
+      <table className="type-small">
+        <caption>Market value by season</caption>
+        <thead>
+          <tr>
+            <th scope="col">Season</th>
+            <th scope="col">Projected WAR (approx.)</th>
+            <th scope="col">Market value</th>
+          </tr>
+        </thead>
+        {windowGroups(seasons, competitiveWindow).map(({ heading, seasons: grouped }) => (
+          <tbody key={heading}>
+            <tr>
+              <th scope="rowgroup" colSpan={3}>
+                {heading}
+              </th>
+            </tr>
+            {grouped.map(({ season, war, marketValue }) => (
+              <tr key={season}>
+                <th scope="row">{season}</th>
+                <td>{war.toFixed(1)}</td>
+                <td>{dollars(marketValue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
+      </table>
+      <p className="type-small">
+        Break-even salary over {years(contractLength)}:{' '}
+        {breakEven === 'below the minimum salary'
+          ? 'below the minimum salary'
+          : `up to ${dollars(breakEven.dollars)} a year`}
+        .
+      </p>
     </section>
   )
 }

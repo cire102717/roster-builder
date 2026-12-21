@@ -747,6 +747,10 @@ test("the player card shows a free agent, and says when a hitter has no contract
   await openBoard(abramsUnder(null))
 
   expect(cardContract().textContent).toBe("ContractNo contract on file: they aren't any club's target.")
+  // Nor does the card break down a value they don't have.
+  const card = screen.getByRole('region', { name: 'Player card' })
+  expect(within(card).queryByRole('region', { name: 'Surplus breakdown' })).toBeNull()
+  expect(within(card).queryByRole('region', { name: 'Break-even salary' })).toBeNull()
 })
 
 // The breakdown's surplus column, which adds up to its Total row, whose label spans the rest.
@@ -920,6 +924,39 @@ test('a season he leaves with nothing owed, by a declined option without a buyou
     })
     cleanup()
   }
+})
+
+test("a free agent's card shows each season's market value over the assumed contract length, then their break-even salary, plainly when it's below the minimum salary", async () => {
+  // Abrams a free agent at 3.3 Projected WAR (approx.) a season, valued over the default three
+  // years. Worked out by hand: 3.3 × $11.23M = $37.059M in 2027, × 1.05 = $38.912M in 2028 and
+  // × 1.05² = $40.858M in 2029. Discounted, each is $37.059M, so $111.177M in all, over the
+  // discount factors' sum, 1 + 1/1.05 + 1/1.05² = 2.85941: $38.88M a year.
+  await openBoard(abramsUnder(freeAgent(), [3.3]))
+  const card = screen.getByRole('region', { name: 'Player card' })
+  const breakEven = within(card).getByRole('region', { name: 'Break-even salary' })
+  const group = (heading: string) => ({ Season: heading, 'Projected WAR (approx.)': heading, 'Market value': heading })
+
+  expect(within(card).queryByRole('region', { name: 'Surplus breakdown' })).toBeNull()
+  expect(within(breakEven).getByRole('heading', { level: 3 }).textContent).toBe('Break-even salary')
+  expect(rowsOf(within(breakEven).getByRole('table', { name: 'Market value by season' }))).toEqual([
+    group('Before the competitive window'),
+    { Season: '2027', 'Projected WAR (approx.)': '3.3', 'Market value': '$37.06M' },
+    group('In the competitive window, 2028–31'),
+    { Season: '2028', 'Projected WAR (approx.)': '3.3', 'Market value': '$38.91M' },
+    { Season: '2029', 'Projected WAR (approx.)': '3.3', 'Market value': '$40.86M' },
+  ])
+  expect(within(breakEven).getByText(/^Break-even salary over /).textContent).toBe(
+    'Break-even salary over 3 years: up to $38.88M a year.',
+  )
+  cleanup()
+
+  // Worth nothing, so no salary breaks even.
+  await openBoard(abramsUnder(freeAgent(), [0.0]))
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+
+  expect(screen.getByText(/^Break-even salary over /).textContent).toBe(
+    'Break-even salary over 3 years: below the minimum salary.',
+  )
 })
 
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {
