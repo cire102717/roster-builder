@@ -212,7 +212,7 @@ def test_the_gate_trips_on_a_doctored_sample_where_marcel_loses_to_both_baseline
         (sources.person(player_id, "Test", player_id)
          .batting(player_id, 2025, **stats)
          .savant_batting(player_id, 2026, **stats))
-    snapshot, _ = build(sources.write(), tmp_path / "out", clubs=[],
+    snapshot, _ = build(sources.write(), tmp_path / "out", clubs=[], rows_json="[]",
                         built_at=datetime(2026, 12, 10, tzinfo=UTC), pipeline_sha="0" * 40)
 
     assert (snapshot.backtest.last_season_repeated,

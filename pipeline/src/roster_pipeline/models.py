@@ -231,6 +231,17 @@ class ContractRows(RootModel[list[ContractRow]]):
     """The contract rows, one for each target, by MLBAM ID (ADR-0002)."""
 
 
+class Contract(StrictModel):
+    """A target's contract, as the snapshot carries it from their contract row."""
+
+    team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
+                                                     "free agent, and only for one.")
+    terms: Annotated[FreeAgent | TeamControl | GuaranteedContract,
+                     Field(discriminator="kind")] = Field(
+        description="What they're owed from the first projected season, or that they're a free "
+                    "agent.")
+
+
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
 # the snapshot holds it, with its wOBA.
 
@@ -366,6 +377,9 @@ class Hitter(StrictModel):
                             Field(discriminator="source")]]
     # Every projection rests on Savant's lines and run values as well as Lahman's lines.
     projection: Projection = Field(json_schema_extra=MLBAM)
+    # Their contract, from their contract row. None for a hitter with no row, who isn't any
+    # club's target.
+    contract: Contract | None = None
 
     def pa_in(self, season: int) -> int:
         """Their PA in `season`. A hitter with no line for it had none."""
@@ -510,7 +524,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[13] = 13
+    schema_version: Literal[14] = 14
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.

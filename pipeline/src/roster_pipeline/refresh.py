@@ -9,6 +9,7 @@ from typing import Protocol
 
 from roster_pipeline.build import WRITTEN_FILES, build
 from roster_pipeline.clubs import pool_file
+from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -37,8 +38,8 @@ class Repo(Protocol):
     def run_ci(self, branch: str) -> CiRun:
         """Run CI on the branch and wait for it to finish."""
 
-    def open_pull_request(self, branch: str, title: str, body: str) -> str:
-        """Open a PR from the branch into main, and return its URL."""
+    def open_pull_request(self, branch: str, title: str, body: str, *, draft: bool) -> str:
+        """Open a PR from the branch into main, as a draft if `draft`, and return its URL."""
 
     def delete_branch(self, branch: str) -> None:
         """Delete the branch from GitHub, if it got there. Never raises, so whatever stopped
@@ -50,10 +51,13 @@ class Repo(Protocol):
 
 def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[ClubProfile],
             built_at: datetime, pipeline_sha: str) -> str:
-    """Rebuild the snapshot in `data_dir` from `sources_dir`, and the pool of each of `clubs`,
-    and open them as a `data:` PR.
+    """Rebuild the snapshot in `data_dir` from `sources_dir` and the contract rows in `data_dir`,
+    and the pool of each of `clubs`, and open them as a `data:` PR.
     Returns the PR's URL. Whatever stops it before the PR is opened, the checkout ends on
-    main with the committed files, and the branch isn't left on GitHub."""
+    main with the committed files, and the branch isn't left on GitHub.
+
+    If the refreshed pools and the rows disagree, CI can't pass until the rows are drafted, so
+    the PR opens as a draft without waiting for CI, and the rows are drafted on its branch."""
     repo.check_ready()
     committed = BuiltSnapshot.read(data_dir, clubs)
     paths = [*(data_dir / name for name in WRITTEN_FILES),
@@ -61,7 +65,8 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     committed_files = {path: path.read_bytes() for path in paths}
     try:
         # The build checks every source and writes nothing unless they all pass.
-        build(sources_dir, data_dir, clubs=clubs, built_at=built_at, pipeline_sha=pipeline_sha)
+        build(sources_dir, data_dir, clubs=clubs, rows_json=(data_dir / ROWS_FILE).read_text(),
+              built_at=built_at, pipeline_sha=pipeline_sha, rows_may_disagree=True)
     except (ValueError, FileNotFoundError) as error:
         raise RefreshStopped(f"The build stopped, so nothing was pushed.\n{error}") from error
     refreshed = BuiltSnapshot.read(data_dir, clubs)
@@ -75,16 +80,27 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     title = f"data: refresh the snapshot, built {built_at:%Y-%m-%d}"
     try:
         repo.push_branch(branch, paths, title)
-        ci = repo.run_ci(branch)
-        if not ci.passed:
-            raise RefreshStopped(f"CI failed on {branch}, so no PR was opened: {ci.url}\n"
-                                 f"The branch is deleted from GitHub but kept here, to look "
-                                 f"at with: git switch {branch}")
-        url = repo.open_pull_request(
-            branch, title,
-            f"Refreshed with `uv run refresh-snapshot`. CI passed on this commit before the "
-            f"PR opened: {ci.url}\n\n## Diff summary\n\n{summary}",
-        )
+        if _rows_disagree(refreshed):
+            url = repo.open_pull_request(
+                branch, title,
+                "Refreshed with `uv run refresh-snapshot`. It's a draft because the clubs' pools "
+                "and the contract rows disagree, so CI fails until they agree. Add and remove the "
+                "rows each club's section lists on this branch, then rebuild with "
+                f"`uv run build-snapshot`.\n\n## Diff summary\n\n{summary}",
+                draft=True,
+            )
+        else:
+            ci = repo.run_ci(branch)
+            if not ci.passed:
+                raise RefreshStopped(f"CI failed on {branch}, so no PR was opened: {ci.url}\n"
+                                     f"The branch is deleted from GitHub but kept here, to look "
+                                     f"at with: git switch {branch}")
+            url = repo.open_pull_request(
+                branch, title,
+                f"Refreshed with `uv run refresh-snapshot`. CI passed on this commit before the "
+                f"PR opened: {ci.url}\n\n## Diff summary\n\n{summary}",
+                draft=False,
+            )
     # Ctrl-C too: a branch left checked out would stop the next refresh from starting.
     except BaseException:
         repo.delete_branch(branch)
@@ -93,6 +109,13 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
         raise
     repo.switch_to_main()
     return url
+
+
+def _rows_disagree(built: BuiltSnapshot) -> bool:
+    """Whether the built pools and the contract rows the snapshot carries disagree: whether
+    some club's target has no row, or some row is for no club's target."""
+    targets = {mlbam_id for club_pool in built.pools.values() for mlbam_id in club_pool.targets}
+    return targets != {hitter.mlbam_id for hitter in built.snapshot.hitters if hitter.contract}
 
 
 def _put_back(committed_files: dict[Path, bytes]) -> None:

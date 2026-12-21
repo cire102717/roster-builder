@@ -43,11 +43,12 @@ def report(slug: str) -> dict:
             "url": f"https://news.example.com/{slug}", "published": "2026-12-01"}
 
 
-def check(*rows: dict, hitters: list[Hitter], pools: list[Pool] | None = None) -> list[str]:
+def check(*rows: dict, hitters: list[Hitter], pools: dict[str, Pool] | None = None) -> list[str]:
     """The problems the check finds in `rows`, written as the rows file is, against the
-    clubs' `pools`: unless they're given, one club whose targets are all of `hitters`."""
+    clubs' `pools`, by abbreviation: unless they're given, one club, RIV, whose targets are all
+    of `hitters`."""
     if pools is None:
-        pools = [pool(*(hitter.mlbam_id for hitter in hitters))]
+        pools = {"RIV": pool(*(hitter.mlbam_id for hitter in hitters))}
     return contract_row_problems(json.dumps(list(rows)), hitters, pools)
 
 
@@ -93,8 +94,19 @@ def test_a_row_for_any_clubs_target_passes_and_a_row_for_no_clubs_target_is_a_pr
     hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff")]
 
     assert check(free_agent(1, "Sam Slugger"), free_agent(2, "Pat Slapper"),
-                 free_agent(3, "Lee Leadoff"), hitters=hitters, pools=[pool(1), pool(2)]) == [
+                 free_agent(3, "Lee Leadoff"), hitters=hitters, pools={"RIV": pool(1), "BAY": pool(2)}) == [
         "Row 3, Lee Leadoff (3): they aren't any club's target.",
+    ]
+
+
+def test_a_target_with_no_row_is_a_problem_naming_every_club_whose_target_they_are():
+    # The pool check runs both ways (ADR-0009): every club's target needs a row too.
+    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper"), hitter(3, "Lee Leadoff")]
+
+    assert check(free_agent(1, "Sam Slugger"), hitters=hitters,
+                 pools={"BAY": pool(3), "RIV": pool(1, 2, 3)}) == [
+        "Pat Slapper (2) is a target of RIV, but has no contract row.",
+        "Lee Leadoff (3) is a target of BAY and RIV, but has no contract row.",
     ]
 
 
@@ -110,7 +122,7 @@ def test_a_row_whose_name_isnt_the_snapshots_name_for_its_hitter_is_a_problem():
     # Most likely a mistyped MLBAM ID that belongs to another target.
     hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper")]
 
-    assert check(free_agent(2, "Sam Slugger"), hitters=hitters) == [
+    assert check(free_agent(2, "Sam Slugger"), hitters=hitters, pools={"RIV": pool(2)}) == [
         "Row 1, Sam Slugger (2): the snapshot's hitter with this MLBAM ID is Pat Slapper.",
     ]
 
@@ -130,7 +142,7 @@ def test_a_malformed_row_is_a_problem_and_the_other_rows_are_still_checked():
     misspelled["contract"]["source"] = misspelled["contract"].pop("sources")
 
     assert check(free_agent(1, "Sam Slugger"), misspelled, free_agent(3, "Lee Leadoff"),
-                 hitters=hitters, pools=[pool(1, 2)]) == [
+                 hitters=hitters, pools={"RIV": pool(1, 2)}) == [
         "Row 2, Pat Slapper (2): contract.free agent.sources: Field required.",
         "Row 2, Pat Slapper (2): contract.free agent.source: Extra inputs are not permitted.",
         "Row 3, Lee Leadoff (3): they aren't any club's target.",

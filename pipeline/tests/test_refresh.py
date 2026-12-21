@@ -28,9 +28,13 @@ CLUBS = [FAKE_CLUB, SECOND_CLUB]
 
 def built(sources: SourceFiles, data_dir: Path, *, clubs: Sequence[ClubProfile] = (),
           built_at: datetime = COMMITTED_AT) -> BuiltSnapshot:
-    """The build of `sources` into `data_dir`, for `clubs`. Unless a test is about the clubs'
-    pools, it's for none: the rest of the summary is the same for every club."""
-    build(sources.write(), data_dir, clubs=clubs, built_at=built_at, pipeline_sha=PIPELINE_SHA)
+    """The build of `sources` into `data_dir`, for `clubs`, with no contract rows, which a
+    refresh reads from `data_dir` too. Unless a test is about the clubs' pools, it's for none:
+    the rest of the summary is the same for every club."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "contracts.json").write_text("[]")
+    build(sources.write(), data_dir, clubs=clubs, rows_json="[]", built_at=built_at,
+          pipeline_sha=PIPELINE_SHA)
     return BuiltSnapshot.read(data_dir, clubs)
 
 
@@ -66,6 +70,13 @@ def with_ben_slugging(sources: SourceFiles) -> SourceFiles:
     """The sources with Ben Baker's 2026 line far better than Ann Abel's, so the first fake club
     needs a DH, and Ben Baker is its target."""
     return sources.savant_batting("baker01", 2026, G=155, AB=560, H=200, HR=50, BB=100)
+
+
+def with_a_rookie(sources: SourceFiles) -> SourceFiles:
+    """The sources with Rio Rookie, MLBAM ID 800123, added: a 2026 debut, too few PA to be a
+    regular, so no club's pool changes."""
+    return (sources.not_in_lahman("Rio", "Rookie", mlbam_id=800123)
+            .savant_batting(800123, 2026, G=60, AB=200, H=50, BB=15))
 
 
 def projecting(built_snapshot: BuiltSnapshot,
@@ -111,6 +122,7 @@ class PullRequest:
     branch: str
     title: str
     body: str
+    draft: bool
 
 
 class FakeRepo:
@@ -127,6 +139,8 @@ class FakeRepo:
         # The files committed to the branch pushed.
         self.committed: list[Path] = []
         self.deleted: list[str] = []
+        # The branches CI ran on.
+        self.ci_runs: list[str] = []
         self.pull_requests: list[PullRequest] = []
 
     def check_ready(self) -> None:
@@ -140,12 +154,13 @@ class FakeRepo:
 
     def run_ci(self, branch: str) -> CiRun:
         self._step("run_ci")
+        self.ci_runs.append(branch)
         return CiRun(passed=self.ci_passes,
                      url="https://github.com/owner/repo/actions/runs/1")
 
-    def open_pull_request(self, branch: str, title: str, body: str) -> str:
+    def open_pull_request(self, branch: str, title: str, body: str, *, draft: bool) -> str:
         self._step("open_pull_request")
-        self.pull_requests.append(PullRequest(branch, title, body))
+        self.pull_requests.append(PullRequest(branch, title, body, draft))
         return "https://github.com/owner/repo/pull/50"
 
     def delete_branch(self, branch: str) -> None:
@@ -386,7 +401,7 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 13 | 13 |",
+        "| Schema version | 14 | 14 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",
@@ -427,10 +442,11 @@ def test_a_refresh_opens_a_data_pr_with_the_diff_summary(tmp_path):
 
     assert url == "https://github.com/owner/repo/pull/50"
     [pull_request] = repo.pull_requests
-    assert (pull_request.branch, pull_request.title) == (
-        REFRESH_BRANCH, "data: refresh the snapshot, built 2026-12-11",
+    assert (pull_request.branch, pull_request.title, pull_request.draft) == (
+        REFRESH_BRANCH, "data: refresh the snapshot, built 2026-12-11", False,
     )
-    assert (repo.pushed, repo.deleted, repo.on_main) == ([REFRESH_BRANCH], [], True)
+    assert (repo.pushed, repo.ci_runs, repo.deleted, repo.on_main) == (
+        [REFRESH_BRANCH], [REFRESH_BRANCH], [], True)
     body = pull_request.body.splitlines()
     assert body[0] == ("Refreshed with `uv run refresh-snapshot`. CI passed on this commit "
                        "before the PR opened: https://github.com/owner/repo/actions/runs/1")
@@ -462,11 +478,33 @@ def test_a_refresh_commits_every_clubs_pool_and_summarizes_each(tmp_path):
         "0 targets, as before: none added and none removed. Each target needs a contract row.")
 
 
+def test_a_refresh_whose_pools_and_rows_disagree_opens_a_draft_pr_without_running_ci(tmp_path):
+    # Ben Baker becomes the first fake club's target, with no row yet. CI fails until the rows
+    # agree with the pools, and they're drafted on the refresh's own branch (ADR-0009).
+    data_dir = tmp_path / "data"
+    built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
+    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    repo = FakeRepo()
+
+    url = refresh(sources, data_dir, repo, clubs=CLUBS, built_at=REFRESHED_AT,
+                  pipeline_sha=PIPELINE_SHA)
+
+    assert url == "https://github.com/owner/repo/pull/50"
+    [pull_request] = repo.pull_requests
+    assert (pull_request.branch, pull_request.draft) == (REFRESH_BRANCH, True)
+    assert (repo.pushed, repo.ci_runs, repo.deleted, repo.on_main) == (
+        [REFRESH_BRANCH], [], [], True)
+    assert pull_request.body.splitlines()[0] == (
+        "Refreshed with `uv run refresh-snapshot`. It's a draft because the clubs' pools and the "
+        "contract rows disagree, so CI fails until they agree. Add and remove the rows each "
+        "club's section lists on this branch, then rebuild with `uv run build-snapshot`.")
+
+
 def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):
     data_dir = tmp_path / "data"
     built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
     committed = committed_files(data_dir)
-    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    sources = with_a_rookie(two_clubs(tmp_path / "raw")).write()
     repo = FakeRepo(ci_passes=False)
 
     with pytest.raises(RefreshStopped, match=r"CI failed on data/refresh-2026-12-11-091500, so "
@@ -541,7 +579,7 @@ def test_anything_going_wrong_after_the_build_leaves_no_branch_and_the_committed
     data_dir = tmp_path / "data"
     built(two_clubs(tmp_path / "raw-committed"), data_dir, clubs=CLUBS)
     committed = committed_files(data_dir)
-    sources = with_ben_slugging(two_clubs(tmp_path / "raw")).write()
+    sources = with_a_rookie(two_clubs(tmp_path / "raw")).write()
     repo = FakeRepo(failing={failing_step: failure})
 
     with pytest.raises(type(failure)):

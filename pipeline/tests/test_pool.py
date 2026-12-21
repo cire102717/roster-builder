@@ -110,12 +110,31 @@ def two_clubs_sources(root: Path) -> SourceFiles:
             .played_for("strongc01", 2026, CLUB))
 
 
+# The MLBAM IDs of two_clubs_sources' targets, Stu Strong and Cal Strong, which the register gives
+# them in the order they're written.
+STU, CAL = 600002, 600004
+
+
+def rows(*targets: int) -> str:
+    """The contract rows file's text, with a row for each of two_clubs_sources' `targets`, by
+    MLBAM ID. A build checks every club's target has one."""
+    names = {STU: "Stu Strong", CAL: "Cal Strong"}
+    return json.dumps([{"mlbam_id": mlbam_id, "name": names[mlbam_id], "team": None,
+                        "contract": {"kind": "free agent",
+                                     "sources": [{"title": f"{names[mlbam_id]} is a free agent",
+                                                  "publisher": "The Daily Example",
+                                                  "url": f"https://news.example.com/{mlbam_id}",
+                                                  "published": "2026-12-01"}]}}
+                       for mlbam_id in targets])
+
+
 def test_a_build_for_two_clubs_writes_each_clubs_pool_beside_a_snapshot_that_is_the_same_for_both(
         tmp_path):
     out_dir = tmp_path / "out"
 
     build(two_clubs_sources(tmp_path / "raw").write(), out_dir, clubs=[FAKE_CLUB, SECOND_CLUB],
-          built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
+          rows_json=rows(STU, CAL), built_at=datetime(2026, 12, 9, tzinfo=UTC),
+          pipeline_sha="0" * 40)
 
     snapshot = json.loads((out_dir / "snapshot.json").read_text())
     pools = {club: json.loads((out_dir / "clubs" / club / "pool.json").read_text())
@@ -146,6 +165,7 @@ def test_a_club_no_hitter_plays_for_stops_the_build_before_it_writes_anything(tm
                                          r"Gulls\. A club's abbreviation is the team Baseball "
                                          r"Savant lists its hitters under\."):
         build(two_clubs_sources(tmp_path / "raw").write(), out_dir, clubs=[FAKE_CLUB, mistyped],
+              rows_json=rows(STU, CAL),
               built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
 
     assert not out_dir.exists()
@@ -163,11 +183,11 @@ def test_building_the_pools_alone_gives_each_club_the_pool_a_build_gives_it(tmp_
     # A club added after the snapshot was built gets its pool from the built snapshot, with
     # neither the source files nor a refresh.
     raw = two_clubs_sources(tmp_path / "raw").write()
-    build(raw, tmp_path / "both", clubs=[FAKE_CLUB, SECOND_CLUB],
+    build(raw, tmp_path / "both", clubs=[FAKE_CLUB, SECOND_CLUB], rows_json=rows(STU, CAL),
           built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
     data_dir = tmp_path / "data"
-    build(raw, data_dir, clubs=[FAKE_CLUB], built_at=datetime(2026, 12, 9, tzinfo=UTC),
-          pipeline_sha="0" * 40)
+    build(raw, data_dir, clubs=[FAKE_CLUB], rows_json=rows(STU),
+          built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
 
     build_pools(with_club_profiles(data_dir, FAKE_CLUB, SECOND_CLUB))
 
@@ -179,7 +199,7 @@ def test_building_the_pools_alone_gives_each_club_the_pool_a_build_gives_it(tmp_
 
 def test_a_club_no_hitter_plays_for_stops_building_the_pools_alone(tmp_path):
     data_dir = tmp_path / "data"
-    build(two_clubs_sources(tmp_path / "raw").write(), data_dir, clubs=[],
+    build(two_clubs_sources(tmp_path / "raw").write(), data_dir, clubs=[], rows_json="[]",
           built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
     with_club_profiles(data_dir, SECOND_CLUB.model_copy(update={"abbreviation": "BYA"}))
 
@@ -194,7 +214,8 @@ def test_everything_in_a_pool_is_marked_mlbam_in_its_schema(tmp_path):
     # so CC BY-SA can't cover any of it (ADR-0005). A mark on a field covers everything inside.
     out_dir = tmp_path / "out"
     build(two_clubs_sources(tmp_path / "raw").write(), out_dir, clubs=[FAKE_CLUB, SECOND_CLUB],
-          built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
+          rows_json=rows(STU, CAL), built_at=datetime(2026, 12, 9, tzinfo=UTC),
+          pipeline_sha="0" * 40)
     schema = json.loads((out_dir / "pool.schema.json").read_text())
 
     assert {field: part.get("x-copyright") for field, part in schema["properties"].items()} == {

@@ -12,8 +12,12 @@ from pathlib import Path
 
 from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
+from roster_pipeline.contracts import ROWS_FILE, contract_row_problems
 from roster_pipeline.models import (
     ClubProfile,
+    Contract,
+    ContractRow,
+    ContractRows,
     Hitter,
     LeagueContext,
     Manifest,
@@ -76,12 +80,18 @@ Rows = list[dict[str, str]]
 LahmanLines = dict[int, dict[str, SeasonLine]]
 
 
-def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], built_at: datetime,
-          pipeline_sha: str) -> tuple[Snapshot, Manifest]:
+def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], rows_json: str,
+          built_at: datetime, pipeline_sha: str,
+          rows_may_disagree: bool = False) -> tuple[Snapshot, Manifest]:
     """Builds the snapshot, its schema, the provenance manifest, and the club profile's, the
     pool's and the contract rows' schemas into `out_dir`, and the pool of each of `clubs` into
     the club's folder in `out_dir`'s clubs directory. Returns the snapshot and the manifest. It
     writes nothing unless every check passes.
+
+    `rows_json` is the contract rows file's text. Each hitter with a row carries its contract.
+    The build stops if the contract check finds a problem with the rows against every club's
+    pool. With `rows_may_disagree`, as a refresh builds, a row that's no club's target and a
+    target with no row don't stop it: they're drafted on the refresh's PR.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.
@@ -104,13 +114,15 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], bui
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
+    rows = {row.mlbam_id: row for row in ContractRows.model_validate_json(rows_json).root}
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
                 for context in contexts],
         war_inputs=latest.war_inputs,
         upgrade_margin=pool.UPGRADE_MARGIN,
-        hitters=[_hitter(hitter, league, weights, latest, run_values) for hitter in linked],
+        hitters=[_hitter(hitter, league, weights, latest, run_values, rows.get(hitter.mlbam_id))
+                 for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
              for hitter in linked],
@@ -129,6 +141,10 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], bui
         overlap_check=overlap_check,
     )
     pools = {club.abbreviation: pool.club_pool(snapshot, club) for club in clubs}
+    if problems := contract_row_problems(rows_json, snapshot.hitters, pools,
+                                         both_ways=not rows_may_disagree):
+        raise ValueError(f"The contract check found problems with {ROWS_FILE}:\n"
+                         + "\n".join(f"  {problem}" for problem in problems))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / SNAPSHOT_FILE).write_text(snapshot.model_dump_json(indent=2) + "\n")
     (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
@@ -425,9 +441,9 @@ class _RunValues:
 
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
             weights: dict[int, WobaWeights], latest: _LatestSeason,
-            run_values: _RunValues) -> Hitter:
+            run_values: _RunValues, row: ContractRow | None) -> Hitter:
     """The hitter as the snapshot holds them: their position and team, the seasons it
-    covers, and their projection.
+    covers, their projection, and the contract from their contract `row`, if they have one.
 
     `league` holds each season's league totals, for Marcel, `weights` each season's wOBA
     weights, and `run_values` each season's fielding and baserunning.
@@ -456,6 +472,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
                          **war.projected(line, position, latest.context, latest.war_inputs,
                                          per_full_season)._asdict())
                      for line in projection.seasons]),
+        contract=Contract(team=row.team, terms=row.contract) if row else None,
     )
 
 

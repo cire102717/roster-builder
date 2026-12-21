@@ -1,14 +1,17 @@
 """The contract check: CI's check that every contract row is well formed, cites its sources and
-is for some club's target (ADR-0002)."""
+is for some club's target, and that every club's target has a row (ADR-0002, ADR-0009)."""
 
 import json
 import re
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 
 from pydantic import HttpUrl, ValidationError
 from pydantic_core import ErrorDetails
 
 from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, Pool, TeamControl
+
+# The contract rows file, in the data directory.
+ROWS_FILE = "contracts.json"
 
 
 def _on(url: HttpUrl, domain: str) -> bool:
@@ -32,19 +35,27 @@ NEVER_CITED: dict[str, Callable[[HttpUrl], bool]] = {
 }
 
 
-def contract_row_problems(rows_json: str, hitters: Sequence[Hitter],
-                          pools: Iterable[Pool]) -> list[str]:
+def contract_row_problems(rows_json: str, hitters: Sequence[Hitter], pools: Mapping[str, Pool],
+                          *, both_ways: bool = True) -> list[str]:
     """Every problem with the rows in `rows_json`, the rows file's text, against the snapshot's
-    `hitters` and every club's pool in `pools`, or nothing if there are none. Each problem names
-    its row. A malformed row is reported, and the rows after it are still checked."""
+    `hitters` and every club's pool in `pools`, by the club's abbreviation, or nothing if there
+    are none. Each problem with a row names it. A malformed row is reported, and the rows after
+    it are still checked. Then each club's target with no row is reported, by MLBAM ID.
+
+    Unless `both_ways`, the rows and the pools may disagree: a row needn't be for any club's
+    target, nor a target have a row."""
     by_id = {hitter.mlbam_id: hitter for hitter in hitters}
     teams = {hitter.team for hitter in hitters if hitter.team is not None}
-    targets = {mlbam_id for club_pool in pools for mlbam_id in club_pool.targets}
+    targets = {mlbam_id for club_pool in pools.values() for mlbam_id in club_pool.targets}
     # The number of the first row for each hitter.
     first_rows: dict[int, int] = {}
+    # Every hitter a row is for, malformed or not: a malformed row is reported as it is.
+    with_rows: set[int] = set()
     problems = []
     for number, raw in enumerate(json.loads(rows_json), start=1):
         label = _label(number, raw)
+        if isinstance(raw, dict) and isinstance(raw.get("mlbam_id"), int):
+            with_rows.add(raw["mlbam_id"])
         try:
             row = ContractRow.model_validate(raw)
         except ValidationError as error:
@@ -55,8 +66,19 @@ def contract_row_problems(rows_json: str, hitters: Sequence[Hitter],
             continue
         first_rows[row.mlbam_id] = number
         problems.extend(f"{label}: {problem}." for problem in _against_snapshot(
-            row, by_id.get(row.mlbam_id), teams, is_target=row.mlbam_id in targets))
+            row, by_id.get(row.mlbam_id), teams,
+            is_target=row.mlbam_id in targets or not both_ways))
+    for mlbam_id in sorted(targets - with_rows if both_ways else set()):
+        clubs = sorted(club for club, club_pool in pools.items() if mlbam_id in club_pool.targets)
+        problems.append(f"{by_id[mlbam_id].name} ({mlbam_id}) is a target of {_and(clubs)}, but "
+                        f"has no contract row.")
     return problems
+
+
+def _and(names: Sequence[str]) -> str:
+    """`names` as a sentence lists them: BAY, RIV and SEA."""
+    *rest, last = names
+    return f"{', '.join(rest)} and {last}" if rest else last
 
 
 def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str], *,
