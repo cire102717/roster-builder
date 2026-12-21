@@ -2107,7 +2107,16 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "O's offseason trades paying big dividends so far",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/grading-orioles-trades-shane-baz-blaze-alexander-taylor-ward",
+          "published": "2026-06-23"
+        }
+      ]
     }
   },
   {
@@ -2237,7 +2246,16 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Where Each A's Player's Contract Stands Entering Offseason",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/athletics/news/where-each-as-players-contract-stands-entering-offseason",
+          "published": "2026-08-18"
+        }
+      ]
     }
   },
   {
@@ -2312,7 +2330,16 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "3 Guardians Players That Could Still be Traded During the Offseason",
+          "publisher": "Cleveland Baseball Insider",
+          "url": "https://www.si.com/mlb/guardians/onsi/opinion/3-cleveland-guardians-players-could-be-traded-offseason",
+          "published": "2025-08-02"
+        }
+      ]
     }
   },
   {
@@ -2364,13 +2391,13 @@
     },
     "contract": {
       "kind": "team control",
-      "last_season": 2030,
+      "last_season": 2029,
       "sources": [
         {
-          "title": "Has Brett Baty finally solidified himself as the Mets’ starting third baseman?",
-          "publisher": "Mets on SI",
-          "url": "https://www.si.com/mlb/mets/onsi/news/has-brett-baty-finally-solidified-himself-as-the-mets-starting-third-baseman-andrew9",
-          "published": "2025-10-29"
+          "title": "Brett Baty rumors: How do Mets follow Bo Bichette signing?",
+          "publisher": "amNewYork",
+          "url": "https://www.amny.com/sports/brett-baty-mets-bo-bichette-1-17-26/",
+          "published": "2026-01-18"
         }
       ]
     }
