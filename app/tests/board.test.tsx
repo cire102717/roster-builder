@@ -3,6 +3,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Pool } from '../src/club.ts'
+import { DEFAULT_VALUATION } from '../src/assumptions.ts'
+import { valuationOf } from '../src/hitter-valuation.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
@@ -270,8 +272,7 @@ const CONTRACTED: Snapshot = {
     const contract = ({ 677800: teamControl('NYY', 2029), 660710: freeAgent() } as Record<number, Contract>)[
       hitter.mlbam_id
     ]
-    // A hitter with a contract is valued, so is projected through the valuation horizon.
-    return contract ? { ...projectedThrough2032(hitter), contract } : { ...hitter, contract: null }
+    return contract ? underContract(hitter, contract) : { ...hitter, contract: null }
   }),
 }
 
@@ -342,6 +343,32 @@ test("the board values each hitter: surplus value under contract, a free agent's
     ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
   ])
+
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+
+  // The same, beside each hitter's 2026 line.
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(rowsOf(season).map((row) => [row.Hitter, row[SURPLUS_VALUE], row[BREAK_EVEN]])).toEqual([
+    ['CJ Abrams', NO_CONTRACT, NO_CONTRACT],
+    ['Wilyer Abreu', '$39.08M', NO_MEASURE],
+    ['Paid Hitter', '−$30.67M', NO_MEASURE],
+    ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
+    ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
+  ])
+})
+
+test("a hitter with a contract outside the club's pool, another club's target, is valued too once the board lists all hitters", async () => {
+  // Only Abreu is the club's target. Durán and Paid Hitter have contracts as other clubs' targets.
+  const [, abreu] = VALUED.hitters
+  const { board } = await openBoardAt('/?all=true', VALUED, { positional_needs: [], targets: [abreu!.mlbam_id] })
+
+  expect(rowsOf(board).map((row) => [row.Hitter, row[SURPLUS_VALUE], row[BREAK_EVEN]])).toEqual([
+    ['CJ Abrams', NO_CONTRACT, NO_CONTRACT],
+    ['Wilyer Abreu', '$39.08M', NO_MEASURE],
+    ['Paid Hitter', '−$30.67M', NO_MEASURE],
+    ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
+    ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
+  ])
 })
 
 test('the board sorts by surplus value or by break-even salary, highest first, then lowest, with the hitters without it last', async () => {
@@ -385,7 +412,7 @@ test("each hitter's team comes right after their position, whichever season is s
 })
 
 test('the value columns come right after 2027 Projected WAR (approx.) whichever season is shown, and wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
-  // Value leads, where a laptop shows it, and wOBA leads the stats.
+  // Surplus value and break-even salary lead, where a laptop shows them, and wOBA leads the stats.
   const projection = await openBoard(SAMPLE)
   expect(headersOf(projection)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM, WAR_2027, SURPLUS_VALUE,
     BREAK_EVEN, 'Age', 'Reliability', 'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
@@ -649,7 +676,7 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
 /** SAMPLE, with CJ Abrams, the top-ranked hitter and so the one on the player card, under
  * `contract`, and projected through the valuation horizon, or with none. */
 function abramsUnder(contract: Contract | null): Snapshot {
-  const under = (hitter: Hitter) => (contract ? { ...projectedThrough2032(hitter), contract } : { ...hitter, contract })
+  const under = (hitter: Hitter) => (contract ? underContract(hitter, contract) : { ...hitter, contract })
   return {
     ...SAMPLE,
     hitters: SAMPLE.hitters.map((hitter) => (hitter.mlbam_id === 682928 ? under(hitter) : hitter)),
@@ -751,6 +778,23 @@ test('the player card lists only the seasons the hitter played', async () => {
     hitters: [abreu!, { ...abrams!, seasons: abrams!.seasons.filter((s) => s.season !== 2023 && s.season !== 2026) }],
   })
   expect(seasons()).toEqual(['2022', '2024', '2025', '2027'])
+})
+
+test('every hitter with a contract in the committed snapshot is valued at the default assumptions', () => {
+  // The valuation stops at a contract it can't value, rather than value it as zero, and that would
+  // take the board down, so CI finds it first.
+  const contracted = committedSnapshot.hitters.filter((hitter) => hitter.contract !== null)
+  const unvalued = contracted.flatMap((hitter) => {
+    try {
+      valuationOf(hitter, DEFAULT_VALUATION)
+      return []
+    } catch (error) {
+      return [`${hitter.name}: ${(error as Error).message}`]
+    }
+  })
+
+  expect(contracted.length).toBeGreaterThan(0)
+  expect(unvalued).toEqual([])
 })
 
 test('the committed snapshot covers the seasons the player card shows, and no others', () => {
@@ -1374,6 +1418,12 @@ test('the board credits the Chadwick register under its license', async () => {
   expect(within(credit).getByRole('link', { name: 'ODC-BY 1.0' }).getAttribute('href'))
     .toBe('https://opendatacommons.org/licenses/by/1-0/')
 })
+
+/** `hitter` under `contract`. A hitter with a contract is valued, so is projected through the
+ * valuation horizon. */
+function underContract(hitter: Hitter, contract: Contract): Hitter {
+  return { ...projectedThrough2032(hitter), contract }
+}
 
 /** A copy of `hitter` with another ID and name, and optionally another 2027 age or 2026 PA. */
 function hitterLike(

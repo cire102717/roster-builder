@@ -213,7 +213,7 @@ function ValuationMethod({ club }: { club: ClubProfile }) {
       <dl>
         <dt>Market value</dt>
         <dd>
-          What a season of Projected WAR (approx.) is worth: it times dollars per Projected WAR (approx.),{' '}
+          What a season is worth: its Projected WAR (approx.) times dollars per Projected WAR (approx.),{' '}
           {shownValue(dollarsPerWar)} by default, grown by salary inflation, {shownValue(salaryInflation)}, for each
           season after 2027. A season below replacement level is worth nothing, never less: the club can always play
           a replacement-level hitter instead. The minimum salary and dollars per Projected WAR (approx.) are both read

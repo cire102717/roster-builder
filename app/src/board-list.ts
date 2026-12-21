@@ -7,6 +7,7 @@ import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER,
 import type { Pool } from './club.ts'
 import { valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
+import { years } from './format.ts'
 import { firstProjectedSeason } from './marcel.ts'
 import { matchesName } from './name-search.ts'
 import { POSITIONS, type Position, SCOREBOOK } from './positions.ts'
@@ -46,7 +47,7 @@ export interface NumberColumn extends Column {
  * first click. A hitter without the column's measure is listed after the rest, either way: one
  * with no contract, or with the other measure. */
 export interface ValueColumn extends Column {
-  kind: 'surplus value' | 'break-even salary'
+  kind: Valuation['measure']
   measured: (hitter: Hitter) => boolean
   /** The hitter's valuation, if they have a contract. */
   valuation: (hitter: Hitter) => Valuation | undefined
@@ -224,8 +225,7 @@ function valueColumns(assumptions: ValuationAssumptions): [ValueColumn, ValueCol
     if (valued?.measure !== 'break-even salary') return undefined
     return valued.breakEven === 'below the minimum salary' ? Number.NEGATIVE_INFINITY : valued.breakEven.dollars
   }
-  const years = assumptions.freeAgentContractLength
-  const contractLength = `${years} ${years === 1 ? 'year' : 'years'}`
+  const contractLength = years(assumptions.freeAgentContractLength)
   return [
     valueColumn({ id: 'surplus-value', label: 'Surplus value', name: 'surplus value', kind: 'surplus value' }, surplusValue, valuation),
     valueColumn(

@@ -3,7 +3,7 @@
  * board and the methodology page read them from here. */
 
 import type { Citation, ClubProfile } from './club.ts'
-import { dollars, LIST } from './format.ts'
+import { dollars, LIST, years } from './format.ts'
 import type { ValuationAssumptions } from './valuation.ts'
 
 /** Where a default comes from: a figure a public report gives, or a judgment. A judgment can
@@ -115,16 +115,23 @@ export function defaultAssumptions(club: ClubProfile) {
 }
 
 /** The assumptions the valuation reads, at their defaults, as numbers in their units. */
-export const DEFAULT_VALUATION = Object.fromEntries(
-  Object.entries(VALUATION_ASSUMPTIONS).map(([key, { value }]) => [key, value]),
-) as ValuationAssumptions
+export const DEFAULT_VALUATION: ValuationAssumptions = {
+  minimumSalary: VALUATION_ASSUMPTIONS.minimumSalary.value,
+  dollarsPerWar: VALUATION_ASSUMPTIONS.dollarsPerWar.value,
+  salaryInflation: VALUATION_ASSUMPTIONS.salaryInflation.value,
+  arbitrationYear1: VALUATION_ASSUMPTIONS.arbitrationYear1.value,
+  arbitrationYear2: VALUATION_ASSUMPTIONS.arbitrationYear2.value,
+  arbitrationYear3: VALUATION_ASSUMPTIONS.arbitrationYear3.value,
+  discountRate: VALUATION_ASSUMPTIONS.discountRate.value,
+  freeAgentContractLength: VALUATION_ASSUMPTIONS.freeAgentContractLength.value,
+}
 
 // How the pages write a value in each unit.
 const SHOWN: Record<Unit, (value: number) => string> = {
   dollars,
   'percent a year': (value) => `${value}% a year`,
   'percent of market value': (value) => `${value}% of market value`,
-  years: (value) => `${value} years`,
+  years,
 }
 
 /** An assumption's value, as the pages write it. */

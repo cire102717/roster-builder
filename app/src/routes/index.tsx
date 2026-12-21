@@ -14,6 +14,7 @@ import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type 
 import type { ClubProfile, PositionalNeed } from '../club.ts'
 import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
+import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
@@ -591,19 +592,16 @@ function bodyCell(column: NumberColumn | ValueColumn, hitter: Hitter): ReactNode
   }
   return (
     <td key={column.id} className="whitespace-nowrap">
-      {measure(column.kind, valuation)}
+      {measureText(column.kind, valuation)}
     </td>
   )
 }
-
-// What a hitter with no contract shows for their value: they aren't any club's target.
-const NO_CONTRACT = 'No contract on file'
 
 /** What a value column shows for a hitter with `valuation`: their surplus value, or a free agent's
  * break-even salary a year, said plainly when it's below the minimum salary, so it's never read
  * as an offer. The column for the measure they don't have shows a dash, which a screen reader
  * reads as None. */
-function measure(kind: ValueColumn['kind'], valuation: Valuation): ReactNode {
+function measureText(kind: ValueColumn['kind'], valuation: Valuation): ReactNode {
   if (kind === 'surplus value') return valuation.measure === 'surplus value' ? dollars(valuation.surplusValue) : NONE
   if (valuation.measure !== 'break-even salary') return NONE
   return valuation.breakEven === 'below the minimum salary'

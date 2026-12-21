@@ -25,6 +25,11 @@ export function medianOfTenths(value: number): string {
   return value.toFixed(2).replace(/0$/, '')
 }
 
+/** A count of years, as a sentence writes it: 1 year, 3 years. */
+export function years(value: number): string {
+  return `${value} ${value === 1 ? 'year' : 'years'}`
+}
+
 /** Lists items as a sentence does: "C, 1B, and DH". */
 export const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 

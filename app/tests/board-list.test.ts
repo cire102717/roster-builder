@@ -4,11 +4,8 @@
  * count. */
 
 import { expect, test } from 'vitest'
-import { DEFAULT_VALUATION } from '../src/assumptions.ts'
 import type { BoardSearch } from '../src/board-link.ts'
 import { listHitters, SORTS } from '../src/board-list.ts'
-import { valuationOf } from '../src/hitter-valuation.ts'
-import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { HitterSeason } from '../src/snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
@@ -267,23 +264,6 @@ test.each(BY_VALUE)('sorting by %s lists the hitters without it after the rest, 
 
   expect(listed({ sort, order: 'desc' })).toEqual(descending)
   expect(listed({ sort, order: 'asc' })).toEqual(ascending)
-})
-
-test('every hitter with a contract in the committed snapshot is valued at the default assumptions', () => {
-  // The valuation stops at a contract it can't value rather than value it as zero, which would
-  // take the board down, so CI finds it first.
-  const contracted = committedSnapshot.hitters.filter((hitter) => hitter.contract !== null)
-  const unvalued = contracted.flatMap((hitter) => {
-    try {
-      valuationOf(hitter, DEFAULT_VALUATION)
-      return []
-    } catch (error) {
-      return [`${hitter.name}: ${(error as Error).message}`]
-    }
-  })
-
-  expect(contracted.length).toBeGreaterThan(0)
-  expect(unvalued).toEqual([])
 })
 
 test('every column the board can be sorted by has its order checked here', () => {
