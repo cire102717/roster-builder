@@ -49,9 +49,12 @@ expect_no_club() {
   fi
 }
 
-# A deployment Vercel reported for the Nationals' project.
+# Deployments Vercel reported for each club's project. The Tigers' project is named like
+# the Nationals' with more on the end.
 expect_club WSH "a Nationals deployment is the Nationals'" \
   https://roster-builder-1h6ag2911-cire102717.vercel.app "$committed_list"
+expect_club DET "a Tigers deployment is the Tigers'" \
+  https://roster-builder-det-a4kq81zxm-cire102717.vercel.app/ "$committed_list"
 
 expect_no_club "a project the list doesn't have fails" \
   https://box-score-1h6ag2911-cire102717.vercel.app "$committed_list"
@@ -62,23 +65,8 @@ expect_no_club "another account's deployment fails" \
 expect_no_club "a URL that isn't on vercel.app fails" \
   https://roster-builder-1h6ag2911-cire102717.vercel.app.example.com "$committed_list"
 
-# Two clubs, one named like the other with more on the end.
-two_clubs="$fixtures/two-clubs.json"
-cat > "$two_clubs" <<'EOF'
-{
-  "scope": "cire102717",
-  "projects": [
-    { "project": "roster-builder", "club": "WSH" },
-    { "project": "roster-builder-det", "club": "DET" }
-  ]
-}
-EOF
-expect_club WSH "with two clubs, the first project's deployment is its club's" \
-  https://roster-builder-1h6ag2911-cire102717.vercel.app "$two_clubs"
-expect_club DET "with two clubs, the second project's deployment is its club's" \
-  https://roster-builder-det-a4kq81zxm-cire102717.vercel.app/ "$two_clubs"
 expect_no_club "a project named like a listed one, with more on the end, fails" \
-  https://roster-builder-det-a4kq81zxm-cire102717.vercel.app "$committed_list"
+  https://roster-builder-det-old-a4kq81zxm-cire102717.vercel.app "$committed_list"
 
 # A club's line copied for a new club, with its project left unchanged.
 listed_twice="$fixtures/listed-twice.json"

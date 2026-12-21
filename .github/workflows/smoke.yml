@@ -9,16 +9,51 @@ on:
 permissions: {}
 
 jobs:
-  smoke:
-    # A required check in .github/rulesets/main.json: rename it there too.
-    name: Smoke tests
+  # Each club has its own Vercel project, and both deploy every commit. This job finds
+  # the club a deployment is for, so the smoke job's check can carry the club's name: a
+  # job's name can use an earlier job's outputs, but not its own steps'.
+  club:
+    name: Find the deployment's club
     permissions:
       contents: read
-    # Only Vercel's reports, and only once the deployment has finished. A failed
-    # deployment fails this check instead of skipping it.
+    # Only Vercel's reports, and only once the deployment has finished. Vercel reports
+    # the deployment's URL for a failed deployment too, so its club is still found.
     if: >-
       github.event.deployment_status.creator.login == 'vercel[bot]' &&
       contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      club: ${{ steps.lookup.outputs.club }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/scripts/deployment-club.sh
+            app/vercel-projects.json
+          sparse-checkout-cone-mode: false
+      # A deployment from a project that isn't in app/vercel-projects.json fails this job,
+      # and the smoke job doesn't run.
+      - name: Look up the deployment's project
+        id: lookup
+        env:
+          BASE_URL: ${{ github.event.deployment_status.environment_url }}
+        run: |
+          club=$(bash app/scripts/deployment-club.sh "$BASE_URL" app/vercel-projects.json)
+          echo "club=$club" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: club
+    # The Nationals' check is required in .github/rulesets/main.json as Smoke tests:
+    # rename it there too. Every other club's check carries the club's abbreviation and
+    # isn't required, so it shows on every PR without gating it (#111). Without a club,
+    # the check is never named Smoke tests, so it can't stand in for the Nationals'.
+    name: >-
+      ${{ needs.club.outputs.club == 'WSH' && 'Smoke tests'
+      || format('Smoke tests ({0})', needs.club.outputs.club || 'no club') }}
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -27,9 +62,11 @@ jobs:
     # Event values reach the scripts through env, never interpolated into them.
     env:
       BASE_URL: ${{ github.event.deployment_status.environment_url }}
+      CLUB: ${{ needs.club.outputs.club }}
       DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
       DEPLOYMENT_STATE: ${{ github.event.deployment_status.state }}
     steps:
+      # A failed deployment fails this check instead of skipping it.
       - name: Check the deployment
         working-directory: .
         run: |
@@ -52,13 +89,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Each club has its own Vercel project. A deployment from a project that isn't in
-      # app/vercel-projects.json fails the check rather than skipping it.
-      - name: Find the club the deployment is for
-        id: deployment
-        run: |
-          club=$(bash scripts/deployment-club.sh "$BASE_URL" vercel-projects.json)
-          echo "club=$club" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: app/package.json
@@ -78,12 +108,12 @@ jobs:
           fi
           pnpm smoke
         env:
-          CLUB: ${{ steps.deployment.outputs.club }}
           # Each club's project has its own secret, named here one club at a time: picking
           # it with secrets[...] would hand every secret in the repo to the runner. Add a
           # line for each new club.
           VERCEL_AUTOMATION_BYPASS_SECRET: >-
-            ${{ steps.deployment.outputs.club == 'WSH' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_WSH
+            ${{ needs.club.outputs.club == 'WSH' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_WSH
+            || needs.club.outputs.club == 'DET' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_DET
             || '' }}
       # The smoke tests collect what the deployment ships into test-results/deployed-bundle
       # (smoke/bundle.spec.ts). The scan runs whenever they did, even if one failed, so a

@@ -1,4 +1,7 @@
 {
   "scope": "cire102717",
-  "projects": [{ "project": "roster-builder", "club": "WSH" }]
+  "projects": [
+    { "project": "roster-builder", "club": "WSH" },
+    { "project": "roster-builder-det", "club": "DET" }
+  ]
 }
