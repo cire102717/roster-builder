@@ -7,8 +7,8 @@ import { DEFAULT_VALUATION } from '../src/assumptions.ts'
 import { valuationOf } from '../src/hitter-valuation.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
-import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
+import type { Contract, ContractOption, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
@@ -860,6 +860,66 @@ test("the surplus breakdown of a guaranteed contract badges each sourced salary,
   expect(within(breakdown).getByRole('link', { name: 'Report: signs-extension' }).getAttribute('href')).toBe(
     'https://news.example.com/signs-extension',
   )
+})
+
+test("the surplus breakdown gives every option rule decision, and why: club, player, mutual and vesting options, and opt-outs", async () => {
+  // Abrams at 1.0 Projected WAR (approx.) a season, so 2028 is worth 1.0 × $11.23M × 1.05 =
+  // $11.79M, on $10M for 2027, then each option on 2028.
+  const on2028 = (option: Omit<ContractOption, 'season'>) =>
+    guaranteedWith('NYY', { seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, ...option }] })
+  const cases: Array<[Contract, string]> = [
+    // $11.79M is above the $8M price less the $1M buyout.
+    [on2028({ kind: 'club', price: 8_000_000, buyout: 1_000_000 }),
+      '2028: Club option exercised: market value is above the price minus the buyout.'],
+    [on2028({ kind: 'club', price: 15_000_000, buyout: 0 }),
+      '2028: Club option declined: market value is below the price.'],
+    [on2028({ kind: 'player', price: 15_000_000, buyout: 0 }),
+      '2028: Player option exercised: the price is above market value.'],
+    [on2028({ kind: 'player', price: 10_000_000, buyout: 0 }),
+      '2028: Player option declined: market value is above the price.'],
+    [on2028({ kind: 'mutual', price: 10_000_000, buyout: 500_000 }),
+      '2028: Mutual option declined: a mutual option is always declined, since both sides would have to want it. ' +
+        'The $500,000 buyout counts.'],
+    // $11.79M is below the $15M price less the $1M buyout.
+    [on2028({ kind: 'vesting', price: 15_000_000, buyout: 1_000_000 }),
+      '2028: Vesting option, counted as a club option, declined: market value is below the price minus the buyout. ' +
+        'The $1.0M buyout counts.'],
+    [guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2027] }),
+      '2028: Opt-out after 2027 taken: market value is above the 2028 salary. Nothing is owed.'],
+    [guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 20_000_000, optOutsAfter: [2027] }),
+      '2028: Opt-out after 2027 not taken: the 2028 salary is above market value.'],
+  ]
+
+  for (const [contract, decision] of cases) {
+    await openBoard(abramsUnder(contract, [1.0]))
+    fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+    const options = within(cardBreakdown()).getByRole('list', { name: 'Options' })
+
+    expect(within(options).getAllByRole('listitem').map((item) => item.textContent)).toEqual([decision])
+    cleanup()
+  }
+})
+
+test('a season he leaves with nothing owed, by a declined option without a buyout or an opt-out, says so', async () => {
+  // As above: 2028 is worth $11.79M, more than the $5M salary he gives up, so he opts out.
+  const contracts = [
+    guaranteedWith('NYY', {
+      seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, kind: 'club', price: 15_000_000, buyout: 0 }],
+    }),
+    guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2027] }),
+  ]
+
+  for (const contract of contracts) {
+    await openBoard(abramsUnder(contract, [1.0]))
+    fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+    const rows = rowsOf(within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' }))
+
+    expect(rows.find((row) => row.Season === '2028')).toEqual({
+      Season: '2028', 'Market value': '$11.79M, not counted 1.0 Projected WAR (approx.)', Salary: 'Nothing owed',
+      [SURPLUS]: "$0 $0 in 2028's dollars",
+    })
+    cleanup()
+  }
 })
 
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {

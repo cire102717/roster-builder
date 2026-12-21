@@ -105,7 +105,7 @@ export function SurplusBreakdown({
         <ul aria-label="Options" className="type-small">
           {decided.map(({ season, option }) => (
             <li key={season}>
-              {season}: {decisionText(option!)}
+              {season}: {decisionText(option!, season)}
             </li>
           ))}
         </ul>
@@ -126,14 +126,37 @@ function played({ option }: ValuedSeason): boolean {
   return option.kind === 'opt-out' ? !option.optedOut : option.exercised
 }
 
-/** The option rule's decision, and why. */
-function decisionText(decision: OptionDecision): string | null {
-  if (decision.kind !== 'club') return null
-  if (decision.exercised) return 'Club option exercised: market value is above the price minus the buyout.'
-  return (
-    'Club option declined: market value is below the price minus the buyout.' +
-    (decision.buyout > 0 ? ` The ${dollars(decision.buyout)} buyout counts.` : '')
-  )
+/** The option rule's decision on a season, and why, as a sentence: whether an option is
+ * exercised, or an opt-out after the season before is taken, and any buyout that counts. */
+function decisionText(decision: OptionDecision, season: number): string {
+  if (decision.kind === 'opt-out') {
+    return decision.optedOut
+      ? `Opt-out after ${season - 1} taken: market value is above the ${season} salary. Nothing is owed.`
+      : `Opt-out after ${season - 1} not taken: the ${season} salary is above market value.`
+  }
+  const buyout = !decision.exercised && decision.buyout > 0 ? ` The ${dollars(decision.buyout)} buyout counts.` : ''
+  return `${OPTION_DECISIONS[decision.kind](decision)}${buyout}`
+}
+
+/** Each kind of option's decision, and why, without the buyout. A club exercises its option when
+ * market value is above the price less the buyout, which it owes either way. */
+const OPTION_DECISIONS: Record<Exclude<OptionDecision['kind'], 'opt-out'>, (option: OptionYearDecision) => string> = {
+  club: (option) => `Club option ${clubDecision(option)}`,
+  vesting: (option) => `Vesting option, counted as a club option, ${clubDecision(option)}`,
+  player: ({ exercised }) =>
+    exercised
+      ? 'Player option exercised: the price is above market value.'
+      : 'Player option declined: market value is above the price.',
+  mutual: () => 'Mutual option declined: a mutual option is always declined, since both sides would have to want it.',
+}
+
+/** The decision on an option year, rather than on an opt-out. */
+type OptionYearDecision = Exclude<OptionDecision, { kind: 'opt-out' }>
+
+/** A club option's decision, and why: the price less the buyout, or the price when there's none. */
+function clubDecision({ exercised, buyout }: OptionYearDecision): string {
+  const cost = buyout > 0 ? 'the price minus the buyout' : 'the price'
+  return exercised ? `exercised: market value is above ${cost}.` : `declined: market value is below ${cost}.`
 }
 
 /** A season's salary, badged with its basis: an estimated one states its contract status and the
@@ -154,7 +177,7 @@ function SalaryCell({ season }: { season: ValuedSeason }) {
       </>
     )
   }
-  if (salary.basis !== 'estimated') return dollars(salary.dollars)
+  if (salary.basis === 'nothing owed') return 'Nothing owed'
   const rule =
     salary.rule === 'minimum salary' ? 'the minimum salary' : `${salary.rule.percentOfMarketValue}% of market value`
   return (
