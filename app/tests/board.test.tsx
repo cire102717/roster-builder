@@ -674,9 +674,10 @@ test("the player card shows the top-ranked hitter, with their Projected WAR (app
 })
 
 /** SAMPLE, with CJ Abrams, the top-ranked hitter and so the one on the player card, under
- * `contract`, and projected through the valuation horizon, or with none. */
-function abramsUnder(contract: Contract | null): Snapshot {
-  const under = (hitter: Hitter) => (contract ? underContract(hitter, contract) : { ...hitter, contract })
+ * `contract`, and projected through the valuation horizon, or with none. `war` gives his
+ * Projected WAR (approx.) for each season from 2027, as `projectedThrough2032` reads it. */
+function abramsUnder(contract: Contract | null, war?: number[]): Snapshot {
+  const under = (hitter: Hitter) => (contract ? underContract(hitter, contract, war) : { ...hitter, contract })
   return {
     ...SAMPLE,
     hitters: SAMPLE.hitters.map((hitter) => (hitter.mlbam_id === 682928 ? under(hitter) : hitter)),
@@ -686,6 +687,11 @@ function abramsUnder(contract: Contract | null): Snapshot {
 /** The contract on the player card. */
 function cardContract() {
   return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Contract' })
+}
+
+/** The surplus breakdown on the player card. */
+function cardBreakdown() {
+  return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Surplus breakdown' })
 }
 
 // How a citation of one of tests/contracts.ts's reports reads.
@@ -741,6 +747,48 @@ test("the player card shows a free agent, and says when a hitter has no contract
   await openBoard(abramsUnder(null))
 
   expect(cardContract().textContent).toBe("ContractNo contract on file: they aren't any club's target.")
+})
+
+// The breakdown's surplus column, which adds up to its Total row, whose label spans the rest.
+const SURPLUS = "Surplus in 2027's dollars"
+const totalRow = (surplusValue: string) => ({
+  Season: 'Total', 'Market value': 'Total', Salary: 'Total', [SURPLUS]: surplusValue,
+})
+
+test('the player card breaks down estimated team control season by season: market value and the Projected WAR (approx.) behind it, each salary estimated by the rule it states, the surplus, and the total', async () => {
+  // Abrams under team control through 2030, his debut year, 2024, plus six: pre-arbitration in
+  // 2027, then arbitration years 1–3. He falls from 3.3 to nothing by 2030. At the default
+  // assumptions ($11.23M per Projected WAR (approx.), salary inflation and the discount rate both
+  // 5%, a $780,000 minimum salary), worked out by hand:
+  // - 2027: 3.3 × $11.23M = $37.059M, paid the minimum salary, $780,000: $36.279M.
+  // - 2028: 2.9 × $11.23M × 1.05 = $34.19535M, paid 40% of it, $13.67814M: $20.51721M, or
+  //   $19.5402M in 2027's dollars.
+  // - 2029: 2.0 × $11.23M × 1.05² = $24.76215M, paid 60% of it, $14.85729M: $9.90486M, or
+  //   $8.984M in 2027's dollars.
+  // - 2030: worth nothing, so 80% of it is below that season's minimum salary, $780,000 × 1.05³
+  //   = $902,947.50, which he's paid instead: −$902,947.50, or −$780,000 in 2027's dollars.
+  // In all, $36.279M + $19.5402M + $8.984M − $0.78M = $64.0232M.
+  await openBoard(abramsUnder(estimatedTeamControl('TEX', 2024), [3.3, 2.9, 2.0, 0.0]))
+  const breakdown = cardBreakdown()
+
+  expect(within(breakdown).getByRole('heading', { level: 3 }).textContent).toBe('Surplus breakdown')
+  const horizon = within(breakdown).getByText(/^Valued /)
+  expect(horizon.textContent).toBe('Valued 2027–30, through the end of team control Estimated')
+  expect(within(horizon).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
+  // Each season's market value shows the Projected WAR (approx.) it's worth, and its surplus is
+  // in 2027's dollars, so the column adds up, then in its own season's dollars.
+  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' }))).toEqual([
+    { Season: '2027', 'Market value': '$37.06M 3.3 Projected WAR (approx.)',
+      Salary: '$780,000 Estimated Pre-arbitration: the minimum salary', [SURPLUS]: '$36.28M' },
+    { Season: '2028', 'Market value': '$34.2M 2.9 Projected WAR (approx.)',
+      Salary: '$13.68M Estimated Arbitration year 1: 40% of market value', [SURPLUS]: "$19.54M $20.52M in 2028's dollars" },
+    { Season: '2029', 'Market value': '$24.76M 2.0 Projected WAR (approx.)',
+      Salary: '$14.86M Estimated Arbitration year 2: 60% of market value', [SURPLUS]: "$8.98M $9.9M in 2029's dollars" },
+    { Season: '2030', 'Market value': '$0 0.0 Projected WAR (approx.)',
+      Salary: '$902,948 Estimated Arbitration year 3: the minimum salary',
+      [SURPLUS]: "−$780,000 −$902,948 in 2030's dollars" },
+    totalRow('$64.02M'),
+  ])
 })
 
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {
@@ -1420,9 +1468,9 @@ test('the board credits the Chadwick register under its license', async () => {
 })
 
 /** `hitter` under `contract`. A hitter with a contract is valued, so is projected through the
- * valuation horizon. */
-function underContract(hitter: Hitter, contract: Contract): Hitter {
-  return { ...projectedThrough2032(hitter), contract }
+ * valuation horizon, with `war` as `projectedThrough2032` reads it. */
+function underContract(hitter: Hitter, contract: Contract, war?: number[]): Hitter {
+  return { ...projectedThrough2032(hitter, war), contract }
 }
 
 /** A copy of `hitter` with another ID and name, and optionally another 2027 age or 2026 PA. */

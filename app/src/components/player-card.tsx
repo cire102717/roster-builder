@@ -8,6 +8,7 @@ import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen
 import { ContractDetails } from './contract-details.tsx'
 import { PinButton } from './pin-button.tsx'
 import { Reliability } from './reliability.tsx'
+import { SurplusBreakdown } from './surplus-breakdown.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
@@ -44,6 +45,7 @@ export function PlayerCard({
       </p>
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
       <ContractDetails hitter={hitter} label="Contract" />
+      <SurplusBreakdown hitter={hitter} />
       {projected && (
         <>
           <p className="type-title">
