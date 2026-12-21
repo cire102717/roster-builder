@@ -5,9 +5,10 @@ import { expect, test } from 'vitest'
 import type { Pool } from '../src/club.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
-import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { freeAgent, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
-import { FAKE_POOL } from './fake-pool.ts'
+import { everyoneTargeted } from './fake-pool.ts'
 import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
@@ -134,18 +135,18 @@ const SAMPLE: Snapshot = {
 // A half goes to the even number, as in Tango's published projections, so Abrams's
 // 590.5 PA shows as 590. Position and team are each hitter's in 2026.
 const WAR_2027 = '2027 Projected WAR (approx.)'
-const TEAM_2026 = '2026 team'
+const TEAM = 'Team'
 // The card's by-season table heads its column without a year.
 const WAR_BY_SEASON = 'Projected WAR (approx.)'
-const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
+const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM]: 'SD',
   [WAR_2027]: '0.8', Age: '29',
   Reliability: '0.27 Low', wOBA: '.293', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57' }
-const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
+const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM]: 'BOS',
   [WAR_2027]: '2.9', Age: '28',
   Reliability: '0.84', wOBA: '.336', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132' }
-const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
+const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM]: 'WSH',
   [WAR_2027]: '3.3', Age: '27',
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
@@ -212,34 +213,73 @@ test('with no positional needs, the board says the club has none, rather than sh
   expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
 })
 
-test('the positional-need filter and pool only narrow the board with the other filters, a link carries them, and Clear filters turns them off', async () => {
+test('the board starts from the pool, All hitters widens it and the positional-need filter narrows it with the other filters, a link carries them, and Clear filters goes back to the pool', async () => {
   const { board, url } = await openBoardAt('/', SAMPLE, NEEDS)
   const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
-  const poolOnly = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Pool only' })
+  const allHitters = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'All hitters' })
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
-  // Pool only is off until contracts exist (story 40 in #2).
-  expect(poolOnly().checked).toBe(false)
+  expect(hitters()).toEqual(['Wilyer Abreu'])
+  expect(allHitters().checked).toBe(false)
 
+  fireEvent.click(allHitters())
+
+  expect(hitters()).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
   fireEvent.click(atNeed())
-
   expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
   choosePosition('C')
   expect(hitters()).toEqual(['Rodolfo Durán'])
   choosePosition('All')
-  fireEvent.click(poolOnly())
-  expect(hitters()).toEqual(['Wilyer Abreu'])
-  expect(linkParams(url())).toEqual({ need: 'true', pool: 'true' })
+  expect(linkParams(url())).toEqual({ need: 'true', all: 'true' })
 
   const link = url()
   cleanup()
   const reopened = await openBoardAt(link, SAMPLE, NEEDS)
 
-  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
-  expect([atNeed().checked, poolOnly().checked]).toEqual([true, true])
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
+  expect([atNeed().checked, allHitters().checked]).toEqual([true, true])
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-  expect([atNeed().checked, poolOnly().checked]).toEqual([false, false])
+  expect([atNeed().checked, allHitters().checked]).toEqual([false, false])
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  expect(linkParams(reopened.url())).toEqual({})
+})
+
+// SAMPLE's hitters with contracts: Abreu traded to the Yankees and under team control through
+// 2029, Durán a free agent, and Abrams, no club's target, with none.
+const CONTRACTED: Snapshot = {
+  ...SAMPLE,
+  hitters: SAMPLE.hitters.map((hitter) => ({
+    ...hitter,
+    contract: ({ 677800: teamControl('NYY', 2029), 660710: freeAgent() } as Record<number, Contract>)[
+      hitter.mlbam_id
+    ] ?? null,
+  })),
+}
+
+test('the contract filter lists only the free agents or only the hitters under contract, a link carries it, and Clear filters turns it off', async () => {
+  const { board, url } = await openBoardAt('/?all=true', CONTRACTED)
+  const contract = screen.getByRole('group', { name: 'Contract' })
+  const choose = (name: string) => fireEvent.click(within(contract).getByRole('radio', { name }))
+  const hitters = () => rowsOf(board).map((row) => row.Hitter)
+
+  choose('Free agent')
+  expect(hitters()).toEqual(['Rodolfo Durán'])
+  choose('Under contract')
+  expect(hitters()).toEqual(['Wilyer Abreu'])
+  expect(linkParams(url())).toEqual({ all: 'true', contract: 'under-contract' })
+
+  const link = url()
+  cleanup()
+  const reopened = await openBoardAt(link, CONTRACTED)
+
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  const reopenedContract = screen.getByRole('group', { name: 'Contract' })
+  expect(within(reopenedContract).getByRole<HTMLInputElement>('radio', { name: 'Under contract' }).checked).toBe(true)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  expect(within(reopenedContract).getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
   expect(linkParams(reopened.url())).toEqual({})
 })
 
@@ -250,26 +290,26 @@ test('the board ranks hitters by 2027 Projected WAR (approx.), highest first, wi
   expect(within(board).getByRole('columnheader', { name: WAR_2027 }).getAttribute('aria-sort')).toBe('descending')
 })
 
-test("each hitter's 2026 team comes right after their position, whichever season is shown", async () => {
+test("each hitter's team comes right after their position, whichever season is shown", async () => {
   const projection = await openBoard(SAMPLE)
-  expect(headersOf(projection).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026])
+  expect(headersOf(projection).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM])
 
   fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
 
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
-  expect(headersOf(season).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026])
+  expect(headersOf(season).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM])
 })
 
 test('wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
   // wOBA leads the stats, rather than trailing them off screen on a laptop.
   const projection = await openBoard(SAMPLE)
-  expect(headersOf(projection)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026, WAR_2027, 'Age', 'Reliability',
+  expect(headersOf(projection)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM, WAR_2027, 'Age', 'Reliability',
     'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 
   fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
 
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
-  expect(headersOf(season)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM_2026, WAR_2027,
+  expect(headersOf(season)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM, WAR_2027,
     'wOBA', 'G', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 })
 
@@ -286,13 +326,13 @@ test('Projected WAR (approx.) can be negative', async () => {
 
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
-const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM_2026]: 'SD',
+const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM]: 'SD',
   [WAR_2027]: '0.8', wOBA: '.236', G: '38',
   PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
-const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM_2026]: 'BOS',
+const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM]: 'BOS',
   [WAR_2027]: '2.9', wOBA: '.335', G: '157',
   PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
-const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM_2026]: 'WSH',
+const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM]: 'WSH',
   [WAR_2027]: '3.3', wOBA: '.357', G: '152',
   PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
@@ -407,18 +447,22 @@ test('the board sorts by name, A to Z, then Z to A', async () => {
   expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by name, Z to A.')
 })
 
-test("the team column is named for the snapshot's season", async () => {
-  const board = await openBoard({ ...SAMPLE, season: 2027, hitters: [] })
+test("a hitter with a contract shows their team as of the lockout, a free agent says so, and anyone else shows their 2026 team", async () => {
+  const board = await openBoard(CONTRACTED)
 
-  expect(headersOf(board).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', '2027 team'])
+  expect(Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row[TEAM]]))).toEqual({
+    'CJ Abrams': 'WSH',
+    'Wilyer Abreu': 'NYY',
+    'Rodolfo Durán': 'Free agent',
+  })
 })
 
-test("a hitter Savant has no 2026 team for says it's unknown, rather than leaving it blank", async () => {
+test("a hitter with no contract whom Savant has no 2026 team for says it's unknown, rather than leaving it blank", async () => {
   // Savant's baserunning file leaves out a hitter who never had a chance to run.
   const [duran] = SAMPLE.hitters
   const board = await openBoard({ ...SAMPLE, hitters: [{ ...duran!, team: null }] })
 
-  expect(rowsOf(board).map((row) => row[TEAM_2026])).toEqual(['Unknown'])
+  expect(rowsOf(board).map((row) => row[TEAM])).toEqual(['Unknown'])
 })
 
 test("the club's own hitters are marked as ours, in words, by the club profile", async () => {
@@ -427,7 +471,7 @@ test("the club's own hitters are marked as ours, in words, by the club profile",
   const ours = { ...hitterLike(abreu!, { mlbam_id: 1, name: 'Our Hitter' }), team: FAKE_CLUB.abbreviation }
   const board = await openBoard({ ...SAMPLE, hitters: [ours, duran!, abreu!, abrams!] })
 
-  expect(Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row[TEAM_2026]]))).toEqual({
+  expect(Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row[TEAM]]))).toEqual({
     'CJ Abrams': 'WSH',
     'Wilyer Abreu': 'BOS',
     'Our Hitter': 'RIV (ours)',
@@ -435,25 +479,26 @@ test("the club's own hitters are marked as ours, in words, by the club profile",
   })
 })
 
-test('the board sorts by 2026 team, A to Z, then Z to A, with hitters Savant has no team for after Z', async () => {
-  const [duran, abreu, abrams] = SAMPLE.hitters
-  const unlisted = { ...hitterLike(duran!, { mlbam_id: 1, name: 'Unlisted Hitter' }), team: null }
-  const board = await openBoard({ ...SAMPLE, hitters: [unlisted, duran!, abreu!, abrams!] })
-  const team = within(board).getByRole('columnheader', { name: TEAM_2026 })
+test('the board sorts by team as it shows it, A to Z, then free agents, then hitters Savant has no team for, and back', async () => {
+  const [duran, abreu, abrams] = CONTRACTED.hitters
+  const unlisted = { ...hitterLike(abrams!, { mlbam_id: 1, name: 'Unlisted Hitter' }), team: null, contract: null }
+  const tiger = { ...hitterLike(abrams!, { mlbam_id: 2, name: 'Ty Tiger' }), team: 'DET', contract: null }
+  const board = await openBoard({ ...CONTRACTED, hitters: [unlisted, duran!, abreu!, abrams!, tiger] })
+  const team = within(board).getByRole('columnheader', { name: TEAM })
 
   fireEvent.click(within(team).getByRole('button'))
 
-  // BOS, SD, WSH.
+  // DET, NYY, WSH, a free agent, and Unknown.
   expect(rowsOf(board).map((row) => row.Hitter))
-    .toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams', 'Unlisted Hitter'])
+    .toEqual(['Ty Tiger', 'Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán', 'Unlisted Hitter'])
   expect(team.getAttribute('aria-sort')).toBe('ascending')
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 team, A to Z.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 hitters, sorted by team, A to Z.')
 
   fireEvent.click(within(team).getByRole('button'))
 
   expect(rowsOf(board).map((row) => row.Hitter))
-    .toEqual(['Unlisted Hitter', 'CJ Abrams', 'Rodolfo Durán', 'Wilyer Abreu'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by 2026 team, Z to A.')
+    .toEqual(['Unlisted Hitter', 'Rodolfo Durán', 'CJ Abrams', 'Wilyer Abreu', 'Ty Tiger'])
+  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 hitters, sorted by team, Z to A.')
 })
 
 test('the board sorts by position in scorebook order, best Projected WAR (approx.) first at each', async () => {
@@ -1122,7 +1167,7 @@ test('rendering the board from a copied link reproduces the view', async () => {
 
   const link = url()
   cleanup()
-  await openBoardAt(link, FILTERED, FAKE_POOL, 'Hitters, 2026 season')
+  await openBoardAt(link, FILTERED, everyoneTargeted(FILTERED), 'Hitters, 2026 season')
 
   expect(boardView()).toEqual(view)
 })
@@ -1264,19 +1309,20 @@ function playerCardHitter() {
   return within(screen.getByRole('region', { name: 'Player card' })).getByRole('heading', { level: 2 }).textContent
 }
 
-/** Renders the app at the board's URL, with the club's `pool`, and returns the board, named for
- * the season it projects. */
-async function openBoard(snapshot: Snapshot, pool: Pool = FAKE_POOL) {
+/** Renders the app at the board's URL, with the club's `pool`, every hitter in `snapshot` unless
+ * it's given, and returns the board, named for the season it projects. */
+async function openBoard(snapshot: Snapshot, pool: Pool = everyoneTargeted(snapshot)) {
   const { board } = await openBoardAt('/', snapshot, pool)
   return board
 }
 
-/** Renders the app at `path`, a link to the board, with the club's `pool`, and returns the
- * board, by its caption, and the page's URL as it stands. */
+/** Renders the app at `path`, a link to the board, with the club's `pool`, every hitter in
+ * `snapshot` unless it's given, and returns the board, by its caption, and the page's URL as it
+ * stands. */
 async function openBoardAt(
   path: string,
   snapshot: Snapshot,
-  pool: Pool = FAKE_POOL,
+  pool: Pool = everyoneTargeted(snapshot),
   caption = `Hitters, ${snapshot.season + 1} projection`,
 ) {
   const { url } = renderRoute(path, snapshot, FAKE_CLUB, pool)

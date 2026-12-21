@@ -15,6 +15,12 @@ export const ORDER = { ascending: 'asc', descending: 'desc' } as const satisfies
 
 export const DIRECTIONS = Object.keys(ORDER) as Direction[]
 
+/** Which hitters the contract filter lists: the free agents, or the hitters under contract,
+ * whether under team control, estimated or not, or on a guaranteed contract. */
+export const CONTRACT_FILTERS = ['free-agent', 'under-contract'] as const
+
+export type ContractFilter = (typeof CONTRACT_FILTERS)[number]
+
 /** Whose lines the board shows: Marcel's projection, or the latest season's as it happened. */
 export const VIEWS = ['projection', 'season'] as const
 
@@ -34,8 +40,10 @@ export interface BoardSearch {
   minPa?: number
   /** Only hitters at one of the club's positional needs. */
   need?: true
-  /** Only the pool's hitters: the targets. Off until contracts exist (story 40 in #2). */
-  pool?: true
+  /** Every hitter, rather than only the pool's: the club's targets. */
+  all?: true
+  /** Only the free agents, or only the hitters under contract. */
+  contract?: ContractFilter
   /** Only the hitters pinned to the shortlist. */
   shortlistOnly?: true
   /** The column the board is sorted by, when it isn't the first projected season's Projected
@@ -59,7 +67,8 @@ export const FILTERS = [
   'maxAge',
   'minPa',
   'need',
-  'pool',
+  'all',
+  'contract',
   'shortlistOnly',
 ] as const satisfies ReadonlyArray<keyof BoardSearch>
 
@@ -77,7 +86,8 @@ const PARAMS: {
   maxAge: (value) => wholeNumber(value) ?? INVALID,
   minPa: (value) => wholeNumber(value) ?? INVALID,
   need: (value) => on(value) ?? INVALID,
-  pool: (value) => on(value) ?? INVALID,
+  all: (value) => on(value) ?? INVALID,
+  contract: (value) => CONTRACT_FILTERS.find((filter) => filter === value) ?? INVALID,
   shortlistOnly: (value) => on(value) ?? INVALID,
   sort: (value, sorts) => (typeof value === 'string' && sorts.has(value) ? value : INVALID),
   order: (value) => DIRECTIONS.map((way) => ORDER[way]).find((order) => order === value) ?? INVALID,
