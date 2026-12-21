@@ -82,20 +82,22 @@ jobs:
           node-version-file: app/.node-version
       - name: Install from the lockfile
         run: pnpm install --frozen-lockfile
-      # Each check below runs on every club's bundle, through each-bundle.sh, which fails
-      # if there are none.
+      # Each check below runs on every club's bundle or build, through each-bundle.sh, which
+      # fails if there are none.
       - name: Test the bundle loop
         run: bash scripts/each-bundle.test.sh
-      # A deployment serves one club, so the app is built once per club folder, each build
-      # into bundles/ under the club's abbreviation: the next build empties .output.
-      - name: Build the client bundle for each club
+      # A deployment serves one club, so the app is built once per club folder. Each club's
+      # client bundle is copied into bundles/, and its whole build into builds/, under the
+      # club's abbreviation: the next build empties .output.
+      - name: Build the app for each club
         run: |
           for folder in ../data/clubs/*/; do
             club=$(basename "$folder")
             echo "::group::The build for $club"
             CLUB="$club" pnpm build
-            mkdir -p bundles
+            mkdir -p bundles builds
             cp -R .output/public "bundles/$club"
+            cp -R .output "builds/$club"
             echo "::endgroup::"
           done
       # The next two steps run in the gitleaks image, from the repo root, because
@@ -115,6 +117,12 @@ jobs:
         run: bash scripts/each-bundle.sh scripts/guard-raw-data.test.sh bundles
       - name: Check the client bundle for raw source data
         run: bash scripts/each-bundle.sh scripts/guard-raw-data.sh bundles
+      # No club's build may hold another club's profile (ADR-0010). app/README.md#club-guard
+      # explains it.
+      - name: Test the club guard
+        run: bash scripts/each-bundle.sh scripts/guard-club.test.sh builds
+      - name: Check each club's build for another club's profile
+        run: bash scripts/each-bundle.sh scripts/guard-club.sh builds
 
   workflows:
     name: Workflow audit
