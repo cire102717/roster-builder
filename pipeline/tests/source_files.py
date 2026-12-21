@@ -147,19 +147,20 @@ class SourceFiles:
 
     def person(self, player_id: str, first: str, last: str, *, bbref_id: str | None = None,
                mlbam_id: int | None | _Auto = AUTO, registered: bool = True,
-               birth_year: int | str = BIRTH_YEAR) -> "SourceFiles":
+               birth_year: int | str = BIRTH_YEAR, mlb_debut: int | str = "") -> "SourceFiles":
         """A Lahman person, and their register row unless `registered=False`.
 
         `bbref_id` defaults to the Lahman ID. `mlbam_id=None` leaves the register
         row's MLBAM ID blank, as it is for players who never reached MLB.
-        `birth_year=""` leaves it blank.
+        `birth_year=""` leaves it blank. `mlb_debut` is the register's year of their first MLB
+        game, blank unless given.
         """
         bbref_id = player_id if bbref_id is None else bbref_id
         self._people.append({"playerID": player_id, "nameFirst": first, "nameLast": last,
                              "bbrefID": bbref_id, "birthYear": birth_year})
         if registered:
             self._registered(first, last, bbref_id=bbref_id, mlbam_id=mlbam_id,
-                             birth_year=birth_year)
+                             birth_year=birth_year, mlb_debut=mlb_debut)
         return self
 
     def not_in_lahman(self, first: str, last: str, *, mlbam_id: int,
@@ -276,12 +277,13 @@ class SourceFiles:
         self.fielding("league02", 2026, {"C": REST_OF_LEAGUE_CATCHERS_OUTS})
 
     def _registered(self, first: str, last: str, *, bbref_id: str,
-                    mlbam_id: int | None | _Auto, birth_year: int | str) -> None:
+                    mlbam_id: int | None | _Auto, birth_year: int | str,
+                    mlb_debut: int | str = "") -> None:
         if mlbam_id is AUTO:
             mlbam_id = 600001 + len(self._register)
         self._register.append({"key_bbref": bbref_id, "key_mlbam": mlbam_id or "",
                                "name_first": first, "name_last": last,
-                               "birth_year": birth_year})
+                               "birth_year": birth_year, "mlb_played_first": mlb_debut})
 
     def _write_register(self) -> None:
         """Splits the register by the first hex digit of each person's key, as Chadwick does."""

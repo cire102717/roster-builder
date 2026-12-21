@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from roster_pipeline.build import build
+from roster_pipeline.build import build, build_pools
 
 from fake_club import FAKE_CLUB, SECOND_CLUB
 from source_files import SourceFiles
@@ -22,12 +22,12 @@ OTHER = "SEA"
 WES, DEE, STU, SID, CY, CAL, FAY, FOX = range(1, 9)
 
 
-def two_clubs(root: Path) -> SourceFiles:
+def two_clubs(root: Path, *, fox_debut: int | str = 2024) -> SourceFiles:
     """Eight regulars. Both clubs need a DH: each has a weak one, Wes Weak and Dee Weak, and Stu
     Strong and Sid Strong, on another team, are both clubs' targets. Only the second club needs a
     catcher: its Cy Weak is weak, and the first club's Cal Strong is its target. Only the first
     club needs a first baseman: its Fay Weak is weak, and the second club's Fox Strong is its
-    target."""
+    target. The register gives Fox Strong's MLB debut as `fox_debut`, blank if it's ""."""
     weak = dict(G=120, AB=400, H=80, HR=2, BB=20)
     strong = dict(G=155, AB=560, H=180, HR=45, BB=90)
     sources = SourceFiles(root)
@@ -42,7 +42,8 @@ def two_clubs(root: Path) -> SourceFiles:
         (FOX, "Fox", "Strong", strong, "1B", SECOND),
     ]:
         player_id = f"{first.lower()}{last.lower()}01"
-        sources.person(player_id, first, last, mlbam_id=mlbam_id).savant_batting(
+        sources.person(player_id, first, last, mlbam_id=mlbam_id,
+                       mlb_debut=fox_debut if mlbam_id == FOX else "").savant_batting(
             player_id, 2026, **lines).played_for(player_id, 2026, team)
         if position == "DH":
             sources.never_fielded(player_id, 2026)
@@ -137,4 +138,67 @@ def test_a_target_of_either_club_with_no_row_stops_the_build_before_it_writes_an
         f"  Cal Strong (6) is a target of {SECOND}, but has no contract row.",
         f"  Fox Strong (8) is a target of {CLUB}, but has no contract row.",
     ]
+    assert not out_dir.exists()
+
+
+def test_a_row_that_puts_a_hitter_on_a_club_takes_them_out_of_that_clubs_pool_and_no_other(
+        tmp_path):
+    # Stu Strong, both clubs' target by his 2026 team, was on the first club by the lockout.
+    out_dir = tmp_path / "out"
+    rows = [team_control(STU, "Stu Strong", CLUB) if row["mlbam_id"] == STU else row
+            for row in every_targets_row()]
+
+    build_for_two_clubs(two_clubs(tmp_path / "raw"), out_dir, rows)
+
+    assert {club: json.loads((out_dir / "clubs" / club / "pool.json").read_text())["targets"]
+            for club in (CLUB, SECOND)} == {CLUB: [SID, FOX], SECOND: [STU, SID, CAL]}
+
+
+def test_building_the_pools_alone_takes_a_hitter_a_row_puts_on_a_club_out_of_its_pool(tmp_path):
+    # As the build does, from the committed snapshot and the rows in the data directory.
+    data_dir = tmp_path / "data"
+    rows = [team_control(STU, "Stu Strong", CLUB) if row["mlbam_id"] == STU else row
+            for row in every_targets_row()]
+    build_for_two_clubs(two_clubs(tmp_path / "raw"), data_dir, rows)
+    (data_dir / "contracts.json").write_text(json.dumps(rows))
+    for club in (FAKE_CLUB, SECOND_CLUB):
+        (data_dir / "clubs" / club.abbreviation / "pool.json").unlink()
+        (data_dir / "clubs" / club.abbreviation / "club.json").write_text(club.model_dump_json())
+
+    pools = build_pools(data_dir)
+
+    assert {club: club_pool.targets for club, club_pool in pools.items()} == {
+        CLUB: [SID, FOX], SECOND: [STU, SID, CAL]}
+
+
+def estimated(mlbam_id: int, name: str, team: str) -> dict:
+    """A row for a hitter whose team control no report states: it cites only their team."""
+    return {"mlbam_id": mlbam_id, "name": name,
+            "team": {"abbreviation": team, "sources": [report(f"{mlbam_id}-roster")]},
+            "contract": {"kind": "estimated team control"}}
+
+
+def test_estimated_team_control_ends_six_seasons_after_the_hitters_debut_year(tmp_path):
+    # ADR-0002: the register's debut year plus six, which the snapshot records with it.
+    rows = [estimated(FOX, "Fox Strong", SECOND) if row["mlbam_id"] == FOX else row
+            for row in every_targets_row()]
+
+    snapshot = build_for_two_clubs(two_clubs(tmp_path / "raw", fox_debut=2024), tmp_path / "out",
+                                   rows)
+
+    assert contracts(snapshot)[FOX]["terms"] == {
+        "kind": "estimated team control", "debut": 2024, "last_season": 2030}
+
+
+def test_estimated_team_control_for_a_hitter_the_register_gives_no_debut_stops_the_build(
+        tmp_path):
+    out_dir = tmp_path / "out"
+    rows = [estimated(FOX, "Fox Strong", SECOND) if row["mlbam_id"] == FOX else row
+            for row in every_targets_row()]
+
+    with pytest.raises(ValueError, match=re.escape(
+            "The Chadwick register has no MLB debut year for these hitters, whose contract rows "
+            "estimate their team control from it: Fox Strong (MLBAM 8)")):
+        build_for_two_clubs(two_clubs(tmp_path / "raw", fox_debut=""), out_dir, rows)
+
     assert not out_dir.exists()

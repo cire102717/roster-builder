@@ -12,12 +12,13 @@ from pathlib import Path
 
 from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
-from roster_pipeline.contracts import ROWS_FILE, contract_row_problems
+from roster_pipeline.contracts import ROWS_FILE, contract_row_problems, snapshot_contract
 from roster_pipeline.models import (
     ClubProfile,
     Contract,
     ContractRow,
     ContractRows,
+    EstimatedTeamControl,
     Hitter,
     LeagueContext,
     Manifest,
@@ -115,13 +116,15 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
     rows = {row.mlbam_id: row for row in ContractRows.model_validate_json(rows_json).root}
+    contracts = _contracts(linked, rows, identities)
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
                 for context in contexts],
         war_inputs=latest.war_inputs,
         upgrade_margin=pool.UPGRADE_MARGIN,
-        hitters=[_hitter(hitter, league, weights, latest, run_values, rows.get(hitter.mlbam_id))
+        hitters=[_hitter(hitter, league, weights, latest, run_values,
+                         contracts.get(hitter.mlbam_id))
                  for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
@@ -140,7 +143,8 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
         unmatched=unmatched,
         overlap_check=overlap_check,
     )
-    pools = {club.abbreviation: pool.club_pool(snapshot, club) for club in clubs}
+    pools = {club.abbreviation: pool.club_pool(snapshot, club, list(rows.values()))
+             for club in clubs}
     if problems := contract_row_problems(rows_json, snapshot.hitters, pools,
                                          both_ways=not rows_may_disagree):
         raise ValueError(f"The contract check found problems with {ROWS_FILE}:\n"
@@ -158,12 +162,16 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
 
 
 def build_pools(data_dir: Path) -> dict[str, Pool]:
-    """Builds the pool of every club in `data_dir`'s clubs directory from the snapshot in
-    `data_dir`, with neither the source files nor a refresh, and writes each in its club's
-    folder. Returns them, by the club's abbreviation. It writes nothing unless every club's
-    pool can be worked out."""
+    """Builds the pool of every club in `data_dir`'s clubs directory from the snapshot and the
+    contract rows in `data_dir`, with neither the source files nor a refresh, and writes each in
+    its club's folder. Returns them, by the club's abbreviation. It writes nothing unless every
+    club's pool can be worked out.
+
+    The rows and the pools may disagree: a new club's pool says which rows it needs, and CI's
+    contract check lists them."""
     snapshot = Snapshot.model_validate_json((data_dir / SNAPSHOT_FILE).read_text())
-    pools = {club.abbreviation: pool.club_pool(snapshot, club)
+    rows = ContractRows.model_validate_json((data_dir / ROWS_FILE).read_text()).root
+    pools = {club.abbreviation: pool.club_pool(snapshot, club, rows)
              for club in read_clubs(data_dir / CLUBS_FOLDER)}
     _write_pools(data_dir, pools)
     return pools
@@ -439,11 +447,34 @@ class _RunValues:
         )
 
 
+def _contracts(linked: Sequence[_LinkedHitter], rows: dict[int, ContractRow],
+               identities: _Identities) -> dict[int, Contract]:
+    """The contract each `linked` hitter with a contract row carries, by MLBAM ID. `rows` holds
+    the rows by MLBAM ID. Estimated team control is worked out from the register's year of their
+    first MLB game. It fails if the register has none for a hitter whose row needs it."""
+    contracts = {}
+    no_debut = []
+    for hitter in linked:
+        if (row := rows.get(hitter.mlbam_id)) is None:
+            continue
+        # Every linked hitter is in the register.
+        debut = identities.registered(hitter.mlbam_id)["mlb_played_first"]
+        if isinstance(row.contract, EstimatedTeamControl) and not debut:
+            no_debut.append(f"{hitter.name} (MLBAM {hitter.mlbam_id})")
+            continue
+        contracts[hitter.mlbam_id] = snapshot_contract(row, int(debut) if debut else None)
+    if no_debut:
+        raise ValueError("The Chadwick register has no MLB debut year for these hitters, whose "
+                         "contract rows estimate their team control from it: "
+                         + ", ".join(no_debut))
+    return contracts
+
+
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
             weights: dict[int, WobaWeights], latest: _LatestSeason,
-            run_values: _RunValues, row: ContractRow | None) -> Hitter:
+            run_values: _RunValues, contract: Contract | None) -> Hitter:
     """The hitter as the snapshot holds them: their position and team, the seasons it
-    covers, their projection, and the contract from their contract `row`, if they have one.
+    covers, their projection, and the `contract` they carry, if they have a contract row.
 
     `league` holds each season's league totals, for Marcel, `weights` each season's wOBA
     weights, and `run_values` each season's fielding and baserunning.
@@ -472,7 +503,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
                          **war.projected(line, position, latest.context, latest.war_inputs,
                                          per_full_season)._asdict())
                      for line in projection.seasons]),
-        contract=Contract(team=row.team, terms=row.contract) if row else None,
+        contract=contract,
     )
 
 

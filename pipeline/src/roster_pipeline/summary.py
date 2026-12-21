@@ -50,12 +50,16 @@ def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     projection changes, each club's positional needs and the targets added to and removed from
     its pool, unmatched players, the backtest and the manifest's highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
+    rows = _Rows(with_rows={hitter.mlbam_id for hitter in refreshed.snapshot.hitters
+                            if hitter.contract},
+                 targets={mlbam_id for pool in refreshed.pools.values()
+                          for mlbam_id in pool.targets})
     lines = [
         *_hitters_section(before, after),
         *_projection_changes(before, after, refreshed.snapshot.season + 1),
         *(line for name, pool in refreshed.pools.items()
           for line in _pool(name, committed.pools[name], pool, before, after,
-                            refreshed.snapshot.season)),
+                            refreshed.snapshot.season, rows)),
         *_unmatched(len(committed.manifest.unmatched), len(refreshed.manifest.unmatched)),
         *_backtest(committed.snapshot.backtest, refreshed.snapshot.backtest),
         *_manifest_highlights(committed.manifest, refreshed.manifest),
@@ -92,12 +96,30 @@ def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
             *bullets, "", "</details>", ""]
 
 
+@dataclass(frozen=True)
+class _Rows:
+    """The refreshed snapshot's contract rows against every club's refreshed pool: the hitters
+    with rows, and every club's targets, by MLBAM ID."""
+
+    with_rows: set[int]
+    targets: set[int]
+
+    def to_add(self, refreshed: Pool) -> list[int]:
+        """The club's refreshed targets with no row."""
+        return [mlbam_id for mlbam_id in refreshed.targets if mlbam_id not in self.with_rows]
+
+    def to_remove(self, committed: Pool) -> list[int]:
+        """The rows of the club's committed targets who are no club's target now."""
+        return [mlbam_id for mlbam_id in committed.targets
+                if mlbam_id in self.with_rows and mlbam_id not in self.targets]
+
+
 def _pool(club_name: str, committed: Pool, refreshed: Pool, before: dict[int, Hitter],
-          after: dict[int, Hitter], season: int) -> list[str]:
-    """The club's section: its needs, committed against refreshed, and the targets added and
-    removed, the contract rows to add and remove. A target is named from the hitters `before`
-    or `after` the refresh, by MLBAM ID, whichever snapshot their pool is from. `season` is the
-    refreshed snapshot's."""
+          after: dict[int, Hitter], season: int, rows: _Rows) -> list[str]:
+    """The club's section: its needs, committed against refreshed, the targets added and
+    removed, and the contract `rows` to add and remove. A target is named from the hitters
+    `before` or `after` the refresh, by MLBAM ID, whichever snapshot their pool is from.
+    `season` is the refreshed snapshot's."""
     was = {need.position: need for need in committed.positional_needs}
     now = {need.position: need for need in refreshed.positional_needs}
     positions = [*now, *(position for position in was if position not in now)]
@@ -112,8 +134,19 @@ def _pool(club_name: str, committed: Pool, refreshed: Pool, before: dict[int, Hi
         "",
         *_added_and_removed({mlbam_id: before[mlbam_id] for mlbam_id in committed.targets},
                             {mlbam_id: after[mlbam_id] for mlbam_id in refreshed.targets},
-                            "target", " Each target needs a contract row."),
+                            "target"),
+        *_rows_to_add_and_remove([after[mlbam_id] for mlbam_id in rows.to_add(refreshed)],
+                                 [after[mlbam_id] for mlbam_id in rows.to_remove(committed)]),
     ]
+
+
+def _rows_to_add_and_remove(to_add: list[Hitter], to_remove: list[Hitter]) -> list[str]:
+    """The club's contract rows to add, for its targets with none, and to remove, for the
+    hitters who left its pool and are no club's target now."""
+    if not to_add and not to_remove:
+        return ["No contract rows to add or remove.", ""]
+    return [*_hitter_list("Contract rows to add", to_add),
+            *_hitter_list("Contract rows to remove, as no club's target", to_remove)]
 
 
 def _need(need: PositionalNeed | None) -> str:

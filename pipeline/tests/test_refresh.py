@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from roster_pipeline import build
 from roster_pipeline.build import WRITTEN_FILES
-from roster_pipeline.models import ClubProfile, Pool, PositionalNeed
+from roster_pipeline.models import ClubProfile, Contract, Pool, PositionalNeed
 from roster_pipeline.refresh import CiRun, RefreshStopped, refresh
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -102,6 +102,22 @@ def pooling(built_snapshot: BuiltSnapshot,
                                      for position, best, median in needs],
                    targets=sorted(targets))
         for name, (needs, targets) in pools.items()})
+
+
+def contracting(built_snapshot: BuiltSnapshot, mlbam_ids: set[int]) -> BuiltSnapshot:
+    """The snapshot with each listed hitter, by MLBAM ID, carrying a contract row's contract, as a
+    free agent, and no one else."""
+    snapshot = built_snapshot.snapshot.model_copy(deep=True)
+    for hitter in snapshot.hitters:
+        hitter.contract = Contract.model_validate({
+            "team": None,
+            "terms": {"kind": "free agent",
+                      "sources": [{"title": f"{hitter.name} is a free agent",
+                                   "publisher": "The Daily Example",
+                                   "url": f"https://news.example.com/{hitter.mlbam_id}",
+                                   "published": "2026-12-01"}]},
+        }) if hitter.mlbam_id in mlbam_ids else None
+    return replace(built_snapshot, snapshot=snapshot)
 
 
 def scoring(built_snapshot: BuiltSnapshot, **backtest) -> BuiltSnapshot:
@@ -207,7 +223,9 @@ def test_a_hitter_new_to_the_snapshot_is_listed_as_added(tmp_path):
 def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_added_and_removed(
         tmp_path):
     names = ["Ann Abel", "Ben Baker", "Cal Cobb"]
-    sample = built(hitters(tmp_path / "raw", names), tmp_path / "data")
+    # Every target has a row, before the refresh and after it.
+    sample = contracting(built(hitters(tmp_path / "raw", names), tmp_path / "data"),
+                         {600001, 600002, 600003})
     committed = pooling(sample, {"Bayport Gulls": ([("1B", 0.0, 0.75)], {600001}),
                                  "Riverton Otters": ([("C", 0.8, 2.2)], {600001, 600002})})
     refreshed = pooling(sample, {"Bayport Gulls": ([("1B", 0.0, 0.75)], {600001}),
@@ -222,7 +240,8 @@ def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
         "| 1B | 0.0 against 0.75 | 0.0 against 0.75 |",
-        "1 target, as before: none added and none removed. Each target needs a contract row.",
+        "1 target, as before: none added and none removed.",
+        "No contract rows to add or remove.",
     ]
     assert section(summary, "Riverton Otters: positional needs and the pool") == [
         "2 positional needs, up from 1. Each is the club's best 2027 Projected WAR (approx.) "
@@ -231,11 +250,36 @@ def test_the_summary_compares_each_clubs_positional_needs_and_lists_its_targets_
         "| --- | --- | --- |",
         "| C | 0.8 against 2.2 | 0.9 against 2.2 |",
         "| 1B | not a need | 0.0 against 0.75 |",
-        "2 targets, as before: 1 added and 1 removed. Each target needs a contract row.",
+        "2 targets, as before: 1 added and 1 removed.",
         "Added:",
         "- Cal Cobb (MLBAM 600003)",
         "Removed:",
         "- Ann Abel (MLBAM 600001)",
+        "No contract rows to add or remove.",
+    ]
+
+
+def test_each_clubs_section_lists_the_contract_rows_to_add_and_remove(tmp_path):
+    # The rows are unchanged. Cal Cobb joins the first club's pool, with no row. Dee Dunn leaves
+    # it and is no club's target now, so his row goes. Ann Abel leaves it too, but she's still
+    # the second club's target, so her row stays.
+    names = ["Ann Abel", "Ben Baker", "Cal Cobb", "Dee Dunn"]
+    sample = contracting(built(hitters(tmp_path / "raw", names), tmp_path / "data"),
+                         {600001, 600002, 600004})
+    committed = pooling(sample, {"Bayport Gulls": ([], {600001}),
+                                 "Riverton Otters": ([], {600001, 600002, 600004})})
+    refreshed = pooling(sample, {"Bayport Gulls": ([], {600001}),
+                                 "Riverton Otters": ([], {600002, 600003})})
+
+    summary = diff_summary(committed, refreshed)
+
+    assert section(summary, "Bayport Gulls: positional needs and the pool")[-1] == (
+        "No contract rows to add or remove.")
+    assert section(summary, "Riverton Otters: positional needs and the pool")[-4:] == [
+        "Contract rows to add:",
+        "- Cal Cobb (MLBAM 600003)",
+        "Contract rows to remove, as no club's target:",
+        "- Dee Dunn (MLBAM 600004)",
     ]
 
 
@@ -469,13 +513,17 @@ def test_a_refresh_commits_every_clubs_pool_and_summarizes_each(tmp_path):
                               data_dir / "clubs" / "RIV" / "pool.json",
                               data_dir / "clubs" / "BAY" / "pool.json"]
     [pull_request] = repo.pull_requests
-    assert section(pull_request.body, "Riverton Otters: positional needs and the pool")[-3:] == [
-        "1 target, up from none: 1 added and none removed. Each target needs a contract row.",
+    assert section(pull_request.body, "Riverton Otters: positional needs and the pool")[-5:] == [
+        "1 target, up from none: 1 added and none removed.",
         "Added:",
         "- Ben Baker (MLBAM 600002)",
+        "Contract rows to add:",
+        "- Ben Baker (MLBAM 600002)",
     ]
-    assert section(pull_request.body, "Bayport Gulls: positional needs and the pool")[-1] == (
-        "0 targets, as before: none added and none removed. Each target needs a contract row.")
+    assert section(pull_request.body, "Bayport Gulls: positional needs and the pool")[-2:] == [
+        "0 targets, as before: none added and none removed.",
+        "No contract rows to add or remove.",
+    ]
 
 
 def test_a_refresh_whose_pools_and_rows_disagree_opens_a_draft_pr_without_running_ci(tmp_path):

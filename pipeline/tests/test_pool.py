@@ -87,7 +87,8 @@ def test_a_target_is_a_regular_not_on_the_club_who_projects_at_least_the_upgrade
     ]
 
     assert UPGRADE_MARGIN == 1.0
-    assert targets(hitters, needs, club_abbreviation=CLUB, season=SEASON) == {1, 3, 5, 6, 9}
+    assert targets(hitters, needs, club_abbreviation=CLUB, season=SEASON,
+                   on_club_at_lockout=set()) == {1, 3, 5, 6, 9}
 
 
 def two_clubs_sources(root: Path) -> SourceFiles:
@@ -188,6 +189,7 @@ def test_building_the_pools_alone_gives_each_club_the_pool_a_build_gives_it(tmp_
     data_dir = tmp_path / "data"
     build(raw, data_dir, clubs=[FAKE_CLUB], rows_json=rows(STU),
           built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
+    (data_dir / "contracts.json").write_text(rows(STU, CAL))
 
     build_pools(with_club_profiles(data_dir, FAKE_CLUB, SECOND_CLUB))
 
@@ -202,6 +204,7 @@ def test_a_club_no_hitter_plays_for_stops_building_the_pools_alone(tmp_path):
     build(two_clubs_sources(tmp_path / "raw").write(), data_dir, clubs=[], rows_json="[]",
           built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
     with_club_profiles(data_dir, SECOND_CLUB.model_copy(update={"abbreviation": "BYA"}))
+    (data_dir / "contracts.json").write_text("[]")
 
     with pytest.raises(ValueError, match="No hitter in the snapshot plays for BYA"):
         build_pools(data_dir)

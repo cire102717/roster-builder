@@ -231,12 +231,24 @@ class ContractRows(RootModel[list[ContractRow]]):
     """The contract rows, one for each target, by MLBAM ID (ADR-0002)."""
 
 
+class TeamControlEstimate(StrictModel):
+    """Team control that no report states, as the snapshot carries it: worked out from the
+    hitter's MLB debut year (ADR-0002). The board badges it as estimated, with its rule."""
+
+    kind: Literal["estimated team control"]
+    debut: int = Field(description="The year of the hitter's first MLB game, from the Chadwick "
+                                   "register.")
+    last_season: int = Field(description="The last season before the hitter can become a free "
+                                         "agent: six after their debut year.")
+
+
 class Contract(StrictModel):
-    """A target's contract, as the snapshot carries it from their contract row."""
+    """A target's contract, as the snapshot carries it from their contract row, with estimated
+    team control worked out."""
 
     team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
                                                      "free agent, and only for one.")
-    terms: Annotated[FreeAgent | TeamControl | GuaranteedContract,
+    terms: Annotated[FreeAgent | TeamControl | TeamControlEstimate | GuaranteedContract,
                      Field(discriminator="kind")] = Field(
         description="What they're owed from the first projected season, or that they're a free "
                     "agent.")

@@ -8,10 +8,29 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from pydantic import HttpUrl, ValidationError
 from pydantic_core import ErrorDetails
 
-from roster_pipeline.models import ContractRow, GuaranteedContract, Hitter, Pool, TeamControl
+from roster_pipeline.models import (Contract, ContractRow, EstimatedTeamControl,
+                                    GuaranteedContract, Hitter, Pool, TeamControl,
+                                    TeamControlEstimate)
 
 # The contract rows file, in the data directory.
 ROWS_FILE = "contracts.json"
+# Team control that no report states is estimated to end this many seasons after the hitter's
+# MLB debut year (ADR-0002).
+ESTIMATED_CONTROL_SEASONS = 6
+
+
+def snapshot_contract(row: ContractRow, debut: int | None) -> Contract:
+    """The contract the snapshot carries for `row`: its team and contract, with estimated team
+    control worked out from `debut`, the year of the hitter's first MLB game, which only a row
+    estimating it needs."""
+    terms = row.contract
+    if isinstance(terms, EstimatedTeamControl):
+        if debut is None:
+            raise ValueError(f"{row.name}'s team control is estimated from their debut year, so "
+                             f"it's needed")
+        terms = TeamControlEstimate(kind="estimated team control", debut=debut,
+                                    last_season=debut + ESTIMATED_CONTROL_SEASONS)
+    return Contract(team=row.team, terms=terms)
 
 
 def _on(url: HttpUrl, domain: str) -> bool:
