@@ -17,7 +17,7 @@ jobs:
     permissions:
       contents: read
     # Only Vercel's reports, and only once the deployment has finished. Vercel reports
-    # the deployment's URL for a failed deployment too, so its club is still found.
+    # a failed deployment's environment too, so its club is still found.
     if: >-
       github.event.deployment_status.creator.login == 'vercel[bot]' &&
       contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)
@@ -33,14 +33,18 @@ jobs:
             app/scripts/deployment-club.sh
             app/vercel-projects.json
           sparse-checkout-cone-mode: false
-      # A deployment from a project that isn't in app/vercel-projects.json fails this job,
+      # Every project's deployment URLs are named by the repo, so the project comes from
+      # the environment Vercel reports, such as "Preview – roster-builder-det". A
+      # deployment from a project that isn't in app/vercel-projects.json fails this job,
       # and the smoke job doesn't run.
       - name: Look up the deployment's project
         id: lookup
         env:
           BASE_URL: ${{ github.event.deployment_status.environment_url }}
+          DEPLOYMENT_ENVIRONMENT: ${{ github.event.deployment.environment }}
         run: |
-          club=$(bash app/scripts/deployment-club.sh "$BASE_URL" app/vercel-projects.json)
+          club=$(bash app/scripts/deployment-club.sh "$BASE_URL" "$DEPLOYMENT_ENVIRONMENT" app/vercel-projects.json)
+          echo "The deployment is for $club."
           echo "club=$club" >> "$GITHUB_OUTPUT"
 
   smoke:
