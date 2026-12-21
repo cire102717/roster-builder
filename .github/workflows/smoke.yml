@@ -54,13 +54,9 @@ jobs:
 
   smoke:
     needs: club
-    # The Nationals' check is required in .github/rulesets/main.json as Smoke tests:
-    # rename it there too. Every other club's check carries the club's abbreviation and
-    # isn't required, so it shows on every PR without gating it (#111). Without a club,
-    # the check is never named Smoke tests, so it can't stand in for the Nationals'.
-    name: >-
-      ${{ needs.club.outputs.club == 'WSH' && 'Smoke tests'
-      || format('Smoke tests ({0})', needs.club.outputs.club || 'no club') }}
+    # Each club's check carries its abbreviation, such as Smoke tests (DET). None of them
+    # is required: the required-status job reports the Nationals' result (#111).
+    name: Smoke tests (${{ needs.club.outputs.club || 'no club' }})
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -142,3 +138,38 @@ jobs:
         with:
           entrypoint: bash
           args: app/scripts/scan-bundle.sh app/test-results/deployed-bundle
+
+  # The ruleset requires the Nationals' result as the commit status Smoke tests, not as a
+  # check. Every deployment's run of this workflow lands on the same commit, and GitHub
+  # only counts the newest run's checks toward a merge, so a Tigers run that started
+  # later hid the Nationals' check on PR #123. A status keeps its latest value, which no
+  # other club's run posts. GitHub Actions posts it, and the ruleset accepts it from no
+  # other app. Rename it in .github/rulesets/main.json too.
+  required-status:
+    name: Report the Nationals' result
+    needs: [club, smoke]
+    if: ${{ !cancelled() && needs.club.outputs.club == 'WSH' }}
+    permissions:
+      statuses: write # to post the Smoke tests status on the deployed commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post the Smoke tests status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.deployment.sha }}
+          SMOKE_RESULT: ${{ needs.smoke.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ "$SMOKE_RESULT" == success ]]; then
+            state=success
+            description="The Nationals' smoke tests passed."
+          else
+            state=failure
+            description="The Nationals' smoke tests ended as $SMOKE_RESULT."
+          fi
+          gh api --method POST "repos/$REPO/statuses/$SHA" \
+            -f state="$state" -f context="Smoke tests" \
+            -f description="$description" -f target_url="$RUN_URL" >/dev/null
+          echo "Posted Smoke tests as $state on $SHA."
