@@ -3,7 +3,8 @@ import type { ClubProfile } from '../club.ts'
 import { dollars, seasonRange } from '../format.ts'
 import { valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import type { ValuedSeason } from '../valuation.ts'
+import type { OptionDecision, ValuedSeason } from '../valuation.ts'
+import { Citations } from './contract-details.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /**
@@ -15,6 +16,10 @@ import { Badge } from './ui/badge.tsx'
  * It's four columns, with figures that belong together sharing a cell, so it fits the player
  * card's width beside the board on a laptop. The seasons in the club's competitive window are
  * grouped under a heading that says so, as are those before and after it.
+ *
+ * Each option's decision follows, with why, and then the reports the sourced figures are taken
+ * from. A contract row's reports cover the whole contract, so they're cited once, in full, rather
+ * than in each season's cell.
  */
 export function SurplusBreakdown({
   hitter,
@@ -28,11 +33,13 @@ export function SurplusBreakdown({
   const { seasons, surplusValue, teamControl } = valuation
   const first = seasons[0]!.season
   const last = seasons[seasons.length - 1]!.season
+  const terms = hitter.contract?.terms
+  const decided = seasons.filter((season) => season.option !== undefined)
   return (
     <section aria-label="Surplus breakdown">
       <h3>Surplus breakdown</h3>
       <p className="type-small">
-        Valued {seasonRange(first, last)}, through the end of team control
+        Valued {seasonRange(first, last)}, through the end of {teamControl ? 'team control' : 'the contract'}
         {teamControl?.estimated && (
           <>
             {' '}
@@ -61,7 +68,9 @@ export function SurplusBreakdown({
               <tr key={season.season}>
                 <th scope="row">{season.season}</th>
                 <td>
-                  {dollars(season.marketValue)}{' '}
+                  {dollars(season.marketValue)}
+                  {/* He doesn't play it, so its market value only decides the option. */}
+                  {!played(season) && ', not counted'}{' '}
                   <span className="block text-muted-foreground">{season.war.toFixed(1)} Projected WAR (approx.)</span>
                 </td>
                 <td>
@@ -92,13 +101,59 @@ export function SurplusBreakdown({
           </tr>
         </tfoot>
       </table>
+      {decided.length > 0 && (
+        <ul aria-label="Options" className="type-small">
+          {decided.map(({ season, option }) => (
+            <li key={season}>
+              {season}: {decisionText(option!)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {terms?.kind === 'guaranteed contract' && (
+        <p className="type-small">
+          Sourced figures are from <Citations sources={terms.sources} />.
+        </p>
+      )}
     </section>
+  )
+}
+
+/** Whether the hitter plays `season`: not when the option rule declines its option or takes the
+ * opt-out before it. */
+function played({ option }: ValuedSeason): boolean {
+  if (option === undefined) return true
+  return option.kind === 'opt-out' ? !option.optedOut : option.exercised
+}
+
+/** The option rule's decision, and why. */
+function decisionText(decision: OptionDecision): string | null {
+  if (decision.kind !== 'club') return null
+  if (decision.exercised) return 'Club option exercised: market value is above the price minus the buyout.'
+  return (
+    'Club option declined: market value is below the price minus the buyout.' +
+    (decision.buyout > 0 ? ` The ${dollars(decision.buyout)} buyout counts.` : '')
   )
 }
 
 /** A season's salary, badged with its basis: an estimated one states its contract status and the
  * rule it's set by. */
-function SalaryCell({ season: { salary, status } }: { season: ValuedSeason }) {
+function SalaryCell({ season }: { season: ValuedSeason }) {
+  const { salary, status } = season
+  if (salary.basis === 'sourced') {
+    return (
+      <>
+        {dollars(salary.dollars)} <Badge variant="neutral">Sourced</Badge>
+        {/* A declined option's season is paid only its buyout. */}
+        {!played(season) && (
+          <>
+            {' '}
+            <span className="block">Buyout</span>
+          </>
+        )}
+      </>
+    )
+  }
   if (salary.basis !== 'estimated') return dollars(salary.dollars)
   const rule =
     salary.rule === 'minimum salary' ? 'the minimum salary' : `${salary.rule.percentOfMarketValue}% of market value`

@@ -823,6 +823,45 @@ test("the surplus breakdown heads the seasons in the club's competitive window, 
   ])
 })
 
+test("the surplus breakdown of a guaranteed contract badges each sourced salary, links the contract's reports, and gives a declined club option's decision and why", async () => {
+  // Abrams at 1.0 Projected WAR (approx.) a season on $40M for 2027, with a $22M club option for
+  // 2028 and a $2M buyout. Worked out by hand at the default assumptions:
+  // - 2027: worth $11.23M, paid $40M: −$28.77M.
+  // - 2028: worth 1.0 × $11.23M × 1.05 = $11.7915M, below the $22M price less the $2M buyout,
+  //   so the club declines it. He doesn't play the season, so its market value isn't counted,
+  //   but the buyout is: −$2M, or −$1.905M in 2027's dollars.
+  // In all, −$30.675M.
+  await openBoard(abramsUnder(guaranteed('NYY', [2027], 40_000_000), [1.0]))
+  // At 1.0, he's no longer the top-ranked hitter.
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+  const breakdown = cardBreakdown()
+
+  expect(within(breakdown).getByText(/^Valued /).textContent).toBe('Valued 2027–28, through the end of the contract')
+  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' }))).toEqual([
+    BEFORE_WINDOW,
+    { Season: '2027', 'Market value': '$11.23M 1.0 Projected WAR (approx.)', Salary: '$40.0M Sourced',
+      [SURPLUS]: '−$28.77M' },
+    IN_WINDOW,
+    { Season: '2028', 'Market value': '$11.79M, not counted 1.0 Projected WAR (approx.)',
+      Salary: '$2.0M Sourced Buyout', [SURPLUS]: "−$1.9M −$2.0M in 2028's dollars" },
+    totalRow('−$30.67M'),
+  ])
+  expect(within(breakdown).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual([
+    'neutral',
+    'neutral',
+  ])
+  const options = within(breakdown).getByRole('list', { name: 'Options' })
+  expect(within(options).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    '2028: Club option declined: market value is below the price minus the buyout. The $2.0M buyout counts.',
+  ])
+  expect(within(breakdown).getByText(/^Sourced figures are from /).textContent).toBe(
+    `Sourced figures are from ${cited('signs-extension')}.`,
+  )
+  expect(within(breakdown).getByRole('link', { name: 'Report: signs-extension' }).getAttribute('href')).toBe(
+    'https://news.example.com/signs-extension',
+  )
+})
+
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {
   await openBoard(SAMPLE)
 
