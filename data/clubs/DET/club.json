@@ -1,0 +1,39 @@
+{
+  "name": "Detroit Tigers",
+  "abbreviation": "DET",
+  "colors": {
+    "primary": "#0C2340",
+    "on_primary": "#FFFFFF",
+    "accent": "#FA4616"
+  },
+  "payroll_room": {
+    "season": 2027,
+    "dollars": 56000000,
+    "reason": "No public report says what the club will spend on its 2027 payroll, and its president of baseball operations won't say. The Detroit News reports nearly $100 million of the 2026 Opening Day payroll coming off, so this assumes the club holds its 2026 payroll and spends what comes off. Before the lockout, it spent $43.8 million of that on one-year contracts for Kevin Gausman, Emilio Pagán, Ha-Seong Kim and Luis Gil, as The Detroit News reported on December 2, which leaves about $56 million.",
+    "source": {
+      "title": "Tigers president Scott Harris addresses Tarik Skubal, 2027 payroll",
+      "publisher": "The Detroit News, via Yahoo Sports",
+      "url": "https://sports.yahoo.com/articles/tigers-president-scott-harris-addresses-025457862.html",
+      "published": "2026-11-10"
+    }
+  },
+  "competitive_window": {
+    "first_season": 2027,
+    "last_season": 2032,
+    "reason": "The club hasn't named a window. At its end-of-season press conference, its president of baseball operations called the 76–86 season a missed opportunity and kept coming back to a return to the postseason, so the window opens in 2027. It runs through 2032, the last guaranteed season of Troy Melton's extension, which he said the club signed because it believes its young core will help it win a World Series.",
+    "sources": [
+      {
+        "title": "Four takeaways from Tigers' end-of-season press conference",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/scott-harris-aj-hinch-hold-tigers-end-of-season-press-conference",
+        "published": "2026-09-28"
+      },
+      {
+        "title": "A $46.5 million reason to ruin a Maui vacation",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/troy-melton-tigers-contract-extension-maui-vacation",
+        "published": "2026-11-24"
+      }
+    ]
+  }
+}
