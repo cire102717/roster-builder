@@ -43,7 +43,7 @@ export function PlayerCard({
         <Reliability value={hitter.projection.reliability} />
       </p>
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
-      <ContractDetails hitter={hitter} />
+      <ContractDetails hitter={hitter} label="Contract" />
       {projected && (
         <>
           <p className="type-title">

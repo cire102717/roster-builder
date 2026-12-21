@@ -17,13 +17,13 @@ const OPTION_NAMES: Record<ContractOption['kind'], string> = {
  * and their status, each with the reports it's taken from. A guaranteed contract lists each
  * guaranteed season's salary, its reported average annual value, badged as sourced, then its
  * options. Team control no report states is badged as estimated, with the rule it's worked out
- * by. A hitter with no contract isn't any club's target.
+ * by. A hitter with no contract isn't any club's target. `label` heads it and names it.
  */
-export function ContractDetails({ hitter }: { hitter: Hitter }) {
+export function ContractDetails({ hitter, label }: { hitter: Hitter; label: string }) {
   const { contract } = hitter
   return (
-    <section aria-label="Contract">
-      <h3>Contract</h3>
+    <section aria-label={label}>
+      <h3>{label}</h3>
       {contract === null ? (
         <p>No contract on file: they aren't any club's target.</p>
       ) : (

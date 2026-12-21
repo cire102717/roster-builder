@@ -8,6 +8,7 @@ import {
   MOST_COMPARED,
   readComparisonLink,
 } from '../comparison-link.ts'
+import { ContractDetails } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
@@ -25,8 +26,9 @@ export const Route = createFileRoute('/compare')({
 })
 
 /**
- * The comparison: two to four hitters from the shortlist side by side, their projections in one table and their
- * trends drawn on one set of scales. The AGM chooses them from the shortlist, and the link keeps the choice.
+ * The comparison: two to four hitters from the shortlist side by side, their projections in one table, their
+ * contracts, and their trends drawn on one set of scales. The AGM chooses them from the shortlist, and the link keeps
+ * the choice.
  */
 function Comparison() {
   const { snapshot } = Route.useRouteContext()
@@ -122,6 +124,7 @@ function Comparison() {
               ))}
             </tbody>
           </table>
+          <Contracts hitters={compared} />
           <Trends hitters={compared} latestSeason={snapshot.season} />
         </>
       )}
@@ -157,6 +160,21 @@ function NextStep({ pinned, chosen }: { pinned: number[]; chosen: number }) {
   if (chosen === 0) return 'Choose two hitters to compare.'
   if (chosen < FEWEST_COMPARED) return 'Choose one more hitter to compare.'
   return null
+}
+
+/** Each hitter's contract, side by side, as the player card shows it, under their name. */
+function Contracts({ hitters }: { hitters: Hitter[] }) {
+  return (
+    <section aria-labelledby="contracts">
+      <h2 id="contracts">Contracts</h2>
+      {/* Side by side as the screen allows, as the trends are. */}
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        {hitters.map((hitter) => (
+          <ContractDetails key={hitter.mlbam_id} hitter={hitter} label={hitter.name} />
+        ))}
+      </div>
+    </section>
+  )
 }
 
 /** Each hitter's trend, side by side, all drawn on one set of scales so their differences are

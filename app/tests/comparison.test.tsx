@@ -3,10 +3,11 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Position } from '../src/positions.ts'
-import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
-import { labelOf, renderRoute, SNAPSHOT_WITHOUT_DATA, tab, unqualifiedWar } from './routes.tsx'
+import { estimatedTeamControl, guaranteed } from './contracts.ts'
+import { labelOf, renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 /** What a sample hitter's 2027 projection says, picked by hand. */
 interface Projected {
@@ -109,6 +110,45 @@ test('checking two hitters from the shortlist shows their projections side by si
     ['wOBA', '.360', '.350'],
   ])
   expect(url()).toBe('/compare?shortlist=2,1,3&compare=1,2')
+})
+
+test("the comparison shows each chosen hitter's contract side by side, with sourced and estimated badges, and every sourced figure linked to its report", async () => {
+  // Ana Ace on a guaranteed contract, and Ben Bat under team control no report states.
+  const contracts: Record<number, Contract> = {
+    1: guaranteed('NYY', [2027]),
+    2: estimatedTeamControl('TEX', 2024),
+  }
+  const snapshot = {
+    ...SAMPLE,
+    hitters: SAMPLE.hitters.map((hitter) => ({ ...hitter, contract: contracts[hitter.mlbam_id] ?? null })),
+  }
+  renderRoute('/compare?shortlist=1,2,3&compare=1,2', snapshot)
+  const section = await screen.findByRole('region', { name: 'Contracts' })
+  const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
+
+  // In the order they were chosen.
+  expect(within(section).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+    'Ana Ace',
+    'Ben Bat',
+  ])
+  const ana = within(section).getByRole('region', { name: 'Ana Ace' })
+  expect(termsOf(ana)).toEqual({
+    'Team as of the lockout': `NYY, from ${cited('nyy-roster')}`,
+    Status: `Guaranteed contract, from ${cited('signs-extension')}`,
+  })
+  expect(rowsOf(within(ana).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
+    { Season: '2027', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
+    { Season: '2028', Salary: 'Club option: $22.0M, or a $2.0M buyout', Source: cited('signs-extension') },
+  ])
+  expect(
+    within(ana)
+      .getAllByRole('link', { name: 'Report: signs-extension' })
+      .map((link) => link.getAttribute('href')),
+  ).toEqual(Array(3).fill('https://news.example.com/signs-extension'))
+  expect(termsOf(within(section).getByRole('region', { name: 'Ben Bat' }))).toEqual({
+    'Team as of the lockout': `TEX, from ${cited('tex-roster')}`,
+    Status: 'Team control through 2030 Estimated: their MLB debut year, 2024, plus six, because no report states when it ends',
+  })
 })
 
 test('rendering the comparison from a copied link reproduces it', async () => {
