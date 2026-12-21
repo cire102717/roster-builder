@@ -111,7 +111,7 @@ A row holds:
     - `opt_outs_after`: the seasons after which they can opt out.
     - the reports for all of it.
 
-Each source is cited as the club profile's are: the report's title, publisher, URL and the day it was published. Money is in whole dollars, never negative.
+Each source is cited as the club profile's are: the report's title, publisher, URL and the day it was published, as the page prints it. MLB.com prints the UTC date, so its evening posts show the next day. Money is in whole dollars, never negative.
 
 ### The contract check
 

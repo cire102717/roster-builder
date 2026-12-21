@@ -499,6 +499,44 @@
     }
   },
   {
+    "mlbam_id": 621439,
+    "name": "Byron Buxton",
+    "team": {
+      "abbreviation": "MIN",
+      "sources": [
+        {
+          "title": "Buxton 'feeling great, no issues' and more Twins injury updates from Zoll",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/twins-gm-jeremy-zoll-updates-byron-buxton-walker-jenkins-more-players-injuries",
+          "published": "2026-11-11"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 14285714
+        },
+        {
+          "season": 2028,
+          "dollars": 14285714
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Buxton inks 7-yr. extension to remain a Twin",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/byron-buxton-twins-extension",
+          "published": "2021-12-01"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 621566,
     "name": "Matt Olson",
     "team": {
@@ -1340,6 +1378,33 @@
     }
   },
   {
+    "mlbam_id": 665833,
+    "name": "Oneil Cruz",
+    "team": {
+      "abbreviation": "PIT",
+      "sources": [
+        {
+          "title": "The Pirates retain all their arbitration-eligible players at the deadline",
+          "publisher": "Pittsburgh Post-Gazette",
+          "url": "https://www.post-gazette.com/sports/pirates/pirates-non-tender-deadline-arbitration-HJSUK3L4OVD4NA5PCC3RWJCIIQ/",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2028,
+      "sources": [
+        {
+          "title": "Report: Yankees among teams keeping tabs on Pirates' Cruz",
+          "publisher": "theScore",
+          "url": "https://www.thescore.com/mlb/news/3315345",
+          "published": "2025-07-24"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 665862,
     "name": "Jazz Chisholm",
     "team": {
@@ -1546,6 +1611,33 @@
           "publisher": "The Boston Globe",
           "url": "https://www.bostonglobe.com/2026/11/11/sports/red-sox-adley-rustchman-curtis-mead/",
           "published": "2026-11-11"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 669003,
+    "name": "Garrett Mitchell",
+    "team": {
+      "abbreviation": "MIL",
+      "sources": [
+        {
+          "title": "Brewers keep all eligible players in fold at non-tender deadline",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/brewers-sign-4-players-to-1-year-deals-tender-contracts-to-8-others",
+          "published": "2026-11-21"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2028,
+      "sources": [
+        {
+          "title": "Brewers' Garrett Mitchell: Reaches deal with Brewers",
+          "publisher": "CBS Sports",
+          "url": "https://www.cbssports.com/fantasy/baseball/news/brewers-garrett-mitchell-reaches-deal-with-brewers/",
+          "published": "2026-01-08"
         }
       ]
     }
@@ -1811,6 +1903,65 @@
           "publisher": "Cardinals on SI",
           "url": "https://www.si.com/mlb/cardinals/onsi/the-cardinals-player-whose-trade-value-may-not-get-higher-and-why-they-shouldtrade-him-pat3",
           "published": "2026-10-06"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 671739,
+    "name": "Michael Harris",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "MLB's lockout is here. Here is where Braves' roster stands",
+          "publisher": "Atlanta News First",
+          "url": "https://www.atlantanewsfirst.com/2026/12/02/mlbs-lockout-is-here-here-is-where-braves-roster-stands/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 8375000
+        },
+        {
+          "season": 2028,
+          "dollars": 8375000
+        },
+        {
+          "season": 2029,
+          "dollars": 8375000
+        },
+        {
+          "season": 2030,
+          "dollars": 8375000
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "club",
+          "price": 15000000,
+          "buyout": 5000000
+        },
+        {
+          "season": 2032,
+          "kind": "club",
+          "price": 20000000,
+          "buyout": 5000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Braves sign rookie OF Harris to $72 million, 8-year contract",
+          "publisher": "Associated Press, via News4JAX",
+          "url": "https://www.news4jax.com/sports/2022/08/17/braves-sign-rookie-of-harris-to-72-million-8-year-contract/",
+          "published": "2022-08-17"
         }
       ]
     }
@@ -2093,6 +2244,103 @@
     }
   },
   {
+    "mlbam_id": 677594,
+    "name": "Julio Rodriguez",
+    "team": {
+      "abbreviation": "SEA",
+      "sources": [
+        {
+          "title": "Mariners should have done more to upgrade roster before MLB lockout",
+          "publisher": "The Seattle Times, via The Spokesman-Review",
+          "url": "https://www.spokesman.com/stories/2026/dec/02/mariners-should-have-done-more-to-upgrade-roster-b/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17042857
+        },
+        {
+          "season": 2028,
+          "dollars": 17042857
+        },
+        {
+          "season": 2029,
+          "dollars": 17042857
+        }
+      ],
+      "options": [
+        {
+          "season": 2030,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2031,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2032,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2033,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2034,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2035,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2036,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        },
+        {
+          "season": 2037,
+          "kind": "club",
+          "price": 30000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Julio Rodríguez, Mariners agree to deal worth up to $469M",
+          "publisher": "Associated Press, via KSAT",
+          "url": "https://www.ksat.com/sports/2022/08/26/rodriguez-1993m-deal-could-jump-to-3993m-for-15-years/",
+          "published": "2022-08-26"
+        },
+        {
+          "title": "It's too soon to fret over Mariners' upcoming $240M Julio Rodríguez decision",
+          "publisher": "Sodo Mojo",
+          "url": "https://sodomojo.com/it-s-too-soon-to-fret-over-mariners-upcoming-240m-julio-rodriguez-decision",
+          "published": "2026-10-09"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 677942,
     "name": "Blaze Alexander",
     "team": {
@@ -2180,6 +2428,63 @@
     }
   },
   {
+    "mlbam_id": 678882,
+    "name": "Ceddanne Rafaela",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "Red Sox trade Jarren Duran to Padres for 3 prospects",
+          "publisher": "Boston.com",
+          "url": "https://www.boston.com/sports/boston-red-sox/2026/12/01/boston-red-sox-jarren-duran-trade-mlb-baseball-padres-prospects/",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 5750000
+        },
+        {
+          "season": 2028,
+          "dollars": 5750000
+        },
+        {
+          "season": 2029,
+          "dollars": 5750000
+        },
+        {
+          "season": 2030,
+          "dollars": 5750000
+        },
+        {
+          "season": 2031,
+          "dollars": 5750000
+        }
+      ],
+      "options": [
+        {
+          "season": 2032,
+          "kind": "club",
+          "price": 16000000,
+          "buyout": 4000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Ceddanne Rafaela's salaries for 2030-32 can escalate as part of $50 million, 8-year Red Sox deal",
+          "publisher": "Associated Press, via Boston 25 News",
+          "url": "https://www.boston25news.com/news/local/ceddanne-rafaelas-salaries-2030-32-can-escalate-part-50-million-8-year-red-sox-deal/UFOJQIVILFBYVHXWIWQWEFSGTI/",
+          "published": "2024-04-12"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 679845,
     "name": "Nick Loftin",
     "team": {
@@ -2195,6 +2500,33 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 680757,
+    "name": "Steven Kwan",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Guardians non-tender '24 postseason hero Fry",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/guardians-non-tender-deadline-decisions-2026",
+          "published": "2026-11-21"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2027,
+      "sources": [
+        {
+          "title": "Guardians non-tender '24 postseason hero Fry",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/guardians-non-tender-deadline-decisions-2026",
+          "published": "2026-11-21"
+        }
+      ]
     }
   },
   {
@@ -2313,6 +2645,39 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 681624,
+    "name": "Andy Pages",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "Dodgers Make Decisions on All 5 Arbitration-Eligible Players Ahead of Deadline",
+          "publisher": "Dodgers Nation",
+          "url": "https://dodgersnation.com/dodgers-make-decisions-on-all-5-arbitration-eligible-players-ahead-of-deadline/2026/11/20/",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Dodgers, Andy Pages Haven't Yet Discussed Contract Extension",
+          "publisher": "MLB Trade Rumors",
+          "url": "https://www.mlbtraderumors.com/2026/03/dodgers-andy-pages-havent-yet-discussed-contract-extension.html",
+          "published": "2026-03-29"
+        },
+        {
+          "title": "Louis Varland, Andy Pages among Super 2 arbitration eligibles",
+          "publisher": "ESPN, via ABC7",
+          "url": "https://abc7.com/post/louis-varland-andy-pages-among-super-2-arbitration-eligibles/20018398/",
+          "published": "2026-11-05"
+        }
+      ]
     }
   },
   {
@@ -2623,6 +2988,60 @@
     }
   },
   {
+    "mlbam_id": 691718,
+    "name": "Pete Crow-Armstrong",
+    "team": {
+      "abbreviation": "CHC",
+      "sources": [
+        {
+          "title": "First-time MVP winners (both unanimous!) usher in new era of superstars",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/2026-mlb-mvp-award-winners",
+          "published": "2026-11-13"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 19166667
+        },
+        {
+          "season": 2028,
+          "dollars": 19166667
+        },
+        {
+          "season": 2029,
+          "dollars": 19166667
+        },
+        {
+          "season": 2030,
+          "dollars": 19166667
+        },
+        {
+          "season": 2031,
+          "dollars": 19166667
+        },
+        {
+          "season": 2032,
+          "dollars": 19166667
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "PCA agrees to 6-year, $115 million extension with Cubs",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/pete-crow-armstrong-contract-extension-cubs",
+          "published": "2026-03-26"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 691720,
     "name": "Kyle Karros",
     "team": {
@@ -2857,6 +3276,87 @@
     }
   },
   {
+    "mlbam_id": 701538,
+    "name": "Jackson Merrill",
+    "team": {
+      "abbreviation": "SD",
+      "sources": [
+        {
+          "title": "Where Padres Roster Stands After Flurry of Blockbuster Signings Before Lockout",
+          "publisher": "Padres on SI",
+          "url": "https://www.si.com/mlb/padres/onsi/where-padres-roster-flurry-blockbuster-signings-before-lockout",
+          "published": "2026-11-30"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15555556
+        },
+        {
+          "season": 2028,
+          "dollars": 15555556
+        },
+        {
+          "season": 2029,
+          "dollars": 15555556
+        },
+        {
+          "season": 2030,
+          "dollars": 15555556
+        },
+        {
+          "season": 2031,
+          "dollars": 15555556
+        },
+        {
+          "season": 2032,
+          "dollars": 15555556
+        },
+        {
+          "season": 2033,
+          "dollars": 15555556
+        },
+        {
+          "season": 2034,
+          "dollars": 15555556
+        }
+      ],
+      "options": [
+        {
+          "season": 2035,
+          "kind": "club",
+          "price": 21000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Maryland native Jackson Merrill signs 9-year, $135 million contract with San Diego Padres",
+          "publisher": "Associated Press, via CBS News Baltimore",
+          "url": "https://www.cbsnews.com/baltimore/news/maryland-jackson-merrill-san-diego-padres-baseball/",
+          "published": "2025-04-02"
+        },
+        {
+          "title": "Padres sign Jackson Merrill to nine-year contract through 2034 season",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/press-release-padres-sign-jackson-merrill-to-nine-year-contract-through-2034-season",
+          "published": "2025-04-02"
+        },
+        {
+          "title": "Padres Roundup: SD Officially Releases 2 Players, Signs Ex-Dodgers Pitcher, Jackson Merrill Earns $5 Million",
+          "publisher": "Padres on SI",
+          "url": "https://www.si.com/mlb/padres/onsi/padres-roundup-sd-officially-releases-2-players-signs-ex-dodgers-pitcher-jackson-merrill-earns-5-million",
+          "published": "2026-08-15"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 701762,
     "name": "Nick Kurtz",
     "team": {
@@ -2911,6 +3411,33 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 703607,
+    "name": "Henry Bolte",
+    "team": {
+      "abbreviation": "ATH",
+      "sources": [
+        {
+          "title": "Something Has to Give in the A's Outfield",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/athletics/news/something-has-to-give-in-the-as-outfield",
+          "published": "2026-11-22"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2032,
+      "sources": [
+        {
+          "title": "Where Each A's Player's Contract Stands Entering Offseason",
+          "publisher": "Roundtable Sports",
+          "url": "https://roundtable.io/sports/mlb/athletics/news/where-each-as-players-contract-stands-entering-offseason",
+          "published": "2026-08-18"
+        }
+      ]
     }
   },
   {
@@ -3001,6 +3528,33 @@
           "publisher": "Associated Press, via TSN",
           "url": "https://www.tsn.ca/mlb/article/report-cardinals-agree-to-an-8-year-1125m-extension-with-wetherholt/",
           "published": "2026-07-10"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 805300,
+    "name": "Jakob Marsee",
+    "team": {
+      "abbreviation": "MIA",
+      "sources": [
+        {
+          "title": "Marsee to undergo left elbow surgery",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/jakob-marsee-left-elbow-discomfort",
+          "published": "2026-10-08"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "15 players who could be up for the next notable extension",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/extension-candidates-for-2026-season",
+          "published": "2026-02-12"
         }
       ]
     }
