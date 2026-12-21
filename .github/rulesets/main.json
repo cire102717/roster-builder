@@ -31,7 +31,7 @@
           { "context": "Bundle scan", "integration_id": 15368 },
           { "context": "Workflow audit", "integration_id": 15368 },
           { "context": "Smoke tests", "integration_id": 15368 },
-          { "context": "Vercel", "integration_id": 8329 }
+          { "context": "Vercel – roster-builder", "integration_id": 8329 }
         ]
       }
     }

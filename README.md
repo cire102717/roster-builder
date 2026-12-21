@@ -62,9 +62,9 @@ The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers conn
   - Bundle scan
   - Workflow audit
   - Smoke tests, for the Nationals' deployment
-  - Vercel's deployment status, for the Nationals' deployment
+  - Vercel's deployment status, for the Nationals' deployment (`Vercel – roster-builder`)
 
-  Vercel's status is required as well as the smoke tests. GitHub counts a skipped check as passing, so a smoke job that's skipped before it finds the deployment's club is never named Smoke tests. For now, only the Nationals' deployment gates merging. Every other club's smoke check, `Smoke tests (<ABBR>)`, and its Vercel status report on every PR, but aren't required.
+  Vercel's status is required as well as the smoke tests. GitHub counts a skipped check as passing, so a smoke job that's skipped before it finds the deployment's club is never named Smoke tests. For now, only the Nationals' deployment gates merging. Every other club's smoke check, `Smoke tests (<ABBR>)`, and its Vercel status report on every PR, but aren't required. Vercel names each project's status `Vercel – <project>`.
 - **Forks wait for approval.** Workflows from any outside contributor's PR need a maintainer's approval before they run. The smoke tests start from Vercel's deployment report rather than the PR, so that approval doesn't cover them; Vercel's Git Fork Protection holds a fork's deployment instead.
 
 `scripts/harden-github.sh` applies the GitHub side: the `main` ruleset in `.github/rulesets/main.json`, SHA pinning, read-only tokens, fork approval and Dependabot alerts. Re-run it after editing the ruleset.
