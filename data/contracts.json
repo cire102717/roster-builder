@@ -3172,7 +3172,16 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "Rays’ Victor Mesa Jr. Trade Has Aged Terribly for Marlins",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/tampa-bay-rays/victor-mesa-trade-aged-terribly-marlins/",
+          "published": "2026-09-15"
+        }
+      ]
     }
   },
   {
