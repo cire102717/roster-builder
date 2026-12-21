@@ -3,7 +3,10 @@
 # Fails if another club's profile is in a club's build. A deployment serves one club
 # (ADR-0010), so no other club's name, and no URL its profile cites, may appear anywhere in
 # the build output: the client's bundle or the server's code, which renders every page. A
-# URL the build's own club cites too is its own, so it may.
+# URL the build's own club cites too is its own, so it may. So may a name or URL the snapshot
+# beside the clubs holds, which every club's build shares: a report a contract row cites can
+# name another club, or be one its profile cites. A profile cites reports of its own, so a
+# copy of it still gives itself away by them.
 #
 # Before it trusts a clean result, it proves the check works. It plants every other club's
 # name and URLs in a copy of the build, in a script, and must find each one. A check that
@@ -12,7 +15,8 @@
 #
 # usage: guard-club.sh <build-dir> [clubs-dir]
 #   The build's folder is named by its club's abbreviation, as CI names each club's build.
-#   The clubs are the folders in clubs-dir, the repo's data/clubs unless it's given.
+#   The clubs are the folders in clubs-dir, the repo's data/clubs unless it's given. The
+#   snapshot is snapshot.json beside it.
 
 set -euo pipefail
 # The same byte order for sort and comm, whatever the runner's locale.
@@ -28,6 +32,11 @@ if [[ ! -d "$build" ]]; then
 fi
 if [[ ! -f "$clubs/$club/club.json" ]]; then
   echo "::error::$build isn't named for a club. Each club's build is named by its abbreviation, as its folder in $clubs is."
+  exit 1
+fi
+snapshot="$clubs/../snapshot.json"
+if [[ ! -f "$snapshot" ]]; then
+  echo "::error::There's no snapshot at $snapshot, beside the clubs."
   exit 1
 fi
 # The canary goes in this script, in a copy of the build.
@@ -51,11 +60,24 @@ for folder in "$clubs"/*/; do
   [[ "$(basename "$folder")" == "$club" ]] && continue
   names_and_urls "$folder/club.json" >> "$work/others"
 done
-# The names and URLs to look for. A report the build's own club cites too is its own as well.
-sort -u "$work/others" | comm -23 - "$work/own" > "$work/terms"
-if [[ ! -s "$work/terms" ]]; then
+if [[ ! -s "$work/others" ]]; then
   echo "There's no other club, so no other club's profile can be in $club's build."
   exit 0
+fi
+# The names and URLs to look for. A report the build's own club cites too is its own as well,
+# and what the snapshot holds is every club's.
+sort -u "$work/others" | comm -23 - "$work/own" > "$work/candidates"
+: > "$work/shared"
+while IFS= read -r term; do
+  if grep -qF -- "$term" "$snapshot"; then printf '%s\n' "$term" >> "$work/shared"; fi
+done < "$work/candidates"
+comm -23 "$work/candidates" "$work/shared" > "$work/terms"
+if [[ -s "$work/shared" ]]; then
+  echo "Not looking for what the snapshot holds, which every club's build shares: $(paste -sd , "$work/shared")"
+fi
+if [[ ! -s "$work/terms" ]]; then
+  echo "::error::The snapshot holds every name and URL of the other clubs' profiles, so the guard has nothing to look for in $club's build."
+  exit 1
 fi
 
 # found <dir> [grep options] prints each name or URL found in the directory, with the file
