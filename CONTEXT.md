@@ -248,7 +248,7 @@ _Avoid_: update, reload, sync
 A comparison of Lahman and Savant counting stats for seasons both sources cover. A refresh fails if they disagree beyond a tolerance.
 
 **Contract check**:
-CI's check that every contract row is well formed, cites its sources and is for some club's target.
+The check that every contract row is well formed, cites its sources and is for some club's target, and that every club's target has a row. The build runs it, and so does CI.
 
 **Unmatched player**:
 A player whose IDs can't be linked across sources. Listed in the provenance manifest, never dropped silently.

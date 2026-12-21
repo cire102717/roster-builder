@@ -71,15 +71,14 @@ def _hitters_section(before: dict[int, Hitter], after: dict[int, Hitter]) -> lis
     return ["### Hitters", "", *_added_and_removed(before, after, "hitter")]
 
 
-def _added_and_removed(before: dict[int, Hitter], after: dict[int, Hitter], noun: str,
-                       note: str = "") -> list[str]:
+def _added_and_removed(before: dict[int, Hitter], after: dict[int, Hitter], noun: str) -> list[str]:
     """How many hitters there are now, against before, and each one added and removed, by
-    MLBAM ID. Each is a `noun`, and `note` follows the count."""
+    MLBAM ID. Each is a `noun`."""
     added = [after[mlbam_id] for mlbam_id in sorted(after.keys() - before.keys())]
     removed = [before[mlbam_id] for mlbam_id in sorted(before.keys() - after.keys())]
     return [
         f"{_counted(len(after), noun)}, {_moved(len(before), len(after))}: "
-        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed.{note}",
+        f"{len(added) or 'none'} added and {len(removed) or 'none'} removed.",
         "",
         *_hitter_list("Added", added),
         *_hitter_list("Removed", removed),
