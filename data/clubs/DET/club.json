@@ -1,0 +1,39 @@
+{
+  "name": "Detroit Tigers",
+  "abbreviation": "DET",
+  "colors": {
+    "primary": "#0C2340",
+    "on_primary": "#FFFFFF",
+    "accent": "#FA4616"
+  },
+  "payroll_room": {
+    "season": 2027,
+    "dollars": 100000000,
+    "reason": "The club won't say what it will spend on its 2027 payroll. The Detroit News reports nearly $100 million of the 2026 Opening Day payroll coming off, so this takes that as $100 million and assumes the club holds its 2026 payroll and spends what comes off. It doesn't take out the raises due to players already on the roster, or the contracts the club signed before the lockout.",
+    "source": {
+      "title": "Tigers president Scott Harris addresses Tarik Skubal, 2027 payroll",
+      "publisher": "The Detroit News, via Yahoo Sports",
+      "url": "https://sports.yahoo.com/articles/tigers-president-scott-harris-addresses-025457862.html",
+      "published": "2026-11-10"
+    }
+  },
+  "competitive_window": {
+    "first_season": 2027,
+    "last_season": 2032,
+    "reason": "The club hasn't named a window. At its end-of-season press conference, its president of baseball operations called the 76–86 season a missed opportunity and kept coming back to a return to the postseason, so the window opens in 2027. It runs through 2032, the last guaranteed season of Troy Melton's extension. Announcing it, the president of baseball operations said the club keeps its young core players for a long time because it believes they will help it win a World Series.",
+    "sources": [
+      {
+        "title": "Four takeaways from Tigers' end-of-season press conference",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/scott-harris-aj-hinch-hold-tigers-end-of-season-press-conference",
+        "published": "2026-09-28"
+      },
+      {
+        "title": "A $46.5 million reason to ruin a Maui vacation",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/troy-melton-tigers-contract-extension-maui-vacation",
+        "published": "2026-11-24"
+      }
+    ]
+  }
+}
