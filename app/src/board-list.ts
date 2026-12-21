@@ -2,8 +2,10 @@
  * link carries it, and the columns it can be sorted by. What each column's cells show is the
  * board's own. */
 
+import { DEFAULT_VALUATION } from './assumptions.ts'
 import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
+import { valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { firstProjectedSeason } from './marcel.ts'
 import { matchesName } from './name-search.ts'
@@ -11,6 +13,7 @@ import { POSITIONS, type Position, SCOREBOOK } from './positions.ts'
 import type { HitterSeason } from './snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.ts'
 import { type BoardTeam, boardTeam } from './teams.ts'
+import type { Valuation, ValuationAssumptions } from './valuation.ts'
 
 /** One column of the board: its header, and how it orders hitters. */
 export interface Column {
@@ -25,6 +28,9 @@ export interface Column {
   first: Direction
   /** How each way reads: "highest first". */
   reads: Record<Direction, string>
+  /** Whether a hitter has the column's measure, for a column that some hitters don't: they're
+   * listed after the rest, whichever way it's sorted. */
+  measured?: (hitter: Hitter) => boolean
 }
 
 /** A column of numbers, most first on the first click. */
@@ -34,6 +40,16 @@ export interface NumberColumn extends Column {
   kind: 'war' | 'reliability' | 'woba' | 'whole'
   /** The hitter's number, if they have one. */
   value: (hitter: Hitter) => number | undefined
+}
+
+/** A column of the valuation's measures, surplus value or break-even salary, most first on the
+ * first click. A hitter without the column's measure is listed after the rest, either way: one
+ * with no contract, or with the other measure. */
+export interface ValueColumn extends Column {
+  kind: 'surplus value' | 'break-even salary'
+  measured: (hitter: Hitter) => boolean
+  /** The hitter's valuation, if they have a contract. */
+  valuation: (hitter: Hitter) => Valuation | undefined
 }
 
 // The counts a projection and a season line both have. A season line also has G.
@@ -93,12 +109,14 @@ const TEAM_ORDER: Record<BoardTeam['kind'], number> = { team: 0, 'free agent': 1
 /** The board's columns for a snapshot of `latestSeason`: each hitter's name and position;
  * their team, which both views show after their position; Projected WAR (approx.) for the
  * season after, which both views show and the board is ranked by until another column is
- * chosen; each view's columns; and every column it can be sorted by. */
+ * chosen; the value columns, which both views show after it, valued at the default assumptions;
+ * each view's columns; and every column it can be sorted by. */
 export function boardColumns(latestSeason: number) {
   const projectedSeason = firstProjectedSeason(latestSeason)
   const war = warColumn(projectedSeason)
-  const projectionView = [war, ...projectionColumns(projectedSeason)]
-  const seasonView = [war, ...seasonColumns(latestSeason)]
+  const [surplusValue, breakEvenSalary] = valueColumns(DEFAULT_VALUATION)
+  const projectionView = [war, surplusValue, breakEvenSalary, ...projectionColumns(projectedSeason)]
+  const seasonView = [war, surplusValue, breakEvenSalary, ...seasonColumns(latestSeason)]
   const sortable = [NAME, POSITION, TEAM, ...projectionView, ...seasonView]
   return {
     name: NAME,
@@ -149,11 +167,13 @@ export function listHitters(
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
-  // Ties go to the higher Projected WAR (approx.), so a position lists its best first.
+  // Hitters without the column's measure go last, either way. Ties go to the higher Projected WAR
+  // (approx.), so a position lists its best first.
+  const unmeasured = (hitter: Hitter) => Number(sort.measured?.(hitter) === false)
   return {
     hitters: matching
       .filter((hitter) => position === undefined || hitter.position === position)
-      .sort((a, b) => sign * sort.compare(a, b) || war.compare(b, a)),
+      .sort((a, b) => unmeasured(a) - unmeasured(b) || sign * sort.compare(a, b) || war.compare(b, a)),
     counts: Object.fromEntries(POSITIONS.map((at) => [at, countAt(at)])) as Record<Position, number>,
     sort,
     direction,
@@ -183,6 +203,59 @@ function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'kind
     compare: (a, b) => key(a) - key(b),
     first: 'descending',
     reads: { descending: 'highest first', ascending: 'lowest first' },
+  }
+}
+
+/** The value columns, at `assumptions`: each target's surplus value, and each free agent's
+ * break-even salary over the assumed contract length. A free agent whose break-even salary is
+ * below the minimum salary sorts as the lowest. Each hitter is valued once. */
+function valueColumns(assumptions: ValuationAssumptions): [ValueColumn, ValueColumn] {
+  const valuations = new WeakMap<Hitter, Valuation | undefined>()
+  const valuation = (hitter: Hitter) => {
+    if (!valuations.has(hitter)) valuations.set(hitter, valuationOf(hitter, assumptions))
+    return valuations.get(hitter)
+  }
+  const surplusValue = (hitter: Hitter) => {
+    const valued = valuation(hitter)
+    return valued?.measure === 'surplus value' ? valued.surplusValue : undefined
+  }
+  const breakEvenSalary = (hitter: Hitter) => {
+    const valued = valuation(hitter)
+    if (valued?.measure !== 'break-even salary') return undefined
+    return valued.breakEven === 'below the minimum salary' ? Number.NEGATIVE_INFINITY : valued.breakEven.dollars
+  }
+  const years = assumptions.freeAgentContractLength
+  const contractLength = `${years} ${years === 1 ? 'year' : 'years'}`
+  return [
+    valueColumn({ id: 'surplus-value', label: 'Surplus value', name: 'surplus value', kind: 'surplus value' }, surplusValue, valuation),
+    valueColumn(
+      {
+        id: 'break-even-salary',
+        label: `Break-even salary (${contractLength})`,
+        name: `break-even salary over ${contractLength}`,
+        kind: 'break-even salary',
+      },
+      breakEvenSalary,
+      valuation,
+    ),
+  ]
+}
+
+/** A value column whose measure for each hitter is `measure`, if they have it. */
+function valueColumn(
+  column: Pick<ValueColumn, 'id' | 'label' | 'name' | 'kind'>,
+  measure: (hitter: Hitter) => number | undefined,
+  valuation: (hitter: Hitter) => Valuation | undefined,
+): ValueColumn {
+  // Only hitters who both have the measure, or both don't, are compared.
+  const key = (hitter: Hitter) => measure(hitter) ?? 0
+  return {
+    ...column,
+    compare: (a, b) => (key(a) === key(b) ? 0 : key(a) - key(b)),
+    first: 'descending',
+    reads: { descending: 'highest first', ascending: 'lowest first' },
+    measured: (hitter) => measure(hitter) !== undefined,
+    valuation,
   }
 }
 

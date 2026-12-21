@@ -31,21 +31,27 @@ test('the board lists hitters', async ({ page }) => {
   await expect(board.getByRole('rowheader').first()).toBeVisible()
 })
 
-test('on a 1280×800 laptop, the board shows wOBA without scrolling sideways, in both views', async ({ page }) => {
-  // wOBA leads the stats in both views, where a laptop shows it.
+test('on a 1280×800 laptop, the board shows the value columns without scrolling sideways, in both views', async ({ page }) => {
+  // Surplus value and break-even salary come right after Projected WAR (approx.) in both views,
+  // where a laptop shows them.
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   // Choosing the season shown takes the app to have loaded.
   await page.waitForLoadState('networkidle')
-  const wobaIn = (view: string) =>
-    page.getByRole('table', { name: new RegExp(`^Hitters, \\d{4} ${view}$`) }).getByRole('columnheader', { name: 'wOBA' })
+  const valueColumnsIn = (view: string) => {
+    const board = page.getByRole('table', { name: new RegExp(`^Hitters, \\d{4} ${view}$`) })
+    return [
+      board.getByRole('columnheader', { name: 'Surplus value' }),
+      board.getByRole('columnheader', { name: /^Break-even salary/ }),
+    ]
+  }
   const shown = { scrolled: 0, clearOfHitterColumn: true, clearOfRightEdge: true }
 
-  expect(await sidewaysPlace(wobaIn('projection'))).toEqual(shown)
+  for (const header of valueColumnsIn('projection')) expect(await sidewaysPlace(header)).toEqual(shown)
 
   await page.getByRole('radio', { name: /^\d{4} season$/ }).check()
 
-  expect(await sidewaysPlace(wobaIn('season'))).toEqual(shown)
+  for (const header of valueColumnsIn('season')) expect(await sidewaysPlace(header)).toEqual(shown)
 })
 
 /** How far the board is scrolled sideways, and whether `header` lies wholly in the part of the

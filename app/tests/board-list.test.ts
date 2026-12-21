@@ -4,12 +4,16 @@
  * count. */
 
 import { expect, test } from 'vitest'
+import { DEFAULT_VALUATION } from '../src/assumptions.ts'
 import type { BoardSearch } from '../src/board-link.ts'
 import { listHitters, SORTS } from '../src/board-list.ts'
+import { valuationOf } from '../src/hitter-valuation.ts'
+import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { HitterSeason } from '../src/snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
 import { everyoneTargeted } from './fake-pool.ts'
+import { projectedThrough2032 } from './projections.ts'
 import { SNAPSHOT_WITHOUT_DATA } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what a test reads picked by hand: their
@@ -229,8 +233,61 @@ const DESCENDING: Array<[string, string[]]> = [
   ['season-so', [QUARRY, RIDGE, STONE, PIKE, UNSEEN]],
 ]
 
+// Six hitters for sorting by value, each projected through the valuation horizon and valued at
+// the default assumptions. Two are under contract, three are free agents, one worth less than the
+// minimum salary, and one, projected for the most, has no contract. In the snapshot's order, no
+// column's.
+const CONTROLLED = 'Ty Controlled'
+const SIGNED = 'Sal Signed'
+const RICH = 'Fay Free'
+const MODEST = 'Fin Free'
+const BELOW = 'Lo Free'
+const NONE = 'Nan None'
+const VALUED = snapshotOf(
+  projectedThrough2032(hitter(MODEST, { projected: { war: 1 }, contract: freeAgent() })),
+  projectedThrough2032(hitter(NONE, { projected: { war: 5 } })),
+  // Surplus value about −$30.67M: $40M for 2027, then the buyout of a declined club option.
+  projectedThrough2032(hitter(SIGNED, { projected: { war: 1 }, contract: guaranteed('NYY', [2027], 40_000_000) })),
+  projectedThrough2032(hitter(BELOW, { projected: { war: 0 }, contract: freeAgent() })),
+  // Surplus value about $40.43M: three arbitration years at 3.0.
+  projectedThrough2032(hitter(CONTROLLED, { projected: { war: 3 }, contract: teamControl('SEA', 2029) })),
+  projectedThrough2032(hitter(RICH, { projected: { war: 4 }, contract: freeAgent() })),
+)
+
+// How each value column lists VALUED, one way and then the other. Those without its measure come
+// after the rest either way, by 2027 Projected WAR (approx.), as any tie is.
+const BY_VALUE: Array<[string, string[], string[]]> = [
+  ['surplus-value', [CONTROLLED, SIGNED, NONE, RICH, MODEST, BELOW], [SIGNED, CONTROLLED, NONE, RICH, MODEST, BELOW]],
+  // Below the minimum salary is the lowest break-even salary.
+  ['break-even-salary', [RICH, MODEST, BELOW, NONE, CONTROLLED, SIGNED], [BELOW, MODEST, RICH, NONE, CONTROLLED, SIGNED]],
+]
+
+test.each(BY_VALUE)('sorting by %s lists the hitters without it after the rest, either way', (sort, descending, ascending) => {
+  const listed = (search: BoardSearch) => names(listHitters(VALUED, everyoneTargeted(VALUED), search).hitters)
+
+  expect(listed({ sort, order: 'desc' })).toEqual(descending)
+  expect(listed({ sort, order: 'asc' })).toEqual(ascending)
+})
+
+test('every hitter with a contract in the committed snapshot is valued at the default assumptions', () => {
+  // The valuation stops at a contract it can't value rather than value it as zero, which would
+  // take the board down, so CI finds it first.
+  const contracted = committedSnapshot.hitters.filter((hitter) => hitter.contract !== null)
+  const unvalued = contracted.flatMap((hitter) => {
+    try {
+      valuationOf(hitter, DEFAULT_VALUATION)
+      return []
+    } catch (error) {
+      return [`${hitter.name}: ${(error as Error).message}`]
+    }
+  })
+
+  expect(contracted.length).toBeGreaterThan(0)
+  expect(unvalued).toEqual([])
+})
+
 test('every column the board can be sorted by has its order checked here', () => {
-  expect(new Set(DESCENDING.map(([id]) => id))).toEqual(SORTS)
+  expect(new Set([...DESCENDING, ...BY_VALUE].map(([id]) => id))).toEqual(SORTS)
 })
 
 test.each(DESCENDING)('sorting by %s lists the hitters one way, then the other', (sort, descending) => {
