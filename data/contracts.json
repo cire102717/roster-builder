@@ -1286,7 +1286,7 @@
       "salaries": [
         {
           "season": 2027,
-          "dollars": 57195945
+          "dollars": 55000000
         }
       ],
       "options": [
@@ -1312,10 +1312,10 @@
           "published": "2026-01-21"
         },
         {
-          "title": "Kyle Tucker's Contract: Signing Bonus, Dodgers' Deferred Salary and More Details",
-          "publisher": "Dodgers on SI",
-          "url": "https://www.si.com/mlb/dodgers/onsi/news/kyle-tucker-s-contract-signing-bonus-dodgers-deferred-salary-and-more-details-01kfmhhnz2ps",
-          "published": "2026-01-23"
+          "title": "Dodgers' Kyle Tucker Earns Title No MLB Player Wants",
+          "publisher": "Dodgers on SI, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/dodgers-kyle-tucker-earns-title-231322744.html",
+          "published": "2026-12-12"
         }
       ]
     }
@@ -2631,6 +2631,12 @@
           "publisher": "Boston.com",
           "url": "https://www.boston.com/sports/boston-red-sox/2026/12/01/boston-red-sox-jarren-duran-trade-mlb-baseball-padres-prospects/",
           "published": "2026-12-01"
+        },
+        {
+          "title": "Red Sox sign 4 players, tender contracts to Duran, Rutschman and more",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/red-sox-2026-non-tender-deadline-decisions",
+          "published": "2026-11-20"
         }
       ]
     },
@@ -3166,16 +3172,7 @@
       ]
     },
     "contract": {
-      "kind": "team control",
-      "last_season": 2031,
-      "sources": [
-        {
-          "title": "Rays’ Victor Mesa Jr. Trade Has Aged Terribly for Marlins",
-          "publisher": "Heavy",
-          "url": "https://heavy.com/sports/mlb/tampa-bay-rays/victor-mesa-trade-aged-terribly-marlins/",
-          "published": "2026-09-15"
-        }
-      ]
+      "kind": "estimated team control"
     }
   },
   {
@@ -3822,10 +3819,10 @@
       "abbreviation": "NYM",
       "sources": [
         {
-          "title": "Carson Benge, A.J. Ewing to get Mets deferred money through 2050",
-          "publisher": "Associated Press, via ABC7 New York",
-          "url": "https://abc7ny.com/post/carson-benge-aj-ewing-get-mets-deferred-money-2050/20115070/",
-          "published": "2026-12-04"
+          "title": "METS EXTEND OUTFIELDER CARSON BENGE",
+          "publisher": "New York Mets, via MLB.com",
+          "url": "https://www.mlb.com/press-release/mets-extend-outfielder-carson-benge",
+          "published": "2026-12-01"
         }
       ]
     },
@@ -3876,8 +3873,14 @@
       "opt_outs_after": [],
       "sources": [
         {
+          "title": "METS EXTEND OUTFIELDER CARSON BENGE",
+          "publisher": "New York Mets, via MLB.com",
+          "url": "https://www.mlb.com/press-release/mets-extend-outfielder-carson-benge",
+          "published": "2026-12-01"
+        },
+        {
           "title": "Carson Benge, A.J. Ewing to get Mets deferred money through 2050",
-          "publisher": "Associated Press, via ABC7 New York",
+          "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/carson-benge-aj-ewing-get-mets-deferred-money-2050/20115070/",
           "published": "2026-12-04"
         }
