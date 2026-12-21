@@ -25,6 +25,11 @@ export function medianOfTenths(value: number): string {
   return value.toFixed(2).replace(/0$/, '')
 }
 
+/** A count of years, as a sentence writes it: 1 year, 3 years. */
+export function years(value: number): string {
+  return `${value} ${value === 1 ? 'year' : 'years'}`
+}
+
 /** Lists items as a sentence does: "C, 1B, and DH". */
 export const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
@@ -45,8 +50,10 @@ const WHOLE_DOLLARS = new Intl.NumberFormat('en-US', { style: 'currency', curren
 const MILLIONS = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
 
 /** Dollars as a front office writes them: in millions from a million up, to one decimal or two
- * when the second isn't 0, $42.5M or $11.23M, and in whole dollars below it, $780,000. */
+ * when the second isn't 0, $42.5M or $11.23M, and in whole dollars below it, $780,000. Less than
+ * nothing takes a minus sign: −$30.67M. */
 export function dollars(value: number): string {
+  if (value < 0) return `−${dollars(-value)}`
   return value >= 1_000_000 ? `$${MILLIONS.format(value / 1_000_000)}M` : WHOLE_DOLLARS.format(value)
 }
 

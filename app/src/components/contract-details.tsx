@@ -3,6 +3,9 @@ import type { Citation as CitationFields, Contract, ContractOption, Hitter } fro
 import { Citation } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
 
+/** What shows for a hitter with no contract, wherever their contract, surplus value or break-even salary would. */
+export const NO_CONTRACT = 'No contract on file'
+
 /** How each kind of option is named. A vesting option counts as a club option, but it's named
  * as what it is. */
 const OPTION_NAMES: Record<ContractOption['kind'], string> = {
@@ -25,7 +28,7 @@ export function ContractDetails({ hitter, label }: { hitter: Hitter; label: stri
     <section aria-label={label}>
       <h3>{label}</h3>
       {contract === null ? (
-        <p>No contract on file: they aren't any club's target.</p>
+        <p>{NO_CONTRACT}: they aren't any club's target.</p>
       ) : (
         <>
           <dl>

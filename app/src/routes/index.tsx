@@ -10,21 +10,23 @@ import {
   ORDER,
   readLink,
 } from '../board-link.ts'
-import { boardColumns, type Column, listHitters, type NumberColumn, SORTS } from '../board-list.ts'
+import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type ValueColumn } from '../board-list.ts'
 import type { ClubProfile, PositionalNeed } from '../club.ts'
 import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
+import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.ts'
+import { baseballDecimal, dollars, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
+import type { Valuation } from '../valuation.ts'
 
 export const Route = createFileRoute('/')({
   // Only the board's own view. What this returns replaces what the link says, so the shortlist
@@ -383,9 +385,7 @@ function Board() {
                     </td>
                     <td>{hitter.position}</td>
                     <td>{shownTeam(hitter, club.abbreviation)}</td>
-                    {columns.map((column) => (
-                      <td key={column.id}>{cell(column, hitter)}</td>
-                    ))}
+                    {columns.map((column) => bodyCell(column, hitter))}
                   </tr>
                 ))}
               </tbody>
@@ -575,6 +575,46 @@ function keepFocusClearOfPinned(board: HTMLDivElement | null) {
     board.removeEventListener('focusin', scrollClearOfHitterColumn)
   }
 }
+
+/** `hitter`'s cell in a view's `column`, if it has one of its own: a hitter with no contract has
+ * one cell across both value columns. */
+function bodyCell(column: NumberColumn | ValueColumn, hitter: Hitter): ReactNode {
+  if (!('valuation' in column)) return <td key={column.id}>{cell(column, hitter)}</td>
+  const valuation = column.valuation(hitter)
+  if (valuation === undefined) {
+    // Rather than a blank or a zero in each. The surplus value column comes first, so its cell
+    // spans the break-even salary's.
+    return column.kind === 'surplus value' ? (
+      <td key={column.id} colSpan={2} className="whitespace-nowrap">
+        {NO_CONTRACT}
+      </td>
+    ) : null
+  }
+  return (
+    <td key={column.id} className="whitespace-nowrap">
+      {measureText(column.kind, valuation)}
+    </td>
+  )
+}
+
+/** What a value column shows for a hitter with `valuation`: their surplus value, or a free agent's
+ * break-even salary a year, said plainly when it's below the minimum salary, so it's never read
+ * as an offer. The column for the measure they don't have shows a dash, which a screen reader
+ * reads as None. */
+function measureText(kind: ValueColumn['kind'], valuation: Valuation): ReactNode {
+  if (kind === 'surplus value') return valuation.measure === 'surplus value' ? dollars(valuation.surplusValue) : NONE
+  if (valuation.measure !== 'break-even salary') return NONE
+  return valuation.breakEven === 'below the minimum salary'
+    ? 'Below the minimum salary'
+    : `Up to ${dollars(valuation.breakEven.dollars)} a year`
+}
+
+const NONE = (
+  <>
+    <span aria-hidden="true">—</span>
+    <span className="sr-only">None</span>
+  </>
+)
 
 /** What `hitter`'s cell in a view's `column` shows: Projected WAR (approx.) to one decimal,
  * the reliability badged when it's low, wOBA as baseball writes it, and every other number

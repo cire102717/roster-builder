@@ -6,7 +6,7 @@ import type { Pool } from '../src/club.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { FAKE_POOL } from './fake-pool.ts'
-import { renderRoute, rowsOf, unqualifiedWar } from './routes.tsx'
+import { renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
 
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
@@ -492,6 +492,64 @@ test('the methodology page lists every assumption with a default, a source or a 
   for (const row of rows) {
     expect(row).toEqual({ Assumption: expect.any(String), Default: why, Source: why, Why: why })
   }
+})
+
+test('the methodology page explains how a hitter is valued: market value, team control and estimated salaries, the option rule, discounting, the valuation horizon and break-even salary', async () => {
+  await openMethodology(SAMPLE)
+  const terms = termsOf(screen.getByRole('region', { name: 'How the board values a hitter' }))
+
+  expect(Object.keys(terms)).toEqual([
+    'Market value',
+    'Team control and estimated salaries',
+    'The option rule',
+    'Discounting',
+    'The valuation horizon',
+    'Break-even salary',
+  ])
+  // Each with the defaults it rests on.
+  expect(terms['Market value']).toContain('$11.23M')
+  expect(terms['Market value']).toContain(
+    "The minimum salary and dollars per Projected WAR (approx.) are both read as 2027's: 2027 uses them as they are, " +
+      'and each later season grows them by salary inflation.',
+  )
+  expect(terms['Team control and estimated salaries']).toContain('40%, 60%, and 80% of market value')
+  expect(terms['The option rule']).toContain('A mutual option is always declined')
+  expect(terms.Discounting).toContain('5% a year')
+  expect(terms['The valuation horizon']).toContain('at most six')
+  expect(terms['Break-even salary']).toContain('below the minimum salary')
+})
+
+test('the methodology page works an example through the valuation at the default assumptions: a hitter under team control through 2031, season by season, then as a free agent', async () => {
+  await openMethodology(SAMPLE)
+  const valuation = within(screen.getByRole('region', { name: 'How the board values a hitter' }))
+  const example = valuation.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })
+
+  // Worked out by hand, at $11.23M per Projected WAR (approx.), 5% salary inflation, a 5% discount
+  // rate and a $780,000 minimum salary. 2028's market value is 2.8 × $11.23M × 1.05, and its
+  // minimum salary $780,000 × 1.05. 2029–31 are arbitration years 1–3, paid 40, 60 and 80% of
+  // market value. Inflation and discounting cancel, so each season in 2027's dollars is its
+  // Projected WAR (approx.) × $11.23M, less its share or the 2027 minimum salary.
+  const PROJECTED = 'Projected WAR (approx.)'
+  const IN_2027 = "In 2027's dollars"
+  expect(rowsOf(example)).toEqual([
+    { Season: '2027', [PROJECTED]: '2.6', Status: 'Pre-arbitration', 'Market value': '$29.2M',
+      Salary: '$780,000, the minimum salary', Surplus: '$28.42M', [IN_2027]: '$28.42M' },
+    { Season: '2028', [PROJECTED]: '2.8', Status: 'Pre-arbitration', 'Market value': '$33.02M',
+      Salary: '$819,000, the minimum salary', Surplus: '$32.2M', [IN_2027]: '$30.66M' },
+    { Season: '2029', [PROJECTED]: '2.9', Status: 'Arbitration year 1', 'Market value': '$35.91M',
+      Salary: '$14.36M, 40% of market value', Surplus: '$21.54M', [IN_2027]: '$19.54M' },
+    { Season: '2030', [PROJECTED]: '3.0', Status: 'Arbitration year 2', 'Market value': '$39.0M',
+      Salary: '$23.4M, 60% of market value', Surplus: '$15.6M', [IN_2027]: '$13.48M' },
+    { Season: '2031', [PROJECTED]: '3.0', Status: 'Arbitration year 3', 'Market value': '$40.95M',
+      Salary: '$32.76M, 80% of market value', Surplus: '$8.19M', [IN_2027]: '$6.74M' },
+  ])
+  // $28.418M + $30.664M + $19.5402M + $13.476M + $6.738M.
+  valuation.getByText('Summed, their surplus value is $98.84M.')
+  // Three seasons at 2.6, 2.8 and 2.9, each × $11.23M in 2027's dollars, are $93.209M, over the
+  // seasons' discount factors, 1 + 1/1.05 + 1/1.05² = 2.8594.
+  valuation.getByText(
+    'As a free agent, their break-even salary over 3 years would be $32.6M: worth up to $32.6M a year over 3 years.',
+  )
 })
 
 test('every mention of WAR on the methodology page says it is approximate', async () => {

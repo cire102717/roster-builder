@@ -3,7 +3,8 @@
  * board and the methodology page read them from here. */
 
 import type { Citation, ClubProfile } from './club.ts'
-import { dollars, LIST } from './format.ts'
+import { dollars, LIST, years } from './format.ts'
+import type { ValuationAssumptions } from './valuation.ts'
 
 /** Where a default comes from: a figure a public report gives, or a judgment. A judgment can
  * rest on a report, read in a way the report doesn't state. */
@@ -46,56 +47,62 @@ const SALARY_INFLATION = 5
 // Each arbitration year's salary, in percent of market value.
 const ARBITRATION_SHARES = { 1: 40, 2: 60, 3: 80 } as const
 
+// The assumptions the valuation reads (ADR-0006), at their defaults: every one but payroll room,
+// so they're the same for every club.
+const VALUATION_ASSUMPTIONS = {
+  minimumSalary: {
+    label: 'Minimum salary',
+    value: 780_000,
+    unit: 'dollars',
+    basis: { kind: 'cited', source: CBA_2022_26 },
+    reason: "The expired CBA's figure for 2026, its last season. The next CBA will set the minimum from 2027.",
+  },
+  dollarsPerWar: {
+    label: 'Dollars per Projected WAR (approx.)',
+    value: 11_230_000,
+    unit: 'dollars',
+    basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
+    reason:
+      "What free agents were paid per projected win in the 2025–26 offseason, across 89 signings, in the study's " +
+      'one-tier model. The board has one price for a win, so it takes the one-tier figure. The study measured it ' +
+      "against FanGraphs' own wins above replacement, which Projected WAR (approx.) approximates but doesn't match.",
+  },
+  salaryInflation: {
+    label: 'Salary inflation',
+    value: SALARY_INFLATION,
+    unit: 'percent a year',
+    basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
+    reason:
+      'The rate the same study grows future contract years by, so the price of a win and its growth come from ' +
+      'one method.',
+  },
+  arbitrationYear1: arbitrationYear(1),
+  arbitrationYear2: arbitrationYear(2),
+  arbitrationYear3: arbitrationYear(3),
+  discountRate: {
+    label: 'Discount rate',
+    value: SALARY_INFLATION,
+    unit: 'percent a year',
+    basis: { kind: 'judgment' },
+    reason:
+      'The same as salary inflation, so once discounted a projected win is worth the same in every season. When ' +
+      'the club wants its wins is left to the competitive window, not hidden in a rate.',
+  },
+  freeAgentContractLength: {
+    label: 'Free-agent contract length',
+    value: 3,
+    unit: 'years',
+    basis: { kind: 'judgment' },
+    reason:
+      "Long enough to value a multi-year contract, short enough that the projection hasn't aged far from its " +
+      'first season.',
+  },
+} satisfies Record<string, Assumption>
+
 /** Each assumption with its default, for `club`. */
 export function defaultAssumptions(club: ClubProfile) {
   return {
-    minimumSalary: {
-      label: 'Minimum salary',
-      value: 780_000,
-      unit: 'dollars',
-      basis: { kind: 'cited', source: CBA_2022_26 },
-      reason: "The expired CBA's figure for 2026, its last season. The next CBA will set the minimum from 2027.",
-    },
-    dollarsPerWar: {
-      label: 'Dollars per Projected WAR (approx.)',
-      value: 11_230_000,
-      unit: 'dollars',
-      basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
-      reason:
-        "What free agents were paid per projected win in the 2025–26 offseason, across 89 signings, in the study's " +
-        'one-tier model. The board has one price for a win, so it takes the one-tier figure. The study measured it ' +
-        "against FanGraphs' own wins above replacement, which Projected WAR (approx.) approximates but doesn't match.",
-    },
-    salaryInflation: {
-      label: 'Salary inflation',
-      value: SALARY_INFLATION,
-      unit: 'percent a year',
-      basis: { kind: 'cited', source: COST_OF_A_WIN_2026 },
-      reason:
-        'The rate the same study grows future contract years by, so the price of a win and its growth come from ' +
-        'one method.',
-    },
-    arbitrationYear1: arbitrationYear(1),
-    arbitrationYear2: arbitrationYear(2),
-    arbitrationYear3: arbitrationYear(3),
-    discountRate: {
-      label: 'Discount rate',
-      value: SALARY_INFLATION,
-      unit: 'percent a year',
-      basis: { kind: 'judgment' },
-      reason:
-        'The same as salary inflation, so once discounted a projected win is worth the same in every season. When ' +
-        'the club wants its wins is left to the competitive window, not hidden in a rate.',
-    },
-    freeAgentContractLength: {
-      label: 'Free-agent contract length',
-      value: 3,
-      unit: 'years',
-      basis: { kind: 'judgment' },
-      reason:
-        "Long enough to value a multi-year contract, short enough that the projection hasn't aged far from its " +
-        'first season.',
-    },
+    ...VALUATION_ASSUMPTIONS,
     payrollRoom: {
       label: `Payroll room for ${club.payroll_room.season}`,
       value: club.payroll_room.dollars,
@@ -107,12 +114,24 @@ export function defaultAssumptions(club: ClubProfile) {
   } satisfies Record<string, Assumption>
 }
 
+/** The assumptions the valuation reads, at their defaults, as numbers in their units. */
+export const DEFAULT_VALUATION: ValuationAssumptions = {
+  minimumSalary: VALUATION_ASSUMPTIONS.minimumSalary.value,
+  dollarsPerWar: VALUATION_ASSUMPTIONS.dollarsPerWar.value,
+  salaryInflation: VALUATION_ASSUMPTIONS.salaryInflation.value,
+  arbitrationYear1: VALUATION_ASSUMPTIONS.arbitrationYear1.value,
+  arbitrationYear2: VALUATION_ASSUMPTIONS.arbitrationYear2.value,
+  arbitrationYear3: VALUATION_ASSUMPTIONS.arbitrationYear3.value,
+  discountRate: VALUATION_ASSUMPTIONS.discountRate.value,
+  freeAgentContractLength: VALUATION_ASSUMPTIONS.freeAgentContractLength.value,
+}
+
 // How the pages write a value in each unit.
 const SHOWN: Record<Unit, (value: number) => string> = {
   dollars,
   'percent a year': (value) => `${value}% a year`,
   'percent of market value': (value) => `${value}% of market value`,
-  years: (value) => `${value} years`,
+  years,
 }
 
 /** An assumption's value, as the pages write it. */

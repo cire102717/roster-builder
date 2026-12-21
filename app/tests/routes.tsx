@@ -57,13 +57,15 @@ export function labelOf(control: HTMLInputElement) {
   return control.labels?.[0]?.textContent?.trim()
 }
 
-/** Each body row of a table, keyed by column header, as the reader sees it. */
+/** Each body row of a table, keyed by column header, as the reader sees it. A cell that spans
+ * columns is read under each of them. */
 export function rowsOf(table: HTMLElement) {
   const [header, ...rows] = within(table).getAllByRole('row')
   const columns = within(header!).getAllByRole('columnheader').map((cell) => cell.textContent)
   return rows.map((row) => {
     const cells = [...within(row).queryAllByRole('rowheader'), ...within(row).getAllByRole('cell')]
-    return Object.fromEntries(cells.map((cell, i) => [columns[i], cell.textContent]))
+    const spanned = cells.flatMap((cell) => Array<string | null>((cell as HTMLTableCellElement).colSpan).fill(cell.textContent))
+    return Object.fromEntries(spanned.map((text, i) => [columns[i], text]))
   })
 }
 
