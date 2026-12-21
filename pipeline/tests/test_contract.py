@@ -138,7 +138,7 @@ def test_the_committed_contract_rows_are_listed_by_mlbam_id():
 # Each club's positional needs whose rows have been drafted, by the club's abbreviation, one PR
 # each (ADR-0002). A club starts with none. #85 replaces this with the build's check that every
 # club's targets have rows.
-DRAFTED_NEEDS = {"DET": {"3B", "CF"}, "WSH": {"DH", "C", "1B", "2B", "3B"}}
+DRAFTED_NEEDS = {"DET": {"3B", "CF", "RF"}, "WSH": {"DH", "C", "1B", "2B", "3B"}}
 
 
 def test_every_committed_club_lists_its_drafted_positional_needs():

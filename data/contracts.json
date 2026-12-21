@@ -236,6 +236,62 @@
     }
   },
   {
+    "mlbam_id": 592450,
+    "name": "Aaron Judge",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "New York Yankees Announce Aaron Judge Injury Update Before MLB Lockout",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/new-york-yankees/aaron-judge-injury-update-before-lockout/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 40000000
+        },
+        {
+          "season": 2028,
+          "dollars": 40000000
+        },
+        {
+          "season": 2029,
+          "dollars": 40000000
+        },
+        {
+          "season": 2030,
+          "dollars": 40000000
+        },
+        {
+          "season": 2031,
+          "dollars": 40000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Judge and Yankees finalize $360 million, 9-year contract",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://foxsports.com/articles/mlb/judge-and-yankees-finalize-360-million-9year-contract",
+          "published": "2022-12-20"
+        },
+        {
+          "title": "Judge's record deal with Yanks official",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/aaron-judge-signs-nine-year-contract-with-yankees",
+          "published": "2022-12-20"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 592518,
     "name": "Manny Machado",
     "team": {
@@ -1004,6 +1060,53 @@
     }
   },
   {
+    "mlbam_id": 660670,
+    "name": "Ronald Acuña",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "MLB's lockout is here. Here is where Braves' roster stands",
+          "publisher": "Atlanta News First",
+          "url": "https://www.atlantanewsfirst.com/2026/12/02/mlbs-lockout-is-here-here-is-where-braves-roster-stands/",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 17000000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "club",
+          "price": 17000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Braves exercise options on Ronald Acuña Jr. and Ozzie Albies",
+          "publisher": "Associated Press, via Atlanta News First",
+          "url": "https://www.atlantanewsfirst.com/2026/10/31/braves-exercise-options-ronald-acua-jr-ozzie-albies/",
+          "published": "2026-10-30"
+        },
+        {
+          "title": "Braves exercise Acuña's $17M option, Albies' $7M option for 2027",
+          "publisher": "theScore",
+          "url": "https://www.thescore.com/mlb/news/3638868/braves-exercise-acu-%C3%B1-as-17-m-option-albies-7-m-option-for-2027",
+          "published": "2026-10-29"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 661388,
     "name": "William Contreras",
     "team": {
@@ -1165,6 +1268,59 @@
     }
   },
   {
+    "mlbam_id": 663656,
+    "name": "Kyle Tucker",
+    "team": {
+      "abbreviation": "LAD",
+      "sources": [
+        {
+          "title": "Dodgers' Kyle Tucker Earns Title No MLB Player Wants",
+          "publisher": "Dodgers on SI, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/dodgers-kyle-tucker-earns-title-231322744.html",
+          "published": "2026-12-12"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 55000000
+        }
+      ],
+      "options": [
+        {
+          "season": 2028,
+          "kind": "player",
+          "price": 60000000,
+          "buyout": 0
+        },
+        {
+          "season": 2029,
+          "kind": "player",
+          "price": 60000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "After $240 Million Deal, Kyle Tucker Wants To Help Dodgers Three-Peat",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/stories/mlb/kyle-tucker-joins-dodgers-with-240m-deal-eyes-las-third-straight-world-series-championship",
+          "published": "2026-01-21"
+        },
+        {
+          "title": "Dodgers' Kyle Tucker Earns Title No MLB Player Wants",
+          "publisher": "Dodgers on SI, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/dodgers-kyle-tucker-earns-title-231322744.html",
+          "published": "2026-12-12"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 663728,
     "name": "Cal Raleigh",
     "team": {
@@ -1291,6 +1447,74 @@
           "publisher": "MLB.com",
           "url": "https://www.mlb.com/news/alec-bohm-royals-contract",
           "published": "2026-11-27"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 665487,
+    "name": "Fernando Tatis",
+    "team": {
+      "abbreviation": "SD",
+      "sources": [
+        {
+          "title": "Padres land Seiya Suzuki in free-agent signing flurry",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/seiya-suzuki-padres-free-agent-contract",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 24285714
+        },
+        {
+          "season": 2028,
+          "dollars": 24285714
+        },
+        {
+          "season": 2029,
+          "dollars": 24285714
+        },
+        {
+          "season": 2030,
+          "dollars": 24285714
+        },
+        {
+          "season": 2031,
+          "dollars": 24285714
+        },
+        {
+          "season": 2032,
+          "dollars": 24285714
+        },
+        {
+          "season": 2033,
+          "dollars": 24285714
+        },
+        {
+          "season": 2034,
+          "dollars": 24285714
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Fernando Tatis' $340M, 14-Year Deal Finalized By Padres",
+          "publisher": "Associated Press, via KPBS",
+          "url": "https://www.kpbs.org/news/2021/02/22/fernando-tatis-340m-14-year-deal-finalized-padres",
+          "published": "2021-02-22"
+        },
+        {
+          "title": "Tatis gets no-trade, hotel suite, right to buy luxury suite",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://foxsports.com/articles/mlb/tatis-gets-notrade-hotel-suite-right-to-buy-luxury-suite",
+          "published": "2021-02-28"
         }
       ]
     }
@@ -2159,6 +2383,62 @@
     }
   },
   {
+    "mlbam_id": 673548,
+    "name": "Seiya Suzuki",
+    "team": {
+      "abbreviation": "SD",
+      "sources": [
+        {
+          "title": "Padres land Seiya Suzuki in free-agent signing flurry",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/seiya-suzuki-padres-free-agent-contract",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 22000000
+        },
+        {
+          "season": 2028,
+          "dollars": 22000000
+        },
+        {
+          "season": 2029,
+          "dollars": 22000000
+        },
+        {
+          "season": 2030,
+          "dollars": 22000000
+        },
+        {
+          "season": 2031,
+          "dollars": 22000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Padres land Seiya Suzuki in free-agent signing flurry",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/seiya-suzuki-padres-free-agent-contract",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Seiya Suzuki will be paid deferred money by San Diego Padres until 2050, when he'll be 56",
+          "publisher": "Associated Press, via Greenwich Time",
+          "url": "https://www.greenwichtime.com/sports/article/seiya-suzuki-will-be-paid-deferred-money-by-san-22565376.php",
+          "published": "2026-12-04"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 673962,
     "name": "Josh Jung",
     "team": {
@@ -2336,6 +2616,39 @@
           "publisher": "Sodo Mojo",
           "url": "https://sodomojo.com/it-s-too-soon-to-fret-over-mariners-upcoming-240m-julio-rodriguez-decision",
           "published": "2026-10-09"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 677800,
+    "name": "Wilyer Abreu",
+    "team": {
+      "abbreviation": "BOS",
+      "sources": [
+        {
+          "title": "Red Sox trade Jarren Duran to Padres for 3 prospects",
+          "publisher": "Boston.com",
+          "url": "https://www.boston.com/sports/boston-red-sox/2026/12/01/boston-red-sox-jarren-duran-trade-mlb-baseball-padres-prospects/",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Red Sox sign 4 players, tender contracts to Duran, Rutschman and more",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/red-sox-2026-non-tender-deadline-decisions",
+          "published": "2026-11-20"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Why Wilyer Abreu turned down the Red Sox’ contract talks and bet on himself",
+          "publisher": "The Boston Globe",
+          "url": "https://www.bostonglobe.com/2026/02/24/sports/wilyer-abreu-contract-red-sox/",
+          "published": "2026-02-24"
         }
       ]
     }
@@ -2735,6 +3048,65 @@
     }
   },
   {
+    "mlbam_id": 682998,
+    "name": "Corbin Carroll",
+    "team": {
+      "abbreviation": "AZ",
+      "sources": [
+        {
+          "title": "'A Sham' — Corbin Carroll Gives Scathing Opinion on MLB Lockout",
+          "publisher": "Diamondbacks on SI",
+          "url": "https://www.si.com/mlb/diamondbacks/onsi/sham-corbin-carroll-scathing-opinion-mlb-lockout",
+          "published": "2026-12-03"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 13250000
+        },
+        {
+          "season": 2028,
+          "dollars": 13250000
+        },
+        {
+          "season": 2029,
+          "dollars": 13250000
+        },
+        {
+          "season": 2030,
+          "dollars": 13250000
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "club",
+          "price": 28000000,
+          "buyout": 5000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Carroll could earn $134M over 9 years with Diamondbacks deal",
+          "publisher": "Associated Press, via FOX Sports",
+          "url": "https://www.foxsports.com/articles/mlb/carroll-could-earn-134m-over-9-years-with-diamondbacks-deal",
+          "published": "2023-03-14"
+        },
+        {
+          "title": "D-backs and Corbin Carroll agree to an 8-year contract",
+          "publisher": "Arizona Diamondbacks, via MLB.com",
+          "url": "https://www.mlb.com/press-release/press-release-d-backs-and-corbin-carroll-agree-to-an-8-year-contract",
+          "published": "2023-03-12"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 683146,
     "name": "Brett Baty",
     "team": {
@@ -2783,6 +3155,33 @@
     },
     "contract": {
       "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 683748,
+    "name": "Victor Mesa",
+    "team": {
+      "abbreviation": "TB",
+      "sources": [
+        {
+          "title": "Here's a way-too-early look at Tampa Bay's potential 26-man roster in '27",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/rays-potential-2027-26-man-roster-outlook",
+          "published": "2026-11-24"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "Rays’ Victor Mesa Jr. Trade Has Aged Terribly for Marlins",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/tampa-bay-rays/victor-mesa-trade-aged-terribly-marlins/",
+          "published": "2026-09-15"
+        }
+      ]
     }
   },
   {
@@ -3177,6 +3576,39 @@
     }
   },
   {
+    "mlbam_id": 695578,
+    "name": "James Wood",
+    "team": {
+      "abbreviation": "WSH",
+      "sources": [
+        {
+          "title": "What MLB lockout means for Nationals moving forward",
+          "publisher": "WJLA",
+          "url": "https://wjla.com/news/local/what-mlb-lockout-means-for-nationals-moving-forward",
+          "published": "2026-12-03"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "What MLB lockout means for Nationals moving forward",
+          "publisher": "WJLA",
+          "url": "https://wjla.com/news/local/what-mlb-lockout-means-for-nationals-moving-forward",
+          "published": "2026-12-03"
+        },
+        {
+          "title": "Nationals 'Still Trying' to Work Out Long-Term Deal With James Wood",
+          "publisher": "Nationals on SI, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/nationals-still-trying-long-term-181853873.html",
+          "published": "2026-11-15"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 695600,
     "name": "Carter Jensen",
     "team": {
@@ -3385,6 +3817,81 @@
           "publisher": "Athletics on SI",
           "url": "https://www.si.com/mlb/athletics/onsi/news/nick-kurtz-s-comments-don-t-make-an-extension-with-a-s-seem-likely-this-offseason",
           "published": "2026-01-20"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 701807,
+    "name": "Carson Benge",
+    "team": {
+      "abbreviation": "NYM",
+      "sources": [
+        {
+          "title": "METS EXTEND OUTFIELDER CARSON BENGE",
+          "publisher": "New York Mets, via MLB.com",
+          "url": "https://www.mlb.com/press-release/mets-extend-outfielder-carson-benge",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 16125000
+        },
+        {
+          "season": 2028,
+          "dollars": 16125000
+        },
+        {
+          "season": 2029,
+          "dollars": 16125000
+        },
+        {
+          "season": 2030,
+          "dollars": 16125000
+        },
+        {
+          "season": 2031,
+          "dollars": 16125000
+        },
+        {
+          "season": 2032,
+          "dollars": 16125000
+        },
+        {
+          "season": 2033,
+          "dollars": 16125000
+        },
+        {
+          "season": 2034,
+          "dollars": 16125000
+        }
+      ],
+      "options": [
+        {
+          "season": 2035,
+          "kind": "club",
+          "price": 26000000,
+          "buyout": 1000000
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "METS EXTEND OUTFIELDER CARSON BENGE",
+          "publisher": "New York Mets, via MLB.com",
+          "url": "https://www.mlb.com/press-release/mets-extend-outfielder-carson-benge",
+          "published": "2026-12-01"
+        },
+        {
+          "title": "Carson Benge, A.J. Ewing to get Mets deferred money through 2050",
+          "publisher": "ESPN, via ABC7 New York",
+          "url": "https://abc7ny.com/post/carson-benge-aj-ewing-get-mets-deferred-money-2050/20115070/",
+          "published": "2026-12-04"
         }
       ]
     }
