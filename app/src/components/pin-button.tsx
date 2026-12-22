@@ -34,7 +34,7 @@ export function PinButton({
     return (
       // Set on the top of its line, not the text's baseline, which would leave room under it for
       // letters' descenders and make the row taller.
-      <Button {...shared} variant="ghost" className="size-5 p-0 align-top">
+      <Button {...shared} variant="ghost" className="size-5 p-0 align-top print:hidden">
         <Pushpin pinned={pinned} />
       </Button>
     )
@@ -44,7 +44,7 @@ export function PinButton({
     <Button
       {...shared}
       variant="outline"
-      className="text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+      className="text-foreground aria-pressed:bg-foreground aria-pressed:text-background print:hidden"
     >
       <Pushpin pinned={pinned} />
       Pin

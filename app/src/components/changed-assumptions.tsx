@@ -23,7 +23,7 @@ export function ChangedAssumptions({ changed, onReset }: { changed: AssumptionIn
           ))}
         </ul>
       </div>
-      <Button type="button" variant="outline" onClick={onReset}>
+      <Button type="button" variant="outline" className="print:hidden" onClick={onReset}>
         Reset assumptions
       </Button>
     </section>

@@ -74,7 +74,7 @@ function Comparison() {
         Comparison
       </h1>
       {pinned.length > 0 && (
-        <p>
+        <p className="print:hidden">
           <Link to="/" search={backToShortlist}>
             Back to the shortlist
           </Link>
@@ -106,7 +106,7 @@ function Comparison() {
         }}
       />
       {pinned.length > 0 && (
-        <fieldset className="flex-wrap">
+        <fieldset className="flex-wrap print:hidden">
           <legend>Choose two to four hitters from the shortlist</legend>
           {pinned.map((hitter) => (
             <label key={hitter.mlbam_id}>
@@ -121,7 +121,8 @@ function Comparison() {
           ))}
         </fieldset>
       )}
-      <p role="status">
+      {/* What's left to do, which has no place on paper. */}
+      <p role="status" className="print:hidden">
         <NextStep pinned={shortlist} chosen={compared.length} board={carried} />
       </p>
       {compared.length >= FEWEST_COMPARED && (
@@ -190,8 +191,9 @@ function Contracts({ hitters }: { hitters: Hitter[] }) {
   return (
     <section aria-labelledby="contracts">
       <h2 id="contracts">Contracts</h2>
-      {/* Side by side as the screen allows, as the trends are. */}
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Side by side as the screen allows, as the trends are. Printed, one under another, across the page,
+          where its sources take fewer lines, so each fits on a page. */}
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-1">
         {hitters.map((hitter) => (
           <ContractDetails key={hitter.mlbam_id} hitter={hitter} label={hitter.name} />
         ))}
@@ -210,7 +212,8 @@ function Trends({ hitters, latestSeason }: { hitters: Hitter[]; latestSeason: nu
       {/* Side by side as the screen allows: two to a row on a tablet, all four on a wide screen. */}
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {hitters.map((hitter) => (
-          <div key={hitter.mlbam_id}>
+          // Printed, a page never parts a hitter's name from their chart.
+          <div key={hitter.mlbam_id} className="print:break-inside-avoid">
             <h3>{hitter.name}</h3>
             <TrendChart hitter={hitter} latestSeason={latestSeason} scales={scales} />
           </div>

@@ -39,9 +39,9 @@ function RootLayout() {
     <>
       {/* The club's colors frame the page. The club is named in text, never with a logo. */}
       <header className="frame border-b-4 border-club-accent">
-        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-8 py-3">
+        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-8 py-3 print:px-0">
           <p className="my-0 type-subsection">{club.name}</p>
-          <nav aria-label="Site" className="flex gap-6">
+          <nav aria-label="Site" className="flex gap-6 print:hidden">
             {/* Link marks the current page's link with aria-current="page". The underline and
                 weight show it to sighted users. */}
             <Link to="/" className={NAV_LINK_CLASSES}>
@@ -57,7 +57,7 @@ function RootLayout() {
         </div>
       </header>
       <Outlet />
-      <footer className="frame mt-12 px-8 py-4 type-small [&_p]:my-2">
+      <footer className="frame mt-12 px-8 py-4 type-small print:px-0 [&_p]:my-2">
         <p>
           Data built {day(snapshot.built_at)} (UTC) · schema v{snapshot.schema_version}
         </p>

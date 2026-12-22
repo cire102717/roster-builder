@@ -10,7 +10,8 @@ export function LinkNotice({ page, ignored, notes = [] }: { page: string; ignore
   return (
     <div
       role="alert"
-      className="max-w-[70ch] rounded-md bg-caution px-4 py-2 text-caution-foreground [&_code]:bg-inherit [&_code]:px-0 [&_p]:my-0"
+      // Printed without its fill, it keeps an edge in its text color.
+      className="max-w-[70ch] rounded-md bg-caution px-4 py-2 text-caution-foreground print:border print:border-current [&_code]:bg-inherit [&_code]:px-0 [&_p]:my-0"
     >
       {ignored.length > 0 && (
         <p>

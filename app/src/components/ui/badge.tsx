@@ -3,9 +3,10 @@ import { cn } from 'cn'
 import type { ComponentProps } from 'react'
 
 // From shadcn/ui's Badge (radix-nova style, shadcn 4.24.1), cut to what the app uses and
-// painted only with design tokens. Both variants are the app's own.
+// painted only with design tokens. Both variants are the app's own. A printout leaves the fill
+// off, so printed, a badge is outlined in its text color instead.
 const badgeVariants = cva(
-  'inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 type-label whitespace-nowrap',
+  'inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 type-label whitespace-nowrap print:border-current',
   {
     variants: {
       variant: {
