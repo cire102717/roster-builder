@@ -211,3 +211,151 @@ v1.1 is v1 with every finding from round 1 fixed, and what's been merged since. 
 - **Supply chain:** the smoke tests scan what each deployment ships for credentials (#27), and pnpm's release-age exclusion for vite is gone (#28).
 
 Real feedback on v1.1 is recorded under v1's "Real feedback", above, with the build each reviewer saw.
+
+## v2: value (#90)
+
+v2 is contracts, and what each target is worth against them, for a pool of hitters who fill a positional need. It adds the shortlist, the comparison and the trends that complete the five-minute test. It's prepared for two clubs, each with its own site: the Washington Nationals at <https://roster-builder-six.vercel.app> and the Detroit Tigers at <https://roster-builder-det.vercel.app>. It's tagged `v2`. Its data was built on December 21, 2026, at schema v14. The backtest is unchanged: Marcel's error is .0296, against .0477 for 2025 repeated and .0424 for the 2023–25 average.
+
+- **The pool:** each club's positional needs are worked out from the snapshot (ADR-0009). Its pool is the hitters with at least 250 PA in 2026, not on the club, who project at least a win better than the club's best at a position it needs (#74). The Nationals have five needs, C, 1B, 2B, 3B and DH, and 68 targets. The Tigers have three, 3B, CF and RF, and 52.
+- **Where the club stands:** the board shows the club's needs, its payroll room and its competitive window, each with its sources (#75).
+- **Contracts:** 104 contract rows, one for each target, drafted from cited articles and club announcements and reviewed one PR per positional need (#80 to #84, #112 to #114). Every salary is marked sourced, with its report, or estimated, with the rule behind it. The snapshot carries them (#85).
+- **Value:** each target's surplus value over their contract, or a free agent's break-even salary over the assumed contract length (#76, #86). The player card and the comparison break surplus value down by season (#87).
+- **Assumptions:** whatever the next CBA could change is an assumption the assumptions panel changes. A change recalculates the board, the card and the comparison at once, and the link carries it (#88).
+- **Filters:** by positional need (#74), contract (#85) and payroll fit (#88).
+- **The shortlist, the comparison and trends:** hitters pinned on the board make a shortlist (#78), and two to four of them are compared side by side, their trends on shared scales (#79). The player card shows five seasons' trends before the 2027 projection (#77).
+- **Print:** the board, the player card and the comparison print cleanly (#89).
+- **A second club:** the club is chosen when a site is built, one deployment per club (ADR-0010). The Tigers' site went live with its own profile, pool and contract rows (#105 to #114).
+- **A known limitation:** payroll room's default counts only the money coming off each club's 2026 payroll, not the contracts it signed before the lockout (#122). For the Tigers, taking those out would leave about $56M rather than $100M.
+
+### Round 2: simulated persona reviews
+
+**These reviews are simulated.** No person did them. Claude, an AI assistant, played each persona against production, driving the sites from a Playwright script, and the findings are its own. Real feedback is recorded separately, below.
+
+**The flow.** v2 completes the five-minute test: from every hitter to a shortlist of 20 to a comparison. Each persona ran all of it on the Nationals' site. The AGM's flow ran again on the Tigers' site, to check the board for a second club.
+
+**How it's timed.** As in round 1, each run is timed with the Keystroke-Level Model, at its published operator times: 1.1 s to point with the mouse, 0.2 s to click, 0.28 s a keystroke, 0.4 s to move a hand between mouse and keyboard, and 1.35 s to prepare mentally for each step. A scroll counts as two pointing actions, and brings what's needed next to the top of the screen. A held Shift counts as one keystroke for a run of Shift+Tabs. The time for a page to be ready is measured: from the start of navigation to its load event, and for the comparison, from the click on its link to its heading being drawn. The model times operating the board. Reading it and deciding take a person longer, so these times are lower bounds, not what a person would take. Every run came in under half the test's five minutes.
+
+| Persona | Set up as | The flow | Time |
+| --- | --- | --- | --- |
+| AGM | Mouse, 1440×900 | The pool that fits payroll room, by surplus value. The top 20 pinned, and the top four compared | 117.8 s |
+| Pro Scouting Director | Keyboard only, 1440×900 | The pool under contract, by Projected WAR (approx.). The top three's cards read, the top 20 pinned, and the top three compared | 114.9 s |
+| Hitting Coordinator | Mouse, 1280×800 | All hitters 26 or under in 2027, with at least 250 PA in 2026, by projected wOBA. The top 20 who aren't the club's own pinned, the top two's K% and BB% percentiles read, and the top two compared | 141.5 s |
+| AGM, on the Tigers' site | Mouse, 1440×900 | As on the Nationals' site | 117.8 s |
+
+<details>
+<summary>Each run, step by step</summary>
+
+Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H, move a hand; K, keystroke; R, the page getting ready.
+
+**AGM, 117.8 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.34 |
+| Check Fits payroll room ($33.0M) | M P BB | 2.65 |
+| Click Surplus value | M P BB | 2.65 |
+| Pin the top two, the only hitters on the first screen | M P BB, twice | 5.30 |
+| Pin the 3rd to the 20th: each pin sends the page to the top, so scroll down to each first | P P M P BB, 18 times | 87.30 |
+| Click Compare the shortlist | M P BB | 2.65 |
+| The comparison is ready | R, measured | 0.03 |
+| Choose the top four | M P BB, 4 times | 10.60 |
+| Read the comparison's table, then its contracts | M M | 2.70 |
+| Scroll to the trends and read them | P P M | 3.55 |
+
+**Pro Scouting Director, 114.9 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.30 |
+| Tab to Contract | M, 17 K | 6.11 |
+| → to Under contract | M KK | 1.91 |
+| Tab past Clear filters to Skip to hitters, and Enter | M KKK | 2.19 |
+| Gabriel Moreno: Tab to his pin and pin him, Tab to the player card, read it, PageDown three times, reading on, Shift+Tab twice back to him, ↓ | M KKK, M, 3 × M K, M KKK, K | 10.90 |
+| Shohei Ohtani, the same, with five PageDowns | M KKK, M, 5 × M K, M KKK, K | 14.16 |
+| Drake Baldwin, the same, with three | M KKK, M, 3 × M K, M KKK, K | 10.90 |
+| Pin the 4th to the 20th: Tab, Space, Shift+Tab, then ↓ to the next | M, 4 K, 17 times, and 16 K | 46.47 |
+| Shift+Tab to Compare the shortlist, past 21 column headers, and Enter | M, 24 K | 8.07 |
+| The comparison is ready | R, measured | 0.04 |
+| Tab to the first of the shortlist and check them | M KKK | 2.19 |
+| Tab to the next and check them, twice | M KK, twice | 3.82 |
+| Read the comparison's table | M | 1.35 |
+| PageDown through the rest, reading on | M K, 4 times | 6.52 |
+
+**Hitting Coordinator, 141.5 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.31 |
+| Check All hitters | M P BB | 2.65 |
+| Click Maximum age in 2027 | M P BB | 2.65 |
+| Type 26 | H KK | 0.96 |
+| Click Minimum 2026 PA | H M P BB | 3.05 |
+| Type 250 | H KKK | 1.24 |
+| Scroll to wOBA, below the screen | H P P | 2.60 |
+| Click wOBA | M P BB | 2.65 |
+| Pin the top 20 who aren't the club's own, past James Wood: the sort and each pin send the page to the top, so scroll down to each first | P P M P BB, 20 times | 97.00 |
+| Scroll to Nick Kurtz's percentiles on the player card and read them | P P M | 3.55 |
+| Scroll to Junior Caminero and click him for the player card | P P M P BB | 4.85 |
+| Scroll to his percentiles and read them | P P M | 3.55 |
+| Scroll to Compare the shortlist and click it | P P M P BB | 4.85 |
+| The comparison is ready | R, measured | 0.05 |
+| Choose the top two | M P BB, twice | 5.30 |
+| Read the comparison's table, then its contracts | M M | 2.70 |
+| Scroll to the trends and read them | P P M | 3.55 |
+
+**AGM on the Tigers' site, 117.8 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.36 |
+| Check Fits payroll room ($100.0M) | M P BB | 2.65 |
+| Click Surplus value | M P BB | 2.65 |
+| Pin the top two, the only hitters on the first screen | M P BB, twice | 5.30 |
+| Pin the 3rd to the 20th, scrolling down to each first | P P M P BB, 18 times | 87.30 |
+| Click Compare the shortlist | M P BB | 2.65 |
+| The comparison is ready | R, measured | 0.06 |
+| Choose the top four | M P BB, 4 times | 10.60 |
+| Read the comparison's table, then its contracts | M M | 2.70 |
+| Scroll to the trends and read them | P P M | 3.55 |
+
+</details>
+
+#### AGM
+
+- **What worked:** two actions, Fits payroll room and a click on Surplus value, ranked the 62 targets who fit $33.0M by what they're worth over their contracts. Four choices drew the comparison, its trends on one scale. Printed, the shortlist went across a landscape page, under a line saying what it lists: "Listing the pool, filtered to: the shortlist." The comparison printed upright.
+- **What it found:**
+  - Every pin sends the page back to the top, and so do the sort and the filters (#135). Before each of the 3rd to 20th pins, the AGM had to scroll back down. That was 18 scrolls, 39.6 s of the run's 117.8 s, where two would have done.
+  - Back to the shortlist lists it by Projected WAR (approx.), not by surplus value as the AGM had sorted it (#136). It printed in that order too.
+  - The methodology page doesn't say surplus value isn't a trade price (#137). The top of the ranking is young hitters cheaply controlled for years, such as JJ Wetherholt at $210.3M. Their clubs would want the most back for them.
+  - The comparison of four printed on 5 pages, 3 of them contracts, because a guaranteed contract lists its sources again on every season (#138).
+  - Payroll fit is checked one hitter at a time (#139). All 20 pinned fit $33.0M on their own, but their 2027 salaries come to $91.40M.
+- **Already planned:** a one-page Acquisition & Development Brief for each target, in v3 (#2).
+
+#### Pro Scouting Director
+
+- **What worked:** Skip to hitters (#54) took the keyboard from the contract filter to the top hitter in two Tabs and Enter. ↓ took the player card down the pool with the selection. From the card's Pin, PageDown read down each card: its contract and citations, the surplus breakdown and the trends. Then two Shift+Tabs went back to the hitter. Every salary on the three cards was marked Sourced or Estimated, and every citation was dated.
+- **What it found:**
+  - From the hitters, Compare the shortlist is 22 Shift+Tabs back, past every column header (#140). With Enter, that's 8.1 s, the run's longest single step.
+  - Pinning by keyboard sends the page to the top as well, leaving the focused pin off screen until Shift+Tab goes back to the hitter (#135).
+
+#### Hitting Coordinator
+
+- **What worked:** All hitters with two filters took 630 hitters to the 73 who are 26 or under in 2027, with at least 250 PA in 2026, and wOBA ranked them. The player card's percentiles gave K% and BB% at a glance. Nick Kurtz's 28.7% K% is at the 4th percentile: only 12 of the 317 regulars strike out more. His 14.9% BB% is at the 99th.
+- **What it found:**
+  - The jump to the top, after the sort by wOBA and after every pin, meant a scroll before each of the 20 pins: 44.0 s of the run's 141.5 s (#135).
+  - wOBA's header is partly past the board's right edge again at 1280×800: x=812 to 853, against an edge at 839. Its visible part still takes the click, so sorting by it didn't need a sideways scroll. In the pool it starts at x=889, wholly past the edge. It moved there when #86 put the value columns right after Projected WAR (approx.), and #86 moved the smoke test's check from wOBA to the value columns. That was a deliberate call, so it isn't filed again.
+- **Already planned:** the upside flags and development focus areas, in v3 (#2).
+
+#### AGM, on the Tigers' site
+
+- **What worked:** nothing on the Tigers' site is the Nationals'. The frame, the needs (3B, CF and RF), the payroll room ($100.0M, from The Detroit News) and the footer's disclaimer are all the Tigers'. The same flow took the same time, 117.8 s.
+- **What it found:**
+  - Fits payroll room kept all 52 targets at $100.0M, and the 20 pinned come to $167.25M in 2027 (#139). Taking out the club's pre-lockout signings, as #122 proposes, would leave about $56M, and all 52 would still fit.
+  - The same jump to the top on every pin cost 18 scrolls (#135).
+  - The comparison of four center fielders printed on 7 pages, with contracts across 5 of them. Jackson Merrill's three sources print on each of his 9 seasons (#138).
+
+**What changed because of it:** each finding is filed as an issue labeled `needs-triage`. As each is fixed, it's listed here. The fixes ship as v2.1.
+
+### Real feedback
+
+None yet. Feedback from real people on v2 is recorded here, apart from the simulated reviews.
