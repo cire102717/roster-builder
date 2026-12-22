@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
 import { Citation, Citations } from '../components/citation.tsx'
-import { baseballDecimal, dollars, LIST, seasonRange } from '../format.ts'
+import { baseballDecimal, dollars, LIST, seasonSpan } from '../format.ts'
 import { lastSeasonOwed } from '../hitter-valuation.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
@@ -69,7 +69,7 @@ function Methodology() {
           full season of PA, as low.
         </p>
         <p>
-          Marcel projects one season, {projected}. For {seasonRange(projected + 1, projected + 5)}, the board
+          Marcel projects one season, {projected}. For {seasonSpan(projected + 1, projected + 5)}, the board
           repeats Marcel's age adjustment each year, with PA held at {projected}'s.
         </p>
       </section>
@@ -143,7 +143,7 @@ function Methodology() {
             )}
           </li>
           <li>
-            {seasonRange(projected + 1, projected + 5)} aren't Marcel, which projects one season, so they can't be
+            {seasonSpan(projected + 1, projected + 5)} aren't Marcel, which projects one season, so they can't be
             backtested.
           </li>
           <ProjectedWarLimits season={snapshot.season} inputs={warInputs} />
@@ -459,7 +459,7 @@ function Percentiles({ snapshot }: { snapshot: Snapshot }) {
 /** What the backtest found: its sample, and Marcel's error beside each baseline's. */
 function BacktestResults({ backtest }: { backtest: Backtest }) {
   const { season, left_out: leftOut } = backtest
-  const history = seasonRange(season - 3, season - 1)
+  const history = seasonSpan(season - 3, season - 1)
   const lastRepeated = `${season - 1} repeated`
   const average = `${history} average`
   // CI's backtest gate fails any snapshot in which Marcel's error isn't the lowest.

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { seasonRange } from '../src/format.ts'
+import { seasonSpan } from '../src/format.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { renderRoute, SNAPSHOT_WITHOUT_DATA, unqualifiedWar } from './routes.tsx'
@@ -90,9 +90,9 @@ test("the Data & Sources page credits Savant for the seasons the committed snaps
 
   // Every file read holds run values; the latest season's batting lines are the snapshot's, and the rest are compared.
   expect(savant.textContent).toContain(
-    `Fielding Run Value and baserunning run value for ${seasonRange(read[0]!, read.at(-1)!)},`,
+    `Fielding Run Value and baserunning run value for ${seasonSpan(read[0]!, read.at(-1)!)},`,
   )
-  expect(savant.textContent).toContain(`Savant's ${seasonRange(read[0]!, read.at(-2)!)} batting lines are only compared`)
+  expect(savant.textContent).toContain(`Savant's ${seasonSpan(read[0]!, read.at(-2)!)} batting lines are only compared`)
 })
 
 test("the Data & Sources page explains why Savant's files are downloaded by hand", async () => {

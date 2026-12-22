@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { percentileStep } from '../design/tokens.ts'
-import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
+import { baseballDecimal, ordinal, seasonSpan, whole } from '../format.ts'
 import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
@@ -75,7 +75,7 @@ export function PlayerCard({
           )}
           <table>
             <caption>
-              Seasons {seasonRange(firstSeasonShown(latestSeason), latestSeason)} and {projectedSeason} projection
+              Seasons {seasonSpan(firstSeasonShown(latestSeason), latestSeason)} and {projectedSeason} projection
             </caption>
             <thead>
               <tr>

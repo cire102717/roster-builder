@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ClubProfile } from '../club.ts'
-import { dollars, seasonRange, years } from '../format.ts'
+import { dollars, seasonSpan, years } from '../format.ts'
 import { lastSeasonOwed, valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import {
@@ -59,7 +59,7 @@ export function SurplusBreakdown({
     <section aria-label="Surplus breakdown">
       <h3>Surplus breakdown</h3>
       <p className="type-small">
-        Valued {seasonRange(first, last)},{' '}
+        Valued {seasonSpan(first, last)},{' '}
         {cutShort ? `the most the valuation covers; ${owed} runs through ${owedThrough}` : `through the end of ${owed}`}
         {teamControl?.estimated && (
           <>
@@ -279,7 +279,7 @@ function windowGroups<Season extends { season: number }>(
   const groups = [
     { heading: 'Before the competitive window', seasons: seasons.filter(({ season }) => season < start) },
     {
-      heading: `In the competitive window, ${seasonRange(start, end)}`,
+      heading: `In the competitive window, ${seasonSpan(start, end)}`,
       seasons: seasons.filter(({ season }) => season >= start && season <= end),
     },
     { heading: 'After the competitive window', seasons: seasons.filter(({ season }) => season > end) },
