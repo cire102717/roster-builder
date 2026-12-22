@@ -3,7 +3,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Pool } from '../src/club.ts'
-import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { freeAgent, guaranteedWith, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { FAKE_POOL } from './fake-pool.ts'
 import { renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
@@ -583,6 +584,69 @@ test('the methodology page works an example through the valuation at the default
   )
 })
 
+test("the methodology page's Limits end with the valuation's limits, with the club's targets whose contracts run past the valuation horizon", async () => {
+  // The horizon's last season is 2032. Hitters 1 and 7 are owed through 2034, and Hitter 2
+  // through 2033 by club options. Hitter 3's contract ends in 2032 and Hitter 4's team control
+  // with it, Hitter 5 is a free agent, and Hitter 6, owed through 2036, isn't the club's target.
+  const options = [2031, 2032, 2033].map((season) => ({ season, kind: 'club' as const, price: 12_000_000, buyout: 0 }))
+  const snapshot: Snapshot = {
+    ...SAMPLE,
+    hitters: [
+      withContract(hitterWith(1, 'SS', 600), guaranteedWith('SEA', { seasons: seasonsThrough(2034), dollars: 30_000_000 })),
+      withContract(hitterWith(2, 'C', 600), guaranteedWith('SEA', { seasons: seasonsThrough(2030), dollars: 10_000_000, options })),
+      withContract(hitterWith(3, '1B', 600), guaranteedWith('SEA', { seasons: seasonsThrough(2032), dollars: 20_000_000 })),
+      withContract(hitterWith(4, 'CF', 600), teamControl('SEA', 2032)),
+      withContract(hitterWith(5, 'LF', 600), freeAgent()),
+      withContract(hitterWith(6, 'RF', 600), guaranteedWith('SEA', { seasons: seasonsThrough(2036), dollars: 25_000_000 })),
+      withContract(hitterWith(7, '2B', 600), guaranteedWith('SEA', { seasons: seasonsThrough(2034), dollars: 15_000_000 })),
+    ],
+  }
+  await openMethodology(snapshot, { positional_needs: [], targets: [1, 2, 3, 4, 5, 7] })
+
+  // After the projections' limits.
+  const limits = within(screen.getByRole('region', { name: 'Limits' })).getAllByRole('listitem')
+  expect(limits.slice(-5).map((limit) => limit.textContent)).toEqual([
+    'Surplus value leaves out what a trade would cost. Surplus value is what a hitter is worth over their salary ' +
+      'to any team, their own included, so their team would want about as much back in a trade. A ranking by ' +
+      'surplus value puts first the hitters a trade costs the most for.',
+    'Market value is linear in Projected WAR (approx.). A hitter projected for 6 wins is worth exactly two ' +
+      'projected for 3, though a team has only so many lineup spots.',
+    'Arbitration salaries are a share of market value. Real arbitration pays for counting stats and precedent, ' +
+      'so a hitter whose Projected WAR (approx.) comes from fielding is likely estimated too high, and a slugger too ' +
+      'low.',
+    'A guaranteed contract counts its average annual value every season, so a back-loaded or front-loaded ' +
+      'contract is valued as if it were level.',
+    "The valuation horizon stops after six seasons, in 2032. Later seasons, and their salaries, aren't counted. " +
+      "Of the club's 6 targets, 3 have contracts that run past it, options included: Hitter 1 and Hitter 7, " +
+      'through 2034; and Hitter 2, through 2033.',
+  ])
+
+  // Another snapshot, with Hitter 3's contract extended through 2035.
+  cleanup()
+  const extended = guaranteedWith('SEA', { seasons: seasonsThrough(2035), dollars: 20_000_000 })
+  await openMethodology(
+    { ...snapshot, hitters: snapshot.hitters.map((hitter) => (hitter.mlbam_id === 3 ? withContract(hitter, extended) : hitter)) },
+    { positional_needs: [], targets: [1, 2, 3, 4, 5, 7] },
+  )
+  expect(screen.getByRole('region', { name: 'Limits' }).textContent).toContain(
+    "Of the club's 6 targets, 4 have contracts that run past it, options included: Hitter 3, through 2035; " +
+      'Hitter 1 and Hitter 7, through 2034; and Hitter 2, through 2033.',
+  )
+
+  // Another pool, other targets.
+  cleanup()
+  await openMethodology(snapshot, { positional_needs: [], targets: [3, 6] })
+  expect(screen.getByRole('region', { name: 'Limits' }).textContent).toContain(
+    "Of the club's 2 targets, 1 has a contract that runs past it, options included: Hitter 6, through 2036.",
+  )
+
+  cleanup()
+  await openMethodology(snapshot, { positional_needs: [], targets: [3, 4, 5] })
+  expect(screen.getByRole('region', { name: 'Limits' }).textContent).toContain(
+    "None of the club's targets has a contract that runs past it.",
+  )
+})
+
 test('every mention of WAR on the methodology page says it is approximate', async () => {
   // ADR-0003: nobody should mistake it for FanGraphs' or Baseball-Reference's WAR.
   await openMethodology(SAMPLE)
@@ -632,6 +696,16 @@ function hitterWith(
           ],
     projection: { reliability: 0.8, baserunning_runs_per_full_season: 0, fielding_runs_per_full_season: 0, seasons: [] },
   }
+}
+
+/** `hitter`, with `contract`. */
+function withContract(hitter: Hitter, contract: Contract): Hitter {
+  return { ...hitter, contract }
+}
+
+/** Each season from 2027 through `last`. */
+function seasonsThrough(last: number): number[] {
+  return Array.from({ length: last - 2026 }, (_, index) => 2027 + index)
 }
 
 /** Renders the app at the methodology page's URL, and waits for the page. */

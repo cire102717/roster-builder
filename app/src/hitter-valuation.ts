@@ -6,6 +6,7 @@ import type { Hitter } from './snapshot/snapshot.gen.ts'
 import {
   type ContractOrFreeAgent,
   leaves,
+  owedThrough,
   type Valuation,
   type ValuationAssumptions,
   valuation,
@@ -32,6 +33,12 @@ export function costIn2027(valued: Valuation | undefined, assumptions: Valuation
     return leaves(season!.option) ? undefined : season!.salary.dollars
   }
   return valued.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valued.breakEven.dollars
+}
+
+/** The last season `hitter`'s contract owes them anything, options included, as the valuation reads
+ * it. None for a free agent, or a hitter with no contract. */
+export function lastSeasonOwed(hitter: Pick<Hitter, 'contract'>): number | undefined {
+  return hitter.contract === null ? undefined : owedThrough(owed(hitter.contract.terms))
 }
 
 /** What a contract's terms say the hitter is owed, as the valuation reads it. */

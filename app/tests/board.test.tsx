@@ -879,6 +879,19 @@ test('a contract longer than the valuation horizon says the breakdown stops at s
   expect(within(breakdown).queryByRole('list', { name: 'Options' })).toBeNull()
 })
 
+test("under the seasons it covers, the surplus breakdown says the hitter's team would want about their surplus value back in a trade, which a free agent's break-even salary doesn't", async () => {
+  await openBoard(abramsUnder(teamControl('WSH', 2030)))
+  const sentence =
+    'Surplus value is what a hitter is worth over their salary to any team, their own included, so their team ' +
+    'would want about as much back in a trade.'
+
+  expect(within(cardBreakdown()).getByText(/^Valued /).nextElementSibling?.textContent).toBe(sentence)
+  cleanup()
+
+  await openBoard(abramsUnder(freeAgent()))
+  expect(within(screen.getByRole('region', { name: 'Player card' })).queryByText(sentence)).toBeNull()
+})
+
 test("the surplus breakdown gives every option rule decision, and why: club, player, mutual and vesting options, and opt-outs", async () => {
   // Abrams at 1.0 Projected WAR (approx.) a season, so 2028 is worth 1.0 × $11.23M × 1.05 =
   // $11.79M, on $10M for 2027, then each option on 2028.

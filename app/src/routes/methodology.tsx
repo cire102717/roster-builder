@@ -3,14 +3,15 @@ import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, sho
 import type { ClubProfile, Pool } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
 import { baseballDecimal, dollars, LIST, seasonRange } from '../format.ts'
+import { lastSeasonOwed } from '../hitter-valuation.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
 import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 import { boardTeam, FREE_AGENT, OURS, UNKNOWN_TEAM } from '../teams.ts'
-import { type Salary, valuation } from '../valuation.ts'
-import { salaryRule, statusName } from '../valuation-text.ts'
+import { LAST_SEASON_VALUED, type Salary, valuation } from '../valuation.ts'
+import { salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -146,6 +147,7 @@ function Methodology() {
             backtested.
           </li>
           <ProjectedWarLimits season={snapshot.season} inputs={warInputs} />
+          <ValuationLimits snapshot={snapshot} pool={pool} />
         </ul>
       </section>
     </main>
@@ -662,6 +664,61 @@ function ProjectedWarLimits({ season, inputs }: { season: number; inputs: WarInp
       <li>Every projected season is weighed in {season}'s run environment: the league's offense isn't projected.</li>
     </>
   )
+}
+
+/** What the valuation can't capture: what a trade would cost, and what its rules simplify. The
+ * club's targets owed past the valuation horizon are worked out from the snapshot and the club's
+ * pool, so a refresh keeps them true. */
+function ValuationLimits({ snapshot, pool }: { snapshot: Snapshot; pool: Pool }) {
+  const targetCount = pool.targets.length
+  const pastHorizon = pool.targets.flatMap((id) => {
+    const hitter = snapshot.hitters.find((each) => each.mlbam_id === id)
+    const through = hitter && lastSeasonOwed(hitter)
+    return through !== undefined && through > LAST_SEASON_VALUED ? [{ name: hitter!.name, through }] : []
+  })
+  // The latest season first, and the targets owed through each in the pool's order.
+  const groups = [...new Set(pastHorizon.map(({ through }) => through))]
+    .sort((a, b) => b - a)
+    .map((season) => {
+      const names = pastHorizon.filter(({ through }) => through === season).map(({ name }) => name)
+      return `${LIST.format(names)}, through ${season}`
+    })
+  const count = pastHorizon.length
+  return (
+    <>
+      <li>
+        Surplus value leaves out what a trade would cost. {WHAT_A_TRADE_COSTS} A ranking by surplus value puts first
+        the hitters a trade costs the most for.
+      </li>
+      <li>
+        Market value is linear in Projected WAR (approx.). A hitter projected for 6 wins is worth exactly two
+        projected for 3, though a team has only so many lineup spots.
+      </li>
+      <li>
+        Arbitration salaries are a share of market value. Real arbitration pays for counting stats and precedent, so
+        a hitter whose Projected WAR (approx.) comes from fielding is likely estimated too high, and a slugger too
+        low.
+      </li>
+      <li>
+        A guaranteed contract counts its average annual value every season, so a back-loaded or front-loaded
+        contract is valued as if it were level.
+      </li>
+      <li>
+        The valuation horizon stops after six seasons, in {LAST_SEASON_VALUED}. Later seasons, and their salaries,
+        aren't counted.{' '}
+        {count === 0
+          ? "None of the club's targets has a contract that runs past it."
+          : `Of the club's ${targetCount} ${targetCount === 1 ? 'target' : 'targets'}, ${count} ${
+              count === 1 ? 'has a contract that runs' : 'have contracts that run'
+            } past it, options included: ${inGroups(groups)}.`}
+      </li>
+    </>
+  )
+}
+
+/** Groups of items as a sentence lists them when the groups list items of their own: A; B; and C. */
+function inGroups(groups: string[]): string {
+  return groups.length > 1 ? `${groups.slice(0, -1).join('; ')}; and ${groups.at(-1)}` : groups.join('')
 }
 
 /** What the backtest can't show. */
