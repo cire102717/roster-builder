@@ -60,7 +60,15 @@ const MILLIONS = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maxi
  * nothing takes a minus sign: −$30.67M. */
 export function dollars(value: number): string {
   if (value < 0) return `−${dollars(-value)}`
-  return value >= 1_000_000 ? `$${MILLIONS.format(value / 1_000_000)}M` : WHOLE_DOLLARS.format(value)
+  const written = roundedAsWritten(value)
+  return written >= 1_000_000 ? `$${MILLIONS.format(written / 1_000_000)}M` : WHOLE_DOLLARS.format(written)
+}
+
+/** `value`, a dollar amount of zero or more, rounded as `dollars` writes it: to the nearest
+ * $10,000 from a million up, and to the dollar below it. A page that adds up figures it shows adds
+ * these, so the total it writes is the sum of the figures a reader sees. */
+export function roundedAsWritten(value: number): number {
+  return value >= 1_000_000 ? Math.round(value / 10_000) * 10_000 : Math.round(value)
 }
 
 // In UTC, so the server and the browser write the same day wherever they are.

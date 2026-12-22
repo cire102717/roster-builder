@@ -6,7 +6,7 @@ import type { Position } from '../src/positions.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
 import { projectedThrough2032 } from './projections.ts'
 import { labelOf, renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
@@ -99,6 +99,18 @@ const VALUED: Snapshot = {
   ),
 }
 
+/** SAMPLE, with each hitter `contracts` names given their contract. A hitter with a contract is
+ * valued, so is projected through the valuation horizon. */
+function withContracts(contracts: Record<number, Contract>): Snapshot {
+  return {
+    ...SAMPLE,
+    hitters: SAMPLE.hitters.map((hitter) => {
+      const contract = contracts[hitter.mlbam_id]
+      return contract ? { ...projectedThrough2032(hitter), contract } : hitter
+    }),
+  }
+}
+
 test('checking two hitters from the shortlist shows their projections side by side, and the link lists them', async () => {
   const { url } = renderRoute('/compare?shortlist=2,1,3', SAMPLE)
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
@@ -115,9 +127,10 @@ test('checking two hitters from the shortlist shows their projections side by si
     ['Position', 'SS', '1B'],
     ['Age in 2027', '27', '31'],
     ['Projected WAR (approx.)', '5.2', '3.1'],
-    // Neither has a contract, so each has one cell across both value rows.
+    // Neither has a contract, so each has one cell across the three value rows.
     ['Surplus value', 'No contract on file', 'No contract on file'],
     ['Break-even salary (3 years)'],
+    ['2027 salary'],
     ['Reliability', '0.86', '0.82'],
     ['PA', '640', '600'],
     ['HR', '28', '32'],
@@ -131,18 +144,7 @@ test('checking two hitters from the shortlist shows their projections side by si
 
 test("the comparison shows each chosen hitter's contract side by side, with sourced and estimated badges, and each contract's reports cited once", async () => {
   // Ana Ace on a guaranteed contract, and Ben Bat under team control no report states.
-  const contracts: Record<number, Contract> = {
-    1: guaranteed('NYY', [2027]),
-    2: estimatedTeamControl('TEX', 2024),
-  }
-  // A hitter with a contract is valued, so is projected through the valuation horizon.
-  const snapshot = {
-    ...SAMPLE,
-    hitters: SAMPLE.hitters.map((hitter) => {
-      const contract = contracts[hitter.mlbam_id]
-      return contract ? { ...projectedThrough2032(hitter), contract } : hitter
-    }),
-  }
+  const snapshot = withContracts({ 1: guaranteed('NYY', [2027]), 2: estimatedTeamControl('TEX', 2024) })
   renderRoute('/compare?shortlist=1,2,3&compare=1,2', snapshot)
   const section = await screen.findByRole('region', { name: 'Contracts' })
   const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
@@ -174,15 +176,17 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
   })
 })
 
-test("the comparison shows each hitter's value as the board does: surplus value, or a free agent's break-even salary, and no contract on file otherwise", async () => {
+test("the comparison shows each hitter's value as the board does, surplus value or a free agent's break-even salary, then the 2027 salary payroll fit counts, and no contract on file otherwise", async () => {
   // At the default assumptions, worked out by hand:
   // - Ana Ace, under team control through 2029 at 5.2 a season: 2027–29 are arbitration years
   //   1–3, paid 40, 60 and 80% of market value, so her surplus value is 5.2 × $11.23M × (0.6 +
-  //   0.4 + 0.2) = $70.08M.
+  //   0.4 + 0.2) = $70.08M. Her 2027 salary is estimated at 40% of 5.2 × $11.23M: $23.36M.
   // - Ben Bat, a free agent at 3.1: three seasons of 3.1 × $11.23M, discounted, are $104.439M,
-  //   over the discount factors' sum, 1 + 1/1.05 + 1/1.05², 2.85941: $36.52M a year.
+  //   over the discount factors' sum, 1 + 1/1.05 + 1/1.05², 2.85941: $36.52M a year, which payroll
+  //   fit counts as his 2027 salary.
   // - Cy Mask has no contract.
-  // - Dee Glove, a free agent worth nothing, is below the minimum salary.
+  // - Dee Glove, a free agent worth nothing, is below the minimum salary, so payroll fit counts
+  //   the minimum, $780,000.
   const valued: Record<number, (hitter: Hitter) => Hitter> = {
     1: (hitter) => ({ ...projectedThrough2032(hitter), contract: teamControl('NYY', 2029) }),
     2: (hitter) => ({ ...projectedThrough2032(hitter), contract: freeAgent() }),
@@ -192,27 +196,196 @@ test("the comparison shows each hitter's value as the board does: surplus value,
   renderRoute('/compare?shortlist=1,2,3,4&compare=1,2,3,4', snapshot)
   const table = await screen.findByRole('table', { name: '2027 projection' })
 
-  // Right after Projected WAR (approx.). Cy Mask's one cell spans both rows, so the second row
-  // has none of his.
-  expect(gridOf(table).slice(3, 6)).toEqual([
+  // Right after Projected WAR (approx.). Cy Mask's one cell spans all three rows, so the second
+  // and third have none of his.
+  expect(gridOf(table).slice(3, 7)).toEqual([
     ['Projected WAR (approx.)', '5.2', '3.1', '2.4', '0.0'],
     ['Surplus value', '$70.08M', '—None', 'No contract on file', '—None'],
     ['Break-even salary (3 years)', '—None', 'Up to $36.52M a year', 'Below the minimum salary'],
+    ['2027 salary', '$23.36M Estimated', '$36.52M Break-even', '$780,000 Break-even'],
   ])
   const noContract = within(table).getByRole('cell', { name: 'No contract on file' }) as HTMLTableCellElement
-  expect(noContract.rowSpan).toBe(2)
+  expect(noContract.rowSpan).toBe(3)
+  // No report gives a break-even salary, so it's badged with care, as an estimate is.
+  expect(within(table).getAllByText(/^(Estimated|Break-even)$/).map((badge) => badge.getAttribute('data-variant')))
+    .toEqual(['caution', 'caution', 'caution'])
+})
+
+test("the 2027 salary row badges a sourced salary and one estimated at the minimum, and says when a hitter doesn't play 2027 under their contract", async () => {
+  // At the default assumptions:
+  // - Ana Ace is owed $20M in 2027 on a guaranteed contract.
+  // - Ben Bat is under team control through 2032, so 2027 is a pre-arbitration season, paid the
+  //   minimum salary.
+  // - Cy Mask is owed $5M in 2027 and 2028, and takes the opt-out after 2026: his 2.4 is worth
+  //   $26.95M in 2027.
+  // - Dee Glove's club option on 2027, at $30M with a $2M buyout, is declined: her 1.8 is worth
+  //   $20.21M, below the price less the buyout, $28M.
+  const snapshot = withContracts({
+    1: guaranteed('NYY', [2027]),
+    2: teamControl('TEX', 2032),
+    3: guaranteedWith('SEA', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2026] }),
+    4: guaranteedWith('BOS', {
+      seasons: [],
+      dollars: 0,
+      options: [{ season: 2027, kind: 'club', price: 30_000_000, buyout: 2_000_000 }],
+    }),
+  })
+  renderRoute('/compare?shortlist=1,2,3,4&compare=1,2,3,4', snapshot)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(gridOf(table).find(([label]) => label === '2027 salary')).toEqual([
+    '2027 salary',
+    '$20.0M Sourced',
+    '$780,000 Estimated',
+    "Doesn't play 2027: opt-out after 2026 taken",
+    "Doesn't play 2027: club option declined",
+  ])
+  expect(within(table).getAllByText(/^(Sourced|Estimated)$/).map((badge) => badge.getAttribute('data-variant')))
+    .toEqual(['neutral', 'caution'])
+})
+
+test("under its table, the comparison totals its hitters' 2027 salaries against payroll room, split by what each rests on", async () => {
+  // At the default assumptions, against the club's $42.5M of payroll room:
+  // - Ana Ace is owed $20M in 2027 on a guaranteed contract: sourced.
+  // - Ben Bat is under team control through 2032, so is paid the $780,000 minimum in 2027: estimated.
+  // - Cy Mask is under team control through 2029, so 2027 is his first arbitration year, paid 40% of
+  //   2.4 × $11.23M: $10.78M, estimated.
+  // That's $31.56M, $11.56M of it estimated, and $10.94M under $42.5M.
+  const snapshot = withContracts({
+    1: guaranteed('NYY', [2027]),
+    2: teamControl('TEX', 2032),
+    3: teamControl('SEA', 2029),
+  })
+  renderRoute('/compare?shortlist=1,2,3&compare=1,2,3', snapshot)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired all three, their 2027 salaries would come to $31.56M ($20.0M sourced, $11.56M ' +
+      'estimated), $10.94M under its payroll room of $42.5M.',
+  )
+})
+
+test('over payroll room, the total says how far over, at it, says so, and a total that rests on one basis says so', async () => {
+  // Ana Ace is owed $20M in 2027, sourced. Ben Bat, a free agent at 3.1, breaks even at $36.52M a
+  // year. That's $56.52M, $14.02M over the club's $42.5M.
+  renderRoute('/compare?shortlist=1,2&compare=1,2', withContracts({ 1: guaranteed('NYY', [2027]), 2: freeAgent() }))
+  let table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $56.52M ($20.0M sourced, $36.52M at ' +
+      'break-even), $14.02M over its payroll room of $42.5M.',
+  )
+  cleanup()
+
+  // Ana's $20M and Cy Mask's $15M are both sourced: $35M, $7.5M under.
+  const bothSourced = withContracts({ 1: guaranteed('NYY', [2027]), 3: guaranteed('SEA', [2027, 2028], 15_000_000) })
+  renderRoute('/compare?shortlist=1,3&compare=1,3', bothSourced)
+  table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $35.0M (all sourced), $7.5M under its payroll ' +
+      'room of $42.5M.',
+  )
+  cleanup()
+
+  // With $35M of payroll room, the same $35M is all of it.
+  renderRoute('/compare?shortlist=1,3&compare=1,3&payroll=35', bothSourced)
+  table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $35.0M (all sourced), exactly its payroll room ' +
+      'of $35.0M.',
+  )
+})
+
+test('the total adds up the 2027 salaries as the row writes them, so its figures add up', async () => {
+  // Ana Ace and Cy Mask are each owed $10,004,000 in 2027, which the row writes as $10.0M. Added up
+  // unrounded, they'd be $20.01M, and $22.49M under $42.5M.
+  const snapshot = withContracts({
+    1: guaranteed('NYY', [2027], 10_004_000),
+    3: guaranteed('SEA', [2027], 10_004_000),
+  })
+  renderRoute('/compare?shortlist=1,3&compare=1,3', snapshot)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(gridOf(table).find(([label]) => label === '2027 salary')).toEqual([
+    '2027 salary',
+    '$10.0M Sourced',
+    '$10.0M Sourced',
+  ])
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $20.0M (all sourced), $22.5M under its payroll ' +
+      'room of $42.5M.',
+  )
+})
+
+test('the total leaves out and names the hitters with no 2027 salary, and with none to count, there is no total', async () => {
+  // Ana Ace is owed $20M in 2027, sourced. Cy Mask has no contract. Dee Glove's club option on
+  // 2027, at $30M with a $2M buyout, is declined: her 1.8 is worth $20.21M, below the price less
+  // the buyout, $28M. Ben Bat, under team control through 2032, is paid the $780,000 minimum.
+  const snapshot = withContracts({
+    1: guaranteed('NYY', [2027]),
+    2: teamControl('TEX', 2032),
+    4: guaranteedWith('BOS', {
+      seasons: [],
+      dollars: 0,
+      options: [{ season: 2027, kind: 'club', price: 30_000_000, buyout: 2_000_000 }],
+    }),
+  })
+  renderRoute('/compare?shortlist=1,3,4&compare=1,3,4', snapshot)
+  let table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired all three, their 2027 salaries would come to $20.0M (all sourced), $22.5M under its ' +
+      'payroll room of $42.5M. The total leaves out Cy Mask and Dee Glove, who have no 2027 salary.',
+  )
+  cleanup()
+
+  renderRoute('/compare?shortlist=2,3&compare=2,3', snapshot)
+  table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $780,000 (all estimated), $41.72M under its ' +
+      'payroll room of $42.5M. The total leaves out Cy Mask, who has no 2027 salary.',
+  )
+  cleanup()
+
+  renderRoute('/compare?shortlist=3,4&compare=3,4', snapshot)
+  await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(screen.queryByText(/If the club acquired/)).toBeNull()
+})
+
+test("a payroll room changed in the link moves the total, and a valuation assumption changed there moves each hitter's 2027 salary", async () => {
+  // Ana Ace is owed $20M in 2027, sourced. Ben Bat, a free agent at 3.1, would be worth 3.1 × $10M
+  // a season at $10M a win: three seasons' $93.0M, discounted, over 2.85941 is $32.52M a year.
+  // That's $52.52M, $22.52M over $30M of payroll room.
+  const snapshot = withContracts({ 1: guaranteed('NYY', [2027]), 2: freeAgent() })
+  renderRoute('/compare?shortlist=1,2&compare=1,2&perWar=10&payroll=30', snapshot)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(gridOf(table).find(([label]) => label === '2027 salary')).toEqual([
+    '2027 salary',
+    '$20.0M Sourced',
+    '$32.52M Break-even',
+  ])
+  expect(table.nextElementSibling?.textContent).toBe(
+    'If the club acquired both, their 2027 salaries would come to $52.52M ($20.0M sourced, $32.52M at ' +
+      'break-even), $22.52M over its payroll room of $30.0M.',
+  )
 })
 
 test("under its table, the comparison says once that a hitter's team would want about their surplus value back in a trade, when a hitter it compares has surplus value", async () => {
   const sentence =
     'Surplus value is what a hitter is worth over their salary to any team, their own included, so their team ' +
     'would want about as much back in a trade.'
-  // Both hitters have surplus value, under team control, and it's said for the table, not for each.
+  // Both hitters have surplus value, under team control, and it's said for the table, not for each,
+  // after the total of their 2027 salaries.
   renderRoute('/compare?shortlist=1,3&compare=1,3', VALUED)
   const table = await screen.findByRole('table', { name: '2027 projection' })
 
   expect(screen.getAllByText(sentence)).toHaveLength(1)
-  expect(table.nextElementSibling?.textContent).toBe(sentence)
+  expect(table.nextElementSibling?.nextElementSibling?.textContent).toBe(sentence)
   cleanup()
 
   // Neither Ben Bat nor Dee Glove has a contract, so neither has surplus value.

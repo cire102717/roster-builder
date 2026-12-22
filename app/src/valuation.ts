@@ -120,12 +120,12 @@ export type Valuation =
       breakEven: { dollars: number } | 'below the minimum salary'
     }
 
-// The first season valued, and the one every season's surplus is discounted to.
-const FIRST_SEASON = 2027
+/** The first season valued, and the one every season's surplus is discounted to. */
+export const FIRST_SEASON_VALUED = 2027
 // The most seasons the valuation horizon covers.
 const MOST_SEASONS = 6
 /** The last season the valuation horizon can cover. What's owed after it isn't counted. */
-export const LAST_SEASON_VALUED = FIRST_SEASON + MOST_SEASONS - 1
+export const LAST_SEASON_VALUED = FIRST_SEASON_VALUED + MOST_SEASONS - 1
 
 // What a season costs when the hitter doesn't play it and no buyout is owed.
 const NOTHING_OWED: Salary = { dollars: 0, basis: 'nothing owed' }
@@ -159,7 +159,7 @@ function breakEvenSalary(projected: readonly ProjectedWar[], assumptions: Valuat
     throw new Error(`The free-agent contract length is ${length} years, but a contract covers at least one season`)
   }
   const contractLength = Math.min(length, MOST_SEASONS)
-  const seasons = horizon(FIRST_SEASON + contractLength - 1, 'The free-agent contract').map((season) =>
+  const seasons = horizon(FIRST_SEASON_VALUED + contractLength - 1, 'The free-agent contract').map((season) =>
     marketSeason(projected, season, assumptions),
   )
   // The salary S where each season's market value less S, discounted, sums to zero:
@@ -334,11 +334,11 @@ function guaranteedThrough(contract: GuaranteedContract): number {
 /** The valuation horizon for what's owed through `lastSeason`: the seasons from 2027, at most
  * six. `owed` names what ends then, for the error when it ended before 2027. */
 function horizon(lastSeason: number, owed: string): number[] {
-  if (lastSeason < FIRST_SEASON) {
-    throw new Error(`${owed} ends in ${lastSeason}, before the valuation horizon starts in ${FIRST_SEASON}`)
+  if (lastSeason < FIRST_SEASON_VALUED) {
+    throw new Error(`${owed} ends in ${lastSeason}, before the valuation horizon starts in ${FIRST_SEASON_VALUED}`)
   }
-  const seasons = Math.min(lastSeason - FIRST_SEASON + 1, MOST_SEASONS)
-  return Array.from({ length: seasons }, (_, index) => FIRST_SEASON + index)
+  const seasons = Math.min(lastSeason - FIRST_SEASON_VALUED + 1, MOST_SEASONS)
+  return Array.from({ length: seasons }, (_, index) => FIRST_SEASON_VALUED + index)
 }
 
 /** `season`'s Projected WAR (approx.) and its market value. */
@@ -371,12 +371,12 @@ function buyout(option: Option): Salary {
 
 /** What salary inflation has grown a 2027 dollar to by `season`. */
 function growth(season: number, assumptions: ValuationAssumptions): number {
-  return (1 + assumptions.salaryInflation / 100) ** (season - FIRST_SEASON)
+  return (1 + assumptions.salaryInflation / 100) ** (season - FIRST_SEASON_VALUED)
 }
 
 /** What a dollar in `season` is worth in 2027, at the discount rate. */
 function discount(season: number, assumptions: ValuationAssumptions): number {
-  return 1 / (1 + assumptions.discountRate / 100) ** (season - FIRST_SEASON)
+  return 1 / (1 + assumptions.discountRate / 100) ** (season - FIRST_SEASON_VALUED)
 }
 
 /** `values` added up. */

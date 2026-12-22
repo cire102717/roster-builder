@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useRef } from 'react'
 import type { BoardLink } from '../board-link.ts'
-import { AT_DEFAULTS, assumptionsInUse, carriedAssumptions } from '../assumptions.ts'
+import { AT_DEFAULTS, type AssumptionsInUse, assumptionsInUse, carriedAssumptions, shownInUse } from '../assumptions.ts'
 import { type ValueColumn, valueColumns } from '../board-list.ts'
 import {
   type ComparisonLink,
@@ -17,13 +17,14 @@ import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
-import { baseballDecimal, LIST, whole } from '../format.ts'
-import { valuationOf } from '../hitter-valuation.ts'
+import { Badge } from '../components/ui/badge.tsx'
+import { baseballDecimal, dollars, LIST, roundedAsWritten, whole } from '../format.ts'
+import { type CostIn2027, type PayrollFitReading, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
 import { COUNTS_SHOWN, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { listOrNone, readSharedLink } from '../shared-link.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
-import type { ValuationAssumptions } from '../valuation.ts'
+import { FIRST_SEASON_VALUED, type OptionDecision, type ValuationAssumptions } from '../valuation.ts'
 import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 
 export const Route = createFileRoute('/compare')({
@@ -56,6 +57,8 @@ function Comparison() {
   const compared = compare.map(hitterWith)
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const projectionRows = projectionRowsFor(projectedSeason)
+  // The salary row and the total both read these.
+  const readings = payrollFitReadings(compared, inUse.valuation)
   // What every link from here carries: the shortlist, the choice from it and the assumptions, so the
   // board and the comparison show the same scenario, and coming back finds the same hitters chosen; and
   // the board's sort and whose lines it showed, so going back finds the board as it was left.
@@ -151,10 +154,11 @@ function Comparison() {
             <tbody>
               {projectionRows.beforeValue.map((row) => projectionRow(row, compared, projectedSeason))}
               {/* Each hitter's value comes right after Projected WAR (approx.), as on the board. */}
-              <ValueRows hitters={compared} assumptions={inUse.valuation} />
+              <ValueRows hitters={compared} assumptions={inUse.valuation} readings={readings} />
               {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
             </tbody>
           </table>
+          <PayrollTotal hitters={compared} readings={readings} inUse={inUse} />
           {/* Once, for the whole table, where the player card says it in each breakdown of surplus value,
               under the seasons it covers. */}
           {compared.some((hitter) => valuationOf(hitter, inUse.valuation)?.measure === 'surplus value') && (
@@ -198,6 +202,71 @@ function NextStep({ pinned, chosen, board }: { pinned: number[]; chosen: number;
   if (chosen === 0) return 'Choose two hitters to compare.'
   if (chosen < FEWEST_COMPARED) return 'Choose one more hitter to compare.'
   return null
+}
+
+/** What payroll fit reads for each of `hitters` with a contract, at `assumptions`, by their ID. A hitter with no
+ * contract has nothing for it to read. */
+function payrollFitReadings(hitters: Hitter[], assumptions: ValuationAssumptions): Map<number, PayrollFitReading> {
+  return new Map(
+    hitters.flatMap((hitter) => {
+      const valued = valuationOf(hitter, assumptions)
+      return valued ? [[hitter.mlbam_id, payrollFitReading(valued, assumptions)] as const] : []
+    }),
+  )
+}
+
+/** What `hitters`' 2027 salaries would come to if the club acquired them all, as payroll fit counts each from its
+ * `readings`, against the payroll room in use: split by what they rest on, leaving out and naming those without one. */
+function PayrollTotal({
+  hitters,
+  readings,
+  inUse,
+}: {
+  hitters: Hitter[]
+  readings: Map<number, PayrollFitReading>
+  inUse: AssumptionsInUse
+}) {
+  const costs: CostIn2027[] = []
+  const leftOut: string[] = []
+  for (const hitter of hitters) {
+    const reading = readings.get(hitter.mlbam_id)
+    if (reading !== undefined && 'cost' in reading) costs.push(reading.cost)
+    else leftOut.push(hitter.name)
+  }
+  if (costs.length === 0) return null
+  const total = sumOf(costs)
+  const parts = Object.entries(BASES).flatMap(([basis, { inTotal }]) => {
+    const resting = costs.filter((cost) => cost.basis === basis)
+    return resting.length > 0 ? [{ dollars: sumOf(resting), inTotal }] : []
+  })
+  const split =
+    parts.length === 1
+      ? `all ${parts[0]!.inTotal}`
+      : parts.map((part) => `${dollars(part.dollars)} ${part.inTotal}`).join(', ')
+  const payrollRoom = `its payroll room of ${shownInUse(inUse.assumptions.payrollRoom)}`
+  // Less than nothing when the total is over payroll room.
+  const underBy = inUse.payrollRoomDollars - total
+  const againstPayrollRoom =
+    underBy === 0
+      ? `exactly ${payrollRoom}`
+      : `${dollars(Math.abs(underBy))} ${underBy < 0 ? 'over' : 'under'} ${payrollRoom}`
+  return (
+    <p>
+      If the club acquired {EVERY_ONE[hitters.length]}, their {FIRST_SEASON_VALUED} salaries would come to{' '}
+      {dollars(total)} ({split}), {againstPayrollRoom}.
+      {leftOut.length > 0 &&
+        ` The total leaves out ${LIST.format(leftOut)}, who ${leftOut.length === 1 ? 'has' : 'have'} no ` +
+          `${FIRST_SEASON_VALUED} salary.`}
+    </p>
+  )
+}
+
+/** How a sentence names every one of two to four hitters, by how many there are. */
+const EVERY_ONE: Record<number, string> = { 2: 'both', 3: 'all three', 4: 'all four' }
+
+/** What `costs` come to, in dollars, each as the page writes it, so the total is the sum of the figures it shows. */
+function sumOf(costs: CostIn2027[]): number {
+  return costs.reduce((total, cost) => total + roundedAsWritten(cost.dollars), 0)
 }
 
 /** Each hitter's contract, side by side, as the player card shows it, under their name. */
@@ -270,29 +339,80 @@ function projectionRow([label, value]: ProjectionRow, hitters: Hitter[], project
 }
 
 /** Each hitter's value at `assumptions`, in the board's two value columns, read as the board reads them: surplus
- * value, or a free agent's break-even salary. A hitter with no contract has one cell across both rows, rather than a
- * blank or a zero in each. */
-function ValueRows({ hitters, assumptions }: { hitters: Hitter[]; assumptions: ValuationAssumptions }) {
-  return valueColumns(assumptions).map((column) => (
-    <tr key={column.id}>
-      <th scope="row">{column.label}</th>
-      {hitters.map((hitter) => valueCell(column, hitter))}
-    </tr>
-  ))
+ * value, or a free agent's break-even salary. Then what payroll fit counts as their salary in the first season the
+ * valuation covers, from their `readings`. A hitter with no contract has one cell across the three rows, rather than
+ * a blank or a zero in each. */
+function ValueRows({
+  hitters,
+  assumptions,
+  readings,
+}: {
+  hitters: Hitter[]
+  assumptions: ValuationAssumptions
+  readings: Map<number, PayrollFitReading>
+}) {
+  return (
+    <>
+      {valueColumns(assumptions).map((column) => (
+        <tr key={column.id}>
+          <th scope="row">{column.label}</th>
+          {hitters.map((hitter) => valueCell(column, hitter))}
+        </tr>
+      ))}
+      <tr>
+        <th scope="row">{FIRST_SEASON_VALUED} salary</th>
+        {hitters.map((hitter) => salaryCell(hitter, readings.get(hitter.mlbam_id)))}
+      </tr>
+    </>
+  )
 }
 
+// The value rows: surplus value, break-even salary and the first season's salary.
+const VALUE_ROWS = 3
+
 /** `hitter`'s cell in the value row for `column`, if it has one of its own: a hitter with no contract has one cell
- * across both rows, in the first. */
+ * across the three value rows, in the first. */
 function valueCell(column: ValueColumn, hitter: Hitter): ReactNode {
   const valuation = column.valuation(hitter)
   if (valuation === undefined) {
     // At the top of its cell, level with the first row's label. Centered, it would sit where the
-    // second row overlaps the cell, and axe couldn't prove its contrast.
+    // later rows overlap the cell, and axe couldn't prove its contrast.
     return column.kind === 'surplus value' ? (
-      <td key={hitter.mlbam_id} rowSpan={2} className="align-top">
+      <td key={hitter.mlbam_id} rowSpan={VALUE_ROWS} className="align-top">
         {NO_CONTRACT}
       </td>
     ) : null
   }
   return <td key={hitter.mlbam_id}>{measureText(column.kind, valuation)}</td>
+}
+
+/** `hitter`'s cell in the salary row, if they have a contract, from what payroll fit reads for them, `reading`: their
+ * 2027 salary as it counts it, badged with what it rests on, or why they don't play 2027 under their contract. */
+function salaryCell(hitter: Hitter, reading: PayrollFitReading | undefined): ReactNode {
+  // A hitter with no contract has one cell across the value rows, in the first.
+  if (reading === undefined) return null
+  if (!('cost' in reading)) return <td key={hitter.mlbam_id}>{leavingText(reading.leaves)}</td>
+  const { badge, variant } = BASES[reading.cost.basis]
+  return (
+    <td key={hitter.mlbam_id}>
+      {dollars(reading.cost.dollars)} <Badge variant={variant}>{badge}</Badge>
+    </td>
+  )
+}
+
+/** Why a hitter doesn't play 2027 under their contract, from the option rule's `decision`: it declines their option
+ * on 2027, or has them take the opt-out after 2026. */
+function leavingText(decision: OptionDecision): string {
+  const why =
+    decision.kind === 'opt-out' ? `opt-out after ${FIRST_SEASON_VALUED - 1} taken` : `${decision.kind} option declined`
+  return `Doesn't play ${FIRST_SEASON_VALUED}: ${why}`
+}
+
+/** Each basis of a 2027 cost, in the order the total lists them: how its cell badges it, a sourced salary as a plain
+ * fact, and an estimated one or a free agent's break-even salary, which no report gives, with care; and how the total
+ * names it. */
+const BASES: Record<CostIn2027['basis'], { badge: string; variant: 'neutral' | 'caution'; inTotal: string }> = {
+  sourced: { badge: 'Sourced', variant: 'neutral', inTotal: 'sourced' },
+  estimated: { badge: 'Estimated', variant: 'caution', inTotal: 'estimated' },
+  'break-even': { badge: 'Break-even', variant: 'caution', inTotal: 'at break-even' },
 }

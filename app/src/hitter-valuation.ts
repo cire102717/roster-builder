@@ -6,7 +6,9 @@ import type { Hitter } from './snapshot/snapshot.gen.ts'
 import {
   type ContractOrFreeAgent,
   leaves,
+  type OptionDecision,
   owedThrough,
+  type Salary,
   type Valuation,
   type ValuationAssumptions,
   valuation,
@@ -21,18 +23,43 @@ export function valuationOf(
   return valuation(hitter.projection.seasons, owed(hitter.contract.terms), assumptions)
 }
 
-/** What a hitter valued as `valued` would cost the club in 2027, at `assumptions`: their 2027
- * salary, or a free agent's break-even salary, which is never less than the minimum salary, the
- * least they could be paid. Nothing for a hitter with no contract, or one who doesn't play 2027
- * under it, after a declined option or an opt-out: there's no 2027 salary to pay them. */
-export function costIn2027(valued: Valuation | undefined, assumptions: ValuationAssumptions): number | undefined {
-  if (valued === undefined) return undefined
-  if (valued.measure === 'surplus value') {
-    // The valuation horizon starts in 2027.
-    const [season] = valued.seasons
-    return leaves(season!.option) ? undefined : season!.salary.dollars
+/** What a hitter would cost the club in 2027, as payroll fit counts it, and what that rests on: a
+ * salary sourced from their contract or estimated by its rule, or a free agent's break-even
+ * salary. */
+export interface CostIn2027 {
+  dollars: number
+  basis: Exclude<Salary['basis'], 'nothing owed'> | 'break-even'
+}
+
+/** What payroll fit reads for a hitter with a contract: what they'd cost the club in 2027, or the
+ * option rule's decision by which they don't play 2027 under it, a declined option or an opt-out
+ * taken. */
+export type PayrollFitReading = { cost: CostIn2027 } | { leaves: OptionDecision }
+
+/** What payroll fit reads for a hitter valued as `valued`, at `assumptions`: their 2027 salary, or
+ * a free agent's break-even salary, which is never less than the minimum salary, the least they
+ * could be paid; or the decision by which they don't play 2027, when there's no 2027 salary to pay
+ * them. */
+export function payrollFitReading(valued: Valuation, assumptions: ValuationAssumptions): PayrollFitReading {
+  if (valued.measure === 'break-even salary') {
+    const dollars =
+      valued.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valued.breakEven.dollars
+    return { cost: { dollars, basis: 'break-even' } }
   }
-  return valued.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valued.breakEven.dollars
+  // The valuation horizon starts in 2027.
+  const { option, salary } = valued.seasons[0]!
+  if (option !== undefined && leaves(option)) return { leaves: option }
+  // Nothing is owed only for a season the hitter leaves before.
+  if (salary.basis === 'nothing owed') throw new Error('A season the hitter plays is owed a salary')
+  return { cost: { dollars: salary.dollars, basis: salary.basis } }
+}
+
+/** What a hitter valued as `valued` would cost the club in 2027, at `assumptions`, as payroll fit
+ * reads it. Nothing for a hitter with no contract, or one who doesn't play 2027 under it. */
+export function costIn2027(valued: Valuation | undefined, assumptions: ValuationAssumptions): CostIn2027 | undefined {
+  if (valued === undefined) return undefined
+  const reading = payrollFitReading(valued, assumptions)
+  return 'cost' in reading ? reading.cost : undefined
 }
 
 /** The last season `hitter`'s contract owes them anything, options included, as the valuation reads
