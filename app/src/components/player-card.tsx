@@ -14,9 +14,9 @@ import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen: their contract, what the projection says about them, and their last five seasons with
- * the trend that leads to it. Their pin, under their name, pins them to the shortlist. v2 adds the
- * surplus breakdown next.
+ * screen: their contract and its surplus breakdown, or a free agent's break-even salary, what the
+ * projection says about them, and their last five seasons with the trend that leads to it. Their
+ * pin, under their name, pins them to the shortlist.
  */
 export function PlayerCard({
   hitter,

@@ -71,7 +71,7 @@ The ranked view of the pool, which can be widened to all hitters. Each hitter wi
 _Avoid_: dashboard, leaderboard, table
 
 **Player card**:
-The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: the projection, its reliability and the runs behind Projected WAR (approx.), with the projection ranked in percentiles among regulars, and their last five seasons with the trend. v2 adds the contract and the surplus breakdown.
+The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: their contract and its surplus breakdown, season by season, or a free agent's break-even salary; the projection, its reliability and the runs behind Projected WAR (approx.), with the projection ranked in percentiles among regulars; and their last five seasons with the trend.
 _Avoid_: detail panel, profile
 
 **Shortlist**:
