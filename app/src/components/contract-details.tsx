@@ -1,5 +1,5 @@
-import { dollars, LIST } from '../format.ts'
-import type { Citation as CitationFields, Contract, ContractOption, Hitter } from '../snapshot/snapshot.gen.ts'
+import { dollars, LIST, seasonSpan } from '../format.ts'
+import type { Citation as CitationFields, Contract, ContractOption, GuaranteedSeason, Hitter } from '../snapshot/snapshot.gen.ts'
 import { Citation } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -17,11 +17,11 @@ const OPTION_NAMES: Record<ContractOption['kind'], string> = {
 
 /**
  * A hitter's contract, as their contract row gives it (ADR-0002): their team as of the lockout
- * and their status, each with the reports it's taken from. A guaranteed contract lists each
- * guaranteed season's salary, its reported average annual value, badged as sourced, then its
- * options. Team control no report states is badged as estimated, with the rule it's worked out
- * by. A hitter with no contract isn't any club's target. `label` heads it and names it. Printed,
- * a page never ends inside it.
+ * and their status, each with the reports it's taken from. A guaranteed contract states each
+ * salary once, for its run of seasons: its reported average annual value, badged as sourced.
+ * Then come its options. Team control no report states is badged as estimated, with the rule
+ * it's worked out by. A hitter with no contract isn't any club's target. `label` heads it and
+ * names it. Printed, a page never ends inside it.
  */
 export function ContractDetails({ hitter, label }: { hitter: Hitter; label: string }) {
   const { contract } = hitter
@@ -94,8 +94,9 @@ function Status({ terms }: { terms: Contract['terms'] }) {
   }
 }
 
-/** Each guaranteed season's salary, badged as sourced, then each option, every one with the
- * reports it's taken from. */
+/** Each run of guaranteed seasons at the same salary, its seasons as a range and its salary a
+ * year, badged as sourced, then each option. The Status line above cites the contract's reports,
+ * so the table doesn't again. */
 function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind: 'guaranteed contract' }> }) {
   return (
     <table>
@@ -104,18 +105,14 @@ function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind
         <tr>
           <th scope="col">Season</th>
           <th scope="col">Salary</th>
-          <th scope="col">Source</th>
         </tr>
       </thead>
       <tbody>
-        {terms.salaries.map(({ season, dollars: salary }) => (
-          <tr key={season}>
-            <th scope="row">{season}</th>
+        {salaryRuns(terms.salaries).map(({ first, last, dollars: salary }) => (
+          <tr key={first}>
+            <th scope="row">{seasonSpan(first, last)}</th>
             <td>
-              {dollars(salary)} <Badge variant="neutral">Sourced</Badge>
-            </td>
-            <td>
-              <Citations sources={terms.sources} />
+              {dollars(salary)} a year <Badge variant="neutral">Sourced</Badge>
             </td>
           </tr>
         ))}
@@ -125,14 +122,28 @@ function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind
             <td>
               {OPTION_NAMES[kind]}: {dollars(price)}, or a {dollars(buyout)} buyout
             </td>
-            <td>
-              <Citations sources={terms.sources} />
-            </td>
           </tr>
         ))}
       </tbody>
     </table>
   )
+}
+
+/** A run of consecutive guaranteed seasons at the same salary, from its first season to its last. */
+type SalaryRun = { first: number; last: number; dollars: number }
+
+/** The guaranteed seasons as runs of consecutive seasons at the same salary. A contract row's
+ * guaranteed seasons follow one another, so a run ends only where the salary changes. */
+function salaryRuns(salaries: GuaranteedSeason[]): SalaryRun[] {
+  return salaries.reduce<SalaryRun[]>((found, { season, dollars: salary }) => {
+    const run = found[found.length - 1]
+    if (run?.dollars === salary) {
+      run.last = season
+    } else {
+      found.push({ first: season, last: season, dollars: salary })
+    }
+    return found
+  }, [])
 }
 
 /** The reports a figure is taken from, one after another. */

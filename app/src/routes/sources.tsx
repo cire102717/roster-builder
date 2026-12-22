@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
-import { seasonRange } from '../format.ts'
+import { seasonSpan } from '../format.ts'
 import { firstProjectedSeason, marcelSeasons } from '../marcel.ts'
 
 export const Route = createFileRoute('/sources')({
@@ -158,7 +158,5 @@ function Entry({ label, children }: { label: string; children: ReactNode }) {
 
 /** Seasons as the page names them: one season, or the span from the first to the last. */
 function spanOf(seasons: number[]): string {
-  const first = Math.min(...seasons)
-  const last = Math.max(...seasons)
-  return first === last ? String(first) : seasonRange(first, last)
+  return seasonSpan(Math.min(...seasons), Math.max(...seasons))
 }

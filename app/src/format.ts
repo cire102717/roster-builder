@@ -38,6 +38,12 @@ export function seasonRange(first: number, last: number): string {
   return `${first}–${String(last % 100).padStart(2, '0')}`
 }
 
+/** Seasons from `first` to `last` as a page names them: one season as itself, 2027, or more as
+ * a span, 2023–25. */
+export function seasonSpan(first: number, last: number): string {
+  return first === last ? String(first) : seasonRange(first, last)
+}
+
 const ORDINALS = new Intl.PluralRules('en-US', { type: 'ordinal' })
 const SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'st', two: 'nd', few: 'rd' }
 
