@@ -124,8 +124,6 @@ export function boardColumns(latestSeason: number) {
     position: POSITION,
     team: TEAM,
     war,
-    surplusValue,
-    breakEvenSalary,
     projectionView,
     seasonView,
     // Switching seasons keeps the order, so the board can be sorted by a column the other
@@ -212,7 +210,7 @@ function numberColumn(column: Pick<NumberColumn, 'id' | 'label' | 'name' | 'kind
 /** The value columns, at `assumptions`: each target's surplus value, and each free agent's
  * break-even salary over the assumed contract length. A free agent whose break-even salary is
  * below the minimum salary sorts as the lowest. Each hitter is valued once. */
-function valueColumns(assumptions: ValuationAssumptions): [ValueColumn, ValueColumn] {
+export function valueColumns(assumptions: ValuationAssumptions): [ValueColumn, ValueColumn] {
   const valuations = new WeakMap<Hitter, Valuation | undefined>()
   const valuation = (hitter: Hitter) => {
     if (!valuations.has(hitter)) valuations.set(hitter, valuationOf(hitter, assumptions))

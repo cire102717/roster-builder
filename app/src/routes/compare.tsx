@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { BoardLink } from '../board-link.ts'
-import { boardColumns, type ValueColumn } from '../board-list.ts'
+import { DEFAULT_VALUATION } from '../assumptions.ts'
+import { type ValueColumn, valueColumns } from '../board-list.ts'
 import {
   type ComparisonLink,
   type ComparisonSearch,
@@ -119,7 +120,7 @@ function Comparison() {
             <tbody>
               {projectionRows.beforeValue.map((row) => projectionRow(row, compared, projectedSeason))}
               {/* Each hitter's value comes right after Projected WAR (approx.), as on the board. */}
-              <ValueRows hitters={compared} latestSeason={snapshot.season} />
+              <ValueRows hitters={compared} />
               {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
             </tbody>
           </table>
@@ -231,9 +232,8 @@ function projectionRow([label, value]: ProjectionRow, hitters: Hitter[], project
 /** Each hitter's value, in the board's two value columns, read as the board reads them: surplus value, or a free
  * agent's break-even salary. A hitter with no contract has one cell across both rows, rather than a blank or a zero
  * in each. */
-function ValueRows({ hitters, latestSeason }: { hitters: Hitter[]; latestSeason: number }) {
-  const { surplusValue, breakEvenSalary } = boardColumns(latestSeason)
-  return [surplusValue, breakEvenSalary].map((column) => (
+function ValueRows({ hitters }: { hitters: Hitter[] }) {
+  return valueColumns(DEFAULT_VALUATION).map((column) => (
     <tr key={column.id}>
       <th scope="row">{column.label}</th>
       {hitters.map((hitter) => valueCell(column, hitter))}

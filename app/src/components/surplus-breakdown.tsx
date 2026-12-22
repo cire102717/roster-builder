@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import { DEFAULT_VALUATION } from '../assumptions.ts'
 import type { ClubProfile } from '../club.ts'
 import { dollars, seasonRange, years } from '../format.ts'
 import { valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import type { OptionDecision, Valuation, ValuedSeason } from '../valuation.ts'
+import { leaves, type OptionDecision, type Valuation, type ValuedSeason } from '../valuation.ts'
+import { salaryRule, statusName } from '../valuation-text.ts'
 import { Citations } from './contract-details.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -49,7 +51,7 @@ export function SurplusBreakdown({
     (terms?.kind === 'guaranteed contract'
       ? Math.max(...[...terms.salaries, ...terms.options].map(({ season }) => season))
       : last)
-  const cutShort = owedThrough > last && played(seasons[seasons.length - 1]!)
+  const cutShort = owedThrough > last && !leaves(seasons[seasons.length - 1]!.option)
   return (
     <section aria-label="Surplus breakdown">
       <h3>Surplus breakdown</h3>
@@ -70,44 +72,40 @@ export function SurplusBreakdown({
             <th scope="col">Season</th>
             <th scope="col">Market value</th>
             <th scope="col">Salary</th>
-            <th scope="col">Surplus in 2027's dollars</th>
+            <th scope="col">Surplus in {first}'s dollars</th>
           </tr>
         </thead>
-        {windowGroups(seasons, competitiveWindow).map(({ heading, seasons: grouped }) => (
-          <tbody key={heading}>
-            <tr>
-              <th scope="rowgroup" colSpan={4}>
-                {heading}
-              </th>
+        <WindowGroups
+          seasons={seasons}
+          competitiveWindow={competitiveWindow}
+          columns={4}
+          row={(season) => (
+            <tr key={season.season}>
+              <th scope="row">{season.season}</th>
+              <td>
+                {dollars(season.marketValue)}
+                {/* He doesn't play it, so its market value only decides the option. */}
+                {leaves(season.option) && ', not counted'}{' '}
+                <span className="block text-muted-foreground">{season.war.toFixed(1)} Projected WAR (approx.)</span>
+              </td>
+              <td>
+                <SalaryCell season={season} />
+              </td>
+              <td>
+                {dollars(season.presentValue)}
+                {/* In 2027, its own dollars are 2027's. */}
+                {season.season !== first && (
+                  <>
+                    {' '}
+                    <span className="block text-muted-foreground">
+                      {dollars(season.surplus)} in {season.season}'s dollars
+                    </span>
+                  </>
+                )}
+              </td>
             </tr>
-            {grouped.map((season) => (
-              <tr key={season.season}>
-                <th scope="row">{season.season}</th>
-                <td>
-                  {dollars(season.marketValue)}
-                  {/* He doesn't play it, so its market value only decides the option. */}
-                  {!played(season) && ', not counted'}{' '}
-                  <span className="block text-muted-foreground">{season.war.toFixed(1)} Projected WAR (approx.)</span>
-                </td>
-                <td>
-                  <SalaryCell season={season} />
-                </td>
-                <td>
-                  {dollars(season.presentValue)}
-                  {/* In 2027, its own dollars are 2027's. */}
-                  {season.season !== first && (
-                    <>
-                      {' '}
-                      <span className="block text-muted-foreground">
-                        {dollars(season.surplus)} in {season.season}'s dollars
-                      </span>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        ))}
+          )}
+        />
         <tfoot>
           <tr>
             <th scope="row" colSpan={3}>
@@ -157,22 +155,18 @@ function BreakEvenBreakdown({
             <th scope="col">Market value</th>
           </tr>
         </thead>
-        {windowGroups(seasons, competitiveWindow).map(({ heading, seasons: grouped }) => (
-          <tbody key={heading}>
-            <tr>
-              <th scope="rowgroup" colSpan={3}>
-                {heading}
-              </th>
+        <WindowGroups
+          seasons={seasons}
+          competitiveWindow={competitiveWindow}
+          columns={3}
+          row={({ season, war, marketValue }) => (
+            <tr key={season}>
+              <th scope="row">{season}</th>
+              <td>{war.toFixed(1)}</td>
+              <td>{dollars(marketValue)}</td>
             </tr>
-            {grouped.map(({ season, war, marketValue }) => (
-              <tr key={season}>
-                <th scope="row">{season}</th>
-                <td>{war.toFixed(1)}</td>
-                <td>{dollars(marketValue)}</td>
-              </tr>
-            ))}
-          </tbody>
-        ))}
+          )}
+        />
       </table>
       <p className="type-small">
         Break-even salary over {years(contractLength)}:{' '}
@@ -183,13 +177,6 @@ function BreakEvenBreakdown({
       </p>
     </section>
   )
-}
-
-/** Whether the hitter plays `season`: not when the option rule declines its option or takes the
- * opt-out before it. */
-function played({ option }: ValuedSeason): boolean {
-  if (option === undefined) return true
-  return option.kind === 'opt-out' ? !option.optedOut : option.exercised
 }
 
 /** The option rule's decision on a season, and why, as a sentence: whether an option is
@@ -237,23 +224,46 @@ function SalaryCell({ season }: { season: ValuedSeason }) {
         {status === 'option year' && (
           <>
             {' '}
-            <span className="block">{played(season) ? 'Option price' : 'Buyout'}</span>
+            <span className="block">{leaves(season.option) ? 'Buyout' : 'Option price'}</span>
           </>
         )}
       </>
     )
   }
   if (salary.basis === 'nothing owed') return 'Nothing owed'
-  const rule =
-    salary.rule === 'minimum salary' ? 'the minimum salary' : `${salary.rule.percentOfMarketValue}% of market value`
   return (
     <>
       {dollars(salary.dollars)} <Badge>Estimated</Badge>{' '}
       <span className="block">
-        {status.charAt(0).toUpperCase() + status.slice(1)}: {rule}
+        {statusName(status)}: {salaryRule(salary)}
       </span>
     </>
   )
+}
+
+/** A table's body for `seasons`, a `row` each, grouped under headings across its `columns`: the
+ * seasons before the club's competitive window, those in it, and those after it. */
+function WindowGroups<Season extends { season: number }>({
+  seasons,
+  competitiveWindow,
+  columns,
+  row,
+}: {
+  seasons: Season[]
+  competitiveWindow: ClubProfile['competitive_window']
+  columns: number
+  row: (season: Season) => ReactNode
+}) {
+  return windowGroups(seasons, competitiveWindow).map(({ heading, seasons: grouped }) => (
+    <tbody key={heading}>
+      <tr>
+        <th scope="rowgroup" colSpan={columns}>
+          {heading}
+        </th>
+      </tr>
+      {grouped.map(row)}
+    </tbody>
+  ))
 }
 
 /** `seasons` in groups, in order, each with its heading: those before the club's competitive
