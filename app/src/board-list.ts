@@ -2,7 +2,7 @@
  * link carries it, and the columns it can be sorted by. What each column's cells show is the
  * board's own. */
 
-import { DEFAULT_VALUATION } from './assumptions.ts'
+import { type AssumptionsInUse, DEFAULT_VALUATION } from './assumptions.ts'
 import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
 import { valuationOf } from './hitter-valuation.ts'
@@ -52,6 +52,10 @@ export interface ValueColumn extends Column {
   /** The hitter's valuation, if they have a contract. */
   valuation: (hitter: Hitter) => Valuation | undefined
 }
+
+/** What the board values hitters at: the assumptions the valuation reads, and payroll room, in
+ * dollars, which the payroll-fit filter reads. */
+export type BoardAssumptions = Pick<AssumptionsInUse, 'valuation' | 'payrollRoom'>
 
 // The counts a projection and a season line both have. A season line also has G.
 const STATS = [
@@ -110,12 +114,12 @@ const TEAM_ORDER: Record<BoardTeam['kind'], number> = { team: 0, 'free agent': 1
 /** The board's columns for a snapshot of `latestSeason`: each hitter's name and position;
  * their team, which both views show after their position; Projected WAR (approx.) for the
  * season after, which both views show and the board is ranked by until another column is
- * chosen; the value columns, which both views show after it, valued at the default assumptions;
- * each view's columns; and every column it can be sorted by. */
-export function boardColumns(latestSeason: number) {
+ * chosen; the value columns, which both views show after it, valued at `assumptions`, the
+ * defaults unless they're given; each view's columns; and every column it can be sorted by. */
+export function boardColumns(latestSeason: number, assumptions: ValuationAssumptions = DEFAULT_VALUATION) {
   const projectedSeason = firstProjectedSeason(latestSeason)
   const war = warColumn(projectedSeason)
-  const [surplusValue, breakEvenSalary] = valueColumns(DEFAULT_VALUATION)
+  const [surplusValue, breakEvenSalary] = valueColumns(assumptions)
   const projectionView = [war, surplusValue, breakEvenSalary, ...projectionColumns(projectedSeason)]
   const seasonView = [war, surplusValue, breakEvenSalary, ...seasonColumns(latestSeason)]
   const sortable = [NAME, POSITION, TEAM, ...projectionView, ...seasonView]
@@ -126,6 +130,8 @@ export function boardColumns(latestSeason: number) {
     war,
     projectionView,
     seasonView,
+    /** Each hitter's valuation, if they have a contract. */
+    valuation: surplusValue.valuation,
     // Switching seasons keeps the order, so the board can be sorted by a column the other
     // season shows.
     sortable,
@@ -141,18 +147,20 @@ export const SORTS: ReadonlySet<string> = new Set(boardColumns(0).sortable.map((
  * column they're sorted by, and which way. Unless `search` says otherwise, the hitters are the
  * club's targets, in its `clubPool`, and they're sorted by Projected WAR (approx.), a column's own
  * first way. Shortlist only lists the pinned hitters in that order too, rather than the order
- * they were pinned in. The positional-need filter goes by the club's `clubPool` too. */
+ * they were pinned in. The positional-need filter goes by the club's `clubPool` too. Hitters are
+ * valued at `assumptions`, and the payroll-fit filter goes by its payroll room. */
 export function listHitters(
   snapshot: Snapshot,
   clubPool: Pool,
   search: BoardLink,
+  assumptions: BoardAssumptions,
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
-  const { q = '', position, minAge, maxAge, minPa, need, all, contract, shortlistOnly, shortlist = [] } = search
+  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, shortlistOnly, shortlist = [] } = search
   const needs = new Set(clubPool.positional_needs.map((positionalNeed) => positionalNeed.position))
   const targets = new Set(clubPool.targets)
   const pinnedIds = new Set(shortlist)
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { war, sortColumn } = boardColumns(snapshot.season)
+  const { war, sortColumn, valuation } = boardColumns(snapshot.season, assumptions.valuation)
   const sort = sortColumn(search.sort)
   const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sort.first
   const sign = direction === 'ascending' ? 1 : -1
@@ -163,6 +171,7 @@ export function listHitters(
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
+      (fits === undefined || fitsWithin(costIn2027(valuation(hitter), assumptions.valuation), assumptions.payrollRoom)) &&
       (all === true || targets.has(hitter.mlbam_id)) &&
       (contract === undefined || contractFilter(hitter) === contract) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
@@ -179,6 +188,21 @@ export function listHitters(
     sort,
     direction,
   }
+}
+
+/** What a hitter with `valuation` would cost the club in 2027, if they have a contract: their 2027
+ * salary, or a free agent's break-even salary, which is never less than the minimum salary, since
+ * that's the least they could be paid. */
+function costIn2027(valuation: Valuation | undefined, assumptions: ValuationAssumptions): number | undefined {
+  if (valuation === undefined) return undefined
+  // The valuation horizon starts in 2027.
+  if (valuation.measure === 'surplus value') return valuation.seasons[0]!.salary.dollars
+  return valuation.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valuation.breakEven.dollars
+}
+
+/** Whether `cost` is at most `payrollRoom`. A hitter with no cost has no contract, so nothing fits. */
+function fitsWithin(cost: number | undefined, payrollRoom: number): boolean {
+  return cost !== undefined && cost <= payrollRoom
 }
 
 /** Which of the contract filter's choices lists `hitter`, if either does: none for a hitter with

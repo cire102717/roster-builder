@@ -26,6 +26,10 @@ _Avoid_: hole, gap
 What the club can add to its 2027 payroll. The club profile gives a cited default, and the AGM can change it as an assumption.
 _Avoid_: budget
 
+**Payroll fit**:
+Whether a hitter could be paid within payroll room: their 2027 salary, or a free agent's break-even salary, is at most payroll room. A break-even salary below the minimum salary counts as the minimum, the least they could be paid. A hitter without a contract never fits. Each hitter is checked alone, not the shortlist's total.
+_Avoid_: affordable, budget fit
+
 **Competitive window**:
 The seasons the club expects to contend, as we read its public statements: a judgment recorded in the club profile with the reason for it and the reports it rests on.
 _Avoid_: contention window
@@ -140,7 +144,7 @@ The seasons that surplus value covers: through the end of the contract or of tea
 _Avoid_: control window
 
 **Assumptions**:
-The adjustable inputs that depend on the next CBA: minimum salary, dollars per WAR, salary inflation, arbitration percentages and discount rate, plus the assumed contract length for free agents and the club's payroll room. Each defaults to the expired CBA's last figure or a cited public estimate, or is labeled a judgment.
+The adjustable inputs that depend on the next CBA: minimum salary, dollars per WAR, salary inflation, arbitration percentages and discount rate, plus the assumed contract length for free agents and the club's payroll room. Each defaults to the expired CBA's last figure or a cited public estimate, or is labeled a judgment. The AGM changes them on the board's assumptions panel, within the range each accepts. The link keeps any that differ from the default, and the board and the comparison both say when one does.
 _Avoid_: settings, parameters
 
 ### Projections

@@ -1,14 +1,18 @@
 /**
  * Link reading that every route shares: what a link carries for every route, rather than for
- * one route alone, and what each route's own reading is made of. The shortlist is the shared
- * part: the board pins hitters to it, and the comparison chooses from it, so each reads it here.
+ * one route alone, and what each route's own reading is made of. The shortlist and the
+ * assumptions are the shared part: the board pins hitters to the shortlist, and the comparison
+ * chooses from it, and both value hitters under the assumptions, so each reads them here.
  * The router keeps a link's parameters as text (src/router.tsx).
  */
 
+import { type Assumption, type AssumptionsSearch, acceptedValue, defaultAssumptions } from './assumptions.ts'
+import type { ClubProfile } from './club.ts'
 import type { Snapshot } from './snapshot/snapshot.gen.ts'
 
-/** What a link carries for every route. Each is left out when it's empty. */
-export interface SharedSearch {
+/** What a link carries for every route: the assumptions, each left out while it's at its default,
+ * and the shortlist, left out when it's empty. */
+export interface SharedSearch extends AssumptionsSearch {
   /** The shortlist: the MLBAM IDs of the hitters pinned to it, in the order they were pinned,
    * which a link writes as "shortlist=682928,677800". */
   shortlist?: number[]
@@ -29,18 +33,36 @@ export function asWritten(key: string, value: unknown): string {
 
 /**
  * The shared parameters `link`, a link's parameters, describes, given the snapshot whose
- * hitters it can name. An ID that isn't a whole number, or names no hitter in the snapshot, is
- * dropped, and named once among the values that can't be used. An ID listed twice is pinned
- * once, and an empty item between commas names no one, neither with a notice. An empty value
- * means none. Parameters that aren't shared are left alone.
+ * hitters it can name and the club whose assumptions it sets.
+ * - **The shortlist.** An ID that isn't a whole number, or names no hitter in the snapshot, is
+ *   dropped, and named once among the values that can't be used. An ID listed twice is pinned
+ *   once, and an empty item between commas names no one, neither with a notice. An empty value
+ *   means none.
+ * - **The assumptions.** A value that isn't a number the assumption accepts is named among the
+ *   values that can't be used, and the assumption keeps its default. An empty value means the
+ *   default too.
+ *
+ * Parameters that aren't shared are left alone.
  *
  * A route reads these from its link as it renders, rather than in its validateSearch: what
  * that returns replaces what the link says, so an ID it dropped couldn't be named, and it has
  * no snapshot to check IDs against.
  */
-export function readSharedLink(link: Record<string, unknown>, snapshot: Snapshot): LinkReading<SharedSearch> {
+export function readSharedLink(
+  link: Record<string, unknown>,
+  snapshot: Snapshot,
+  club: ClubProfile,
+): LinkReading<SharedSearch> {
   const { ids: shortlist, ignored } = readIds('shortlist', link.shortlist, namesHitterIn(snapshot))
-  return { search: { shortlist: listOrNone(shortlist) }, ignored }
+  const search: SharedSearch = { shortlist: listOrNone(shortlist) }
+  for (const assumption of Object.values<Assumption>(defaultAssumptions(club))) {
+    const value = link[assumption.param]
+    if (value === undefined || value === '') continue
+    const accepted = acceptedValue(assumption, value)
+    if (accepted !== undefined) search[assumption.param] = accepted
+    else ignored.push(asWritten(assumption.param, value))
+  }
+  return { search, ignored }
 }
 
 /** Whether an ID names a hitter in `snapshot`. */

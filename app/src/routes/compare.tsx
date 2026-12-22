@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import type { BoardLink } from '../board-link.ts'
-import { DEFAULT_VALUATION } from '../assumptions.ts'
+import { assumptionsIn, assumptionsInUse, AT_DEFAULTS, withoutDefaultAssumptions } from '../assumptions.ts'
 import { type ValueColumn, valueColumns } from '../board-list.ts'
 import {
   type ComparisonLink,
@@ -10,6 +10,7 @@ import {
   MOST_COMPARED,
   readComparisonLink,
 } from '../comparison-link.ts'
+import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
 import { ContractDetails, NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
@@ -20,6 +21,7 @@ import { COUNTS_SHOWN, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { listOrNone, readSharedLink } from '../shared-link.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
+import type { ValuationAssumptions } from '../valuation.ts'
 
 export const Route = createFileRoute('/compare')({
   head: () => ({ meta: [{ title: 'Comparison · roster-builder' }] }),
@@ -34,32 +36,40 @@ export const Route = createFileRoute('/compare')({
  * the choice.
  */
 function Comparison() {
-  const { snapshot } = Route.useRouteContext()
+  const { snapshot, club } = Route.useRouteContext()
   // Read from the location, as the board reads its own.
   const link = useLocation({ select: (location) => location.search })
-  const sharedReading = readSharedLink(link, snapshot)
+  const sharedReading = readSharedLink(link, snapshot, club)
   const { shortlist = [] } = sharedReading.search
+  const inUse = assumptionsInUse(club, sharedReading.search)
   const comparisonReading = readComparisonLink(link, snapshot, shortlist)
   const { compare = [] } = comparisonReading.search
   const { notPinned, leftOut } = comparisonReading
   const navigate = Route.useNavigate()
+  const heading = useRef<HTMLHeadingElement>(null)
   const hitterWith = (id: number) => snapshot.hitters.find((hitter) => hitter.mlbam_id === id)!
   const namesOf = (ids: number[]) => LIST.format(ids.map((id) => hitterWith(id).name))
   const pinned = shortlist.map(hitterWith)
   const compared = compare.map(hitterWith)
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const projectionRows = projectionRowsFor(projectedSeason)
+  // What every link from here carries: the shortlist, the choice from it and the assumptions, so the
+  // board and the comparison show the same scenario, and coming back finds the same hitters chosen.
+  const assumptions = withoutDefaultAssumptions(assumptionsIn(sharedReading.search), club)
+  const carried: ComparisonLink = { shortlist: listOrNone(shortlist), compare: listOrNone(compare), ...assumptions }
   // The board, listing only the shortlist.
-  const backToShortlist: BoardLink = { shortlist, shortlistOnly: true }
+  const backToShortlist: BoardLink = { shortlist, shortlistOnly: true, ...carried }
   // Each choice replaces the link, so Back leaves the comparison rather than undoing each one.
   const choose = (hitter: Hitter, chosen: boolean) => {
     const next = chosen ? [...compare, hitter.mlbam_id] : compare.filter((id) => id !== hitter.mlbam_id)
-    const search: ComparisonLink = { shortlist: listOrNone(shortlist), compare: listOrNone(next) }
-    navigate({ search, replace: true })
+    navigate({ search: { ...carried, compare: listOrNone(next) }, replace: true })
   }
   return (
     <main>
-      <h1>Comparison</h1>
+      {/* Focus comes here when what had it goes, as the reset does. */}
+      <h1 ref={heading} tabIndex={-1}>
+        Comparison
+      </h1>
       {pinned.length > 0 && (
         <p>
           <Link to="/" search={backToShortlist}>
@@ -84,6 +94,14 @@ function Comparison() {
             : []),
         ]}
       />
+      <ChangedAssumptions
+        changed={inUse.changed}
+        onReset={() => {
+          // Only the assumptions: the shortlist and the choice from it stay.
+          navigate({ search: { ...carried, ...AT_DEFAULTS }, replace: true })
+          heading.current?.focus()
+        }}
+      />
       {pinned.length > 0 && (
         <fieldset className="flex-wrap">
           <legend>Choose two to four hitters from the shortlist</legend>
@@ -101,7 +119,7 @@ function Comparison() {
         </fieldset>
       )}
       <p role="status">
-        <NextStep pinned={shortlist} chosen={compared.length} />
+        <NextStep pinned={shortlist} chosen={compared.length} board={carried} />
       </p>
       {compared.length >= FEWEST_COMPARED && (
         <>
@@ -120,7 +138,7 @@ function Comparison() {
             <tbody>
               {projectionRows.beforeValue.map((row) => projectionRow(row, compared, projectedSeason))}
               {/* Each hitter's value comes right after Projected WAR (approx.), as on the board. */}
-              <ValueRows hitters={compared} />
+              <ValueRows hitters={compared} assumptions={inUse.valuation} />
               {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
             </tbody>
           </table>
@@ -134,15 +152,17 @@ function Comparison() {
 
 /**
  * What the AGM needs to do before the comparison can be drawn, with `pinned` on the shortlist and `chosen` hitters
- * chosen from it: pin some on the board, or choose some here. Nothing, once two are chosen.
+ * chosen from it: pin some on `board`, the whole board's link, or choose some here. Nothing, once two are chosen.
  */
-function NextStep({ pinned, chosen }: { pinned: number[]; chosen: number }) {
-  // The whole board, where more can be pinned, rather than the shortlist alone.
-  const board: BoardLink = { shortlist: listOrNone(pinned) }
+function NextStep({ pinned, chosen, board }: { pinned: number[]; chosen: number; board: BoardLink }) {
   if (pinned.length === 0) {
     return (
       <>
-        No hitters are pinned to the shortlist. Pin them on <Link to="/">the board</Link>, then choose two to four here.
+        No hitters are pinned to the shortlist. Pin them on{' '}
+        <Link to="/" search={board}>
+          the board
+        </Link>
+        , then choose two to four here.
       </>
     )
   }
@@ -229,11 +249,11 @@ function projectionRow([label, value]: ProjectionRow, hitters: Hitter[], project
   )
 }
 
-/** Each hitter's value, in the board's two value columns, read as the board reads them: surplus value, or a free
- * agent's break-even salary. A hitter with no contract has one cell across both rows, rather than a blank or a zero
- * in each. */
-function ValueRows({ hitters }: { hitters: Hitter[] }) {
-  return valueColumns(DEFAULT_VALUATION).map((column) => (
+/** Each hitter's value at `assumptions`, in the board's two value columns, read as the board reads them: surplus
+ * value, or a free agent's break-even salary. A hitter with no contract has one cell across both rows, rather than a
+ * blank or a zero in each. */
+function ValueRows({ hitters, assumptions }: { hitters: Hitter[]; assumptions: ValuationAssumptions }) {
+  return valueColumns(assumptions).map((column) => (
     <tr key={column.id}>
       <th scope="row">{column.label}</th>
       {hitters.map((hitter) => valueCell(column, hitter))}
