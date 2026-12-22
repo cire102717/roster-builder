@@ -124,6 +124,8 @@ export function boardColumns(latestSeason: number) {
     position: POSITION,
     team: TEAM,
     war,
+    surplusValue,
+    breakEvenSalary,
     projectionView,
     seasonView,
     // Switching seasons keeps the order, so the board can be sorted by a column the other

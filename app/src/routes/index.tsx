@@ -16,17 +16,17 @@ import type { ComparisonLink } from '../comparison-link.ts'
 import { Citation } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
+import { measureText } from '../components/measure-text.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, dollars, medianOfTenths, seasonRange, whole } from '../format.ts'
+import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
-import type { Valuation } from '../valuation.ts'
 
 export const Route = createFileRoute('/')({
   // Only the board's own view. What this returns replaces what the link says, so the shortlist
@@ -597,25 +597,6 @@ function bodyCell(column: NumberColumn | ValueColumn, hitter: Hitter): ReactNode
     </td>
   )
 }
-
-/** What a value column shows for a hitter with `valuation`: their surplus value, or a free agent's
- * break-even salary a year, said plainly when it's below the minimum salary, so it's never read
- * as an offer. The column for the measure they don't have shows a dash, which a screen reader
- * reads as None. */
-function measureText(kind: ValueColumn['kind'], valuation: Valuation): ReactNode {
-  if (kind === 'surplus value') return valuation.measure === 'surplus value' ? dollars(valuation.surplusValue) : NONE
-  if (valuation.measure !== 'break-even salary') return NONE
-  return valuation.breakEven === 'below the minimum salary'
-    ? 'Below the minimum salary'
-    : `Up to ${dollars(valuation.breakEven.dollars)} a year`
-}
-
-const NONE = (
-  <>
-    <span aria-hidden="true">—</span>
-    <span className="sr-only">None</span>
-  </>
-)
 
 /** What `hitter`'s cell in a view's `column` shows: Projected WAR (approx.) to one decimal,
  * the reliability badged when it's low, wOBA as baseball writes it, and every other number
