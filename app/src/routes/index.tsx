@@ -32,7 +32,7 @@ import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.ts'
+import { baseballDecimal, medianOfTenths, seasonSpan, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { POSITIONS } from '../positions.ts'
 import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
@@ -529,7 +529,7 @@ function ClubSituation({
             </dd>
             <dt>Competitive window</dt>
             <dd>
-              {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+              {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
               public statements. {competitiveWindow.reason} Sources: <Citations sources={competitiveWindow.sources} />.
             </dd>
           </dl>

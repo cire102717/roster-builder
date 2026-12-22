@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import type { Pool } from '../src/club.ts'
+import type { ClubProfile, Pool } from '../src/club.ts'
 import { DEFAULT_VALUATION } from '../src/assumptions.ts'
 import { valuationOf } from '../src/hitter-valuation.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
@@ -220,6 +220,25 @@ test("the board shows the club's competitive window as our reading of its public
   expect(within(situation).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
     'https://rivervalley.example/otters-ace',
   )
+})
+
+// The fake club, with a competitive window of one season. A club profile may have one: it's only
+// rejected when it ends before it starts.
+const ONE_SEASON_WINDOW: ClubProfile = {
+  ...FAKE_CLUB,
+  competitive_window: {
+    ...FAKE_CLUB.competitive_window,
+    first_season: 2028,
+    last_season: 2028,
+    reason: 'Its best young hitters reach the majors in 2028, and its ace is signed only through 2028.',
+  },
+}
+
+test('the board names a competitive window of one season as that season alone, rather than a span of it', async () => {
+  await openBoardFor(ONE_SEASON_WINDOW, SAMPLE)
+  const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+
+  expect(termsOf(situation)['Competitive window']).toMatch(/^2028, our reading of the club's public statements\. /)
 })
 
 test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
@@ -786,6 +805,9 @@ const totalRow = (surplusValue: string) => ({
 })
 // A heading over a group of the breakdown's seasons, which spans every column.
 const groupRow = (heading: string) => ({ Season: heading, 'Market value': heading, Salary: heading, [SURPLUS]: heading })
+// The headings over the breakdown's groups of seasons, as they head their groups of rows.
+const groupHeadings = (table: HTMLElement) =>
+  [...table.querySelectorAll('th[scope="rowgroup"]')].map((heading) => heading.textContent)
 // The fake club's competitive window is 2028–31.
 const BEFORE_WINDOW = groupRow('Before the competitive window')
 const IN_WINDOW = groupRow('In the competitive window, 2028–31')
@@ -846,9 +868,21 @@ test("the surplus breakdown heads the seasons in the club's competitive window, 
     'Total',
   ])
   // Each heads its group of rows for assistive technology.
-  expect([...table.querySelectorAll('th[scope="rowgroup"]')].map((heading) => heading.textContent)).toEqual([
+  expect(groupHeadings(table)).toEqual([
     'Before the competitive window',
     'In the competitive window, 2028–31',
+    'After the competitive window',
+  ])
+})
+
+test('the surplus breakdown heads a competitive window of one season with that season alone, rather than a span of it', async () => {
+  // Team control through 2032 puts 2027 before the one-season window, and 2029–32 after it.
+  await openBoardFor(ONE_SEASON_WINDOW, abramsUnder(teamControl('SEA', 2032)))
+  const table = within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' })
+
+  expect(groupHeadings(table)).toEqual([
+    'Before the competitive window',
+    'In the competitive window, 2028',
     'After the competitive window',
   ])
 })
@@ -903,6 +937,13 @@ test('a contract longer than the valuation horizon says the breakdown stops at s
   )
   expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' })).at(-2)?.Season).toBe('2032')
   expect(within(breakdown).queryByRole('list', { name: 'Options' })).toBeNull()
+})
+
+test('the surplus breakdown names a valuation horizon of one season as that season alone, rather than a span of it', async () => {
+  // Guaranteed for 2027 only, with no options, so the contract ends with the horizon's first season.
+  await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027], dollars: 20_000_000 })))
+
+  expect(within(cardBreakdown()).getByText(/^Valued /).textContent).toBe('Valued 2027, through the end of the contract')
 })
 
 test("under the seasons it covers, the surplus breakdown says the hitter's team would want about their surplus value back in a trade, which a free agent's break-even salary doesn't", async () => {
@@ -1827,16 +1868,24 @@ async function openBoard(snapshot: Snapshot, pool: Pool = everyoneTargeted(snaps
   return board
 }
 
-/** Renders the app at `path`, a link to the board, with the club's `pool`, every hitter in
- * `snapshot` unless it's given, and returns the board, by its caption, and the page's URL as it
- * stands. */
+/** Renders the app at the board's URL for `club` rather than the fake club, with every hitter in
+ * `snapshot` targeted, and returns the board. */
+async function openBoardFor(club: ClubProfile, snapshot: Snapshot) {
+  const { board } = await openBoardAt('/', snapshot, undefined, undefined, club)
+  return board
+}
+
+/** Renders the app at `path`, a link to the board, for `club`, the fake club unless it's given,
+ * with the club's `pool`, every hitter in `snapshot` unless it's given, and returns the board, by
+ * its caption, and the page's URL as it stands. */
 async function openBoardAt(
   path: string,
   snapshot: Snapshot,
   pool: Pool = everyoneTargeted(snapshot),
   caption = `Hitters, ${snapshot.season + 1} projection`,
+  club: ClubProfile = FAKE_CLUB,
 ) {
-  const { url } = renderRoute(path, snapshot, FAKE_CLUB, pool)
+  const { url } = renderRoute(path, snapshot, club, pool)
   return { board: await screen.findByRole('table', { name: caption }), url }
 }
 

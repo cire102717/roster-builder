@@ -33,15 +33,10 @@ export function years(value: number): string {
 /** Lists items as a sentence does: "C, 1B, and DH". */
 export const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
 
-/** Two seasons as baseball writes a span of them: 2023–25. */
-export function seasonRange(first: number, last: number): string {
-  return `${first}–${String(last % 100).padStart(2, '0')}`
-}
-
 /** Seasons from `first` to `last` as a page names them: one season as itself, 2027, or more as
- * a span, 2023–25. */
+ * baseball writes a span of them, 2023–25. */
 export function seasonSpan(first: number, last: number): string {
-  return first === last ? String(first) : seasonRange(first, last)
+  return first === last ? String(first) : `${first}–${String(last % 100).padStart(2, '0')}`
 }
 
 const ORDINALS = new Intl.PluralRules('en-US', { type: 'ordinal' })
