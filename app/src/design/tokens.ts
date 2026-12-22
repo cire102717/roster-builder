@@ -25,7 +25,11 @@ const NEUTRAL = [
   { name: 'border', value: '#D4D4D8', use: 'Rules between rows. Decorative, so it has no contrast minimum' },
   { name: 'input', value: '#71717A', use: 'The edges of controls, such as radio buttons' },
   { name: 'caution', value: '#FEF3C7', use: 'Badges that warn, such as low reliability' },
-  { name: 'caution-foreground', value: '#78350F', use: 'Text on caution' },
+  {
+    name: 'caution-foreground',
+    value: '#78350F',
+    use: "Text on caution, and printed, where caution's fill is left off, the outline round it",
+  },
 ] as const
 
 /** The tokens the club's colors fill, and which of the club profile's colors each takes. */
@@ -35,7 +39,7 @@ const CLUB = [
   {
     name: 'club-accent',
     from: 'accent',
-    use: 'The stripe under the header, and the one beside the changed assumptions',
+    use: 'The stripe under the header, and the one beside the changed assumptions, on screen and printed',
   },
   {
     name: 'primary',
@@ -131,13 +135,18 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('primary-foreground', 'primary', 'text'),
     pair('club-foreground', 'club', 'text'),
     pair('caution-foreground', 'caution', 'text'),
+    // A printout leaves the caution fill off, so a badge's text and outline, and the link
+    // notice's, sit on the paper.
+    pair('caution-foreground', 'background', 'text'),
     // A pressed toggle, such as a pinned hitter's pin, is filled with the text color.
     pair('background', 'foreground', 'text'),
     pair('ring', 'background', 'non-text'),
     // The board's sort buttons sit in table headers.
     pair('ring', 'muted', 'non-text'),
-    // The stripe that marks the changed assumptions, on their quiet surface.
+    // The stripe that marks the changed assumptions, on their quiet surface, and printed, where
+    // the surface is left off, on the paper.
     pair('club-accent', 'muted', 'non-text'),
+    pair('club-accent', 'background', 'non-text'),
     pair('input', 'background', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
     // A percentile bar's fill and its marker's ring. The fill covers the track, which is

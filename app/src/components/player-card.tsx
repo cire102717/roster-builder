@@ -45,7 +45,11 @@ export function PlayerCard({
   // The longest bar is the hitter's best season, or one win if none reaches it.
   const scale = Math.max(1, ...hitter.projection.seasons.map(({ war }) => war))
   return (
-    <section aria-label="Player card" className="rounded-lg border p-4 [&_td]:px-2 [&_th]:px-2">
+    // Printed, it has no box around it, which a page would cut through.
+    <section
+      aria-label="Player card"
+      className="print-card rounded-lg border p-4 print:border-0 print:p-0 [&_td]:px-2 [&_th]:px-2"
+    >
       <h2 className="mt-0">{hitter.name}</h2>
       <p className="type-small text-muted-foreground">
         {hitter.position} · age {projected?.age} in {projectedSeason} · reliability{' '}
@@ -232,8 +236,9 @@ function PercentileBar({ percentile }: { percentile: number }) {
   return (
     // The bar is as tall as the marker, so the row makes room for it and markers in neighboring
     // rows never overlap. The margins leave room for the marker, which is centered on the fill's
-    // end, at 0 or 100.
-    <span aria-hidden="true" className="mx-4 inline-flex h-8 w-32 items-center align-middle">
+    // end, at 0 or 100. It's data, so it prints with its colors, which a printout leaves off
+    // other backgrounds.
+    <span aria-hidden="true" className="mx-4 inline-flex h-8 w-32 items-center align-middle print:[print-color-adjust:exact]">
       <span className="h-2 w-full rounded-full bg-muted">
         <span
           className="relative block h-full rounded-full"

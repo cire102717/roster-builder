@@ -32,7 +32,7 @@ export function AssumptionsPanel({
 }) {
   const all = Object.values<AssumptionInUse>(assumptions)
   return (
-    <details className="mb-4">
+    <details className="mb-4 print:hidden">
       <summary ref={summaryRef} className="type-small w-fit cursor-pointer font-medium">
         Assumptions
       </summary>

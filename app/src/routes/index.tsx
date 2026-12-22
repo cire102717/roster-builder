@@ -196,7 +196,8 @@ function Board() {
     </th>
   )
   return (
-    <main>
+    // Printed, the board goes across the page, and the player card on pages of its own (styles.css).
+    <main className="print-board">
       <h1>Acquisition board</h1>
       <LinkNotice page="board" ignored={ignored} />
       <ChangedAssumptions changed={inUse.changed} onReset={resetAssumptions} />
@@ -213,7 +214,7 @@ function Board() {
           summaryRef={assumptionsSummary}
         />
       </ClubSituation>
-      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 print:hidden">
         <label className={FILTER_LABEL}>
           Search by name
           <input
@@ -265,7 +266,7 @@ function Board() {
           Shortlist only ({shortlist.length} pinned)
         </label>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
         <fieldset className="mb-0 flex-wrap">
           <legend>Position</legend>
           {[undefined, ...POSITIONS].map((option) => (
@@ -294,7 +295,7 @@ function Board() {
       {/* The last filter, Clear filters and the link to the comparison share the line with whose
           lines are shown, which has room for them on a laptop, so the board's header row stays
           where it was. Clear filters comes after every filter, and the skip link after it. */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
         <fieldset className="mb-0 flex-wrap">
           <legend>Contract</legend>
           {[undefined, ...CONTRACT_FILTERS].map((option) => (
@@ -367,17 +368,25 @@ function Board() {
         Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
         sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
       </p>
+      {/* A printout leaves the filters out, so it says what they're set to instead. */}
+      <p className="hidden type-small text-muted-foreground print:block">
+        {listing(search, snapshot.season, shownInUse(inUse.assumptions.payrollRoom))}
+      </p>
       {/* Side by side on a wide screen, where the player card sets the height and the board
-          scrolls within it, so the two end on one line. On a narrow one, the card goes under. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="relative lg:min-h-96">
+          scrolls within it, so the two end on one line. On a narrow one, the card goes under. Printed, the
+          card follows the whole board, which doesn't scroll. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
+        <div className="relative lg:min-h-96 print:static print:min-h-0">
           {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
               on screen as the board scrolls (WCAG 2.2, 2.4.11). */}
           <div
             ref={keepFocusClearOfPinned}
-            className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none"
+            className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none print:static print:max-h-none print:overflow-visible print:border-0"
           >
-            <table className="w-full">
+            {/* Printed, it fits across the page in smaller type, with its cells closer together and
+                free to wrap, though a hitter's name never does, and nothing stays on screen as it
+                scrolls. */}
+            <table className="w-full print:type-print-table print:[&_td]:px-1 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-1">
               <caption>
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
               </caption>
@@ -389,14 +398,14 @@ function Board() {
                   {header(name, 'sticky top-0 left-0 z-20 pr-1 text-left')}
                   {/* Named for assistive technology. The pins under it are named for what they do,
                       so the column is no wider than they are, and wOBA still shows on a laptop. */}
-                  <th scope="col" className="sticky top-0 z-10 px-0.5">
+                  <th scope="col" className="sticky top-0 z-10 px-0.5 print:hidden">
                     <span className="sr-only">Shortlist</span>
                   </th>
                   {header(positionColumn, 'sticky top-0 z-10')}
                   {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
                     // Wide enough that the long Projected WAR (approx.) header takes two lines.
-                    header(column, column === war ? 'sticky top-0 z-10 min-w-36' : 'sticky top-0 z-10'),
+                    header(column, column === war ? 'sticky top-0 z-10 min-w-36 print:min-w-0' : 'sticky top-0 z-10'),
                   )}
                 </tr>
               </thead>
@@ -408,9 +417,10 @@ function Board() {
                   <tr
                     key={hitter.mlbam_id}
                     onClick={() => setChosen(hitter.mlbam_id)}
+                    // Printed, their row reads like the rest: on paper it has no fill.
                     className={
                       hitter === current
-                        ? 'cursor-pointer bg-primary text-primary-foreground'
+                        ? 'cursor-pointer bg-primary text-primary-foreground print:bg-background print:text-foreground'
                         : 'cursor-pointer bg-background'
                     }
                   >
@@ -427,7 +437,7 @@ function Board() {
                         {hitter.name}
                       </button>
                     </th>
-                    <td className="px-0.5">
+                    <td className="px-0.5 print:hidden">
                       {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
                           right after their name. */}
                       <PinButton
@@ -483,8 +493,9 @@ function ClubSituation({
   return (
     <section aria-labelledby="club-situation" className="mb-4">
       <h2 id="club-situation">Where the {club.name} stand</h2>
-      {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen. */}
-      <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
+      {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen, and
+          on the page printed, so they start on the first page. */}
+      <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)] print:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
         <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
         {/* The panel goes under the payroll room and the competitive window, beside the needs, which
             are taller, so closed it doesn't push the board's hitters down. */}
@@ -583,6 +594,50 @@ const FILTER_LABEL = 'flex flex-col gap-1 type-small font-medium'
 const CONTRACT_FILTER_LABELS: Record<ContractFilter, string> = {
   'free-agent': 'Free agent',
   'under-contract': 'Under contract',
+}
+
+/** Which hitters the board lists, for a printout, which leaves out the filters that choose them:
+ * the pool or all hitters, then each filter set, or that none is. */
+function listing(link: BoardLink, latestSeason: number, payrollRoom: string): string {
+  const facts = { latestSeason, projectedSeason: firstProjectedSeason(latestSeason), payrollRoom }
+  const filters = Object.values(LISTED_FILTERS)
+    .map((phrase) => phrase(link, facts))
+    .filter((filter) => filter !== undefined)
+  const listed = link.all ? 'all hitters' : 'the pool'
+  return filters.length === 0
+    ? `Listing ${listed}, with no filters.`
+    : `Listing ${listed}, filtered to: ${filters.join('; ')}.`
+}
+
+/**
+ * How a printout names each filter while it's set, in the order a reader would weigh them, and
+ * nothing while it's off. Each filter has one, or the typecheck fails, so none drops out of a
+ * printout. All hitters isn't among them: it says which hitters the rest filter. The two ages
+ * read as one range when both are set.
+ */
+const LISTED_FILTERS: Record<
+  Exclude<(typeof FILTERS)[number], 'all'>,
+  (link: BoardLink, facts: { latestSeason: number; projectedSeason: number; payrollRoom: string }) => string | undefined
+> = {
+  position: ({ position }) => position,
+  need: ({ need }) => (need ? 'at a positional need' : undefined),
+  minAge: ({ minAge, maxAge }, { projectedSeason }) => {
+    if (minAge === undefined) return undefined
+    return maxAge === undefined ? `age ${minAge} or older in ${projectedSeason}` : `ages ${minAge} to ${maxAge} in ${projectedSeason}`
+  },
+  maxAge: ({ minAge, maxAge }, { projectedSeason }) =>
+    maxAge === undefined || minAge !== undefined ? undefined : `age ${maxAge} or younger in ${projectedSeason}`,
+  minPa: ({ minPa }, { latestSeason }) => (minPa === undefined ? undefined : `at least ${minPa} PA in ${latestSeason}`),
+  contract: ({ contract }) => (contract ? LISTED_CONTRACTS[contract] : undefined),
+  fits: ({ fits }, { payrollRoom }) => (fits ? `fits payroll room (${payrollRoom})` : undefined),
+  shortlistOnly: ({ shortlistOnly }) => (shortlistOnly ? 'the shortlist' : undefined),
+  q: ({ q }) => (q ? `names matching "${q}"` : undefined),
+}
+
+/** How a printout names the hitters each of the contract filter's choices lists. */
+const LISTED_CONTRACTS: Record<ContractFilter, string> = {
+  'free-agent': 'free agents',
+  'under-contract': 'hitters under contract',
 }
 
 /** A box for a filter that takes a whole number, empty while the filter is off. */

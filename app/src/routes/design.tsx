@@ -79,8 +79,9 @@ function Design() {
       <section aria-labelledby="type">
         <h2 id="type">Type scale</h2>
         <p>
-          One typeface, the reader's system font, at six sizes. Each role has a utility, and the page's elements take
-          theirs from it. Numbers in tables use tabular figures, so columns line up.
+          One typeface, the reader's system font, at six sizes, and a seventh for the board printed. Each role has a
+          utility, and the page's elements take theirs from it. Numbers in tables use tabular figures, so columns line
+          up.
         </p>
         <ul aria-labelledby="type" className="list-none pl-0">
           {TYPE_SCALE.map(({ role, utility }) => (
