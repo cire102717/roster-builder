@@ -246,8 +246,10 @@ function ValueRows({ hitters, latestSeason }: { hitters: Hitter[]; latestSeason:
 function valueCell(column: ValueColumn, hitter: Hitter): ReactNode {
   const valuation = column.valuation(hitter)
   if (valuation === undefined) {
+    // At the top of its cell, level with the first row's label. Centered, it would sit where the
+    // second row overlaps the cell, and axe couldn't prove its contrast.
     return column.kind === 'surplus value' ? (
-      <td key={hitter.mlbam_id} rowSpan={2}>
+      <td key={hitter.mlbam_id} rowSpan={2} className="align-top">
         {NO_CONTRACT}
       </td>
     ) : null
