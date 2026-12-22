@@ -5,7 +5,7 @@
 import { type AssumptionsInUse, DEFAULT_VALUATION } from './assumptions.ts'
 import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
-import { costIn2027, valuationOf } from './hitter-valuation.ts'
+import { type CostIn2027, costIn2027, valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { years } from './format.ts'
 import { firstProjectedSeason } from './marcel.ts'
@@ -192,8 +192,8 @@ export function listHitters(
 }
 
 /** Whether `cost` is at most `payrollRoom`. A hitter with no 2027 cost has no 2027 salary to fit. */
-function fitsWithin(cost: number | undefined, payrollRoom: number): boolean {
-  return cost !== undefined && cost <= payrollRoom
+function fitsWithin(cost: CostIn2027 | undefined, payrollRoom: number): boolean {
+  return cost !== undefined && cost.dollars <= payrollRoom
 }
 
 /** Which of the contract filter's choices lists `hitter`, if either does: none for a hitter with
