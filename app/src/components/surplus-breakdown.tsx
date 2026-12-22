@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react'
-import { DEFAULT_VALUATION } from '../assumptions.ts'
 import type { ClubProfile } from '../club.ts'
 import { dollars, seasonRange, years } from '../format.ts'
 import { valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import { leaves, type OptionDecision, type Valuation, type ValuedSeason } from '../valuation.ts'
+import {
+  leaves,
+  type OptionDecision,
+  type Valuation,
+  type ValuationAssumptions,
+  type ValuedSeason,
+} from '../valuation.ts'
 import { salaryRule, statusName } from '../valuation-text.ts'
 import { Citations } from './contract-details.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /**
  * The surplus breakdown: how a hitter's surplus value adds up, season by season through the
- * valuation horizon, at the default assumptions. Each season shows its market value with the
+ * valuation horizon, at the assumptions in use. Each season shows its market value with the
  * Projected WAR (approx.) behind it, its salary with the basis it rests on, and its surplus in
  * 2027's dollars, which add up to the total, then in its own.
  *
@@ -28,12 +33,14 @@ import { Badge } from './ui/badge.tsx'
  */
 export function SurplusBreakdown({
   hitter,
+  assumptions,
   competitiveWindow,
 }: {
   hitter: Hitter
+  assumptions: ValuationAssumptions
   competitiveWindow: ClubProfile['competitive_window']
 }) {
-  const valuation = valuationOf(hitter, DEFAULT_VALUATION)
+  const valuation = valuationOf(hitter, assumptions)
   if (valuation === undefined) return null
   if (valuation.measure === 'break-even salary') {
     return <BreakEvenBreakdown valuation={valuation} competitiveWindow={competitiveWindow} />

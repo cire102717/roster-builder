@@ -4,6 +4,7 @@
  * parameters as text (src/router.tsx); this reads the board's.
  */
 
+import type { ComparisonSearch } from './comparison-link.ts'
 import { isPosition, type Position } from './positions.ts'
 import { asWritten, type LinkReading, type SharedSearch, wholeNumber } from './shared-link.ts'
 
@@ -40,6 +41,8 @@ export interface BoardSearch {
   minPa?: number
   /** Only hitters at one of the club's positional needs. */
   need?: true
+  /** Only hitters whose 2027 salary, or a free agent's break-even salary, fits within payroll room. */
+  fits?: true
   /** Every hitter, rather than only the pool's: the club's targets. */
   all?: true
   /** Only the free agents, or only the hitters under contract. */
@@ -55,8 +58,10 @@ export interface BoardSearch {
   view?: View
 }
 
-/** Everything the board's link carries: its own view, and the shortlist every route shares. */
-export type BoardLink = BoardSearch & SharedSearch
+/** Everything the board's link carries: its own view; the shortlist and the assumptions every
+ * route shares; and the comparison's choice from the shortlist, which the board keeps for the
+ * way back to the comparison. */
+export type BoardLink = BoardSearch & SharedSearch & ComparisonSearch
 
 /** The parameters that narrow the board, which Clear filters resets. The shortlist itself isn't
  * one: clearing turns Shortlist only off and leaves the pins. */
@@ -67,6 +72,7 @@ export const FILTERS = [
   'maxAge',
   'minPa',
   'need',
+  'fits',
   'all',
   'contract',
   'shortlistOnly',
@@ -86,6 +92,7 @@ const PARAMS: {
   maxAge: (value) => wholeNumber(value) ?? INVALID,
   minPa: (value) => wholeNumber(value) ?? INVALID,
   need: (value) => on(value) ?? INVALID,
+  fits: (value) => on(value) ?? INVALID,
   all: (value) => on(value) ?? INVALID,
   contract: (value) => CONTRACT_FILTERS.find((filter) => filter === value) ?? INVALID,
   shortlistOnly: (value) => on(value) ?? INVALID,

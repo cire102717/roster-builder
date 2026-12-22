@@ -419,12 +419,15 @@ test("the methodology page gives payroll room's default from the club profile as
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
 
-  expect(rowsOf(defaults)).toContainEqual({
-    Assumption: 'Payroll room for 2027',
-    Default: '$42.5M',
-    Source: 'Judgment, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
-    Why: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
-  })
+  // Each row's accepted range has a test of its own.
+  expect(rowsOf(defaults)).toContainEqual(
+    expect.objectContaining({
+      Assumption: 'Payroll room for 2027',
+      Default: '$42.5M',
+      Source: 'Judgment, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
+      Why: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
+    }),
+  )
   expect(within(defaults).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
     'https://gazette.example/otters-room',
   )
@@ -434,12 +437,14 @@ test("the methodology page gives the minimum salary's default as the expired CBA
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
 
-  expect(rowsOf(defaults)).toContainEqual({
-    Assumption: 'Minimum salary',
-    Default: '$780,000',
-    Source: 'MLB, MLBPA agree to new CBA; season to start April 7 (MLB.com, March 11, 2022)',
-    Why: expect.stringMatching(/\w/),
-  })
+  expect(rowsOf(defaults)).toContainEqual(
+    expect.objectContaining({
+      Assumption: 'Minimum salary',
+      Default: '$780,000',
+      Source: 'MLB, MLBPA agree to new CBA; season to start April 7 (MLB.com, March 11, 2022)',
+      Why: expect.stringMatching(/\w/),
+    }),
+  )
   expect(
     within(defaults).getByRole('link', { name: 'MLB, MLBPA agree to new CBA; season to start April 7' }).getAttribute('href'),
   ).toBe('https://www.mlb.com/news/mlb-mlbpa-agree-to-cba')
@@ -452,8 +457,13 @@ test('the methodology page gives the defaults for dollars per Projected WAR (app
 
   expect(rowsOf(defaults)).toEqual(
     expect.arrayContaining([
-      { Assumption: 'Dollars per Projected WAR (approx.)', Default: '$11.23M', Source: study, Why: expect.stringMatching(/\w/) },
-      { Assumption: 'Salary inflation', Default: '5% a year', Source: study, Why: expect.stringMatching(/\w/) },
+      expect.objectContaining({
+        Assumption: 'Dollars per Projected WAR (approx.)',
+        Default: '$11.23M',
+        Source: study,
+        Why: expect.stringMatching(/\w/),
+      }),
+      expect.objectContaining({ Assumption: 'Salary inflation', Default: '5% a year', Source: study, Why: expect.stringMatching(/\w/) }),
     ]),
   )
   for (const link of within(defaults).getAllByRole('link', { name: /^What Are Teams Paying For A Win/ })) {
@@ -463,7 +473,28 @@ test('the methodology page gives the defaults for dollars per Projected WAR (app
   }
 })
 
-test('the methodology page lists every assumption with a default, a source or a judgment label, and a reason', async () => {
+test("the methodology page gives the values each assumption accepts, on the board's panel and in a link", async () => {
+  await openMethodology(SAMPLE)
+  const rows = rowsOf(screen.getByRole('table', { name: 'Default assumptions' }))
+
+  expect(rows.map((row) => [row.Assumption, row['Accepted range']])).toEqual([
+    ['Minimum salary', '$100,000–$5.0M'],
+    ['Dollars per Projected WAR (approx.)', '$1.0M–$50.0M'],
+    ['Salary inflation', '0–20% a year'],
+    ['Arbitration year 1', '0–100% of market value'],
+    ['Arbitration year 2', '0–100% of market value'],
+    ['Arbitration year 3', '0–100% of market value'],
+    ['Discount rate', '0–20% a year'],
+    ['Free-agent contract length', '1–6 whole years'],
+    ['Payroll room for 2027', '$0–$500.0M'],
+  ])
+  expect(screen.getByRole('region', { name: 'Default assumptions' }).textContent).toContain(
+    "The board's assumptions panel changes any of them, within the range it accepts, and the link keeps the " +
+      'change. A link with a value outside it falls back to the default, with a notice.',
+  )
+})
+
+test('the methodology page lists every assumption with a default, a source or a judgment label, a reason and an accepted range', async () => {
   await openMethodology(SAMPLE)
   const rows = rowsOf(screen.getByRole('table', { name: 'Default assumptions' }))
 
@@ -482,15 +513,15 @@ test('the methodology page lists every assumption with a default, a source or a 
   const why = expect.stringMatching(/\w/)
   expect(rows).toEqual(
     expect.arrayContaining([
-      { Assumption: 'Arbitration year 1', Default: '40% of market value', Source: 'Judgment', Why: why },
-      { Assumption: 'Arbitration year 2', Default: '60% of market value', Source: 'Judgment', Why: why },
-      { Assumption: 'Arbitration year 3', Default: '80% of market value', Source: 'Judgment', Why: why },
-      { Assumption: 'Discount rate', Default: '5% a year', Source: 'Judgment', Why: why },
-      { Assumption: 'Free-agent contract length', Default: '3 years', Source: 'Judgment', Why: why },
+      expect.objectContaining({ Assumption: 'Arbitration year 1', Default: '40% of market value', Source: 'Judgment', Why: why }),
+      expect.objectContaining({ Assumption: 'Arbitration year 2', Default: '60% of market value', Source: 'Judgment', Why: why }),
+      expect.objectContaining({ Assumption: 'Arbitration year 3', Default: '80% of market value', Source: 'Judgment', Why: why }),
+      expect.objectContaining({ Assumption: 'Discount rate', Default: '5% a year', Source: 'Judgment', Why: why }),
+      expect.objectContaining({ Assumption: 'Free-agent contract length', Default: '3 years', Source: 'Judgment', Why: why }),
     ]),
   )
   for (const row of rows) {
-    expect(row).toEqual({ Assumption: expect.any(String), Default: why, Source: why, Why: why })
+    expect(row).toEqual({ Assumption: expect.any(String), Default: why, Source: why, Why: why, 'Accepted range': why })
   }
 })
 

@@ -3,7 +3,13 @@
  * itself knows nothing of the snapshot, so this reads the snapshot for it. */
 
 import type { Hitter } from './snapshot/snapshot.gen.ts'
-import { type ContractOrFreeAgent, type Valuation, type ValuationAssumptions, valuation } from './valuation.ts'
+import {
+  type ContractOrFreeAgent,
+  leaves,
+  type Valuation,
+  type ValuationAssumptions,
+  valuation,
+} from './valuation.ts'
 
 /** `hitter`'s valuation, or none when they have no contract: they aren't any club's target. */
 export function valuationOf(
@@ -12,6 +18,20 @@ export function valuationOf(
 ): Valuation | undefined {
   if (hitter.contract === null) return undefined
   return valuation(hitter.projection.seasons, owed(hitter.contract.terms), assumptions)
+}
+
+/** What a hitter valued as `valued` would cost the club in 2027, at `assumptions`: their 2027
+ * salary, or a free agent's break-even salary, which is never less than the minimum salary, the
+ * least they could be paid. Nothing for a hitter with no contract, or one who doesn't play 2027
+ * under it, after a declined option or an opt-out: there's no 2027 salary to pay them. */
+export function costIn2027(valued: Valuation | undefined, assumptions: ValuationAssumptions): number | undefined {
+  if (valued === undefined) return undefined
+  if (valued.measure === 'surplus value') {
+    // The valuation horizon starts in 2027.
+    const [season] = valued.seasons
+    return leaves(season!.option) ? undefined : season!.salary.dollars
+  }
+  return valued.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valued.breakEven.dollars
 }
 
 /** What a contract's terms say the hitter is owed, as the valuation reads it. */

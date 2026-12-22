@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type Basis, DEFAULT_VALUATION, defaultAssumptions, shownValue } from '../assumptions.ts'
+import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
 import { Citation } from '../components/citation.tsx'
 import { baseballDecimal, dollars, LIST, seasonRange } from '../format.ts'
@@ -109,6 +109,10 @@ function Methodology() {
 
       <section aria-labelledby="assumptions">
         <h2 id="assumptions">Default assumptions</h2>
+        <p>
+          The board's assumptions panel changes any of them, within the range it accepts, and the link keeps the
+          change. A link with a value outside it falls back to the default, with a notice.
+        </p>
         <AssumptionsTable club={club} />
       </section>
 
@@ -307,7 +311,7 @@ function salaryText(salary: Salary): string {
   return salary.basis === 'estimated' ? `${dollars(salary.dollars)}, ${salaryRule(salary)}` : dollars(salary.dollars)
 }
 
-/** Each assumption's default, with where it comes from and why. */
+/** Each assumption's default, with where it comes from and why, and the values it accepts. */
 function AssumptionsTable({ club }: { club: ClubProfile }) {
   return (
     <table>
@@ -318,10 +322,11 @@ function AssumptionsTable({ club }: { club: ClubProfile }) {
           <th scope="col">Default</th>
           <th scope="col">Source</th>
           <th scope="col">Why</th>
+          <th scope="col">Accepted range</th>
         </tr>
       </thead>
       <tbody>
-        {Object.values(defaultAssumptions(club)).map((assumption) => (
+        {Object.values<Assumption>(defaultAssumptions(club)).map((assumption) => (
           <tr key={assumption.label}>
             <th scope="row">{assumption.label}</th>
             <td>{shownValue(assumption)}</td>
@@ -329,6 +334,8 @@ function AssumptionsTable({ club }: { club: ClubProfile }) {
               <BasisOf basis={assumption.basis} />
             </td>
             <td>{assumption.reason}</td>
+            {/* What the board's panel and a link take. */}
+            <td className="whitespace-nowrap">{shownRange(assumption)}</td>
           </tr>
         ))}
       </tbody>

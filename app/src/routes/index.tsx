@@ -1,6 +1,14 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
-import { defaultAssumptions, shownValue } from '../assumptions.ts'
+import {
+  type AssumptionsInUse,
+  assumptionsInUse,
+  AT_DEFAULTS,
+  carriedAssumptions,
+  shownInUse,
+  shownValue,
+  withoutDefaultAssumptions,
+} from '../assumptions.ts'
 import {
   type BoardLink,
   type BoardSearch,
@@ -12,7 +20,9 @@ import {
 } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type ValueColumn } from '../board-list.ts'
 import type { ClubProfile, PositionalNeed } from '../club.ts'
-import type { ComparisonLink } from '../comparison-link.ts'
+import { type ComparisonLink, readComparisonLink } from '../comparison-link.ts'
+import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
+import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
 import { Citation } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
@@ -20,6 +30,7 @@ import { measureText } from '../components/measure-text.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
+import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { baseballDecimal, medianOfTenths, seasonRange, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
@@ -45,12 +56,19 @@ function Board() {
   // keystroke: the search box would lose what was just typed.
   const link = useLocation({ select: (location) => location.search })
   const boardReading = readLink(link, SORTS)
-  const sharedReading = readSharedLink(link, snapshot)
-  const search: BoardLink = { ...boardReading.search, ...sharedReading.search }
-  const ignored = [...boardReading.ignored, ...sharedReading.ignored]
-  const { q = '', position, minAge, maxAge, minPa, need, all, contract, shortlistOnly, view = 'projection' } = search
-  const { shortlist = [] } = search
-  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search)
+  const sharedReading = readSharedLink(link, snapshot, club)
+  // The comparison's choice, which the board only keeps for the way back to it. An ID that names
+  // no hitter is named in the notice, as any value the board can't use is. A hitter chosen who
+  // isn't on the shortlist, or after the first four, is let go without a note: the board isn't
+  // comparing them.
+  const comparisonReading = readComparisonLink(link, snapshot, sharedReading.search.shortlist ?? [])
+  const search: BoardLink = { ...boardReading.search, ...sharedReading.search, ...comparisonReading.search }
+  const ignored = [...boardReading.ignored, ...sharedReading.ignored, ...comparisonReading.ignored]
+  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, shortlistOnly, view = 'projection' } =
+    search
+  const { shortlist = [], compare = [] } = search
+  const inUse = assumptionsInUse(club, search)
+  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search, inUse)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
   // each keystroke.
@@ -58,14 +76,14 @@ function Board() {
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
-    boardColumns(snapshot.season)
+    boardColumns(snapshot.season, inUse.valuation)
   const columns = view === 'projection' ? projectionView : seasonView
   // A link says only what differs from the default view, even when the link it came from
   // spelled a default out.
   const withoutDefaults = ({ sort, order, view: shown, ...filters }: BoardLink): BoardLink => {
     const column = columnFor(sort)
     return {
-      ...filters,
+      ...withoutDefaultAssumptions(filters, club),
       sort: column.id === war.id ? undefined : column.id,
       order: order === ORDER[column.first] ? undefined : order,
       view: shown === 'projection' ? undefined : shown,
@@ -85,19 +103,34 @@ function Board() {
   const pins = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
   const shortlistOnlyBox = useRef<HTMLInputElement>(null)
+  const assumptionsSummary = useRef<HTMLElement>(null)
+  // Every assumption goes back to its default; the filters, the sort and the shortlist stay. Both
+  // resets go off with what they reset, which would drop focus to the page, so it goes to the
+  // panel, where the assumptions are set.
+  const resetAssumptions = () => {
+    update(AT_DEFAULTS)
+    assumptionsSummary.current?.focus()
+  }
   const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
-  // The comparison, choosing from the shortlist.
-  const toComparison: ComparisonLink = { shortlist: listOrNone(shortlist) }
-  // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it. Under
-  // shortlist only, unpinning takes their row away too. If they're on the player card, the next
-  // hitter takes their place there, or the one before if they were last. Returns whether their
-  // row went, and who's on the player card now.
+  // The comparison, choosing from the shortlist, as it was left, and under the same assumptions.
+  const toComparison: ComparisonLink = {
+    shortlist: listOrNone(shortlist),
+    compare: listOrNone(compare),
+    ...carriedAssumptions(search, club),
+  }
+  // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it, and out
+  // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If
+  // they're on the player card, the next hitter takes their place there, or the one before if
+  // they were last. Returns whether their row went, and who's on the player card now.
   const togglePin = (hitter: Hitter) => {
     const wasPinned = isPinned(hitter)
     const nextShortlist = wasPinned
       ? shortlist.filter((id) => id !== hitter.mlbam_id)
       : [...shortlist, hitter.mlbam_id]
-    update({ shortlist: listOrNone(nextShortlist) })
+    update({
+      shortlist: listOrNone(nextShortlist),
+      compare: listOrNone(compare.filter((id) => nextShortlist.includes(id))),
+    })
     const rowGone = wasPinned && shortlistOnly === true
     if (!rowGone || hitter !== current) return { rowGone, onCard: current }
     const index = hitters.indexOf(hitter)
@@ -166,7 +199,20 @@ function Board() {
     <main>
       <h1>Acquisition board</h1>
       <LinkNotice page="board" ignored={ignored} />
-      <ClubSituation club={club} needs={clubPool.positional_needs} projectedSeason={projectedSeason} />
+      <ChangedAssumptions changed={inUse.changed} onReset={resetAssumptions} />
+      <ClubSituation
+        club={club}
+        needs={clubPool.positional_needs}
+        projectedSeason={projectedSeason}
+        payrollRoom={inUse.assumptions.payrollRoom}
+      >
+        <AssumptionsPanel
+          assumptions={inUse.assumptions}
+          onChange={(param, value) => update({ [param]: value })}
+          onReset={resetAssumptions}
+          summaryRef={assumptionsSummary}
+        />
+      </ClubSituation>
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name
@@ -234,6 +280,16 @@ function Board() {
             </label>
           ))}
         </fieldset>
+        {/* Beside the positions, where the line has room on a laptop, so the board's header row
+            stays where it was. */}
+        <label>
+          <input
+            type="checkbox"
+            checked={fits === true}
+            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
+          />{' '}
+          Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
+        </label>
       </div>
       {/* The last filter, Clear filters and the link to the comparison share the line with whose
           lines are shown, which has room for them on a laptop, so the board's header row stays
@@ -398,6 +454,7 @@ function Board() {
             hitter={current}
             snapshot={snapshot}
             club={club}
+            assumptions={inUse.valuation}
             pinned={isPinned(current)}
             onPinClick={pinOnCard(current)}
           />
@@ -407,17 +464,21 @@ function Board() {
   )
 }
 
-/** Where the club stands: its positional needs, its payroll room and its competitive window. */
+/** Where the club stands: its positional needs, its payroll room in use and its competitive
+ * window, with the assumptions panel, its `children`, under them. */
 function ClubSituation({
   club,
   needs,
   projectedSeason,
+  payrollRoom,
+  children,
 }: {
   club: ClubProfile
   needs: PositionalNeed[]
   projectedSeason: number
+  payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
+  children: ReactNode
 }) {
-  const { payrollRoom } = defaultAssumptions(club)
   const competitiveWindow = club.competitive_window
   return (
     <section aria-labelledby="club-situation" className="mb-4">
@@ -425,24 +486,36 @@ function ClubSituation({
       {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen. */}
       <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
         <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
-        <dl>
-          <dt>{payrollRoom.label}</dt>
-          <dd>
-            {shownValue(payrollRoom)}, from <Citation source={payrollRoom.basis.source} />
-          </dd>
-          <dt>Competitive window</dt>
-          <dd>
-            {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
-            public statements. {competitiveWindow.reason} Sources:{' '}
-            {competitiveWindow.sources.map((source, i) => (
-              <Fragment key={source.url}>
-                {i > 0 && '; '}
-                <Citation source={source} />
-              </Fragment>
-            ))}
-            .
-          </dd>
-        </dl>
+        {/* The panel goes under the payroll room and the competitive window, beside the needs, which
+            are taller, so closed it doesn't push the board's hitters down. */}
+        <div>
+          <dl>
+            <dt>{payrollRoom.label}</dt>
+            <dd>
+              {shownInUse(payrollRoom)}
+              {payrollRoom.changed && (
+                <>
+                  {' '}
+                  <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
+                </>
+              )}
+              , from <Citation source={payrollRoom.basis.source} />
+            </dd>
+            <dt>Competitive window</dt>
+            <dd>
+              {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+              public statements. {competitiveWindow.reason} Sources:{' '}
+              {competitiveWindow.sources.map((source, i) => (
+                <Fragment key={source.url}>
+                  {i > 0 && '; '}
+                  <Citation source={source} />
+                </Fragment>
+              ))}
+              .
+            </dd>
+          </dl>
+          {children}
+        </div>
       </div>
     </section>
   )

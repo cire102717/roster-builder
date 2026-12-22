@@ -12,9 +12,8 @@ export interface ProjectedWar {
   war: number
 }
 
-/** The assumptions the valuation reads, as numbers in the units `defaultAssumptions` gives them:
- * dollars, percents and years. All but payroll room. The minimum salary and dollars per WAR are
- * read as 2027's. */
+/** The assumptions the valuation reads, as numbers: dollars, percents and years. All but payroll
+ * room. The minimum salary and dollars per WAR are read as 2027's. */
 export type ValuationAssumptions = Record<
   Exclude<keyof ReturnType<typeof defaultAssumptions>, 'payrollRoom'>,
   number

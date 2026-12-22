@@ -6,6 +6,7 @@ import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { ClubProfile } from '../club.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
+import type { ValuationAssumptions } from '../valuation.ts'
 import { ContractDetails } from './contract-details.tsx'
 import { PinButton } from './pin-button.tsx'
 import { Reliability } from './reliability.tsx'
@@ -22,6 +23,7 @@ export function PlayerCard({
   hitter,
   snapshot,
   club,
+  assumptions,
   pinned,
   onPinClick,
 }: {
@@ -29,6 +31,8 @@ export function PlayerCard({
   snapshot: Snapshot
   /** The club the board is prepared for, whose competitive window the surplus breakdown marks. */
   club: ClubProfile
+  /** The assumptions the surplus breakdown values the hitter at. */
+  assumptions: ValuationAssumptions
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
   /** Pins the hitter, or unpins them. */
@@ -49,7 +53,7 @@ export function PlayerCard({
       </p>
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
       <ContractDetails hitter={hitter} label="Contract" />
-      <SurplusBreakdown hitter={hitter} competitiveWindow={club.competitive_window} />
+      <SurplusBreakdown hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
       {projected && (
         <>
           <p className="type-title">

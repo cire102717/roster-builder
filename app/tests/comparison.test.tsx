@@ -292,8 +292,9 @@ test('a link that chooses one hitter says to choose another, and leads back to t
   expect(choices(chooser, isChecked)).toEqual(['Ben Bat'])
   expect(screen.queryByRole('table', { name: '2027 projection' })).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('Choose one more hitter to compare.')
+  // It keeps the choice, for the way back.
   expect(screen.getByRole('link', { name: 'Back to the shortlist' }).getAttribute('href')).toBe(
-    '/?shortlist=1,2,3&shortlistOnly=true',
+    '/?shortlist=1,2,3&shortlistOnly=true&compare=2',
   )
 
   fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
