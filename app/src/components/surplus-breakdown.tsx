@@ -41,11 +41,21 @@ export function SurplusBreakdown({
   const last = seasons[seasons.length - 1]!.season
   const terms = hitter.contract?.terms
   const decided = seasons.filter((season) => season.option !== undefined)
+  const owed = teamControl ? 'team control' : 'the contract'
+  // What's owed runs past the horizon when it stops at six seasons with the hitter still playing,
+  // rather than at a season he leaves.
+  const owedThrough =
+    teamControl?.lastSeason ??
+    (terms?.kind === 'guaranteed contract'
+      ? Math.max(...[...terms.salaries, ...terms.options].map(({ season }) => season))
+      : last)
+  const cutShort = owedThrough > last && played(seasons[seasons.length - 1]!)
   return (
     <section aria-label="Surplus breakdown">
       <h3>Surplus breakdown</h3>
       <p className="type-small">
-        Valued {seasonRange(first, last)}, through the end of {teamControl ? 'team control' : 'the contract'}
+        Valued {seasonRange(first, last)},{' '}
+        {cutShort ? `the most the valuation covers; ${owed} runs through ${owedThrough}` : `through the end of ${owed}`}
         {teamControl?.estimated && (
           <>
             {' '}

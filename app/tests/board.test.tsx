@@ -866,6 +866,19 @@ test("the surplus breakdown of a guaranteed contract badges each sourced salary,
   )
 })
 
+test('a contract longer than the valuation horizon says the breakdown stops at six seasons, and when the contract ends', async () => {
+  // Guaranteed through 2034, then a club option for 2035, which is past the horizon: it isn't
+  // valued, so no decision is made on it.
+  await openBoard(abramsUnder(guaranteed('NYY', [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034])))
+  const breakdown = cardBreakdown()
+
+  expect(within(breakdown).getByText(/^Valued /).textContent).toBe(
+    'Valued 2027–32, the most the valuation covers; the contract runs through 2035',
+  )
+  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' })).at(-2)?.Season).toBe('2032')
+  expect(within(breakdown).queryByRole('list', { name: 'Options' })).toBeNull()
+})
+
 test("the surplus breakdown gives every option rule decision, and why: club, player, mutual and vesting options, and opt-outs", async () => {
   // Abrams at 1.0 Projected WAR (approx.) a season, so 2028 is worth 1.0 × $11.23M × 1.05 =
   // $11.79M, on $10M for 2027, then each option on 2028.
