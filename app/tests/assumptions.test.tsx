@@ -271,9 +271,9 @@ test("the assumptions and the comparison's choice go with the AGM from the compa
     ['Fran Agent', NO_MEASURE, 'Up to $20.98M a year'],
   ])
 
-  // A change on the board keeps them too.
+  // A change on the board keeps them too. The first Compare the shortlist, before the board.
   fireEvent.click(screen.getByRole('checkbox', { name: 'All hitters' }))
-  fireEvent.click(screen.getByRole('link', { name: 'Compare the shortlist' }))
+  fireEvent.click(screen.getAllByRole('link', { name: 'Compare the shortlist' })[0]!)
   const table = await screen.findByRole('table', { name: '2027 projection' })
   expect(paramsOf(url())).toEqual({ shortlist: '1,2,3', compare: '1,3,2', perWar: '20' })
   expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([

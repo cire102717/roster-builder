@@ -295,7 +295,7 @@ function Board() {
           Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
         </label>
       </div>
-      {/* The last filter, Clear filters and the link to the comparison share the line with whose
+      {/* The last filter, Clear filters and the first Compare the shortlist share the line with whose
           lines are shown, which has room for them on a laptop, so the board's header row stays
           where it was. Clear filters comes after every filter, and the skip link after it. */}
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
@@ -375,9 +375,10 @@ function Board() {
       <p className="hidden type-small text-muted-foreground print:block">
         {listing(search, snapshot.season, shownInUse(inUse.assumptions.payrollRoom))}
       </p>
-      {/* Side by side on a wide screen, where the player card sets the height and the board
-          scrolls within it, so the two end on one line. On a narrow one, the card goes under. Printed, the
-          card follows the whole board, which doesn't scroll. */}
+      {/* Side by side on a wide screen, where the player card's column, the second Compare the
+          shortlist and the card, sets the height and the board scrolls within it, so the two end on
+          one line. On a narrow one, the column goes under. Printed, the card follows the whole board,
+          which doesn't scroll. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
         <div className="relative lg:min-h-96 print:static print:min-h-0">
           {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
@@ -462,16 +463,27 @@ function Board() {
             {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
-        {current && (
-          <PlayerCard
-            hitter={current}
-            snapshot={snapshot}
-            club={club}
-            assumptions={inUse.valuation}
-            pinned={isPinned(current)}
-            onPinClick={pinOnCard(current)}
-          />
-        )}
+        <div>
+          {/* The board's Compare the shortlist again, for the keyboard: a reader pins hitters on
+              the board, and the first is back past every column header. This one is two Tabs from
+              the hitter on the player card, past their pin. It belongs to the shortlist, not the
+              hitter, so it's above the card rather than in it. */}
+          <p className="mt-0 mb-2 type-small print:hidden">
+            <Link to="/compare" search={toComparison}>
+              Compare the shortlist
+            </Link>
+          </p>
+          {current && (
+            <PlayerCard
+              hitter={current}
+              snapshot={snapshot}
+              club={club}
+              assumptions={inUse.valuation}
+              pinned={isPinned(current)}
+              onPinClick={pinOnCard(current)}
+            />
+          )}
+        </div>
       </div>
     </main>
   )

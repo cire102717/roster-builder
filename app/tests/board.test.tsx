@@ -1177,6 +1177,32 @@ test('with a filter set, Tab from Clear filters and then Enter skip to the hitte
   expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
 })
 
+// A keyboard user pins hitters on the board, and Compare the shortlist, before the column headers,
+// is back past every one of them, so the link comes again after the board.
+test('from the hitter on the player card, two Tabs, past their pin, reach Compare the shortlist', async () => {
+  const board = await openBoard(SAMPLE)
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  within(board).getByRole('button', { name: 'Wilyer Abreu' }).focus()
+
+  tab()
+  expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'Pin Wilyer Abreu' }))
+  tab()
+
+  expect(focusedName()).toBe('Compare the shortlist')
+})
+
+test('the Compare the shortlist after the board links where the first does', async () => {
+  // Sorted by name, showing the 2026 season and with an assumption changed, which the comparison
+  // carries along with the shortlist and the hitters chosen to compare.
+  const { board } = await openBoardAt('/?sort=name&order=asc&view=season&perWar=12.5', SAMPLE, undefined, 'Hitters, 2026 season')
+  fireEvent.click(within(board).getByRole('button', { name: 'Pin Wilyer Abreu' }))
+  fireEvent.click(within(board).getByRole('button', { name: 'Pin Rodolfo Durán' }))
+
+  const [first, second] = screen.getAllByRole('link', { name: 'Compare the shortlist' })
+
+  expect(second!.getAttribute('href')).toBe(first!.getAttribute('href'))
+})
+
 test('↓ and ↑ move to the next and previous hitter, and the player card follows', async () => {
   const board = await openBoard(SAMPLE)
   within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
@@ -1445,8 +1471,10 @@ test('when no hitter matches, the board says so and no one is on the player card
   expect(screen.getByText('No hitters match these filters.')).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Clear filters' }).disabled).toBe(false)
-  // With no hitter to skip to, there's no Skip to hitters.
+  // With no hitter to skip to, there's no Skip to hitters. Compare the shortlist still comes
+  // after the board.
   expect(screen.queryByRole('link', { name: 'Skip to hitters' })).toBeNull()
+  expect(screen.getAllByRole('link', { name: 'Compare the shortlist' })).toHaveLength(2)
 })
 
 // Each change leaves Abe Young on the board, but not as its top hitter.

@@ -341,7 +341,8 @@ test('with no one on the shortlist, the comparison leads to the board to pin hit
 
 test('a comparison reached from a board sorted by surplus value, showing the 2026 season, goes back to the shortlist sorted and shown the same way', async () => {
   const { url } = renderRoute('/?shortlist=1,2,3,5&sort=surplus-value&order=asc&view=season&perWar=12.5', VALUED)
-  fireEvent.click(await screen.findByRole('link', { name: 'Compare the shortlist' }))
+  // The first Compare the shortlist, before the board.
+  fireEvent.click((await screen.findAllByRole('link', { name: 'Compare the shortlist' }))[0]!)
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
   fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ana Ace' }))
   fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
@@ -424,7 +425,8 @@ test('the five-minute flow: sort and filter the board, pin hitters to the shortl
   for (const name of ['Eve Eye', 'Ana Ace', 'Cy Mask', 'Ben Bat']) {
     fireEvent.click(within(board).getByRole('button', { name: `Pin ${name}` }))
   }
-  fireEvent.click(screen.getByRole('link', { name: 'Compare the shortlist' }))
+  // The first Compare the shortlist, before the board.
+  fireEvent.click(screen.getAllByRole('link', { name: 'Compare the shortlist' })[0]!)
 
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
   expect(choices(chooser)).toEqual(['Eve Eye', 'Ana Ace', 'Cy Mask', 'Ben Bat'])

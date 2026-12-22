@@ -364,6 +364,9 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
 - Back to the shortlist lists it as the board was sorted, and shows the season the board showed (#136). Compare the shortlist carries the board's sort, which way it's sorted and the season shown, and the comparison keeps them in every link it writes, including the next step's links to the board. The filters don't come back: under Shortlist only, they would hide pinned hitters. The AGM's shortlist, sorted by surplus value, now comes back and prints in that order. The flow's steps don't change, so it isn't re-timed.
 
+- Compare the shortlist comes again right after the board, so from the hitter on the player card it's two Tabs away, past their pin (#140). On a wide screen it's at the top of the player card's column, and on a narrow one between the board and the card. It's the same link as the one before the column headers, which stays for the mouse and for the way in from the filters. Neither prints.
+  - **Pro Scouting Director:** the step to the comparison becomes Tab, Tab and Enter (M KKK), 2.19 s instead of 8.07 s, and the run takes about 109.0 s instead of 114.9 s. That's modelled at round 2's operator times, not re-run. The steps that read the three cards keep their keys: the Tab past each hitter's pin now lands on this link, just above the card, and PageDown reads down the card from there, as it did from the card's Pin. Two Shift+Tabs still go back to the hitter.
+
 ### Real feedback
 
 None yet. Feedback from real people on v2 is recorded here, apart from the simulated reviews.
