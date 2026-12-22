@@ -36,9 +36,10 @@ export function AssumptionsPanel({
       <summary ref={summaryRef} className="type-small w-fit cursor-pointer font-medium">
         Assumptions
       </summary>
-      <fieldset className="mt-2 mb-0">
+      {/* The boxes, then the reset under them, rather than in a row as a fieldset's choices are. */}
+      <fieldset className="mt-2 mb-0 flex-col items-start gap-3">
         <legend className="sr-only">Assumptions</legend>
-        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid w-full gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
           {all.map((assumption) => (
             <AssumptionBox key={assumption.param} assumption={assumption} onChange={onChange} />
           ))}
@@ -46,7 +47,6 @@ export function AssumptionsPanel({
         <Button
           type="button"
           variant="outline"
-          className="mt-3"
           // Off at the defaults, as Clear filters is with no filter set.
           disabled={all.every(({ changed }) => !changed)}
           onClick={onReset}

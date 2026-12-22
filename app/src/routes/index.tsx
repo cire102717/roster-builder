@@ -246,14 +246,6 @@ function Board() {
         <label>
           <input
             type="checkbox"
-            checked={fits === true}
-            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
-          />{' '}
-          Fits payroll room ({shownAs(inUse.assumptions.payrollRoom, inUse.assumptions.payrollRoom.inUse)})
-        </label>
-        <label>
-          <input
-            type="checkbox"
             checked={all === true}
             onChange={(event) => changeFilters({ all: event.target.checked || undefined })}
           />{' '}
@@ -284,6 +276,16 @@ function Board() {
             </label>
           ))}
         </fieldset>
+        {/* Beside the positions, where the line has room on a laptop, so the board's header row
+            stays where it was. */}
+        <label>
+          <input
+            type="checkbox"
+            checked={fits === true}
+            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
+          />{' '}
+          Fits payroll room ({shownAs(inUse.assumptions.payrollRoom, inUse.assumptions.payrollRoom.inUse)})
+        </label>
       </div>
       {/* The last filter, Clear filters and the link to the comparison share the line with whose
           lines are shown, which has room for them on a laptop, so the board's header row stays
@@ -485,37 +487,41 @@ function ClubSituation({
       {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen. */}
       <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
         <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
-        <dl>
-          <dt>{payrollRoom.label}</dt>
-          <dd>
-            {shownAs(payrollRoom, payrollRoom.inUse)}
-            {payrollRoom.changed && (
-              <>
-                {' '}
-                <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
-              </>
-            )}
-            , from <Citation source={payrollRoom.basis.source} />
-          </dd>
-          <dt>Competitive window</dt>
-          <dd>
-            {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
-            public statements. {competitiveWindow.reason} Sources:{' '}
-            {competitiveWindow.sources.map((source, i) => (
-              <Fragment key={source.url}>
-                {i > 0 && '; '}
-                <Citation source={source} />
-              </Fragment>
-            ))}
-            .
-          </dd>
-        </dl>
-        <AssumptionsPanel
-          assumptions={assumptions}
-          onChange={onAssumptionChange}
-          onReset={onAssumptionsReset}
-          summaryRef={assumptionsSummary}
-        />
+        {/* The panel goes under the payroll room and the competitive window, beside the needs, which
+            are taller, so closed it doesn't push the board's hitters down. */}
+        <div>
+          <dl>
+            <dt>{payrollRoom.label}</dt>
+            <dd>
+              {shownAs(payrollRoom, payrollRoom.inUse)}
+              {payrollRoom.changed && (
+                <>
+                  {' '}
+                  <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
+                </>
+              )}
+              , from <Citation source={payrollRoom.basis.source} />
+            </dd>
+            <dt>Competitive window</dt>
+            <dd>
+              {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
+              public statements. {competitiveWindow.reason} Sources:{' '}
+              {competitiveWindow.sources.map((source, i) => (
+                <Fragment key={source.url}>
+                  {i > 0 && '; '}
+                  <Citation source={source} />
+                </Fragment>
+              ))}
+              .
+            </dd>
+          </dl>
+          <AssumptionsPanel
+            assumptions={assumptions}
+            onChange={onAssumptionChange}
+            onReset={onAssumptionsReset}
+            summaryRef={assumptionsSummary}
+          />
+        </div>
       </div>
     </section>
   )
