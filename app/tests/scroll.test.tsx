@@ -130,7 +130,8 @@ test.each(OWN_LINK_CHANGES)('$what leaves the page where it is', async ({ from, 
 test('following Compare the shortlist opens the comparison at the top', async () => {
   const { url } = await openAt('/?shortlist=1,2')
 
-  fireEvent.click(screen.getByRole('link', { name: 'Compare the shortlist' }))
+  // The Compare the shortlist after the board, further down the page than the first.
+  fireEvent.click(screen.getAllByRole('link', { name: 'Compare the shortlist' })[1]!)
 
   await changedTo(url, '/compare?shortlist=1,2')
   await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0, left: 0 })))

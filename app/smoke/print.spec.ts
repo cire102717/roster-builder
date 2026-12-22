@@ -33,9 +33,13 @@ test('printed, the board leaves out its controls and keeps where the club stands
   // Every control but the column headers and the hitters' names, which print as their text.
   expect(await printedControls(page)).toEqual([])
   await expect(page.getByRole('navigation', { name: 'Site' })).toBeHidden()
-  for (const link of ['Compare the shortlist', 'Skip to hitters']) {
-    await expect(page.getByRole('link', { name: link })).toBeHidden()
-  }
+  // Found even while hidden, so a link that's gone doesn't pass as one that's hidden. Compare the
+  // shortlist comes before the board and again after it.
+  const compare = page.getByRole('link', { name: 'Compare the shortlist', includeHidden: true })
+  await expect(compare).toHaveCount(2)
+  const skip = page.getByRole('link', { name: 'Skip to hitters', includeHidden: true })
+  await expect(skip).toHaveCount(1)
+  for (const link of [...(await compare.all()), skip]) await expect(link).toBeHidden()
   await expect(page.getByRole('banner').getByText(deployedClub().name, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Acquisition board' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^Where the .+ stand$/ })).toBeVisible()

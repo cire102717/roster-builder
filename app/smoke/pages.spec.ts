@@ -120,8 +120,9 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   await expect(showing).not.toHaveText(shownBefore)
   expect(await scrollY(page)).toBe(scrolled)
 
-  // Another page opens at the top.
-  await page.getByRole('link', { name: 'Compare the shortlist' }).click()
+  // Another page opens at the top. The Compare the shortlist after the board, further down the
+  // page than the first.
+  await page.getByRole('link', { name: 'Compare the shortlist' }).last().click()
   await expect(page.getByRole('heading', { level: 1, name: 'Comparison' })).toBeVisible()
   await expect.poll(() => scrollY(page)).toBe(0)
 })
