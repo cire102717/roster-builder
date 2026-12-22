@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
-import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, useRef, useState } from 'react'
+import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import {
   type AssumptionsInUse,
-  type AssumptionsSearch,
-  assumptionsIn,
   assumptionsInUse,
   AT_DEFAULTS,
-  shownAs,
+  carriedAssumptions,
+  shownInUse,
   shownValue,
   withoutDefaultAssumptions,
 } from '../assumptions.ts'
@@ -58,9 +57,10 @@ function Board() {
   const link = useLocation({ select: (location) => location.search })
   const boardReading = readLink(link, SORTS)
   const sharedReading = readSharedLink(link, snapshot, club)
-  // The comparison's choice, which the board only keeps for the way back to it. A hitter chosen
-  // who isn't on the shortlist, or after the first four, is let go without a word: the board
-  // isn't comparing them.
+  // The comparison's choice, which the board only keeps for the way back to it. An ID that names
+  // no hitter is named in the notice, as any value the board can't use is. A hitter chosen who
+  // isn't on the shortlist, or after the first four, is let go without a note: the board isn't
+  // comparing them.
   const comparisonReading = readComparisonLink(link, snapshot, sharedReading.search.shortlist ?? [])
   const search: BoardLink = { ...boardReading.search, ...sharedReading.search, ...comparisonReading.search }
   const ignored = [...boardReading.ignored, ...sharedReading.ignored, ...comparisonReading.ignored]
@@ -116,12 +116,12 @@ function Board() {
   const toComparison: ComparisonLink = {
     shortlist: listOrNone(shortlist),
     compare: listOrNone(compare),
-    ...withoutDefaultAssumptions(assumptionsIn(search), club),
+    ...carriedAssumptions(search, club),
   }
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it, and out
-  // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If they're on the player card, the next
-  // hitter takes their place there, or the one before if they were last. Returns whether their
-  // row went, and who's on the player card now.
+  // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If
+  // they're on the player card, the next hitter takes their place there, or the one before if
+  // they were last. Returns whether their row went, and who's on the player card now.
   const togglePin = (hitter: Hitter) => {
     const wasPinned = isPinned(hitter)
     const nextShortlist = wasPinned
@@ -204,11 +204,15 @@ function Board() {
         club={club}
         needs={clubPool.positional_needs}
         projectedSeason={projectedSeason}
-        assumptions={inUse.assumptions}
-        onAssumptionChange={(param, value) => update({ [param]: value })}
-        onAssumptionsReset={resetAssumptions}
-        assumptionsSummary={assumptionsSummary}
-      />
+        payrollRoom={inUse.assumptions.payrollRoom}
+      >
+        <AssumptionsPanel
+          assumptions={inUse.assumptions}
+          onChange={(param, value) => update({ [param]: value })}
+          onReset={resetAssumptions}
+          summaryRef={assumptionsSummary}
+        />
+      </ClubSituation>
       <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
         <label className={FILTER_LABEL}>
           Search by name
@@ -284,7 +288,7 @@ function Board() {
             checked={fits === true}
             onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
           />{' '}
-          Fits payroll room ({shownAs(inUse.assumptions.payrollRoom, inUse.assumptions.payrollRoom.inUse)})
+          Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
         </label>
       </div>
       {/* The last filter, Clear filters and the link to the comparison share the line with whose
@@ -460,26 +464,21 @@ function Board() {
   )
 }
 
-/** Where the club stands: its positional needs, its payroll room and its competitive window, with
- * the assumptions panel under them. */
+/** Where the club stands: its positional needs, its payroll room in use and its competitive
+ * window, with the assumptions panel, its `children`, under them. */
 function ClubSituation({
   club,
   needs,
   projectedSeason,
-  assumptions,
-  onAssumptionChange,
-  onAssumptionsReset,
-  assumptionsSummary,
+  payrollRoom,
+  children,
 }: {
   club: ClubProfile
   needs: PositionalNeed[]
   projectedSeason: number
-  assumptions: AssumptionsInUse['assumptions']
-  onAssumptionChange: (param: keyof AssumptionsSearch, value: number) => void
-  onAssumptionsReset: () => void
-  assumptionsSummary: RefObject<HTMLElement | null>
+  payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
+  children: ReactNode
 }) {
-  const { payrollRoom } = assumptions
   const competitiveWindow = club.competitive_window
   return (
     <section aria-labelledby="club-situation" className="mb-4">
@@ -493,7 +492,7 @@ function ClubSituation({
           <dl>
             <dt>{payrollRoom.label}</dt>
             <dd>
-              {shownAs(payrollRoom, payrollRoom.inUse)}
+              {shownInUse(payrollRoom)}
               {payrollRoom.changed && (
                 <>
                   {' '}
@@ -515,12 +514,7 @@ function ClubSituation({
               .
             </dd>
           </dl>
-          <AssumptionsPanel
-            assumptions={assumptions}
-            onChange={onAssumptionChange}
-            onReset={onAssumptionsReset}
-            summaryRef={assumptionsSummary}
-          />
+          {children}
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import { type ReactNode, useRef } from 'react'
 import type { BoardLink } from '../board-link.ts'
-import { assumptionsIn, assumptionsInUse, AT_DEFAULTS, withoutDefaultAssumptions } from '../assumptions.ts'
+import { AT_DEFAULTS, assumptionsInUse, carriedAssumptions } from '../assumptions.ts'
 import { type ValueColumn, valueColumns } from '../board-list.ts'
 import {
   type ComparisonLink,
@@ -55,8 +55,11 @@ function Comparison() {
   const projectionRows = projectionRowsFor(projectedSeason)
   // What every link from here carries: the shortlist, the choice from it and the assumptions, so the
   // board and the comparison show the same scenario, and coming back finds the same hitters chosen.
-  const assumptions = withoutDefaultAssumptions(assumptionsIn(sharedReading.search), club)
-  const carried: ComparisonLink = { shortlist: listOrNone(shortlist), compare: listOrNone(compare), ...assumptions }
+  const carried: ComparisonLink = {
+    shortlist: listOrNone(shortlist),
+    compare: listOrNone(compare),
+    ...carriedAssumptions(sharedReading.search, club),
+  }
   // The board, listing only the shortlist.
   const backToShortlist: BoardLink = { shortlist, shortlistOnly: true, ...carried }
   // Each choice replaces the link, so Back leaves the comparison rather than undoing each one.

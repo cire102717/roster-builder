@@ -27,7 +27,7 @@ What the club can add to its 2027 payroll. The club profile gives a cited defaul
 _Avoid_: budget
 
 **Payroll fit**:
-Whether a hitter could be paid within payroll room: their 2027 salary, or a free agent's break-even salary, is at most payroll room. A break-even salary below the minimum salary counts as the minimum, the least they could be paid. A hitter without a contract never fits. Each hitter is checked alone, not the shortlist's total.
+Whether a hitter could be paid within payroll room: their 2027 salary, or a free agent's break-even salary, is at most payroll room. A break-even salary below the minimum salary counts as the minimum, the least they could be paid. A hitter without a contract never fits, nor does one who doesn't play 2027 under theirs, after a declined option or an opt-out. Each hitter is checked alone, not the shortlist's total.
 _Avoid_: affordable, budget fit
 
 **Competitive window**:

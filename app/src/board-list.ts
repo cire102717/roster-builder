@@ -5,7 +5,7 @@
 import { type AssumptionsInUse, DEFAULT_VALUATION } from './assumptions.ts'
 import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
-import { valuationOf } from './hitter-valuation.ts'
+import { costIn2027, valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { years } from './format.ts'
 import { firstProjectedSeason } from './marcel.ts'
@@ -55,7 +55,7 @@ export interface ValueColumn extends Column {
 
 /** What the board values hitters at: the assumptions the valuation reads, and payroll room, in
  * dollars, which the payroll-fit filter reads. */
-export type BoardAssumptions = Pick<AssumptionsInUse, 'valuation' | 'payrollRoom'>
+export type BoardAssumptions = Pick<AssumptionsInUse, 'valuation' | 'payrollRoomDollars'>
 
 // The counts a projection and a season line both have. A season line also has G.
 const STATS = [
@@ -171,7 +171,8 @@ export function listHitters(
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
-      (fits === undefined || fitsWithin(costIn2027(valuation(hitter), assumptions.valuation), assumptions.payrollRoom)) &&
+      (fits === undefined ||
+        fitsWithin(costIn2027(valuation(hitter), assumptions.valuation), assumptions.payrollRoomDollars)) &&
       (all === true || targets.has(hitter.mlbam_id)) &&
       (contract === undefined || contractFilter(hitter) === contract) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
@@ -190,17 +191,7 @@ export function listHitters(
   }
 }
 
-/** What a hitter with `valuation` would cost the club in 2027, if they have a contract: their 2027
- * salary, or a free agent's break-even salary, which is never less than the minimum salary, since
- * that's the least they could be paid. */
-function costIn2027(valuation: Valuation | undefined, assumptions: ValuationAssumptions): number | undefined {
-  if (valuation === undefined) return undefined
-  // The valuation horizon starts in 2027.
-  if (valuation.measure === 'surplus value') return valuation.seasons[0]!.salary.dollars
-  return valuation.breakEven === 'below the minimum salary' ? assumptions.minimumSalary : valuation.breakEven.dollars
-}
-
-/** Whether `cost` is at most `payrollRoom`. A hitter with no cost has no contract, so nothing fits. */
+/** Whether `cost` is at most `payrollRoom`. A hitter with no 2027 cost has no 2027 salary to fit. */
 function fitsWithin(cost: number | undefined, payrollRoom: number): boolean {
   return cost !== undefined && cost <= payrollRoom
 }

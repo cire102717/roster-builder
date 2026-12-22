@@ -58,6 +58,8 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'background on foreground', Sample: 'Aa', Contrast: '17.40:1', 'AA needs': '4.5:1' },
     { Pair: 'ring on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'ring on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
+    // The same accent as the ring, beside the changed assumptions.
+    { Pair: 'club-accent on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
     { Pair: 'data-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },

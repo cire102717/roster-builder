@@ -6,13 +6,13 @@ import {
   acceptedValue,
   acceptsText,
   shownValue,
-  type Unit,
+  stepOf,
 } from '../assumptions.ts'
 import { Button } from './ui/button.tsx'
 
 /**
  * The assumptions panel: a box for each assumption, labeled with its unit and giving its default,
- * which the AGM can change to test the board against another CBA or budget, and a reset that
+ * which the AGM can change to test the board against another CBA or payroll room, and a reset that
  * returns every one to its default. It's closed until it's opened, so the board's hitters still
  * start on a laptop's first screen.
  */
@@ -28,7 +28,7 @@ export function AssumptionsPanel({
   /** Returns every assumption to its default. */
   onReset: () => void
   /** The panel's summary, which opens and closes it, for focus to be moved to. */
-  summaryRef?: Ref<HTMLElement>
+  summaryRef: Ref<HTMLElement>
 }) {
   const all = Object.values<AssumptionInUse>(assumptions)
   return (
@@ -56,15 +56,6 @@ export function AssumptionsPanel({
       </fieldset>
     </details>
   )
-}
-
-/** How far each unit's box steps with the arrow keys. */
-const STEPS: Record<Unit, number> = {
-  dollars: 10_000,
-  'millions of dollars': 0.5,
-  'percent a year': 1,
-  'percent of market value': 1,
-  years: 1,
 }
 
 /**
@@ -96,7 +87,7 @@ function AssumptionBox({
         inputMode="decimal"
         min={min}
         max={max}
-        step={STEPS[assumption.unit]}
+        step={stepOf(assumption)}
         className="w-32"
         value={typed ?? assumption.inUse}
         aria-invalid={invalid || undefined}

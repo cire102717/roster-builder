@@ -1,4 +1,4 @@
-import { type AssumptionInUse, shownAs, shownValue } from '../assumptions.ts'
+import { type AssumptionInUse, shownInUse, shownValue } from '../assumptions.ts'
 import { Button } from './ui/button.tsx'
 
 /**
@@ -18,7 +18,7 @@ export function ChangedAssumptions({ changed, onReset }: { changed: AssumptionIn
         <ul className="my-0">
           {changed.map((assumption) => (
             <li key={assumption.param}>
-              {assumption.label}: {shownAs(assumption, assumption.inUse)}, default {shownValue(assumption)}
+              {assumption.label}: {shownInUse(assumption)}, default {shownValue(assumption)}
             </li>
           ))}
         </ul>

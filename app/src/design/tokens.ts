@@ -32,7 +32,11 @@ const NEUTRAL = [
 const CLUB = [
   { name: 'club', from: 'primary', use: "The club's color: the header and footer" },
   { name: 'club-foreground', from: 'on_primary', use: 'Text and focus rings on the club color' },
-  { name: 'club-accent', from: 'accent', use: 'The stripe under the header' },
+  {
+    name: 'club-accent',
+    from: 'accent',
+    use: 'The stripe under the header, and the one beside the changed assumptions',
+  },
   {
     name: 'primary',
     from: 'primary',
@@ -132,6 +136,8 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('ring', 'background', 'non-text'),
     // The board's sort buttons sit in table headers.
     pair('ring', 'muted', 'non-text'),
+    // The stripe that marks the changed assumptions, on their quiet surface.
+    pair('club-accent', 'muted', 'non-text'),
     pair('input', 'background', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
     // A percentile bar's fill and its marker's ring. The fill covers the track, which is

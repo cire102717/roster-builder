@@ -64,6 +64,20 @@ const NO_CONTRACT = 'No contract on file'
 const PER_WAR = 'Dollars per Projected WAR (approx.), in millions of dollars'
 const CONTRACT_LENGTH = 'Free-agent contract length, in years'
 
+// Every hitter on the board at the default assumptions, ranked by 2027 Projected WAR (approx.).
+const BOARD_AT_DEFAULTS = [
+  ['Gil Guarantee', '$8.81M', NO_MEASURE],
+  ['Tess Control', '$13.48M', NO_MEASURE],
+  ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
+  ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
+  ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
+]
+
+/** A link's parameters, by name, whatever order it writes them in. */
+function paramsOf(url: string) {
+  return Object.fromEntries(new URLSearchParams(url.split('?')[1]))
+}
+
 /** The board's table of hitters, once the board has rendered. */
 async function boardTable() {
   return screen.findByRole('table', { name: 'Hitters, 2027 projection' })
@@ -103,7 +117,7 @@ test('changing an assumption values every hitter again at once, and the board re
 test('rendering the board from a copied link reproduces its assumptions, in the values and in the panel', async () => {
   // Over four years at $20M a win, Fran's break-even salary is 4 × $20M over the four seasons'
   // discounts, 1 + 1/1.05 + 1/1.05² + 1/1.05³: $21.49M a year.
-  renderRoute('/?perWar=20&faYears=4', SAMPLE)
+  renderRoute('/?perWar=20&contractYears=4', SAMPLE)
   const board = await boardTable()
 
   expect(rowsOf(board).map((row) => [row.Hitter, row[SURPLUS_VALUE], row['Break-even salary (4 years)']])).toEqual([
@@ -118,7 +132,7 @@ test('rendering the board from a copied link reproduces its assumptions, in the 
 })
 
 test('rendering the comparison from a copied link reproduces its assumptions', async () => {
-  renderRoute('/compare?shortlist=1,3&compare=1,3&perWar=20&faYears=4', SAMPLE)
+  renderRoute('/compare?shortlist=1,3&compare=1,3&perWar=20&contractYears=4', SAMPLE)
   const table = await screen.findByRole('table', { name: '2027 projection' })
 
   const row = (label: string) =>
@@ -130,7 +144,7 @@ test('rendering the comparison from a copied link reproduces its assumptions', a
 })
 
 test("the player card's breakdown follows the assumptions, for a hitter under contract and for a free agent", async () => {
-  renderRoute('/?perWar=20&faYears=4', SAMPLE)
+  renderRoute('/?perWar=20&contractYears=4', SAMPLE)
   const board = await boardTable()
   const card = screen.getByRole('region', { name: 'Player card' })
 
@@ -155,19 +169,13 @@ test("the player card's breakdown follows the assumptions, for a hitter under co
 test("a link's assumptions that aren't numbers, or are outside what each accepts, fall back to the defaults, with the notice naming them", async () => {
   // Arbitration takes 0–100% of market value, the contract length whole years from 1 to 6, and
   // payroll room $0–$500M. An empty value means the default, without a notice.
-  const { url } = renderRoute('/?perWar=abc&arb1=150&discount=&faYears=2.5&payroll=-5', SAMPLE)
+  const { url } = renderRoute('/?perWar=abc&arb1=150&discount=&contractYears=2.5&payroll=-5', SAMPLE)
   const board = await boardTable()
 
   expect(screen.getByRole('alert').textContent).toBe(
-    "This link had values the board can't use, so it's ignored them: perWar=abc, arb1=150, faYears=2.5, and payroll=-5.",
+    "This link had values the board can't use, so it's ignored them: perWar=abc, arb1=150, contractYears=2.5, and payroll=-5.",
   )
-  expect(values(board)).toEqual([
-    ['Gil Guarantee', '$8.81M', NO_MEASURE],
-    ['Tess Control', '$13.48M', NO_MEASURE],
-    ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
-    ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
-    ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
-  ])
+  expect(values(board)).toEqual(BOARD_AT_DEFAULTS)
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: PER_WAR }).value).toBe('11.23')
 
   // The next change drops them from the link, and the notice with them.
@@ -188,17 +196,12 @@ test("the comparison falls back to the defaults for a link's assumptions it can'
   expect(surplus.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$8.81M', NO_MEASURE])
 })
 
-// Every hitter on the board at the default assumptions, ranked by 2027 Projected WAR (approx.).
-const AT_DEFAULTS = [
-  ['Gil Guarantee', '$8.81M', NO_MEASURE],
-  ['Tess Control', '$13.48M', NO_MEASURE],
-  ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
-  ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
-  ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
-]
 
 test('the board lists each assumption that differs from its default, and Reset assumptions returns every one to it', async () => {
-  const { url } = renderRoute('/?perWar=20&arb1=35&payroll=60&all=true', SAMPLE)
+  const { url } = renderRoute(
+    '/?perWar=20&arb1=35&payroll=60&all=true&sort=surplus-value&shortlist=1,2&compare=1,2',
+    SAMPLE,
+  )
   const board = await boardTable()
   const changed = screen.getByRole('region', { name: 'Changed assumptions' })
 
@@ -210,9 +213,15 @@ test('the board lists each assumption that differs from its default, and Reset a
 
   fireEvent.click(within(changed).getByRole('button', { name: 'Reset assumptions' }))
 
-  // The filters stay as they were.
-  expect(url()).toBe('/?all=true')
-  expect(values(board)).toEqual(AT_DEFAULTS)
+  // The filters, the sort, the shortlist and the comparison's choice stay as they were.
+  expect(paramsOf(url())).toEqual({ all: 'true', sort: 'surplus-value', shortlist: '1,2', compare: '1,2' })
+  expect(values(board)).toEqual([
+    ['Tess Control', '$13.48M', NO_MEASURE],
+    ['Gil Guarantee', '$8.81M', NO_MEASURE],
+    ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
+    ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
+    ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
+  ])
   expect(screen.queryByRole('region', { name: 'Changed assumptions' })).toBeNull()
   // The button has gone, so focus goes to the panel, where the assumptions are set.
   expect(document.activeElement?.textContent).toBe('Assumptions')
@@ -222,12 +231,12 @@ test("at the defaults, even spelled out in a link, the board doesn't say any ass
   renderRoute('/?perWar=11.23&payroll=42.5', SAMPLE)
   const board = await boardTable()
 
-  expect(values(board)).toEqual(AT_DEFAULTS)
+  expect(values(board)).toEqual(BOARD_AT_DEFAULTS)
   expect(screen.queryByRole('region', { name: 'Changed assumptions' })).toBeNull()
 })
 
 test('the comparison lists each assumption that differs from its default too, and its reset keeps the comparison', async () => {
-  const { url } = renderRoute('/compare?shortlist=1,3&compare=1,3&faYears=4', SAMPLE)
+  const { url } = renderRoute('/compare?shortlist=1,3&compare=1,3&contractYears=4', SAMPLE)
   const table = await screen.findByRole('table', { name: '2027 projection' })
   const changed = screen.getByRole('region', { name: 'Changed assumptions' })
 
@@ -244,10 +253,6 @@ test('the comparison lists each assumption that differs from its default too, an
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Comparison' }))
 })
 
-/** A link's parameters, by name, whatever order it writes them in. */
-function paramsOf(url: string) {
-  return Object.fromEntries(new URLSearchParams(url.split('?')[1]))
-}
 
 test("the assumptions and the comparison's choice go with the AGM from the comparison to the board and back", async () => {
   const { url } = renderRoute('/compare?shortlist=1,2,3&compare=1,3&perWar=20', SAMPLE)
@@ -289,8 +294,8 @@ test("the comparison's links to the board carry the assumptions when too few hit
 })
 
 test('with no one pinned, the link from the comparison to the board carries the assumptions', async () => {
-  renderRoute('/compare?faYears=4', SAMPLE)
-  expect((await screen.findByRole('link', { name: 'the board' })).getAttribute('href')).toBe('/?faYears=4')
+  renderRoute('/compare?contractYears=4', SAMPLE)
+  expect((await screen.findByRole('link', { name: 'the board' })).getAttribute('href')).toBe('/?contractYears=4')
 })
 
 test('unpinning a hitter on the board takes them out of the comparison too', async () => {
@@ -500,4 +505,30 @@ test('a link leaves an assumption out at its default: one spelled out goes at th
     target: { value: '5' },
   })
   expect(url()).toBe('/?all=true')
+})
+
+test("a hitter who doesn't play 2027 under their contract doesn't fit payroll room, whatever it's left owing", async () => {
+  // At $11.23M a win, each is worth more in 2027 than their contract would keep them for, so each
+  // leaves before it starts.
+  // - Opal Option's club option on 2027, at $20M with a $3M buyout, is declined: her $11.23M market
+  //   value is below the price less the buyout, $17M. The $3M buyout is owed, but she's gone.
+  // - Nell Nobuyout's club option on 2027, at $20M with no buyout, is declined, and nothing is owed.
+  // - Otto Optout is owed $5M in 2027 and 2028, and takes the opt-out after 2026: his 3.0 is worth
+  //   $33.69M in 2027.
+  // Rey Regular is owed $4M in 2027, which fits $5M of payroll room.
+  const option = (buyout: number) => ({ season: 2027, kind: 'club' as const, price: 20_000_000, buyout })
+  const leaving: Snapshot = {
+    ...SNAPSHOT_WITHOUT_DATA,
+    hitters: [
+      hitter(1, 'Otto Optout', 'SS', 3.0,
+        guaranteedWith('SEA', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2026] })),
+      hitter(2, 'Opal Option', '1B', 1.0, guaranteedWith('SEA', { seasons: [], dollars: 0, options: [option(3_000_000)] })),
+      hitter(3, 'Nell Nobuyout', '2B', 1.0, guaranteedWith('SEA', { seasons: [], dollars: 0, options: [option(0)] })),
+      hitter(4, 'Rey Regular', '3B', 0.5, guaranteedWith('SEA', { seasons: [2027], dollars: 4_000_000 })),
+    ],
+  }
+  renderRoute('/?fits=true&payroll=5', leaving)
+  const board = await boardTable()
+
+  expect(names(board)).toEqual(['Rey Regular'])
 })

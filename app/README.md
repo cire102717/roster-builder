@@ -45,7 +45,7 @@ The colors:
 
 - `primary`: the frame's background, behind the header and footer, and the board's row for the hitter on the player card.
 - `on_primary`: text and focus rings on the frame and on that row.
-- `accent`: the stripe under the header, and focus rings on the page.
+- `accent`: the stripe under the header and the one beside the changed assumptions, and focus rings on the page.
 
 Each color is `#RRGGBB`. The club is named in text only, never with a logo. `pnpm test` checks that every color in use meets WCAG AA with each committed club's colors.
 
@@ -89,6 +89,7 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `minAge`, `maxAge` | Limit the hitters' age in the first projected season. | `minAge=25` |
 | `minPa` | Sets the fewest PA in the latest season. A hitter without a line for it has 0. | `minPa=250` |
 | `need` | `true` shows only hitters at one of the club's positional needs. | `need=true` |
+| `fits` | `true` shows only the hitters who fit within payroll room: their 2027 salary, or a free agent's break-even salary, is at most payroll room in use. A break-even salary below the minimum salary counts as the minimum. A hitter with no contract, or who doesn't play 2027 under theirs, never fits. | `fits=true` |
 | `all` | `true` shows every hitter. Without it, the board shows the club's pool: its targets. | `all=true` |
 | `contract` | `free-agent` or `under-contract` shows only the hitters with that status, by their contract rows. A hitter with no row, who isn't any club's target, has neither. | `contract=free-agent` |
 | `shortlistOnly` | `true` shows only the hitters pinned to the shortlist. Clear filters turns it off and keeps the pins. | `shortlistOnly=true` |
@@ -96,19 +97,29 @@ The board keeps its view in its URL, so a link to it reproduces what its sender 
 | `sort` | Sorts by a column: `name`, `position`, `team` (a target's team as of the lockout, or anyone else's in the latest season), `war` (the first projected season's Projected WAR (approx.), the default), `surplus-value` or `break-even-salary` (hitters without it come last, either way), `projection-` and a projected stat, or `season-` and a stat from the latest season. | `sort=projection-hr` |
 | `order` | `asc` or `desc`, when it isn't the way the column sorts first: most first, or A to Z. | `order=asc` |
 | `view` | `season` shows the latest season's lines instead of the projection. | `view=season` |
+| `compare` | The comparison's choice from the shortlist, which the board doesn't use but keeps for the way back to the comparison. Unpinning a hitter takes them out of it. | `compare=677800,682928` |
+| `minSalary` | The minimum salary, in dollars, from 100,000 to 5,000,000. Every route shares the assumptions, so `src/shared-link.ts` reads them, and each is written only when it isn't its default. | `minSalary=850000` |
+| `perWar` | Dollars per Projected WAR (approx.), in millions, from 1 to 50. | `perWar=12.5` |
+| `inflation`, `discount` | Salary inflation and the discount rate, in percent a year, from 0 to 20. | `inflation=4` |
+| `arb1`, `arb2`, `arb3` | Each arbitration year's salary, in percent of market value, from 0 to 100. | `arb1=35` |
+| `contractYears` | The free-agent contract length, in whole years from 1 to 6. | `contractYears=4` |
+| `payroll` | Payroll room, in millions of dollars, from 0 to 500. | `payroll=50` |
 
 A list's items are written with commas between, as they are rather than as `%2C`. A value the board can't use, such as `position=XX`, falls back to its default, and a notice above the board names it. The next change writes the link without it. Each change replaces the current history entry rather than adding one, so Back leaves the board.
+
+An assumption outside its range, or that isn't a number, falls back to its default and is named in the same notice. Whenever any assumption differs from its default, the board lists each against its default, with a reset that leaves the rest of the view alone.
 
 A shortlist ID that isn't a whole number, or names no hitter in the snapshot, is dropped and named in the same notice. An ID listed twice is pinned once, and an empty item between commas is skipped, neither with a notice. The route's `validateSearch` leaves the shortlist alone: what it returns replaces what the link says, so an ID it dropped couldn't be named.
 
 ## The comparison's URL
 
-The comparison, at `/compare`, sets two to four hitters from the shortlist side by side: their projections and their surplus value or break-even salary in one table, their contracts, and their trends drawn on one set of scales. The board's Compare the shortlist link opens it with the board's shortlist. Its link carries the shortlist, as the board's does, and the hitters chosen from it. `src/comparison-link.ts` reads them.
+The comparison, at `/compare`, sets two to four hitters from the shortlist side by side: their projections and their surplus value or break-even salary in one table, their contracts, and their trends drawn on one set of scales. The board's Compare the shortlist link opens it with the board's shortlist. Its link carries the shortlist and the assumptions, as the board's does, and the hitters chosen from it. `src/comparison-link.ts` reads the choice. Every link between the two pages carries all three, so going back and forth keeps the same hitters and the same scenario.
 
 | Parameter | What it does | Example |
 | --- | --- | --- |
 | `shortlist` | The hitters to choose from, as on the board. | `shortlist=682928,677800,665742` |
 | `compare` | The hitters chosen, by MLBAM ID, in the order they were chosen, which the comparison's columns follow. | `compare=677800,682928` |
+| `minSalary`, `perWar`, `inflation`, `arb1`–`arb3`, `discount`, `contractYears`, `payroll` | The assumptions, as on the board. The comparison values its hitters at them and lists any that differ from the default, with a reset. | `perWar=12.5` |
 
 An ID in `compare` that isn't a whole number, or names no hitter in the snapshot, is dropped and named in a notice, as on the board (`src/components/link-notice.tsx` writes both). A hitter who isn't on the shortlist is left out, and so is every hitter after the first four, and the notice names them. With fewer than two chosen, the page says how many more to choose. With one hitter pinned, it leads to the board to pin another, and with none, to the board. Each choice replaces the current history entry rather than adding one, so Back leaves the comparison; the board's link to it adds one, so Back returns to the board.
 
@@ -124,7 +135,7 @@ pnpm test
 - `tests/shortlist.test.tsx` renders the board from a sample snapshot to pin and unpin hitters, from the board and the player card, by mouse and by keyboard. It checks the link a pin writes and that a copied one reproduces the shortlist, shortlist only with the other filters, the notice for IDs it drops, and where focus goes when unpinning takes a hitter's row away.
 - `tests/valuation.test.ts` tests the valuation directly, through `valuation` in `src/valuation.ts`. One table of cases gives a hitter's Projected WAR (approx.), contract or free-agent status and assumptions, and the whole valuation, worked out by hand in comments beside it; another gives the inputs it can't value and the error each raises. It also follows the module's imports, with `dependencies` from `tests/source.ts`, to check that nothing from React, the router or the snapshot reaches it.
 - `tests/percentiles.test.tsx` renders the board from a sample whose percentiles are worked out by hand, and reads the player card's percentile table as a screen reader hears it and as it's seen, with `spokenRows` and `shownRows` from `tests/routes.tsx`. It reads each bar's length and the colors it's painted in, which jsdom works out from the token variables the root route writes.
-- `tests/assumptions.test.tsx` renders the board and the comparison from a sample of five hitters, one of each kind the board values, worked out by hand at the defaults and in each scenario. It changes an assumption on the panel and reads the value columns, the sort and the player card's breakdown follow without a reload. It also checks that a copied link reproduces a scenario on either page, and that values a link can't use fall back to the defaults with a notice. It checks each changed assumption listed against its default, the reset on both pages and where focus goes after it, and the payroll room in use on the board. It checks the payroll-fit filter with the other filters and as payroll room and the valuation change, and the assumptions and the comparison's choice carried between the two pages. It checks each box's unit and default, what a box does while it holds a value the board can't use, and the panel's keyboard order, open and closed.
+- `tests/assumptions.test.tsx` renders the board and the comparison from a sample of five hitters, one of each kind the board values, worked out by hand at the defaults and in each scenario. It changes an assumption on the panel and reads the value columns, the sort and the player card's breakdown follow without a reload. It also checks that a copied link reproduces a scenario on either page, and that values a link can't use fall back to the defaults with a notice. It checks each changed assumption listed against its default, the reset on both pages and where focus goes after it, and the payroll room in use on the board. It checks the payroll-fit filter with the other filters, as payroll room and the valuation change, and for hitters who leave before 2027, and the assumptions and the comparison's choice carried between the two pages. It checks each box's unit and default, what a box does while it holds a value the board can't use, and the panel's keyboard order, open and closed.
 - `tests/methodology.test.tsx` renders the methodology page from a sample snapshot and pool, and follows the site navigation between it and the board. It checks every default assumption's value, its source or judgment label, that it has a reason, and the range it accepts; payroll room's comes from the fake club's profile. It checks the valuation section's worked example, which the valuation computes, against figures worked out by hand at the defaults.
 - `tests/sources.test.tsx` renders the Data & Sources page: each source's credit, use and license, including the contract sources and how contract rows are drafted and checked, the snapshot's license and its MLBAM exception, and the notice that the site isn't affiliated with MLB or the club. It follows the header's and the footer's links to it.
 - All three check that every mention of WAR on their page says it's approximate (ADR-0003), with `unqualifiedWar` from `tests/routes.tsx`.
