@@ -18,11 +18,13 @@ import { measureText } from '../components/measure-text.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
 import { baseballDecimal, LIST, whole } from '../format.ts'
+import { valuationOf } from '../hitter-valuation.ts'
 import { COUNTS_SHOWN, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { listOrNone, readSharedLink } from '../shared-link.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 import type { ValuationAssumptions } from '../valuation.ts'
+import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 
 export const Route = createFileRoute('/compare')({
   head: () => ({ meta: [{ title: 'Comparison · roster-builder' }] }),
@@ -153,6 +155,11 @@ function Comparison() {
               {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
             </tbody>
           </table>
+          {/* Once, for the whole table, where the player card says it in each breakdown of surplus value,
+              under the seasons it covers. */}
+          {compared.some((hitter) => valuationOf(hitter, inUse.valuation)?.measure === 'surplus value') && (
+            <p className="type-small text-muted-foreground">{WHAT_A_TRADE_COSTS}</p>
+          )}
           <Contracts hitters={compared} />
           <Trends hitters={compared} latestSeason={snapshot.season} />
         </>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ClubProfile } from '../club.ts'
 import { dollars, seasonRange, years } from '../format.ts'
-import { valuationOf } from '../hitter-valuation.ts'
+import { lastSeasonOwed, valuationOf } from '../hitter-valuation.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import {
   leaves,
@@ -10,7 +10,7 @@ import {
   type ValuationAssumptions,
   type ValuedSeason,
 } from '../valuation.ts'
-import { salaryRule, statusName } from '../valuation-text.ts'
+import { salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 import { Citations } from './contract-details.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -53,11 +53,7 @@ export function SurplusBreakdown({
   const owed = teamControl ? 'team control' : 'the contract'
   // What's owed runs past the horizon when it stops at six seasons with the hitter still playing,
   // rather than at a season he leaves.
-  const owedThrough =
-    teamControl?.lastSeason ??
-    (terms?.kind === 'guaranteed contract'
-      ? Math.max(...[...terms.salaries, ...terms.options].map(({ season }) => season))
-      : last)
+  const owedThrough = lastSeasonOwed(hitter) ?? last
   const cutShort = owedThrough > last && !leaves(seasons[seasons.length - 1]!.option)
   return (
     <section aria-label="Surplus breakdown">
@@ -72,6 +68,7 @@ export function SurplusBreakdown({
           </>
         )}
       </p>
+      <p className="type-small text-muted-foreground">{WHAT_A_TRADE_COSTS}</p>
       <table className="type-small">
         <caption>Surplus value by season</caption>
         <thead>

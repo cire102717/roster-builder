@@ -124,6 +124,8 @@ export type Valuation =
 const FIRST_SEASON = 2027
 // The most seasons the valuation horizon covers.
 const MOST_SEASONS = 6
+/** The last season the valuation horizon can cover. What's owed after it isn't counted. */
+export const LAST_SEASON_VALUED = FIRST_SEASON + MOST_SEASONS - 1
 
 // What a season costs when the hitter doesn't play it and no buyout is owed.
 const NOTHING_OWED: Salary = { dollars: 0, basis: 'nothing owed' }
@@ -219,9 +221,8 @@ function underContract(
   contract: GuaranteedContract,
   assumptions: ValuationAssumptions,
 ): ValuedSeason[] {
-  const lastSeason = Math.max(...[...contract.salaries, ...contract.options].map(({ season }) => season))
   const seasons: ValuedSeason[] = []
-  for (const season of horizon(lastSeason, 'The guaranteed contract')) {
+  for (const season of horizon(guaranteedThrough(contract), 'The guaranteed contract')) {
     const market = marketSeason(projected, season, assumptions)
     const valuedSeason = valued(market, contractTerms(contract, market), assumptions)
     seasons.push(valuedSeason)
@@ -310,6 +311,24 @@ function valued(market: MarketSeason, terms: Terms, assumptions: ValuationAssump
 /** `seasons`, and their present values summed into surplus value. */
 function withSurplusValue(seasons: ValuedSeason[]) {
   return { seasons, surplusValue: sum(seasons.map(({ presentValue }) => presentValue)) }
+}
+
+/** The last season `contract` owes the hitter anything, options included: the end of team control, or
+ * a guaranteed contract's last salary or option. None for a free agent, who is owed nothing yet. */
+export function owedThrough(contract: ContractOrFreeAgent): number | undefined {
+  switch (contract.kind) {
+    case 'free agent':
+      return undefined
+    case 'team control':
+      return contract.lastSeason
+    case 'guaranteed contract':
+      return guaranteedThrough(contract)
+  }
+}
+
+/** A guaranteed contract's last salary or option, whichever is later. */
+function guaranteedThrough(contract: GuaranteedContract): number {
+  return Math.max(...[...contract.salaries, ...contract.options].map(({ season }) => season))
 }
 
 /** The valuation horizon for what's owed through `lastSeason`: the seasons from 2027, at most

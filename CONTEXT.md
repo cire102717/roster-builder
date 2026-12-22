@@ -136,7 +136,7 @@ What a season of projected WAR is worth at that season's assumed dollars per WAR
 _Avoid_: worth, fair value
 
 **Surplus value**:
-Market value minus salary, summed over the valuation horizon.
+Market value minus salary, summed over the valuation horizon. It isn't a trade price: a hitter's team would want about as much back in a trade, and a ranking by surplus value leaves that cost out.
 _Avoid_: value (alone), excess value, trade value
 
 **Valuation horizon**:

@@ -201,6 +201,24 @@ test("the comparison shows each hitter's value as the board does: surplus value,
   expect(noContract.rowSpan).toBe(2)
 })
 
+test("under its table, the comparison says once that a hitter's team would want about their surplus value back in a trade, when a hitter it compares has surplus value", async () => {
+  const sentence =
+    'Surplus value is what a hitter is worth over their salary to any team, their own included, so their team ' +
+    'would want about as much back in a trade.'
+  // Both hitters have surplus value, under team control, and it's said for the table, not for each.
+  renderRoute('/compare?shortlist=1,3&compare=1,3', VALUED)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  expect(screen.getAllByText(sentence)).toHaveLength(1)
+  expect(table.nextElementSibling?.textContent).toBe(sentence)
+  cleanup()
+
+  // Neither Ben Bat nor Dee Glove has a contract, so neither has surplus value.
+  renderRoute('/compare?shortlist=2,4&compare=2,4', VALUED)
+  await screen.findByRole('table', { name: '2027 projection' })
+  expect(screen.queryByText(sentence)).toBeNull()
+})
+
 test('rendering the comparison from a copied link reproduces it', async () => {
   const { url } = renderRoute('/compare?shortlist=2,1,3,4', SAMPLE)
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
