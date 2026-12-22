@@ -7,7 +7,7 @@
 
 ## What's next
 
-The board ships in three releases. v1 and v2 are live, and the current build is [v2](https://github.com/cire102717/roster-builder/releases/tag/v2). v3 follows. The [requirements](docs/requirements.md) set out all three, and the [spec](https://github.com/cire102717/roster-builder/issues/2) covers them story by story. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
+The board ships in three releases. v1 and v2 are live, and the current build is [v2.1](https://github.com/cire102717/roster-builder/releases/tag/v2.1). v3 follows. The [requirements](docs/requirements.md) set out all three, and the [spec](https://github.com/cire102717/roster-builder/issues/2) covers them story by story. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
 
 - **v1: projections, live.** Every hitter's 2027 projection with its reliability, their Projected WAR (approx.), and the backtest that shows Marcel beating simple baselines.
 - **v2: value, live.** Contracts, and what each target is worth against them, for each club's pool of hitters who fill a positional need: 68 for the Nationals and 52 for the Tigers.

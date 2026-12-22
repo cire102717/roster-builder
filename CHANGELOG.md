@@ -378,3 +378,19 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 ### Real feedback
 
 None yet. Feedback from real people on v2 is recorded here, apart from the simulated reviews.
+
+## v2.1: round 2's findings fixed (#90)
+
+v2.1 is v2 with every finding from round 2 fixed, and what's been merged since. It's tagged `v2.1`, and it's the build real reviewers are sent: the Washington Nationals' site at <https://roster-builder-six.vercel.app> and the Detroit Tigers' at <https://roster-builder-det.vercel.app>. Its data is v2's, built on December 21, 2026, at schema v14. The backtest is unchanged: Marcel's error is .0296, against .0477 for 2025 repeated and .0424 for the 2023–25 average.
+
+- **Round 2's findings:** all six are fixed, as listed under v2's round 2 above:
+  - a change a page makes to its own link leaves the page where it is (#135);
+  - Back to the shortlist keeps the board's sort and the season shown (#136);
+  - the methodology page's Limits cover the valuation (#137);
+  - a guaranteed contract cites its reports once and states each salary once (#138);
+  - the comparison adds up its hitters' 2027 salaries against payroll room (#139);
+  - Compare the shortlist comes again right after the board (#140).
+- **Payroll room:** each club's default takes out the contracts it signed before the lockout and the raises a report gives, and cites every report it's read from (#122), as listed under v2's round 2 above. That was v2's known limitation. The Nationals' default falls from $33.0M to $12.36M, and the Tigers' from $100.0M to $32.65M.
+- **One season named as itself:** a hitter valued over one season reads "Valued 2027", not "Valued 2027–27", and so would a competitive window of one season (#146). That's 8 of the Nationals' targets and 4 of the Tigers'.
+
+Real feedback on v2.1 is recorded under v2's "Real feedback", above, with the build each reviewer saw.
