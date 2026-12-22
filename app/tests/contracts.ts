@@ -1,7 +1,7 @@
 /** Contracts as the snapshot carries them from contract rows, for tests to give hitters. Each cites
  * a made-up report, named for what it reports. */
 
-import type { Citation, Contract, ContractOption, TeamAsOfLockout } from '../src/snapshot/snapshot.gen.ts'
+import type { Citation, Contract, ContractOption, GuaranteedSeason, TeamAsOfLockout } from '../src/snapshot/snapshot.gen.ts'
 
 /** A made-up news report, titled and linked for `slug`. */
 export function report(slug: string): Citation {
@@ -48,12 +48,28 @@ export function guaranteed(
   dollars = 20_000_000,
   optOutsAfter: number[] = [],
 ): Contract {
-  const last = seasons[seasons.length - 1] ?? 2026
+  return guaranteedPaying(
+    teamAbbreviation,
+    seasons.map((season) => ({ season, dollars })),
+    optOutsAfter,
+  )
+}
+
+/** A guaranteed contract for a hitter on `teamAbbreviation`, paying each of `salaries` in its
+ * season, then a club option, $22 million with a $2 million buyout, on the season after, and
+ * opt-outs after `optOutsAfter`. Every contract row counts its average annual value each season
+ * (ADR-0002), so only a made-up contract has salaries that differ. */
+export function guaranteedPaying(
+  teamAbbreviation: string,
+  salaries: GuaranteedSeason[],
+  optOutsAfter: number[] = [],
+): Contract {
+  const last = salaries[salaries.length - 1]?.season ?? 2026
   return {
     team: team(teamAbbreviation),
     terms: {
       kind: 'guaranteed contract',
-      salaries: seasons.map((season) => ({ season, dollars })),
+      salaries,
       options: [{ season: last + 1, kind: 'club', price: 22_000_000, buyout: 2_000_000 }],
       opt_outs_after: optOutsAfter,
       sources: [report('signs-extension')],

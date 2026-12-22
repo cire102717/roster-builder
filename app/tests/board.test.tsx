@@ -8,7 +8,7 @@ import { valuationOf } from '../src/hitter-valuation.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Contract, ContractOption, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedPaying, guaranteedWith, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
@@ -697,7 +697,7 @@ function cardBreakdown() {
 // How a citation of one of tests/contracts.ts's reports reads.
 const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
 
-test("the player card shows a guaranteed contract: the team as of the lockout, each guaranteed season's salary badged as sourced and linked to its report, the options and the opt-outs", async () => {
+test("the player card shows a guaranteed contract: the team as of the lockout, its reports cited once, its seasons at one salary as one row badged as sourced, the options and the opt-outs", async () => {
   await openBoard(abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000, [2027])))
   const contract = cardContract()
 
@@ -707,14 +707,35 @@ test("the player card shows a guaranteed contract: the team as of the lockout, e
     'Opt-outs': 'After 2027',
   })
   expect(rowsOf(within(contract).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
-    { Season: '2027', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
-    { Season: '2028', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
-    { Season: '2029', Salary: 'Club option: $22.0M, or a $2.0M buyout', Source: cited('signs-extension') },
+    { Season: '2027–28', Salary: '$20.0M a year Sourced' },
+    { Season: '2029', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
   ])
+  // The Status line cites the contract's report, and nothing else in the section does.
   const links = within(contract).getAllByRole('link', { name: 'Report: signs-extension' })
-  expect(links.map((link) => link.getAttribute('href'))).toEqual(
-    Array(4).fill('https://news.example.com/signs-extension'),
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['https://news.example.com/signs-extension'])
+})
+
+test('the player card gives a guaranteed contract whose salary changes one row for each run of seasons at the same salary', async () => {
+  // Made up: every contract on file counts its average annual value each season (ADR-0002),
+  // so none has two salaries today. This one pays $10M for 2027 and 2028, $15M for 2029 and
+  // $10M again for 2030, then has guaranteedPaying's club option on 2031: $22M, or a $2M buyout.
+  await openBoard(
+    abramsUnder(
+      guaranteedPaying('NYY', [
+        { season: 2027, dollars: 10_000_000 },
+        { season: 2028, dollars: 10_000_000 },
+        { season: 2029, dollars: 15_000_000 },
+        { season: 2030, dollars: 10_000_000 },
+      ]),
+    ),
   )
+
+  expect(rowsOf(within(cardContract()).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
+    { Season: '2027–28', Salary: '$10.0M a year Sourced' },
+    { Season: '2029', Salary: '$15.0M a year Sourced' },
+    { Season: '2030', Salary: '$10.0M a year Sourced' },
+    { Season: '2031', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
+  ])
 })
 
 test('the player card shows team control as a report states it, and team control no report states badged as estimated, with its rule', async () => {

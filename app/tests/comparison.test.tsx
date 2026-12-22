@@ -129,7 +129,7 @@ test('checking two hitters from the shortlist shows their projections side by si
   expect(url()).toBe('/compare?shortlist=2,1,3&compare=1,2')
 })
 
-test("the comparison shows each chosen hitter's contract side by side, with sourced and estimated badges, and every sourced figure linked to its report", async () => {
+test("the comparison shows each chosen hitter's contract side by side, with sourced and estimated badges, and each contract's reports cited once", async () => {
   // Ana Ace on a guaranteed contract, and Ben Bat under team control no report states.
   const contracts: Record<number, Contract> = {
     1: guaranteed('NYY', [2027]),
@@ -157,15 +157,17 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
     'Team as of the lockout': `NYY, from ${cited('nyy-roster')}`,
     Status: `Guaranteed contract, from ${cited('signs-extension')}`,
   })
+  // One guaranteed season reads as itself.
   expect(rowsOf(within(ana).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
-    { Season: '2027', Salary: '$20.0M Sourced', Source: cited('signs-extension') },
-    { Season: '2028', Salary: 'Club option: $22.0M, or a $2.0M buyout', Source: cited('signs-extension') },
+    { Season: '2027', Salary: '$20.0M a year Sourced' },
+    { Season: '2028', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
   ])
+  // The Status line cites the contract's report, and nothing else in the section does.
   expect(
     within(ana)
       .getAllByRole('link', { name: 'Report: signs-extension' })
       .map((link) => link.getAttribute('href')),
-  ).toEqual(Array(3).fill('https://news.example.com/signs-extension'))
+  ).toEqual(['https://news.example.com/signs-extension'])
   expect(termsOf(within(section).getByRole('region', { name: 'Ben Bat' }))).toEqual({
     'Team as of the lockout': `TEX, from ${cited('tex-roster')}`,
     Status: 'Team control through 2030 Estimated: their MLB debut year, 2024, plus six, because no report states when it ends',
