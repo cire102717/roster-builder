@@ -7,6 +7,7 @@ import {
   type ComparisonLink,
   type ComparisonSearch,
   FEWEST_COMPARED,
+  keptForTheBoard,
   MOST_COMPARED,
   readComparisonLink,
 } from '../comparison-link.ts'
@@ -54,11 +55,13 @@ function Comparison() {
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const projectionRows = projectionRowsFor(projectedSeason)
   // What every link from here carries: the shortlist, the choice from it and the assumptions, so the
-  // board and the comparison show the same scenario, and coming back finds the same hitters chosen.
+  // board and the comparison show the same scenario, and coming back finds the same hitters chosen; and
+  // the board's sort and whose lines it showed, so going back finds the board as it was left.
   const carried: ComparisonLink = {
     shortlist: listOrNone(shortlist),
     compare: listOrNone(compare),
     ...carriedAssumptions(sharedReading.search, club),
+    ...keptForTheBoard(link),
   }
   // The board, listing only the shortlist.
   const backToShortlist: BoardLink = { shortlist, shortlistOnly: true, ...carried }
