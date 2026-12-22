@@ -307,15 +307,15 @@ test('unpinning a hitter on the board takes them out of the comparison too', asy
   expect(paramsOf(url())).toEqual({ shortlist: '2,3', compare: '3' })
 })
 
-test("the board shows the payroll room in use, marked as changed from the default, which it still cites", async () => {
+test("the board shows the payroll room in use, marked as changed from the default, whose reports it still cites", async () => {
   renderRoute('/?payroll=60', SAMPLE)
   await boardTable()
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
 
   expect(termsOf(situation)).toMatchObject({
     'Payroll room for 2027':
-      '$60.0M Changed, changed from the default of $42.5M, from Otters have room to add a bat (Riverton Gazette, ' +
-      'November 20, 2026)',
+      '$60.0M Changed, changed from the default of $42.5M. Sources: Otters have room to add a bat (Riverton ' +
+      'Gazette, November 20, 2026); Otters sign a closer (River Valley Sports, November 28, 2026).',
   })
 })
 

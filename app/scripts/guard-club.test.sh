@@ -54,12 +54,14 @@ cat > "$clubs/TEST/club.json" <<'EOF'
     "season": 2027,
     "dollars": 20000000,
     "reason": "A test club's payroll room, read from a report that doesn't exist.",
-    "source": {
-      "title": "The Herons' payroll",
-      "publisher": "Example News",
-      "url": "https://www.example.com/herons/payroll-2027",
-      "published": "2026-10-01"
-    }
+    "sources": [
+      {
+        "title": "The Herons' payroll",
+        "publisher": "Example News",
+        "url": "https://www.example.com/herons/payroll-2027",
+        "published": "2026-10-01"
+      }
+    ]
   },
   "competitive_window": {
     "first_season": 2028,
@@ -133,7 +135,7 @@ shared="$fixtures/shared-clubs"
 mkdir -p "$shared/$club" "$shared/TEST"
 cp "$clubs/$club/club.json" "$shared/$club/club.json"
 own_url=$(jq -r '[.. | strings | select(test("^https?://"))][0]' "$clubs/$club/club.json")
-jq --arg url "$own_url" '.payroll_room.source.url = $url' "$clubs/TEST/club.json" > "$shared/TEST/club.json"
+jq --arg url "$own_url" '.payroll_room.sources[0].url = $url' "$clubs/TEST/club.json" > "$shared/TEST/club.json"
 expect pass "fixture: the build cites a URL of its own club's" grep -rqF "$own_url" "$build"
 expect pass "a URL the build's own club cites too passes" bash "$guard" "$build" "$shared"
 

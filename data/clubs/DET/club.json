@@ -8,14 +8,40 @@
   },
   "payroll_room": {
     "season": 2027,
-    "dollars": 100000000,
-    "reason": "The club won't say what it will spend on its 2027 payroll. The Detroit News reports nearly $100 million of the 2026 Opening Day payroll coming off, so this takes that as $100 million and assumes the club holds its 2026 payroll and spends what comes off. It doesn't take out the raises due to players already on the roster, or the contracts the club signed before the lockout.",
-    "source": {
-      "title": "Tigers president Scott Harris addresses Tarik Skubal, 2027 payroll",
-      "publisher": "The Detroit News, via Yahoo Sports",
-      "url": "https://sports.yahoo.com/articles/tigers-president-scott-harris-addresses-025457862.html",
-      "published": "2026-11-10"
-    }
+    "dollars": 32650000,
+    "reason": "The club won't say what it will spend on its 2027 payroll. The Detroit News reports nearly $100 million of the 2026 Opening Day payroll coming off, so this takes that as $100 million and assumes the club holds its 2026 payroll and spends what comes off. From that it takes out $45.1 million in one-year contracts the club agreed to before the lockout with players who weren't on its 2026 Opening Day payroll: Kevin Gausman $25 million, Emilio Pagán $11.5 million, Ha-Seong Kim $5 million, Luis Gil $2.3 million and Jacob Waguespack $1.3 million. It also takes out $23 million in raises, Framber Valdez's $20 million and Drew Anderson's $3 million, and adds back the $750,000 Kyle Finnegan's salary drops by. A report gives each of those players' 2026 and 2027 salaries. That leaves $32.65 million. Bonuses and incentives stay out, as do minor-league contracts and any raise no citable report gives both salaries of, such as Troy Melton's extension.",
+    "sources": [
+      {
+        "title": "Tigers president Scott Harris addresses Tarik Skubal, 2027 payroll",
+        "publisher": "The Detroit News, via Yahoo Sports",
+        "url": "https://sports.yahoo.com/articles/tigers-president-scott-harris-addresses-025457862.html",
+        "published": "2026-11-11"
+      },
+      {
+        "title": "Tigers president Scott Harris: More signings possible after lockout",
+        "publisher": "The Detroit News, via Yahoo Sports",
+        "url": "https://sports.yahoo.com/mlb/articles/tigers-president-scott-harris-more-170959234.html",
+        "published": "2026-12-02"
+      },
+      {
+        "title": "Tigers decline Jansen's option, bring back a pair of key arms",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/kenley-jansen-drew-anderson-jacob-waguespack-tigers-moves",
+        "published": "2026-11-03"
+      },
+      {
+        "title": "Framber, Tigers finalize 3-year deal worth $115 million",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/framber-valdez-tigers-contract",
+        "published": "2026-02-10"
+      },
+      {
+        "title": "Veteran reliever Finnegan returning to Tigers on 2-year deal",
+        "publisher": "MLB.com",
+        "url": "https://www.mlb.com/news/kyle-finnegan-tigers-contract",
+        "published": "2025-12-22"
+      }
+    ]
   },
   "competitive_window": {
     "first_season": 2027,

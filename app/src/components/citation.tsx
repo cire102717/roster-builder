@@ -9,3 +9,13 @@ export function Citation({ source }: { source: CitationFields }) {
     </>
   )
 }
+
+/** The reports a figure is taken from, one after another. */
+export function Citations({ sources }: { sources: CitationFields[] }) {
+  return sources.map((source, i) => (
+    <span key={source.url}>
+      {i > 0 && '; '}
+      <Citation source={source} />
+    </span>
+  ))
+}

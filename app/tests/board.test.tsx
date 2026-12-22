@@ -187,15 +187,20 @@ test("the board shows each of the club's positional needs, with its best there a
   ])
 })
 
-test("the board shows the club's payroll room for 2027, with the report it's taken from", async () => {
+test("the board shows the club's payroll room for 2027, with every report it's read from", async () => {
   await openBoard(SAMPLE)
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
 
   expect(termsOf(situation)).toMatchObject({
-    'Payroll room for 2027': '$42.5M, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
+    'Payroll room for 2027':
+      '$42.5M. Sources: Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
+      '(River Valley Sports, November 28, 2026).',
   })
   expect(within(situation).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
     'https://gazette.example/otters-room',
+  )
+  expect(within(situation).getByRole('link', { name: 'Otters sign a closer' }).getAttribute('href')).toBe(
+    'https://rivervalley.example/otters-closer',
   )
 })
 

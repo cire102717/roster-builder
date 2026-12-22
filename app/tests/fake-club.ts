@@ -9,13 +9,23 @@ export const FAKE_CLUB: ClubProfile = {
   payroll_room: {
     season: 2027,
     dollars: 42_500_000,
-    reason: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
-    source: {
-      title: 'Otters have room to add a bat',
-      publisher: 'Riverton Gazette',
-      url: 'https://gazette.example/otters-room',
-      published: '2026-11-20',
-    },
+    reason:
+      'The Gazette reports the club will hold its payroll and spend what comes off the books, less the closer it ' +
+      'signed before the lockout.',
+    sources: [
+      {
+        title: 'Otters have room to add a bat',
+        publisher: 'Riverton Gazette',
+        url: 'https://gazette.example/otters-room',
+        published: '2026-11-20',
+      },
+      {
+        title: 'Otters sign a closer',
+        publisher: 'River Valley Sports',
+        url: 'https://rivervalley.example/otters-closer',
+        published: '2026-11-28',
+      },
+    ],
   },
   competitive_window: {
     first_season: 2028,

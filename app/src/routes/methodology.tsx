@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
-import { Citation } from '../components/citation.tsx'
+import { Citation, Citations } from '../components/citation.tsx'
 import { baseballDecimal, dollars, LIST, seasonRange } from '../format.ts'
 import { lastSeasonOwed } from '../hitter-valuation.ts'
 import { paIn } from '../lines.ts'
@@ -345,14 +345,14 @@ function AssumptionsTable({ club }: { club: ClubProfile }) {
   )
 }
 
-/** Where a default comes from: the report it's cited from, or "Judgment", with the report a
+/** Where a default comes from: the report it's cited from, or "Judgment", with the reports a
  * judgment rests on. */
 function BasisOf({ basis }: { basis: Basis }) {
   if (basis.kind === 'cited') return <Citation source={basis.source} />
-  if (!basis.source) return 'Judgment'
+  if (basis.sources.length === 0) return 'Judgment'
   return (
     <>
-      Judgment, from <Citation source={basis.source} />
+      Judgment, from <Citations sources={basis.sources} />
     </>
   )
 }

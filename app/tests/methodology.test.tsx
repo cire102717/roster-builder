@@ -416,7 +416,7 @@ test('the methodology page explains positional needs, the upgrade margin and the
   }
 })
 
-test("the methodology page gives payroll room's default from the club profile as a judgment, with the report it's read from and how", async () => {
+test("the methodology page gives payroll room's default from the club profile as a judgment, with every report it's read from and how", async () => {
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
 
@@ -425,12 +425,19 @@ test("the methodology page gives payroll room's default from the club profile as
     expect.objectContaining({
       Assumption: 'Payroll room for 2027',
       Default: '$42.5M',
-      Source: 'Judgment, from Otters have room to add a bat (Riverton Gazette, November 20, 2026)',
-      Why: 'The Gazette reports the club will hold its payroll and spend what comes off the books.',
+      Source:
+        'Judgment, from Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
+        '(River Valley Sports, November 28, 2026)',
+      Why:
+        'The Gazette reports the club will hold its payroll and spend what comes off the books, less the closer it ' +
+        'signed before the lockout.',
     }),
   )
   expect(within(defaults).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
     'https://gazette.example/otters-room',
+  )
+  expect(within(defaults).getByRole('link', { name: 'Otters sign a closer' }).getAttribute('href')).toBe(
+    'https://rivervalley.example/otters-closer',
   )
 })
 

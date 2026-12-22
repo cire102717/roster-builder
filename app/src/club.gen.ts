@@ -40,7 +40,7 @@ export interface ClubColors {
   accent: string;
 }
 /**
- * What the club can add to its payroll for a season, read from a public report. It's the
+ * What the club can add to its payroll for a season, read from public reports. It's the
  * default for the payroll-room assumption.
  */
 export interface PayrollRoom {
@@ -53,10 +53,15 @@ export interface PayrollRoom {
    */
   dollars: number;
   /**
-   * How the figure is read from the report, and why it's the default.
+   * How the figure is read from the reports, and why it's the default.
    */
   reason: string;
-  source: Citation;
+  /**
+   * The reports the figure is read from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
 }
 /**
  * A public report a figure is taken from.

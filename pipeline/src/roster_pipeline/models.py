@@ -57,14 +57,14 @@ class Citation(StrictModel):
 
 
 class PayrollRoom(StrictModel):
-    """What the club can add to its payroll for a season, read from a public report. It's the
+    """What the club can add to its payroll for a season, read from public reports. It's the
     default for the payroll-room assumption."""
 
     season: int = Field(description="The season whose payroll it's for.")
     dollars: int = Field(ge=0, description="What the club can add to that season's payroll.")
-    reason: str = Field(description="How the figure is read from the report, and why it's the "
+    reason: str = Field(description="How the figure is read from the reports, and why it's the "
                                     "default.")
-    source: Citation
+    sources: list[Citation] = Field(min_length=1, description="The reports the figure is read from.")
 
 
 class CompetitiveWindow(StrictModel):
