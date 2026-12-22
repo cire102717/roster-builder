@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { BoardLink } from '../board-link.ts'
+import { DEFAULT_VALUATION } from '../assumptions.ts'
+import { type ValueColumn, valueColumns } from '../board-list.ts'
 import {
   type ComparisonLink,
   type ComparisonSearch,
@@ -8,8 +10,9 @@ import {
   MOST_COMPARED,
   readComparisonLink,
 } from '../comparison-link.ts'
-import { ContractDetails } from '../components/contract-details.tsx'
+import { ContractDetails, NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
+import { measureText } from '../components/measure-text.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
 import { baseballDecimal, LIST, whole } from '../format.ts'
@@ -45,6 +48,7 @@ function Comparison() {
   const pinned = shortlist.map(hitterWith)
   const compared = compare.map(hitterWith)
   const projectedSeason = firstProjectedSeason(snapshot.season)
+  const projectionRows = projectionRowsFor(projectedSeason)
   // The board, listing only the shortlist.
   const backToShortlist: BoardLink = { shortlist, shortlistOnly: true }
   // Each choice replaces the link, so Back leaves the comparison rather than undoing each one.
@@ -114,14 +118,10 @@ function Comparison() {
               </tr>
             </thead>
             <tbody>
-              {projectionRows(projectedSeason).map(([label, value]) => (
-                <tr key={label}>
-                  <th scope="row">{label}</th>
-                  {compared.map((hitter) => (
-                    <td key={hitter.mlbam_id}>{value(hitter, projectedLine(hitter, projectedSeason))}</td>
-                  ))}
-                </tr>
-              ))}
+              {projectionRows.beforeValue.map((row) => projectionRow(row, compared, projectedSeason))}
+              {/* Each hitter's value comes right after Projected WAR (approx.), as on the board. */}
+              <ValueRows hitters={compared} />
+              {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
             </tbody>
           </table>
           <Contracts hitters={compared} />
@@ -201,14 +201,58 @@ function Trends({ hitters, latestSeason }: { hitters: Hitter[]; latestSeason: nu
 type ProjectionRow = readonly [string, (hitter: Hitter, line: ProjectedSeason | undefined) => ReactNode]
 
 /** The comparison's rows: what each hitter's projection of `projectedSeason` says, with the counts the player card
- * shows. */
-function projectionRows(projectedSeason: number): ProjectionRow[] {
-  return [
-    ['Position', (hitter) => hitter.position],
-    [`Age in ${projectedSeason}`, (_, line) => line?.age],
-    ['Projected WAR (approx.)', (_, line) => line?.war.toFixed(1)],
-    ['Reliability', (hitter) => <Reliability value={hitter.projection.reliability} />],
-    ...COUNTS_SHOWN.map(([label, field]): ProjectionRow => [label, (_, line) => whole(line?.[field])]),
-    ['wOBA', (_, line) => line && baseballDecimal(line.woba, 3)],
-  ]
+ * shows, in two parts: those before each hitter's value, and those after it. */
+function projectionRowsFor(projectedSeason: number): { beforeValue: ProjectionRow[]; afterValue: ProjectionRow[] } {
+  return {
+    beforeValue: [
+      ['Position', (hitter) => hitter.position],
+      [`Age in ${projectedSeason}`, (_, line) => line?.age],
+      ['Projected WAR (approx.)', (_, line) => line?.war.toFixed(1)],
+    ],
+    afterValue: [
+      ['Reliability', (hitter) => <Reliability value={hitter.projection.reliability} />],
+      ...COUNTS_SHOWN.map(([label, field]): ProjectionRow => [label, (_, line) => whole(line?.[field])]),
+      ['wOBA', (_, line) => line && baseballDecimal(line.woba, 3)],
+    ],
+  }
+}
+
+/** The comparison's `row` for each of `hitters`, from their projection of `projectedSeason`. */
+function projectionRow([label, value]: ProjectionRow, hitters: Hitter[], projectedSeason: number) {
+  return (
+    <tr key={label}>
+      <th scope="row">{label}</th>
+      {hitters.map((hitter) => (
+        <td key={hitter.mlbam_id}>{value(hitter, projectedLine(hitter, projectedSeason))}</td>
+      ))}
+    </tr>
+  )
+}
+
+/** Each hitter's value, in the board's two value columns, read as the board reads them: surplus value, or a free
+ * agent's break-even salary. A hitter with no contract has one cell across both rows, rather than a blank or a zero
+ * in each. */
+function ValueRows({ hitters }: { hitters: Hitter[] }) {
+  return valueColumns(DEFAULT_VALUATION).map((column) => (
+    <tr key={column.id}>
+      <th scope="row">{column.label}</th>
+      {hitters.map((hitter) => valueCell(column, hitter))}
+    </tr>
+  ))
+}
+
+/** `hitter`'s cell in the value row for `column`, if it has one of its own: a hitter with no contract has one cell
+ * across both rows, in the first. */
+function valueCell(column: ValueColumn, hitter: Hitter): ReactNode {
+  const valuation = column.valuation(hitter)
+  if (valuation === undefined) {
+    // At the top of its cell, level with the first row's label. Centered, it would sit where the
+    // second row overlaps the cell, and axe couldn't prove its contrast.
+    return column.kind === 'surplus value' ? (
+      <td key={hitter.mlbam_id} rowSpan={2} className="align-top">
+        {NO_CONTRACT}
+      </td>
+    ) : null
+  }
+  return <td key={hitter.mlbam_id}>{measureText(column.kind, valuation)}</td>
 }

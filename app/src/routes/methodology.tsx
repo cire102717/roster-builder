@@ -10,6 +10,7 @@ import type { LeagueContext } from '../snapshot/rows.ts'
 import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 import { boardTeam, FREE_AGENT, OURS, UNKNOWN_TEAM } from '../teams.ts'
 import { type Salary, valuation } from '../valuation.ts'
+import { salaryRule, statusName } from '../valuation-text.ts'
 
 export const Route = createFileRoute('/methodology')({
   head: () => ({ meta: [{ title: 'Methodology · roster-builder' }] }),
@@ -280,7 +281,7 @@ function ValuationMethod({ club }: { club: ClubProfile }) {
             <tr key={season.season}>
               <th scope="row">{season.season}</th>
               <td>{season.war.toFixed(1)}</td>
-              <td>{season.status.charAt(0).toUpperCase() + season.status.slice(1)}</td>
+              <td>{statusName(season.status)}</td>
               <td>{dollars(season.marketValue)}</td>
               <td>{salaryText(season.salary)}</td>
               <td>{dollars(season.surplus)}</td>
@@ -303,10 +304,7 @@ function ValuationMethod({ club }: { club: ClubProfile }) {
 
 /** A season's salary, with the rule an estimated one is set by. */
 function salaryText(salary: Salary): string {
-  if (salary.basis !== 'estimated') return dollars(salary.dollars)
-  const rule =
-    salary.rule === 'minimum salary' ? 'the minimum salary' : `${salary.rule.percentOfMarketValue}% of market value`
-  return `${dollars(salary.dollars)}, ${rule}`
+  return salary.basis === 'estimated' ? `${dollars(salary.dollars)}, ${salaryRule(salary)}` : dollars(salary.dollars)
 }
 
 /** Each assumption's default, with where it comes from and why. */

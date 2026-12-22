@@ -4,26 +4,31 @@ import { baseballDecimal, ordinal, seasonRange, whole } from '../format.ts'
 import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
+import type { ClubProfile } from '../club.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import { ContractDetails } from './contract-details.tsx'
 import { PinButton } from './pin-button.tsx'
 import { Reliability } from './reliability.tsx'
+import { SurplusBreakdown } from './surplus-breakdown.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen: their contract, what the projection says about them, and their last five seasons with
- * the trend that leads to it. Their pin, under their name, pins them to the shortlist. v2 adds the
- * surplus breakdown next.
+ * screen: their contract and its surplus breakdown, or a free agent's break-even salary, what the
+ * projection says about them, and their last five seasons with the trend that leads to it. Their
+ * pin, under their name, pins them to the shortlist.
  */
 export function PlayerCard({
   hitter,
   snapshot,
+  club,
   pinned,
   onPinClick,
 }: {
   hitter: Hitter
   snapshot: Snapshot
+  /** The club the board is prepared for, whose competitive window the surplus breakdown marks. */
+  club: ClubProfile
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
   /** Pins the hitter, or unpins them. */
@@ -44,6 +49,7 @@ export function PlayerCard({
       </p>
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
       <ContractDetails hitter={hitter} label="Contract" />
+      <SurplusBreakdown hitter={hitter} competitiveWindow={club.competitive_window} />
       {projected && (
         <>
           <p className="type-title">

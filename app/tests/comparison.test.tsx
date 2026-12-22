@@ -6,7 +6,8 @@ import type { Position } from '../src/positions.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
-import { estimatedTeamControl, guaranteed } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
+import { projectedThrough2032 } from './projections.ts'
 import { labelOf, renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 /** What a sample hitter's 2027 projection says, picked by hand. */
@@ -101,6 +102,9 @@ test('checking two hitters from the shortlist shows their projections side by si
     ['Position', 'SS', '1B'],
     ['Age in 2027', '27', '31'],
     ['Projected WAR (approx.)', '5.2', '3.1'],
+    // Neither has a contract, so each has one cell across both value rows.
+    ['Surplus value', 'No contract on file', 'No contract on file'],
+    ['Break-even salary (3 years)'],
     ['Reliability', '0.86', '0.82'],
     ['PA', '640', '600'],
     ['HR', '28', '32'],
@@ -118,9 +122,13 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
     1: guaranteed('NYY', [2027]),
     2: estimatedTeamControl('TEX', 2024),
   }
+  // A hitter with a contract is valued, so is projected through the valuation horizon.
   const snapshot = {
     ...SAMPLE,
-    hitters: SAMPLE.hitters.map((hitter) => ({ ...hitter, contract: contracts[hitter.mlbam_id] ?? null })),
+    hitters: SAMPLE.hitters.map((hitter) => {
+      const contract = contracts[hitter.mlbam_id]
+      return contract ? { ...projectedThrough2032(hitter), contract } : hitter
+    }),
   }
   renderRoute('/compare?shortlist=1,2,3&compare=1,2', snapshot)
   const section = await screen.findByRole('region', { name: 'Contracts' })
@@ -149,6 +157,35 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
     'Team as of the lockout': `TEX, from ${cited('tex-roster')}`,
     Status: 'Team control through 2030 Estimated: their MLB debut year, 2024, plus six, because no report states when it ends',
   })
+})
+
+test("the comparison shows each hitter's value as the board does: surplus value, or a free agent's break-even salary, and no contract on file otherwise", async () => {
+  // At the default assumptions, worked out by hand:
+  // - Ana Ace, under team control through 2029 at 5.2 a season: 2027–29 are arbitration years
+  //   1–3, paid 40, 60 and 80% of market value, so her surplus value is 5.2 × $11.23M × (0.6 +
+  //   0.4 + 0.2) = $70.08M.
+  // - Ben Bat, a free agent at 3.1: three seasons of 3.1 × $11.23M, discounted, are $104.439M,
+  //   over the discount factors' sum, 1 + 1/1.05 + 1/1.05², 2.85941: $36.52M a year.
+  // - Cy Mask has no contract.
+  // - Dee Glove, a free agent worth nothing, is below the minimum salary.
+  const valued: Record<number, (hitter: Hitter) => Hitter> = {
+    1: (hitter) => ({ ...projectedThrough2032(hitter), contract: teamControl('NYY', 2029) }),
+    2: (hitter) => ({ ...projectedThrough2032(hitter), contract: freeAgent() }),
+    4: (hitter) => ({ ...projectedThrough2032(hitter, [0.0]), contract: freeAgent() }),
+  }
+  const snapshot = { ...SAMPLE, hitters: SAMPLE.hitters.map((hitter) => valued[hitter.mlbam_id]?.(hitter) ?? hitter) }
+  renderRoute('/compare?shortlist=1,2,3,4&compare=1,2,3,4', snapshot)
+  const table = await screen.findByRole('table', { name: '2027 projection' })
+
+  // Right after Projected WAR (approx.). Cy Mask's one cell spans both rows, so the second row
+  // has none of his.
+  expect(gridOf(table).slice(3, 6)).toEqual([
+    ['Projected WAR (approx.)', '5.2', '3.1', '2.4', '0.0'],
+    ['Surplus value', '$70.08M', '—None', 'No contract on file', '—None'],
+    ['Break-even salary (3 years)', '—None', 'Up to $36.52M a year', 'Below the minimum salary'],
+  ])
+  const noContract = within(table).getByRole('cell', { name: 'No contract on file' }) as HTMLTableCellElement
+  expect(noContract.rowSpan).toBe(2)
 })
 
 test('rendering the comparison from a copied link reproduces it', async () => {

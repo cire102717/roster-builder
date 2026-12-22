@@ -286,8 +286,9 @@ function playerTakes(salary: number, marketValue: number): boolean {
   return salary > marketValue
 }
 
-/** Whether the option rule's `decision` means the hitter doesn't play its season. */
-function leaves(decision: OptionDecision | undefined): boolean {
+/** Whether the option rule's `decision` means the hitter doesn't play its season: its option is
+ * declined, or he takes the opt-out before it. The pages read it to say a season isn't played. */
+export function leaves(decision: OptionDecision | undefined): boolean {
   if (decision === undefined) {
     return false
   }

@@ -135,7 +135,7 @@ function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind
 }
 
 /** The reports a figure is taken from, one after another. */
-function Citations({ sources }: { sources: CitationFields[] }) {
+export function Citations({ sources }: { sources: CitationFields[] }) {
   return sources.map((source, i) => (
     <span key={source.url}>
       {i > 0 && '; '}
