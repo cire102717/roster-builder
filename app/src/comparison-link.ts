@@ -1,8 +1,9 @@
 /**
- * The comparison's own part of a link: which of the shortlist's hitters it sets side by side. The shortlist itself is
- * read with every route's (src/shared-link.ts).
+ * The comparison's own part of a link: which of the shortlist's hitters it sets side by side, and what it keeps of the
+ * board's view for the way back to the board. The shortlist itself is read with every route's (src/shared-link.ts).
  */
 
+import type { BoardSearch } from './board-link.ts'
 import { type LinkReading, listOrNone, namesHitterIn, readIds, type SharedSearch } from './shared-link.ts'
 import type { Snapshot } from './snapshot/snapshot.gen.ts'
 
@@ -19,8 +20,17 @@ export interface ComparisonSearch {
   compare?: number[]
 }
 
-/** Everything the comparison's link carries: its own choice, and the shortlist every route shares. */
-export type ComparisonLink = ComparisonSearch & SharedSearch
+/** The board's parameters the comparison keeps for the way back to the board: its sort, which way it's sorted, and
+ * whose lines it shows, so the board lists the shortlist as it was sorted and shown. */
+const KEPT_FOR_THE_BOARD = ['sort', 'order', 'view'] as const satisfies ReadonlyArray<keyof BoardSearch>
+
+/** What the comparison keeps of the board's view, as the link wrote it. The board reads it when it shows it, and names
+ * any value it can't use, so the comparison doesn't check it. */
+export type KeptForTheBoard = Pick<BoardSearch, (typeof KEPT_FOR_THE_BOARD)[number]>
+
+/** Everything the comparison's link carries: its own choice, the shortlist every route shares, and what it keeps of the
+ * board's view. */
+export type ComparisonLink = ComparisonSearch & SharedSearch & KeptForTheBoard
 
 /** What the comparison reads from a link, and the hitters it chose that the comparison leaves out. */
 export interface ComparisonReading extends LinkReading<ComparisonSearch> {
@@ -48,4 +58,17 @@ export function readComparisonLink(
     notPinned: ids.filter((id) => !shortlist.includes(id)),
     leftOut: pinned.slice(MOST_COMPARED),
   }
+}
+
+/** What `link`, a link's parameters or the board's own view, keeps of the board's view, as it wrote it. An empty value
+ * means the board's default, so it's left out. */
+export function keptForTheBoard(link: { [K in keyof KeptForTheBoard]?: unknown }): KeptForTheBoard {
+  // Typed as the board reads them, though they're as written, "sort=nope" too: the router types every link's text that
+  // way (src/router.tsx), and the board reads it again.
+  return Object.fromEntries(
+    KEPT_FOR_THE_BOARD.flatMap((key) => {
+      const value = link[key]
+      return typeof value === 'string' && value !== '' ? [[key, value]] : []
+    }),
+  ) as KeptForTheBoard
 }

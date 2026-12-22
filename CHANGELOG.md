@@ -362,6 +362,8 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
   A smoke test checks it at 1280×800 on each club's deployment.
 
+- Back to the shortlist lists it as the board was sorted, and shows the season the board showed (#136). Compare the shortlist carries the board's sort, which way it's sorted and the season shown, and the comparison keeps them in every link it writes, including the next step's links to the board. The filters don't come back: under Shortlist only, they would hide pinned hitters. The AGM's shortlist, sorted by surplus value, now comes back and prints in that order. The flow's steps don't change, so it isn't re-timed.
+
 ### Real feedback
 
 None yet. Feedback from real people on v2 is recorded here, apart from the simulated reviews.

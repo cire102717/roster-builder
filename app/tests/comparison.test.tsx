@@ -86,6 +86,19 @@ const SAMPLE: Snapshot = {
   ],
 }
 
+// SAMPLE, with two hitters valued at the default assumptions, worked out by hand. Ana Ace and Cy Mask are under team
+// control through 2029, so 2027–29 are arbitration years 1–3, paid 40, 60 and 80% of market value: Ana's surplus value
+// is 5.2 × $11.23M × (0.6 + 0.4 + 0.2) = $70.08M, and Cy's is 2.4 × $11.23M × 1.2 = $32.34M. The rest have no contract,
+// so no surplus value.
+const VALUED: Snapshot = {
+  ...SAMPLE,
+  hitters: SAMPLE.hitters.map((hitter) =>
+    hitter.mlbam_id === 1 || hitter.mlbam_id === 3
+      ? { ...projectedThrough2032(hitter), contract: teamControl('NYY', 2029) }
+      : hitter,
+  ),
+}
+
 test('checking two hitters from the shortlist shows their projections side by side, and the link lists them', async () => {
   const { url } = renderRoute('/compare?shortlist=2,1,3', SAMPLE)
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
@@ -326,6 +339,60 @@ test('with no one on the shortlist, the comparison leads to the board to pin hit
   expect(screen.queryByRole('link', { name: 'Back to the shortlist' })).toBeNull()
 })
 
+test('a comparison reached from a board sorted by surplus value, showing the 2026 season, goes back to the shortlist sorted and shown the same way', async () => {
+  const { url } = renderRoute('/?shortlist=1,2,3,5&sort=surplus-value&order=asc&view=season&perWar=12.5', VALUED)
+  fireEvent.click(await screen.findByRole('link', { name: 'Compare the shortlist' }))
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ana Ace' }))
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reset assumptions' }))
+
+  // Each change the comparison makes to its own link keeps the board's sort and the season it showed.
+  expect(url()).toBe('/compare?shortlist=1,2,3,5&compare=1,3&sort=surplus-value&order=asc&view=season')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
+
+  const board = await screen.findByRole('table', { name: 'Hitters, 2026 season' })
+  // The lowest surplus value first, then the hitters without one, the highest Projected WAR (approx.) first.
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Cy Mask', 'Ana Ace', 'Ben Bat', 'Eve Eye'])
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 5 hitters, sorted by surplus value, lowest first.')
+})
+
+test("the next-step line's links to the board keep how it was sorted and whose lines it showed", async () => {
+  renderRoute('/compare?shortlist=3&sort=surplus-value&order=asc&view=season', SAMPLE)
+
+  await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.getByRole('link', { name: 'the board' }).getAttribute('href')).toBe(
+    '/?shortlist=3&sort=surplus-value&order=asc&view=season',
+  )
+  cleanup()
+
+  renderRoute('/compare?sort=surplus-value&order=asc&view=season', SAMPLE)
+
+  await screen.findByRole('heading', { level: 1, name: 'Comparison' })
+  expect(screen.getByRole('link', { name: 'the board' }).getAttribute('href')).toBe(
+    '/?sort=surplus-value&order=asc&view=season',
+  )
+})
+
+test("a sort the board can't use, in a comparison's link, is named by the board's notice after going back to the shortlist, and the board sorts by its default", async () => {
+  renderRoute('/compare?shortlist=1,2&sort=nope', SAMPLE)
+
+  // The comparison doesn't sort, so it leaves the sort to the board.
+  await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
+
+  await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+  expect(screen.getByRole('alert').textContent).toBe(
+    "This link had values the board can't use, so it's ignored them: sort=nope.",
+  )
+  expect(screen.getByRole('status').textContent).toBe(
+    'Showing 2 of 5 hitters, sorted by 2027 Projected WAR (approx.), highest first.',
+  )
+})
+
 test('the comparison works by keyboard: Tab reaches each hitter that can be chosen, and Space chooses one, keeping focus', async () => {
   renderRoute('/compare?shortlist=1,2,3,4,5&compare=1,2,3', SAMPLE)
   const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
@@ -348,10 +415,11 @@ test('the comparison works by keyboard: Tab reaches each hitter that can be chos
   expect(tabStopsIn(screen.getByRole('main'))).toEqual(['Back to the shortlist', 'Ana Ace', 'Ben Bat', 'Cy Mask', 'Dee Glove'])
 })
 
-test('the five-minute flow: filter the board, pin hitters to the shortlist, and compare four', async () => {
-  const { url } = renderRoute('/', SAMPLE)
+test('the five-minute flow: sort and filter the board, pin hitters to the shortlist, compare four, and go back to the shortlist as it was sorted', async () => {
+  const { url } = renderRoute('/', VALUED)
   const board = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
 
+  fireEvent.click(within(board).getByRole('button', { name: 'Surplus value' }))
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Minimum age in 2027' }), { target: { value: '25' } })
   for (const name of ['Eve Eye', 'Ana Ace', 'Cy Mask', 'Ben Bat']) {
     fireEvent.click(within(board).getByRole('button', { name: `Pin ${name}` }))
@@ -366,7 +434,14 @@ test('the five-minute flow: filter the board, pin hitters to the shortlist, and 
 
   expect(comparedHitters()).toEqual(['Ana Ace', 'Ben Bat', 'Cy Mask', 'Eve Eye'])
   expect(within(screen.getByRole('region', { name: 'Trends' })).getAllByRole('figure')).toHaveLength(4)
-  expect(url()).toBe('/compare?shortlist=5,1,3,2&compare=1,2,3,5')
+  expect(url()).toBe('/compare?shortlist=5,1,3,2&compare=1,2,3,5&sort=surplus-value')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
+
+  // The highest surplus value first, then the hitters without one, the highest Projected WAR (approx.) first.
+  const shortlist = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+  expect(rowsOf(shortlist).map((row) => row.Hitter)).toEqual(['Ana Ace', 'Cy Mask', 'Ben Bat', 'Eve Eye'])
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 5 hitters, sorted by surplus value, highest first.')
 })
 
 /** The hitters `chooser` offers, in order, by their checkboxes' labels: every one, or those `which` picks. */

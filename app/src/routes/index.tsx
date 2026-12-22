@@ -20,7 +20,7 @@ import {
 } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type ValueColumn } from '../board-list.ts'
 import type { ClubProfile, PositionalNeed } from '../club.ts'
-import { type ComparisonLink, readComparisonLink } from '../comparison-link.ts'
+import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
 import { Citation } from '../components/citation.tsx'
@@ -113,11 +113,13 @@ function Board() {
     assumptionsSummary.current?.focus()
   }
   const isPinned = (hitter: Hitter) => shortlist.includes(hitter.mlbam_id)
-  // The comparison, choosing from the shortlist, as it was left, and under the same assumptions.
+  // The comparison, choosing from the shortlist, as it was left, and under the same assumptions. It
+  // keeps the sort and whose lines are shown for the way back.
   const toComparison: ComparisonLink = {
     shortlist: listOrNone(shortlist),
     compare: listOrNone(compare),
     ...carriedAssumptions(search, club),
+    ...keptForTheBoard(withoutDefaults(search)),
   }
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it, and out
   // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If
