@@ -71,9 +71,10 @@ function Board() {
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search, inUse)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
-  // each keystroke.
+  // each keystroke. It leaves the page where it is: the router would scroll it to the top, away
+  // from the hitter just pinned or the board just sorted.
   const update = (changes: BoardLink) =>
-    navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true })
+    navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true, resetScroll: false })
   const projectedSeason = firstProjectedSeason(snapshot.season)
   const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
     boardColumns(snapshot.season, inUse.valuation)

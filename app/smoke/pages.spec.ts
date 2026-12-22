@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { deployedClub, expect, PAGES, test } from './deployment.ts'
 
 for (const { path, heading } of PAGES) {
@@ -70,4 +70,68 @@ function sidewaysPlace(header: Locator) {
       clearOfRightEdge: right <= boardBox.left + board.clientLeft + board.clientWidth + 1,
     }
   })
+}
+
+test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where it is, and Compare the shortlist opens at the top', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const board = page.getByRole('table', { name: /^Hitters, \d{4} projection$/ })
+  // Scrolled down to the hitters, which start below the first screen, with the filters and the
+  // link to the comparison still on screen above them, so clicking them doesn't scroll the page.
+  await page.evaluate((top) => window.scrollTo(0, top - 300), await pageTop(board.locator('thead')))
+  const scrolled = await scrollY(page)
+  expect(scrolled).toBeGreaterThan(0)
+  const rows = board.getByRole('row')
+  // The hitters pinned below start below the first screen.
+  for (const row of [rows.nth(5), rows.nth(6)]) expect(await pageTop(row)).toBeGreaterThan(800)
+
+  // Each change is checked once the board is drawn after it: the router would scroll the page
+  // after drawing it, not as soon as the link changes.
+  // A pin by mouse.
+  const mousePin = rows.nth(5).getByRole('button', { name: /^Pin / })
+  await mousePin.click()
+  await expect(mousePin).toHaveAttribute('aria-pressed', 'true')
+  expect(await scrollY(page)).toBe(scrolled)
+
+  // A pin by keyboard: a hitter's name clicked, which puts them on the player card and makes their
+  // row's pin a Tab stop, then Tab to that pin, and Space.
+  await rows.nth(6).getByRole('rowheader').getByRole('button').click()
+  await page.keyboard.press('Tab')
+  const keyboardPin = rows.nth(6).getByRole('button', { name: /^Pin / })
+  await expect(keyboardPin).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(keyboardPin).toHaveAttribute('aria-pressed', 'true')
+  expect(await scrollY(page)).toBe(scrolled)
+  await expect(keyboardPin).toBeFocused()
+  await expect(keyboardPin).toBeInViewport()
+
+  // A sort.
+  await board.getByRole('button', { name: 'Hitter', exact: true }).click()
+  await expect(board.getByRole('columnheader', { name: 'Hitter', exact: true })).toHaveAttribute('aria-sort', 'ascending')
+  expect(await scrollY(page)).toBe(scrolled)
+
+  // A filter.
+  const showing = page.getByRole('status').filter({ hasText: /^Showing / })
+  const shownBefore = (await showing.textContent())!
+  await page.getByRole('checkbox', { name: 'All hitters' }).check()
+  await expect(showing).not.toHaveText(shownBefore)
+  expect(await scrollY(page)).toBe(scrolled)
+
+  // Another page opens at the top.
+  await page.getByRole('link', { name: 'Compare the shortlist' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Comparison' })).toBeVisible()
+  await expect.poll(() => scrollY(page)).toBe(0)
+})
+
+/** How far the page is scrolled down. */
+function scrollY(page: Page) {
+  return page.evaluate(() => window.scrollY)
+}
+
+/** How far down the page `element` starts, however far it's scrolled. */
+function pageTop(element: Locator) {
+  return element.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 }
