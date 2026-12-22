@@ -370,11 +370,7 @@ function Board() {
       </p>
       {/* A printout leaves the filters out, so it says what they're set to instead. */}
       <p className="hidden type-small text-muted-foreground print:block">
-        {listing(search, {
-          projectedSeason,
-          latestSeason: snapshot.season,
-          payrollRoom: shownInUse(inUse.assumptions.payrollRoom),
-        })}
+        {listing(search, snapshot.season, shownInUse(inUse.assumptions.payrollRoom))}
       </p>
       {/* Side by side on a wide screen, where the player card sets the height and the board
           scrolls within it, so the two end on one line. On a narrow one, the card goes under. Printed, the
@@ -390,7 +386,7 @@ function Board() {
             {/* Printed, it fits across the page in smaller type, with its cells closer together and
                 free to wrap, though a hitter's name never does, and nothing stays on screen as it
                 scrolls. */}
-            <table className="w-full print:text-[10px] print:[&_td]:px-1 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-1">
+            <table className="w-full print:type-print-table print:[&_td]:px-1 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-1">
               <caption>
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
               </caption>
@@ -601,34 +597,41 @@ const CONTRACT_FILTER_LABELS: Record<ContractFilter, string> = {
 }
 
 /** Which hitters the board lists, for a printout, which leaves out the filters that choose them:
- * the pool or all hitters, then each filter set, in the order a reader would weigh them, or that
- * none is. */
-function listing(
-  { all, position, need, minAge, maxAge, minPa, contract, fits, shortlistOnly, q }: BoardLink,
-  { projectedSeason, latestSeason, payrollRoom }: { projectedSeason: number; latestSeason: number; payrollRoom: string },
-): string {
-  const ages =
-    minAge !== undefined && maxAge !== undefined
-      ? `ages ${minAge} to ${maxAge} in ${projectedSeason}`
-      : minAge !== undefined
-        ? `age ${minAge} or older in ${projectedSeason}`
-        : maxAge !== undefined
-          ? `age ${maxAge} or younger in ${projectedSeason}`
-          : undefined
-  const filters = [
-    position,
-    need && 'at a positional need',
-    ages,
-    minPa !== undefined && `at least ${minPa} PA in ${latestSeason}`,
-    contract && LISTED_CONTRACTS[contract],
-    fits && `fits payroll room (${payrollRoom})`,
-    shortlistOnly && 'the shortlist',
-    q && `names matching "${q}"`,
-  ].filter((filter) => typeof filter === 'string')
-  const listed = all ? 'all hitters' : 'the pool'
+ * the pool or all hitters, then each filter set, or that none is. */
+function listing(link: BoardLink, latestSeason: number, payrollRoom: string): string {
+  const facts = { latestSeason, projectedSeason: firstProjectedSeason(latestSeason), payrollRoom }
+  const filters = Object.values(LISTED_FILTERS)
+    .map((phrase) => phrase(link, facts))
+    .filter((filter) => filter !== undefined)
+  const listed = link.all ? 'all hitters' : 'the pool'
   return filters.length === 0
     ? `Listing ${listed}, with no filters.`
     : `Listing ${listed}, filtered to: ${filters.join('; ')}.`
+}
+
+/**
+ * How a printout names each filter while it's set, in the order a reader would weigh them, and
+ * nothing while it's off. Each filter has one, or the typecheck fails, so none drops out of a
+ * printout. All hitters isn't among them: it says which hitters the rest filter. The two ages
+ * read as one range when both are set.
+ */
+const LISTED_FILTERS: Record<
+  Exclude<(typeof FILTERS)[number], 'all'>,
+  (link: BoardLink, facts: { latestSeason: number; projectedSeason: number; payrollRoom: string }) => string | undefined
+> = {
+  position: ({ position }) => position,
+  need: ({ need }) => (need ? 'at a positional need' : undefined),
+  minAge: ({ minAge, maxAge }, { projectedSeason }) => {
+    if (minAge === undefined) return undefined
+    return maxAge === undefined ? `age ${minAge} or older in ${projectedSeason}` : `ages ${minAge} to ${maxAge} in ${projectedSeason}`
+  },
+  maxAge: ({ minAge, maxAge }, { projectedSeason }) =>
+    maxAge === undefined || minAge !== undefined ? undefined : `age ${maxAge} or younger in ${projectedSeason}`,
+  minPa: ({ minPa }, { latestSeason }) => (minPa === undefined ? undefined : `at least ${minPa} PA in ${latestSeason}`),
+  contract: ({ contract }) => (contract ? LISTED_CONTRACTS[contract] : undefined),
+  fits: ({ fits }, { payrollRoom }) => (fits ? `fits payroll room (${payrollRoom})` : undefined),
+  shortlistOnly: ({ shortlistOnly }) => (shortlistOnly ? 'the shortlist' : undefined),
+  q: ({ q }) => (q ? `names matching "${q}"` : undefined),
 }
 
 /** How a printout names the hitters each of the contract filter's choices lists. */

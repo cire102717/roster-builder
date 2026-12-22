@@ -4,15 +4,16 @@ import { deployedClub, expect, test } from './deployment.ts'
 
 /**
  * The part of the paper a printout fills, in CSS pixels, 96 to the inch, inside the half-inch
- * margins the print stylesheet sets: the narrower of US Letter and A4 each way. The board prints
- * across the page; the player card and the comparison print on the paper as it's set, upright
- * unless the reader turns it.
+ * margins the print stylesheet sets: the narrower and the shorter of US Letter (8.5 × 11 inches)
+ * and A4 (210 × 297 mm) each way, so what fits fits both. The board prints across the page; the
+ * player card and the comparison print on the paper as it's set, upright unless the reader turns
+ * it.
  */
 const PAPER = {
-  // US Letter turned: 11 × 8.5 inches, less the margins.
-  across: { width: 960, height: 720 },
-  // A4 upright: 210 × 297 mm, less the margins.
-  upright: { width: 697, height: 1026 },
+  // Letter's 11 inches across, and A4's 210 mm down, less the margins.
+  across: { width: 960, height: 697 },
+  // A4's 210 mm across, and Letter's 11 inches down, less the margins.
+  upright: { width: 697, height: 960 },
 }
 
 /** Lays `page` out as the browser does to print it on `paper`. */
@@ -95,6 +96,18 @@ test('the board prints across the page, and the player card starts upright pages
   expect(runsOf(pageShapes(pdf))).toEqual(['across', 'upright'])
 })
 
+test("when no hitter matches the board's filters, so there's no player card, the footer follows the board across the page", async ({
+  page,
+}) => {
+  await page.goto('/?q=nobody-by-this-name')
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByText('No hitters match these filters.')).toBeVisible()
+
+  const pdf = await page.pdf({ format: 'Letter', preferCSSPageSize: true })
+
+  expect(runsOf(pageShapes(pdf))).toEqual(['across'])
+})
+
 test('printed upright, the player card fits the page, without its pin', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
@@ -103,6 +116,8 @@ test('printed upright, the player card fits the page, without its pin', async ({
 
   const card = page.getByRole('region', { name: 'Player card' })
   expect(await cutOff(page, card)).toEqual([])
+  // Upright, its tables are narrower and so taller than across the page.
+  expect(await splittable(card)).toEqual([])
   await expect(card.getByRole('button', { name: /^Pin / })).toBeHidden()
   await expect(card.getByRole('heading', { level: 2 })).toBeVisible()
   await expect(card.getByRole('img', { name: /^wOBA by season/ })).toBeVisible()
@@ -116,17 +131,20 @@ test("printed, no hitter's row or chart on the board or the player card is split
 
   await printOn(page, PAPER.across)
 
-  expect(await splittable(page)).toEqual([])
+  expect(await splittable(page.locator('body'))).toEqual([])
 })
 
 // Four regulars since 2022, as the accessibility tests compare: Juan Soto, Aaron Judge, Shohei
 // Ohtani and Bobby Witt Jr.
 const FOUR_HITTERS = '665742,592450,660271,677951'
 
+// The comparison of the four, chosen from a shortlist of them.
+const FOUR_COMPARED = `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`
+
 test('printed upright, the comparison leaves out its controls, fits the page, and splits no hitter across pages', async ({
   page,
 }) => {
-  await page.goto(`/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`)
+  await page.goto(FOUR_COMPARED)
   await page.waitForLoadState('networkidle')
 
   await printOn(page, PAPER.upright)
@@ -142,7 +160,7 @@ test('printed upright, the comparison leaves out its controls, fits the page, an
   await expect(trends.getByRole('img', { name: /^wOBA by season/ })).toHaveCount(4)
   expect(await cutOff(page)).toEqual([])
   // Each hitter's contract, and their trend under their name.
-  expect(await splittable(page, [contracts.getByRole('region'), trends.locator('h3').locator('..')])).toEqual([])
+  expect(await splittable(page.locator('body'), [contracts.getByRole('region'), trends.locator('h3').locator('..')])).toEqual([])
 })
 
 test("printed, the comparison leaves out what it asks the AGM to do next", async ({ page }) => {
@@ -162,7 +180,7 @@ const SCENARIO = 'perWar=10&payroll=50'
 
 for (const [view, path, paper] of [
   ['board', `/?${SCENARIO}`, PAPER.across],
-  ['comparison', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}&${SCENARIO}`, PAPER.upright],
+  ['comparison', `${FOUR_COMPARED}&${SCENARIO}`, PAPER.upright],
 ] as const) {
   test(`a printout of the ${view} made with assumptions other than the defaults says so`, async ({ page }) => {
     await page.goto(path)
@@ -203,7 +221,7 @@ test("a printout of a link with values the board can't use names them", async ({
 // with a contract, under a scenario, so the Changed badge and both notices print too.
 for (const [view, path, paper] of [
   ['the board and the player card', `/?all=true&${SCENARIO}&minSalary=1`, PAPER.across],
-  ['the comparison', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}&${SCENARIO}&minSalary=1`, PAPER.upright],
+  ['the comparison', `${FOUR_COMPARED}&${SCENARIO}&minSalary=1`, PAPER.upright],
 ] as const) {
   test(`printed in black and white, every chart, badge and line of text on ${view} stays legible`, async ({ page }) => {
     await page.goto(path)
@@ -297,11 +315,11 @@ function onPaper(color: string): string {
   return `#${hex(r!)}${hex(g!)}${hex(b!)}`
 }
 
-/** What a printout could split across pages, or part from what follows it, each named by its
- * element and the start of its text: a row or a chart that a page may end inside, any of `wholes`
- * that a page may end inside too, or that's taller than the page, so it must, and a heading that a
- * page may end after. */
-async function splittable(page: Page, wholes: Locator[] = []) {
+/** What a printout of `within` could split across pages, or part from what follows it, each named
+ * by its element and the start of its text: a row or a chart that a page may end inside, any of
+ * `keptWhole` that a page may end inside too, or that's taller than the page, so it must, and a
+ * heading that a page may end after. */
+async function splittable(within: Locator, keptWhole: Locator[] = []) {
   const splitInside = (elements: Element[]) =>
     elements
       .filter((element) => element.checkVisibility())
@@ -317,9 +335,9 @@ async function splittable(page: Page, wholes: Locator[] = []) {
       .filter((heading) => heading.checkVisibility() && getComputedStyle(heading).breakAfter !== 'avoid')
       .map((heading) => `parted from what follows: ${heading.tagName.toLowerCase()} "${heading.textContent?.trim().slice(0, 40)}"`)
   return [
-    ...(await page.locator('tr, figure').evaluateAll(splitInside)),
-    ...(await Promise.all(wholes.map((whole) => whole.evaluateAll(splitInside)))).flat(),
-    ...(await page.locator('h1, h2, h3, caption').evaluateAll(partedFromWhatFollows)),
+    ...(await within.locator('tr, figure').evaluateAll(splitInside)),
+    ...(await Promise.all(keptWhole.map((whole) => whole.evaluateAll(splitInside)))).flat(),
+    ...(await within.locator('h1, h2, h3, caption').evaluateAll(partedFromWhatFollows)),
   ]
 }
 

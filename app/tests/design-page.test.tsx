@@ -54,12 +54,15 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'primary-foreground on primary', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'club-foreground on club', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'caution-foreground on caution', Sample: 'Aa', Contrast: '8.14:1', 'AA needs': '4.5:1' },
+    // Printed, without its fill: a badge's text and outline, and the link notice's, on the paper.
+    { Pair: 'caution-foreground on background', Sample: 'Aa', Contrast: '9.07:1', 'AA needs': '4.5:1' },
     // A pressed toggle, the other way round from the page.
     { Pair: 'background on foreground', Sample: 'Aa', Contrast: '17.40:1', 'AA needs': '4.5:1' },
     { Pair: 'ring on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'ring on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
-    // The same accent as the ring, beside the changed assumptions.
+    // The same accent as the ring, beside the changed assumptions, and printed, without their fill.
     { Pair: 'club-accent on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
+    { Pair: 'club-accent on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
     { Pair: 'data-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
@@ -90,6 +93,7 @@ test('the design page shows the type scale, each role with the utility that sets
     'Body · type-body',
     'Tables, captions and the footer · type-small',
     'Badges · type-label',
+    "The board's table, printed · type-print-table",
   ])
 })
 

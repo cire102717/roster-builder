@@ -7,4 +7,5 @@ export const TYPE_SCALE = [
   { role: 'Body', utility: 'type-body' },
   { role: 'Tables, captions and the footer', utility: 'type-small' },
   { role: 'Badges', utility: 'type-label' },
+  { role: "The board's table, printed", utility: 'type-print-table' },
 ]

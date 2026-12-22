@@ -68,6 +68,12 @@
   @apply text-xs font-medium;
 }
 
+/* 10px: the smallest that reads on paper, and small enough that every one of the board's columns
+   fits across the page. Only print uses it. */
+@utility type-print-table {
+  font-size: 0.625rem;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -173,8 +179,9 @@
 /*
  * The board is wider than a page is tall, so it prints across the page: the frame's header and
  * everything on the board up to the player card. The card starts a page of its own, on the paper
- * as it's set, and the footer follows it there. A printout starts a new page wherever the name of
- * the page changes, so the card's and the footer's pages are named too.
+ * as it's set, and the footer follows it there, or follows the board when no hitter matches its
+ * filters, so there's no card. A printout starts a new page wherever the name of the page
+ * changes, so the card's and the footer's pages are named too.
  */
 @page board {
   size: landscape;
@@ -185,12 +192,13 @@
 
 @media print {
   body:has(> .print-board) > header,
+  body:has(> .print-board) > footer,
   .print-board {
     page: board;
   }
 
   .print-board .print-card,
-  body:has(> .print-board) > footer {
+  body:has(> .print-board .print-card) > footer {
     page: card;
   }
 }
