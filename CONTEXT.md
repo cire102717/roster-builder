@@ -15,7 +15,7 @@ The site built for one club, which shows nothing of any other club.
 _Avoid_: instance, tenant
 
 **Club profile**:
-A club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the report, and its competitive window. Each club has its own, and it's the only place that club is defined.
+A club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the reports, and its competitive window. Each club has its own, and it's the only place that club is defined.
 _Avoid_: config, settings
 
 **Positional need**:
@@ -23,7 +23,7 @@ A position where the club's best 2027 Projected WAR (approx.) is below the media
 _Avoid_: hole, gap
 
 **Payroll room**:
-What the club can add to its 2027 payroll. The club profile gives a cited default, and the AGM can change it as an assumption.
+What the club can add to its 2027 payroll. The club profile gives a cited default: what comes off its 2026 payroll, less the major-league contracts it agreed to before the lockout with players who weren't on its 2026 Opening Day payroll, at their guarantees, and adjusted for each raise or cut to a returning player's salary that one report gives both seasons of. The AGM can change it as an assumption.
 _Avoid_: budget
 
 **Payroll fit**:

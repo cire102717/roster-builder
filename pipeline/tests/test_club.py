@@ -3,9 +3,10 @@
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 from roster_pipeline.clubs import PROFILE_FILE, read_clubs
-from roster_pipeline.models import ClubProfile
+from roster_pipeline.models import ClubProfile, club_profile_schema
 
 from fake_club import FAKE_CLUB, SECOND_CLUB
 
@@ -40,3 +41,13 @@ def test_a_competitive_window_that_ends_before_it_starts_is_rejected():
 
     with pytest.raises(ValidationError, match="The competitive window ends in 2028, before it starts in 2031"):
         ClubProfile.model_validate(profile)
+
+
+def test_a_payroll_room_that_cites_no_report_is_rejected_by_the_model_and_by_the_schema_the_app_reads():
+    profile = FAKE_CLUB.model_dump(mode="json")
+    profile["payroll_room"]["sources"] = []
+
+    with pytest.raises(ValidationError, match=r"payroll_room\.sources\n\s+List should have at least 1 item"):
+        ClubProfile.model_validate(profile)
+    assert [(e.json_path, e.validator) for e in Draft202012Validator(club_profile_schema()).iter_errors(profile)] \
+        == [("$.payroll_room.sources", "minItems")]

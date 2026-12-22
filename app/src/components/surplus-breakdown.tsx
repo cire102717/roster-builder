@@ -11,7 +11,7 @@ import {
   type ValuedSeason,
 } from '../valuation.ts'
 import { salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
-import { Citations } from './contract-details.tsx'
+import { Citations } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /**

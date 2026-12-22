@@ -1,6 +1,6 @@
 import { dollars, LIST, seasonSpan } from '../format.ts'
-import type { Citation as CitationFields, Contract, ContractOption, GuaranteedSeason, Hitter } from '../snapshot/snapshot.gen.ts'
-import { Citation } from './citation.tsx'
+import type { Contract, ContractOption, GuaranteedSeason, Hitter } from '../snapshot/snapshot.gen.ts'
+import { Citations } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /** What shows for a hitter with no contract, wherever their contract, surplus value or break-even salary would. */
@@ -144,14 +144,4 @@ function salaryRuns(salaries: GuaranteedSeason[]): SalaryRun[] {
     }
     return found
   }, [])
-}
-
-/** The reports a figure is taken from, one after another. */
-export function Citations({ sources }: { sources: CitationFields[] }) {
-  return sources.map((source, i) => (
-    <span key={source.url}>
-      {i > 0 && '; '}
-      <Citation source={source} />
-    </span>
-  ))
 }

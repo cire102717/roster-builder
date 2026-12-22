@@ -8,8 +8,8 @@ import { dollars, LIST, years } from './format.ts'
 import type { ValuationAssumptions } from './valuation.ts'
 
 /** Where a default comes from: a figure a public report gives, or a judgment. A judgment can
- * rest on a report, read in a way the report doesn't state. */
-export type Basis = { kind: 'cited'; source: Citation } | { kind: 'judgment'; source?: Citation }
+ * rest on reports, read in a way they don't state, or on none. */
+export type Basis = { kind: 'cited'; source: Citation } | { kind: 'judgment'; sources: Citation[] }
 
 /** What an assumption's value counts. Dollars from a million up are counted in millions, as the
  * pages write them. */
@@ -109,7 +109,7 @@ const VALUATION_ASSUMPTIONS = {
     label: 'Discount rate',
     value: SALARY_INFLATION,
     unit: 'percent a year',
-    basis: { kind: 'judgment' },
+    basis: { kind: 'judgment', sources: [] },
     reason:
       'The same as salary inflation, so once discounted a projected win is worth the same in every season. When ' +
       'the club wants its wins is left to the competitive window, not hidden in a rate.',
@@ -120,7 +120,7 @@ const VALUATION_ASSUMPTIONS = {
     label: 'Free-agent contract length',
     value: 3,
     unit: 'years',
-    basis: { kind: 'judgment' },
+    basis: { kind: 'judgment', sources: [] },
     reason:
       "Long enough to value a multi-year contract, short enough that the projection hasn't aged far from its " +
       'first season.',
@@ -138,8 +138,8 @@ export function defaultAssumptions(club: ClubProfile) {
       label: `Payroll room for ${club.payroll_room.season}`,
       value: club.payroll_room.dollars / MILLION,
       unit: 'millions of dollars',
-      // The club profile says how the figure is read from its report, which the report doesn't.
-      basis: { kind: 'judgment', source: club.payroll_room.source },
+      // The club profile says how the figure is read from its reports, which they don't.
+      basis: { kind: 'judgment', sources: club.payroll_room.sources },
       reason: club.payroll_room.reason,
       param: 'payroll',
       accepts: { min: 0, max: 500 },
@@ -348,7 +348,7 @@ function arbitrationYear(year: 1 | 2 | 3): Assumption {
     label: `Arbitration year ${year}`,
     value: ARBITRATION_SHARES[year],
     unit: 'percent of market value',
-    basis: { kind: 'judgment' },
+    basis: { kind: 'judgment', sources: [] },
     reason:
       'A common rule of thumb: arbitration pays a rising share of market value, ' +
       `${LIST.format(Object.values(ARBITRATION_SHARES).map((share) => `${share}%`))} over the three years, as free ` +

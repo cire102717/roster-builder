@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
-import { Fragment, type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import {
   type AssumptionsInUse,
   assumptionsInUse,
@@ -23,7 +23,7 @@ import type { ClubProfile, PositionalNeed } from '../club.ts'
 import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
-import { Citation } from '../components/citation.tsx'
+import { Citations } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
@@ -525,19 +525,12 @@ function ClubSituation({
                   <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
                 </>
               )}
-              , from <Citation source={payrollRoom.basis.source} />
+              . Sources: <Citations sources={payrollRoom.basis.sources} />.
             </dd>
             <dt>Competitive window</dt>
             <dd>
               {seasonRange(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
-              public statements. {competitiveWindow.reason} Sources:{' '}
-              {competitiveWindow.sources.map((source, i) => (
-                <Fragment key={source.url}>
-                  {i > 0 && '; '}
-                  <Citation source={source} />
-                </Fragment>
-              ))}
-              .
+              public statements. {competitiveWindow.reason} Sources: <Citations sources={competitiveWindow.sources} />.
             </dd>
           </dl>
           {children}
