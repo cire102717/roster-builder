@@ -917,6 +917,17 @@ test("the surplus breakdown gives every option rule decision, and why: club, pla
   }
 })
 
+test("an exercised option's salary says it's the option's price, as a declined one's says it's the buyout", async () => {
+  // At 1.0 a season, 2028 is worth $11.79M, above the $8M price less the $1M buyout.
+  await openBoard(abramsUnder(guaranteedWith('NYY', {
+    seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, kind: 'club', price: 8_000_000, buyout: 1_000_000 }],
+  }), [1.0]))
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+  const rows = rowsOf(within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' }))
+
+  expect(rows.find((row) => row.Season === '2028')?.Salary).toBe('$8.0M Sourced Option price')
+})
+
 test('a season he leaves with nothing owed, by a declined option without a buyout or an opt-out, says so', async () => {
   // As above: 2028 is worth $11.79M, more than the $5M salary he gives up, so he opts out.
   const contracts = [

@@ -233,11 +233,11 @@ function SalaryCell({ season }: { season: ValuedSeason }) {
     return (
       <>
         {dollars(salary.dollars)} <Badge variant="neutral">Sourced</Badge>
-        {/* A declined option's season is paid only its buyout. */}
-        {!played(season) && (
+        {/* An option year is paid the option's price, or only its buyout when it's declined. */}
+        {status === 'option year' && (
           <>
             {' '}
-            <span className="block">Buyout</span>
+            <span className="block">{played(season) ? 'Option price' : 'Buyout'}</span>
           </>
         )}
       </>
