@@ -356,6 +356,12 @@ Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H,
 
 **What changed because of it:** each finding is filed as an issue labeled `needs-triage`. As each is fixed, it's listed here. The fixes ship as v2.1.
 
+- A change a page makes to its own link leaves the page where it is (#135). That covers a pin on the board or the player card, a sort, a filter, the season shown, an assumption, and on the comparison, a choice of hitters and Reset assumptions. By keyboard, the focused pin stays on screen. A link to another page, such as Compare the shortlist, still opens it at the top. Each run was repeated with the same script on a local production build of the fix. Its page-ready times are measured locally, which accounts for under 0.3 s of each difference:
+  - **AGM:** the 18 scrolls for the pins become 2, one down to the hitters and one back up to Compare the shortlist, and the run takes 82.4 s instead of 117.8 s. On the Tigers' site, the same: 82.4 s instead of 117.8 s.
+  - **Hitting Coordinator:** of the 20 scrolls before the pins, 1 is left, and the run takes 99.5 s instead of 141.5 s. The one left comes from the script, not the board. wOBA's header is partly past the board's right edge at 1280×800, as found above. Playwright's click scrolled the board 14 px sideways to show all of it, which put the first pins under the pinned Hitter column. Its next click then scrolled the page to reach Nick Kurtz's pin, and Junior Caminero's took a scroll back. A click on the header's visible part, as a person makes, doesn't scroll the board, and every pin stays where it was.
+
+  A smoke test checks it at 1280×800 on each club's deployment.
+
 ### Real feedback
 
 None yet. Feedback from real people on v2 is recorded here, apart from the simulated reviews.

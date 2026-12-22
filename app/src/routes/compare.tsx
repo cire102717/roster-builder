@@ -62,10 +62,12 @@ function Comparison() {
   }
   // The board, listing only the shortlist.
   const backToShortlist: BoardLink = { shortlist, shortlistOnly: true, ...carried }
-  // Each choice replaces the link, so Back leaves the comparison rather than undoing each one.
+  // Each choice replaces the link, so Back leaves the comparison rather than undoing each one. It
+  // leaves the page where it is: the router would scroll it to the top, away from the checkbox just
+  // used, which the changed assumptions above it can push down the page.
   const choose = (hitter: Hitter, chosen: boolean) => {
     const next = chosen ? [...compare, hitter.mlbam_id] : compare.filter((id) => id !== hitter.mlbam_id)
-    navigate({ search: { ...carried, compare: listOrNone(next) }, replace: true })
+    navigate({ search: { ...carried, compare: listOrNone(next) }, replace: true, resetScroll: false })
   }
   return (
     <main>
@@ -100,8 +102,10 @@ function Comparison() {
       <ChangedAssumptions
         changed={inUse.changed}
         onReset={() => {
-          // Only the assumptions: the shortlist and the choice from it stay.
-          navigate({ search: { ...carried, ...AT_DEFAULTS }, replace: true })
+          // Only the assumptions: the shortlist and the choice from it stay. Like every change a page
+          // makes to its own link, it doesn't have the router scroll the page: focus going to the
+          // heading brings that into view.
+          navigate({ search: { ...carried, ...AT_DEFAULTS }, replace: true, resetScroll: false })
           heading.current?.focus()
         }}
       />
