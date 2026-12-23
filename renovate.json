@@ -3,6 +3,7 @@
   "extends": ["config:best-practices"],
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "3 days",
+  "rebaseWhen": "conflicted",
   "packageRules": [
     {
       "description": "Open PRs without dashboard approval. The Mend app adds a rule that holds every package for approval. A top-level setting can't override a rule, but this rule can, because Renovate applies it after the app's.",

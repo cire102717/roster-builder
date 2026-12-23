@@ -219,6 +219,28 @@ The app is deployed on Vercel's Hobby plan, with `app` as the project's root dir
 
 Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself.
 
+### Vercel's daily limit
+
+The Hobby plan allows 100 deployments a day for the whole account, previews included ([Vercel's limits](https://vercel.com/docs/limits)). Each push to a PR asks for a preview of every club's site, and each merge to `main` asks for a production deploy of every club's site, so with two clubs every push costs two. Room comes back gradually, as deployments age past a day; Vercel doesn't say when it resets. To spend less:
+
+- Push a PR's review fixes together, not one at a time.
+- Renovate rebases its PRs only when one conflicts with `main` (see [Supply chain](../README.md#supply-chain)). By default it would rebase all of them after every merge, asking for a preview of every club's site for each one. That was most of the deployments on the busiest days (#152).
+- Vercel's Ignored Build Step can't help, even for a commit that changes only docs: Vercel counts a build it cancels as a full deployment.
+
+When the allowance runs out, Vercel refuses the build. Its `Vercel – <project>` status fails with "Deployment rate limited — retry in 24 hours", no deployment is created, and so that club's smoke tests don't run. One club's build can go through while another's is refused. If the Nationals' is refused, the PR can't merge, because the ruleset requires their Vercel status and Smoke tests. A refused production deploy leaves that club's live site on its last build until the next merge deploys it.
+
+To get a refused preview built, wait for room, then push an empty commit to the PR's branch, which asks again for every club's preview:
+
+```
+git commit --allow-empty -m "chore: rebuild the previews Vercel refused"
+```
+
+To see how much room is left, count the repo's deployments in the last 24 hours, which GitHub lists. Other projects on the account count too, so this is the least that's been used:
+
+```
+gh api 'repos/{owner}/{repo}/deployments?per_page=100' --jq '[.[] | select(.created_at | fromdateiso8601 > now - 86400)] | length'
+```
+
 ## Smoke tests
 
 The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check nine things:
