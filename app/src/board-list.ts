@@ -195,7 +195,7 @@ export function listHitters(
   search: BoardLink,
   assumptions: BoardAssumptions,
 ): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
-  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, shortlistOnly, shortlist = [] } = search
+  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, market, shortlistOnly, shortlist = [] } = search
   const needs = new Set(clubPool.positional_needs.map((positionalNeed) => positionalNeed.position))
   const targets = new Set(clubPool.targets)
   const pinnedIds = new Set(shortlist)
@@ -214,6 +214,7 @@ export function listHitters(
       (fits === undefined || fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars)) &&
       (all === true || targets.has(hitter.mlbam_id)) &&
       (contract === undefined || contractFilter(hitter) === contract) &&
+      (market === undefined || isInMarket(hitter)) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
@@ -235,6 +236,11 @@ export function listHitters(
 function contractFilter(hitter: Hitter): ContractFilter | undefined {
   if (hitter.contract === null) return undefined
   return hitter.contract.terms.kind === 'free agent' ? 'free-agent' : 'under-contract'
+}
+
+/** Whether `hitter` is a free agent or has a cited current-offseason trade report. */
+function isInMarket(hitter: Hitter): boolean {
+  return hitter.contract?.terms.kind === 'free agent' || hitter.trade_report !== null
 }
 
 /** Whether `value` is from `min` to `max`. Either can be left open; when neither is, so is

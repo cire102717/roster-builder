@@ -103,6 +103,11 @@ function Methodology() {
         <NeedsAndPool snapshot={snapshot} club={club} pool={pool} />
       </section>
 
+      <section aria-labelledby="trade-reports">
+        <h2 id="trade-reports">Trade reports</h2>
+        <TradeReportsMethod season={snapshot.season} />
+      </section>
+
       <section aria-labelledby="valuation">
         <h2 id="valuation">How the board values a hitter</h2>
         <ValuationMethod club={club} />
@@ -391,6 +396,34 @@ function NeedsAndPool({ snapshot, club, pool }: { snapshot: Snapshot; club: Club
       <p>
         The needs rest on the club's {season} roster. Its moves since the {season} season aren't in the snapshot, so a
         need it has filled since still shows, and one it has opened since doesn't.
+      </p>
+    </>
+  )
+}
+
+/** What trade reports cover and what their absence means (ADR-0011). */
+function TradeReportsMethod({ season }: { season: number }) {
+  const offseason = seasonSpan(season, firstProjectedSeason(season))
+  return (
+    <>
+      <p>
+        A trade report records current-offseason public reporting — published on or after October 1, {season}, for
+        the {offseason} offseason — that a target's team is shopping them, actively listening on offers, open to
+        trading them, or has held trade talks involving them. Reports are league-wide and cover targets under
+        contract only: they summarize the selling team's reported stance rather than linking hitters to a specific
+        acquiring club, and speculative trade ideas or proposals don't qualify. Free agents have no trade report
+        because they aren't under contract.
+      </p>
+      <p>
+        The needs guide lists only free agents and targets with a trade report, and the board's Free agents &amp;
+        in trade talks filter narrows the board to the same group, without changing the underlying pool. Every{' '}
+        <strong>In trade talks</strong> badge on the board is backed by a summary and clickable dated citations on
+        the player card.
+      </p>
+      <p>
+        Absence of a trade report never means a hitter is untouchable or that a team won't listen — only that no
+        curated current-offseason report says their team is open to trading them. Nor does a trade report guarantee
+        a hitter will move.
       </p>
     </>
   )

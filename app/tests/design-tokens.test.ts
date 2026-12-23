@@ -191,3 +191,22 @@ test.each([
   expect(trackOnPrimary, 'background on primary').toBeDefined()
   expect(trackOnPrimary!.ratio).toBeGreaterThanOrEqual(AA['non-text'])
 })
+
+test.each([
+  ...committedClubs().map((club) => [club.name, club] as const),
+  ['a fake club', FAKE_CLUB] as const,
+])('the In trade talks neutral badge meets WCAG AA on normal and highlighted board rows, and printed, for %s', (_, club) => {
+  const pairs = colorPairs(club)
+  // Badge text (foreground) on the neutral pill (muted), on both normal and highlighted rows.
+  const textOnPill = pairs.find(({ color, on }) => color.name === 'foreground' && on.name === 'muted')
+  expect(textOnPill, 'foreground on muted').toBeDefined()
+  expect(textOnPill!.ratio).toBeGreaterThanOrEqual(AA.text)
+  // Printed badge text and outline (foreground) on white paper (background).
+  const textOnPaper = pairs.find(({ color, on }) => color.name === 'foreground' && on.name === 'background')
+  expect(textOnPaper, 'foreground on background').toBeDefined()
+  expect(textOnPaper!.ratio).toBeGreaterThanOrEqual(AA.text)
+  // Highlighted board row: neutral pill (muted) stands out against the club's primary fill.
+  const pillOnPrimary = pairs.find(({ color, on }) => color.name === 'muted' && on.name === 'primary')
+  expect(pillOnPrimary, 'muted on primary').toBeDefined()
+  expect(pillOnPrimary!.ratio).toBeGreaterThanOrEqual(AA['non-text'])
+})

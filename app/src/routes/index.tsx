@@ -76,7 +76,7 @@ function Board() {
   const comparisonReading = readComparisonLink(link, snapshot, sharedReading.search.shortlist ?? [])
   const search: BoardLink = { ...boardReading.search, ...sharedReading.search, ...comparisonReading.search }
   const ignored = [...boardReading.ignored, ...sharedReading.ignored, ...comparisonReading.ignored]
-  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, shortlistOnly, view = 'projection' } =
+  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, market, shortlistOnly, view = 'projection' } =
     search
   const { shortlist = [], compare = [] } = search
   const inUse = assumptionsInUse(club, search)
@@ -266,8 +266,9 @@ function Board() {
         />
       </ClubSituation>
       {/* Every filter, in as few rows as they can fit, in reading order: search, position, contract,
-          age, PA, at a positional need, fits payroll room, shortlist only, all hitters, Clear
-          filters, the skip link, the season shown and the first Compare the shortlist. */}
+          age, PA, at a positional need, fits payroll room, free agents & in trade talks, shortlist
+          only, all hitters, Clear filters, the skip link, the season shown and the first Compare the
+          shortlist. */}
       <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 print:hidden [&_input[type='number']]:py-0.5 [&_input[type='search']]:py-0.5">
         <label className={FILTER_LABEL}>
           Search by name
@@ -340,6 +341,14 @@ function Board() {
             onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
           />{' '}
           Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
+        </label>
+        <label className="type-small">
+          <input
+            type="checkbox"
+            checked={market === true}
+            onChange={(event) => changeFilters({ market: event.target.checked || undefined })}
+          />{' '}
+          Free agents &amp; in trade talks
         </label>
         <label className="type-small">
           <input
@@ -437,7 +446,7 @@ function Board() {
             {/* Printed, it fits across the page in smaller type, with its cells closer together and
                 free to wrap, though a hitter's name never does, and nothing stays on screen as it
                 scrolls. */}
-            <table className="w-full print:type-print-table print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:px-1 print:[&_[data-slot=badge]]:py-0 print:[&_[data-slot=badge]]:type-print-table print:[&_td]:px-0.5 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-0.5">
+            <table className="w-full print:type-print-table print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:px-1 print:[&_[data-slot=badge]]:py-0 print:[&_[data-slot=badge]]:type-print-table print:[&_[data-slot=badge]]:whitespace-normal print:[&_td]:px-0.5 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-0.5">
               <caption className="py-1">
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
               </caption>
@@ -538,7 +547,17 @@ function Board() {
                       />
                     </td>
                     <td>{hitter.position}</td>
-                    <td>{shownTeam(hitter, club.abbreviation)}</td>
+                    <td>
+                      {shownTeam(hitter, club.abbreviation)}
+                      {hitter.trade_report !== null && (
+                        <>
+                          {' '}
+                          <span className="mt-0.5 block">
+                            <Badge variant="neutral">In trade talks</Badge>
+                          </span>
+                        </>
+                      )}
+                    </td>
                     {columns.map((column) => bodyCell(column, hitter, hitter === current))}
                   </tr>
                 ))}
@@ -808,6 +827,7 @@ const LISTED_FILTERS: Record<
     maxAge === undefined || minAge !== undefined ? undefined : `age ${maxAge} or younger in ${projectedSeason}`,
   minPa: ({ minPa }, { latestSeason }) => (minPa === undefined ? undefined : `at least ${minPa} PA in ${latestSeason}`),
   contract: ({ contract }) => (contract ? LISTED_CONTRACTS[contract] : undefined),
+  market: ({ market }) => (market ? 'free agents & in trade talks' : undefined),
   fits: ({ fits }, { payrollRoom }) => (fits ? `fits payroll room (${payrollRoom})` : undefined),
   shortlistOnly: ({ shortlistOnly }) => (shortlistOnly ? 'the shortlist' : undefined),
   q: ({ q }) => (q ? `names matching "${q}"` : undefined),

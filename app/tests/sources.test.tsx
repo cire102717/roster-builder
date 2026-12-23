@@ -137,13 +137,40 @@ test('the Data & Sources page credits the contract sources and says how contract
   )
 })
 
-test("the Data & Sources page says where its stats and its contracts come from, and that nothing's scraped", async () => {
+test('the Data & Sources page explains how trade reports are curated, non-MLBAM terms, no scraping, and human review', async () => {
+  const tradeReports = await openSection('Trade reports')
+
+  expect(tradeReports.textContent).toContain(
+    "Public offseason news reports and club beat reporting. Every trade report cites the reports it's taken from.",
+  )
+  expect(tradeReports.textContent).toContain(
+    'Noting targets under contract whose teams have been reported during the 2026–27 offseason as open to trading ' +
+      'them, shopping them, listening on offers, or holding trade talks. Shown in the needs guide, on the board, ' +
+      'and on the player card.',
+  )
+  expect(tradeReports.textContent).toContain(
+    "None (and not MLBAM data). Each report remains its publisher's: a row summarizes the selling team's reported " +
+      'stance in its own words and links to the report rather than copying it.',
+  )
+  expect(within(tradeReports).getByRole('heading', { level: 3, name: 'Curated by hand' })).toBeTruthy()
+  expect(tradeReports.textContent).toContain('Nothing is scraped.')
+  expect(tradeReports.textContent).toContain(
+    'a person checks every row against its cited reports before it is added.',
+  )
+  expect(tradeReports.textContent).toContain("Absence of a trade report never means a team won't listen.")
+  // No banned vocabulary outside the proper publisher name "MLB Trade Rumors".
+  const withoutPublisher = (tradeReports.textContent ?? '').replaceAll('MLB Trade Rumors', '')
+  expect(withoutPublisher).not.toMatch(/available|availability|gettable|bargain|trade candidate|rumor/i)
+})
+
+test("the Data & Sources page says where its stats, contracts and trade reports come from, and that nothing's scraped", async () => {
   renderRoute('/sources', SAMPLE)
   await screen.findByRole('heading', { level: 1, name: 'Data & Sources' })
 
   expect(screen.getByRole('main').textContent).toContain(
     'Nothing is scraped. Each stats source is a published database or a file its publisher offers for download, ' +
-      'and contracts come from news reports. No stats or contracts come from FanGraphs or Baseball-Reference.',
+      'and contracts and trade reports come from news reports. No stats, contracts or trade reports come from ' +
+      'FanGraphs or Baseball-Reference.',
   )
 })
 

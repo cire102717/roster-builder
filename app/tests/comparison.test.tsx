@@ -6,7 +6,7 @@ import type { Position } from '../src/positions.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { labelsAndPlaces, labelsOf, placeOf } from './charts.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, report, teamControl } from './contracts.ts'
 import { projectedThrough2032 } from './projections.ts'
 import { labelOf, renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
@@ -175,6 +175,36 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
     'Team as of the lockout': `TEX, from ${cited('tex-roster')}`,
     Status: 'Team control through 2030 Estimated: their MLB debut year, 2024, plus six, because no report states when it ends',
   })
+})
+
+test("the comparison's contract section shows a hitter's Trade talks summary and citations when they have a trade report", async () => {
+  const base = withContracts({ 1: guaranteed('NYY', [2027]), 2: teamControl('TEX', 2029) })
+  const snapshot: Snapshot = {
+    ...base,
+    hitters: base.hitters.map((each) =>
+      each.mlbam_id === 1
+        ? {
+            ...each,
+            trade_report: {
+              summary: 'New York is reportedly open to trading Ana Ace.',
+              sources: [report('ace-trade-talks')],
+            },
+          }
+        : each,
+    ),
+  }
+  renderRoute('/compare?shortlist=1,2&compare=1,2', snapshot)
+  const section = await screen.findByRole('region', { name: 'Contracts' })
+  const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
+
+  const ana = within(section).getByRole('region', { name: 'Ana Ace' })
+  expect(termsOf(ana)['Trade talks']).toBe(
+    `New York is reportedly open to trading Ana Ace. From ${cited('ace-trade-talks')}.`,
+  )
+  expect(within(ana).getByRole('link', { name: 'Report: ace-trade-talks' }).getAttribute('href')).toBe(
+    'https://news.example.com/ace-trade-talks',
+  )
+  expect(termsOf(within(section).getByRole('region', { name: 'Ben Bat' }))).not.toHaveProperty('Trade talks')
 })
 
 test("the comparison shows each hitter's value as the board does, surplus value or a free agent's break-even salary, then the 2027 salary payroll fit counts, and no contract on file otherwise", async () => {
@@ -551,6 +581,56 @@ test('a comparison reached from a board sorted by surplus value, showing the 202
   // The lowest surplus value first, then the hitters without one, the highest Projected WAR (approx.) first.
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Cy Mask', 'Ana Ace', 'Ben Bat', 'Eve Eye'])
   expect(screen.getByRole('status').textContent).toBe('Showing 4 of 5 hitters, sorted by surplus value, lowest first.')
+})
+
+test('market=true survives a /compare round-trip: entering from the board, choosing hitters, resetting assumptions, and returning to the shortlist', async () => {
+  const snapshot: Snapshot = {
+    ...VALUED,
+    hitters: VALUED.hitters.map((each) =>
+      each.mlbam_id === 1
+        ? {
+            ...each,
+            trade_report: {
+              summary: 'New York has held trade talks on Ana Ace.',
+              sources: [report('ace-talks')],
+            },
+          }
+        : each,
+    ),
+  }
+  const { url } = renderRoute('/?shortlist=1,3&market=true&sort=surplus-value&perWar=12.5', snapshot)
+  // From the board into /compare, carrying market=true.
+  fireEvent.click((await screen.findAllByRole('link', { name: 'Compare the shortlist' }))[0]!)
+  const chooser = await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Ana Ace' }))
+  fireEvent.click(within(chooser).getByRole('checkbox', { name: 'Cy Mask' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reset assumptions' }))
+
+  expect(url()).toBe('/compare?shortlist=1,3&compare=1,3&sort=surplus-value&market=true')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
+
+  const board = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Free agents & in trade talks' }).checked).toBe(true)
+  // Ana Ace has a trade report; Cy Mask has none, so market=true keeps only Ana Ace.
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Ana Ace'])
+})
+
+test('the next-step links to the board carry market=true, and an invalid market value from /compare triggers the board notice', async () => {
+  renderRoute('/compare?shortlist=1&market=true', SAMPLE)
+  await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.getByRole('link', { name: 'the board' }).getAttribute('href')).toBe('/?shortlist=1&market=true')
+  cleanup()
+
+  renderRoute('/compare?shortlist=1,2&market=nope', SAMPLE)
+  await screen.findByRole('group', { name: 'Choose two to four hitters from the shortlist' })
+  expect(screen.queryByRole('alert')).toBeNull()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
+  await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+  expect(screen.getByRole('alert').textContent).toBe(
+    "This link had values the board can't use, so it's ignored them: market=nope.",
+  )
 })
 
 test("the next-step line's links to the board keep how it was sorted and whose lines it showed", async () => {
