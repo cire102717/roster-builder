@@ -1,7 +1,7 @@
 /** Seam 4: the assumptions, set on the board and kept in the link, in the board and comparison
  * routes rendered whole from a sample snapshot. */
 
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Position } from '../src/positions.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
@@ -142,6 +142,61 @@ test('rendering the comparison from a copied link reproduces its assumptions', a
       .map((cell) => cell.textContent)
   expect(row(SURPLUS_VALUE)).toEqual(['$61.43M', NO_MEASURE])
   expect(row('Break-even salary (4 years)')).toEqual([NO_MEASURE, 'Up to $21.49M a year'])
+})
+
+test("the player card's lead follows the defaults and updates with assumptions changed in the link", async () => {
+  const leadOf = () => {
+    const card = screen.getByRole('region', { name: 'Player card' })
+    return within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
+  }
+
+  // At the defaults:
+  // - Gil Guarantee: $8.81M surplus over 2027–28, $30.0M Sourced 2027 salary.
+  // - Tess Control: $13.48M surplus over 2027–28, $13.48M Estimated 2027 salary.
+  // - Fran Agent: Up to $11.78M a year over 3 years, $11.78M Break-even 2027 salary.
+  // - Low Bid: Below the minimum salary over 3 years, $780,000 Break-even 2027 salary.
+  // - Nate Nocontract: No contract on file.
+  renderRoute('/', SAMPLE)
+  let board = await boardTable()
+  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$8.81M', '2027 salary': '$30.0M Sourced' })
+  fireEvent.click(within(board).getByRole('button', { name: 'Tess Control' }))
+  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$13.48M', '2027 salary': '$13.48M Estimated' })
+  fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
+  expect(termsOf(leadOf())).toEqual({
+    'Break-even salary (3 years)': 'Up to $11.78M a year',
+    '2027 salary': '$11.78M Break-even',
+  })
+  fireEvent.click(within(board).getByRole('button', { name: 'Low Bid' }))
+  expect(termsOf(leadOf())).toEqual({
+    'Break-even salary (3 years)': 'Below the minimum salary',
+    '2027 salary': '$780,000 Break-even',
+  })
+  fireEvent.click(within(board).getByRole('button', { name: 'Nate Nocontract' }))
+  expect(leadOf().textContent).toBe('No contract on file')
+  cleanup()
+
+  // With perWar=20, contractYears=4, and minSalary=900000 in the link:
+  // - Gil Guarantee: 2027 is $60M − $30M = $30M; 2028 is ($63M − $30M) / 1.05 = $31.43M → $61.43M;
+  //   2027 salary stays $30.0M Sourced.
+  // - Tess Control: 2027 is 40% of $40M = $16M, 2028 is 20% of $42M / 1.05 = $8M → $24.0M;
+  //   2027 salary is 60% of $40M = $24.0M Estimated.
+  // - Fran Agent: 4 × $20M / (1 + 1/1.05 + 1/1.05² + 1/1.05³) = $21.49M a year; 2027 salary $21.49M Break-even.
+  // - Low Bid: still below the minimum salary, so payroll fit counts the $900,000 minimum salary.
+  renderRoute('/?perWar=20&contractYears=4&minSalary=900000', SAMPLE)
+  board = await boardTable()
+  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$61.43M', '2027 salary': '$30.0M Sourced' })
+  fireEvent.click(within(board).getByRole('button', { name: 'Tess Control' }))
+  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$24.0M', '2027 salary': '$24.0M Estimated' })
+  fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
+  expect(termsOf(leadOf())).toEqual({
+    'Break-even salary (4 years)': 'Up to $21.49M a year',
+    '2027 salary': '$21.49M Break-even',
+  })
+  fireEvent.click(within(board).getByRole('button', { name: 'Low Bid' }))
+  expect(termsOf(leadOf())).toEqual({
+    'Break-even salary (4 years)': 'Below the minimum salary',
+    '2027 salary': '$900,000 Break-even',
+  })
 })
 
 test("the player card's breakdown follows the assumptions, for a hitter under contract and for a free agent", async () => {

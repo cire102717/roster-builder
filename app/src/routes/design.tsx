@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
-import { BoardPercentileCell } from '../components/percentile-bar.tsx'
+import { BoardPercentileCell, PlayerCardPercentileBar } from '../components/percentile-bar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { PinButton } from '../components/pin-button.tsx'
+import { PlayerCardLead, type PlayerCardLeadDisplay } from '../components/player-card-lead.tsx'
 import { Button } from '../components/ui/button.tsx'
 import {
   AA_MINIMUM,
@@ -322,6 +323,46 @@ function Design() {
             ))}
           </tbody>
         </table>
+        <h3>Player card lead</h3>
+        <p>
+          Opens the player card under the hitter's name and metadata with what they're worth against their contract —
+          surplus value over the valuation horizon, a free agent's break-even salary, or "No contract on file" — paired
+          with their 2027 salary as payroll fit counts it and its basis badge. Holds no links so citations stay with
+          the contract.
+        </p>
+        <div className="grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
+          {DESIGN_CARD_LEADS.map(({ label, lead }) => (
+            <div key={label}>
+              <p className="mb-1 type-label text-muted-foreground">{label}</p>
+              <PlayerCardLead lead={lead} />
+            </div>
+          ))}
+        </div>
+        <h3>Large percentile bars</h3>
+        <p>
+          The player card reuses the board's percentile bar at its large size (a 148px track, keeping its colors when
+          printed) beside the tabular percentile number in the text color, while assistive technology reads the
+          percentile as an ordinal.
+        </p>
+        <table>
+          <caption>Large percentile bars, as the player card sets them</caption>
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Bar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DESIGN_LARGE_PERCENTILE_BARS.map(({ label, percentile }) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>
+                  <PlayerCardPercentileBar percentile={percentile} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <section aria-labelledby="data">
@@ -340,12 +381,12 @@ function Design() {
       <section aria-labelledby="percentile-scale">
         <h2 id="percentile-scale">Percentile scale</h2>
         <p>
-          The player card's percentile bars are drawn in nine steps, each an equal band of 0 to 100: from data-1's
-          blue for the lowest, through a grey in the middle, to data-2's vermillion for the highest. The steps between
-          are evenly spaced in CIELAB, on each side of the grey. Like the data palette, the scale is the same for every
-          club. Each step stands out at least 3:1 on the page, and a test checks that the bottom, middle and top still
-          look distinct with protanopia, deuteranopia and tritanopia. Color is never the only cue: each bar ends in a
-          white dot ringed in its step, with the percentile on it in the text color.
+          Both the board's compact percentile bars and the player card's large percentile bars are drawn in nine steps,
+          each an equal band of 0 to 100: from data-1's blue for the lowest, through a grey in the middle, to data-2's
+          vermillion for the highest. The steps between are evenly spaced in CIELAB, on each side of the grey. Like the
+          data palette, the scale is the same for every club. Each step stands out at least 3:1 on the page, and a test
+          checks that the bottom, middle and top still look distinct with protanopia, deuteranopia and tritanopia.
+          Color is never the only cue: every bar is paired with its percentile printed beside it in the text color.
         </p>
         <TokenTable caption="Percentile scale" tokens={PERCENTILE_SCALE} />
       </section>
@@ -418,6 +459,50 @@ const DESIGN_PERCENTILE_CELLS = [
   { label: 'Step 7', percentile: 75, highlighted: false },
   { label: 'Step 9 (high)', percentile: 95, highlighted: false },
   { label: 'Highlighted row', percentile: 5, highlighted: true },
+]
+
+/** Sample player card leads covering all four contract kinds, without naming any real player or club. */
+const DESIGN_CARD_LEADS: Array<{ label: string; lead: PlayerCardLeadDisplay }> = [
+  {
+    label: 'Guaranteed contract',
+    lead: {
+      kind: 'surplus value',
+      horizon: '2027–28',
+      surplusValue: 18_400_000,
+      salary2027: { cost: { dollars: 20_000_000, basis: 'sourced' } },
+    },
+  },
+  {
+    label: 'Team control',
+    lead: {
+      kind: 'surplus value',
+      horizon: '2027–29',
+      surplusValue: 39_080_000,
+      salary2027: { cost: { dollars: 13_030_000, basis: 'estimated' } },
+    },
+  },
+  {
+    label: 'Free agent',
+    lead: {
+      kind: 'break-even salary',
+      contractLength: 3,
+      breakEven: { dollars: 25_530_000 },
+      salary2027: { cost: { dollars: 25_530_000, basis: 'break-even' } },
+    },
+  },
+  {
+    label: 'No contract',
+    lead: { kind: 'no contract' },
+  },
+]
+
+/** Sample large percentile bars across the scale for /design, as the player card sets them. */
+const DESIGN_LARGE_PERCENTILE_BARS = [
+  { label: 'Step 1 (low)', percentile: 5 },
+  { label: 'Step 3', percentile: 33 },
+  { label: 'Step 5 (middle)', percentile: 50 },
+  { label: 'Step 7', percentile: 75 },
+  { label: 'Step 9 (high)', percentile: 95 },
 ]
 
 /** Each token's name, with a swatch of its color, its value and its use. */

@@ -139,8 +139,9 @@ test('printed upright, the player card fits the page, without its pin', async ({
 
   const card = page.getByRole('region', { name: 'Player card' })
   expect(await cutOff(page, card)).toEqual([])
-  // Upright, its tables are narrower and so taller than across the page.
-  expect(await splittable(card)).toEqual([])
+  // Upright, its tables are narrower and so taller than across the page, and no section of the
+  // card (the lead, percentiles, contract, breakdown or tables) may split across pages.
+  expect(await splittable(card, [card.locator('> div, > section, > table')])).toEqual([])
   await expect(card.getByRole('button', { name: /^Pin / })).toBeHidden()
   await expect(card.getByRole('heading', { level: 2 })).toBeVisible()
   await expect(card.getByRole('img', { name: /^wOBA by season/ })).toBeVisible()

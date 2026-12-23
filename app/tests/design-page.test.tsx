@@ -146,7 +146,7 @@ test('the design page shows each component in use', async () => {
     ['Pin A pinned hitter', 'true'],
   ])
   expect(within(components).getByText('Low').getAttribute('data-variant')).toBe('caution')
-  expect(within(components).getByText('Sourced').getAttribute('data-variant')).toBe('neutral')
+  expect(within(components).getAllByText('Sourced')[0]!.getAttribute('data-variant')).toBe('neutral')
   const badgeRows = within(components).getByRole('table', { name: 'In trade talks badge on board rows' })
   expect(rowsOf(badgeRows)).toEqual([
     { Row: 'Normal row', Team: 'EXA In trade talks' },
@@ -165,8 +165,7 @@ test('the design page shows each component in use', async () => {
   ])
   expect(within(components).getByRole('link', { name: 'A link to the methodology page' }).getAttribute('href'))
     .toBe('/methodology')
-  const figure = within(components).getByRole('term')
-  expect(figure.textContent).toBe('Payroll room for 2027')
+  const figure = within(components).getByText('Payroll room for 2027', { selector: 'dt' })
   expect(figure.nextElementSibling?.textContent).toContain('$42.5M')
   expect(within(components).getByRole('link', { name: '$42.5M' }).getAttribute('href')).toBe('#components')
   const guide = within(components).getByRole('table', { name: 'Needs guide rows, as the board sets them' })
@@ -188,6 +187,32 @@ test('the design page shows each component in use', async () => {
     { Step: 'Step 9 (high)', Cell: '95' },
     { Step: 'Highlighted row', Cell: '5' },
   ])
+  // Player card lead specimens: guaranteed contract, team control, free agent and no contract,
+  // with no links inside any lead.
+  const leadsHeading = within(components).getByRole('heading', { level: 3, name: 'Player card lead' })
+  const leadsGrid = leadsHeading.nextElementSibling!.nextElementSibling as HTMLElement
+  expect(within(leadsGrid).queryAllByRole('link')).toEqual([])
+  expect(leadsGrid.textContent).toContain('Surplus value (2027–28)')
+  expect(leadsGrid.textContent).toContain('$20.0M Sourced')
+  expect(leadsGrid.textContent).toContain('Surplus value (2027–29)')
+  expect(leadsGrid.textContent).toContain('$13.03M Estimated')
+  expect(leadsGrid.textContent).toContain('Break-even salary (3 years)')
+  expect(leadsGrid.textContent).toContain('$25.53M Break-even')
+  expect(leadsGrid.textContent).toContain('No contract on file')
+  // Large percentile bars specimen table, reusing the board's bar at w-37 (148px).
+  const largeBars = within(components).getByRole('table', { name: 'Large percentile bars, as the player card sets them' })
+  expect(rowsOf(largeBars)).toEqual([
+    { Step: 'Step 1 (low)', Bar: '55th percentile' },
+    { Step: 'Step 3', Bar: '3333rd percentile' },
+    { Step: 'Step 5 (middle)', Bar: '5050th percentile' },
+    { Step: 'Step 7', Bar: '7575th percentile' },
+    { Step: 'Step 9 (high)', Bar: '9595th percentile' },
+  ])
+  const largeTracks = [...largeBars.querySelectorAll<HTMLElement>('[aria-hidden="true"] [style*="width"]')].map(
+    (fill) => fill.parentElement!.className,
+  )
+  expect(largeTracks).toHaveLength(5)
+  for (const track of largeTracks) expect(track).toContain('w-37')
 })
 
 test('the design page shows the data palette, the same whatever the club', async () => {

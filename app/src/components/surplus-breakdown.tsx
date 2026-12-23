@@ -56,7 +56,7 @@ export function SurplusBreakdown({
   const owedThrough = lastSeasonOwed(hitter) ?? last
   const cutShort = owedThrough > last && !leaves(seasons[seasons.length - 1]!.option)
   return (
-    <section aria-label="Surplus breakdown">
+    <section aria-label="Surplus breakdown" className="print:break-inside-avoid">
       <h3>Surplus breakdown</h3>
       <p className="type-small">
         Valued {seasonSpan(first, last)},{' '}
@@ -148,7 +148,7 @@ function BreakEvenBreakdown({
   competitiveWindow: ClubProfile['competitive_window']
 }) {
   return (
-    <section aria-label="Break-even salary">
+    <section aria-label="Break-even salary" className="print:break-inside-avoid">
       <h3>Break-even salary</h3>
       <table className="type-small">
         <caption>Market value by season</caption>
