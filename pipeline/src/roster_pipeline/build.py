@@ -14,6 +14,8 @@ from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, sav
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
 from roster_pipeline.contracts import (ROWS_FILE, contract_row_problems, snapshot_contract,
                                        well_formed_rows)
+from roster_pipeline.trade_reports import (TRADE_REPORTS_FILE, snapshot_trade_report,
+                                           trade_report_problems, well_formed_trade_reports)
 from roster_pipeline.models import (
     ClubProfile,
     Contract,
@@ -31,6 +33,7 @@ from roster_pipeline.models import (
     SeasonLine,
     Snapshot,
     Source,
+    TradeReport,
     UnmatchedPlayer,
     WarInputs,
     WobaWeights,
@@ -38,6 +41,7 @@ from roster_pipeline.models import (
     contract_rows_schema,
     pool_schema,
     snapshot_schema,
+    trade_report_rows_schema,
 )
 
 # The season Savant fills, because Lahman hasn't published it yet.
@@ -74,8 +78,9 @@ MANIFEST_FILE = "manifest.json"
 CLUB_SCHEMA_FILE = "club.schema.json"
 POOL_SCHEMA_FILE = "pool.schema.json"
 CONTRACTS_SCHEMA_FILE = "contracts.schema.json"
+TRADE_REPORTS_SCHEMA_FILE = "trade-reports.schema.json"
 WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE, POOL_SCHEMA_FILE,
-                 CONTRACTS_SCHEMA_FILE)
+                 CONTRACTS_SCHEMA_FILE, TRADE_REPORTS_SCHEMA_FILE)
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -84,16 +89,18 @@ LahmanLines = dict[int, dict[str, SeasonLine]]
 
 def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], rows_json: str,
           built_at: datetime, pipeline_sha: str,
+          trade_reports_json: str = "[]",
           rows_may_disagree: bool = False) -> tuple[Snapshot, Manifest]:
     """Builds the snapshot, its schema, the provenance manifest, and the club profile's, the
-    pool's and the contract rows' schemas into `out_dir`, and the pool of each of `clubs` into
-    the club's folder in `out_dir`'s clubs directory. Returns the snapshot and the manifest. It
-    writes nothing unless every check passes.
+    pool's, the contract rows' and the trade reports' schemas into `out_dir`, and the pool of
+    each of `clubs` into the club's folder in `out_dir`'s clubs directory. Returns the snapshot
+    and the manifest. It writes nothing unless every check passes.
 
-    `rows_json` is the contract rows file's text. Each hitter with a row carries its contract.
-    The build stops if the contract check finds a problem with the rows against every club's
-    pool. With `rows_may_disagree`, as a refresh builds, a row that's no club's target and a
-    target with no row don't stop it: they're drafted on the refresh's PR.
+    `rows_json` is the contract rows file's text, and `trade_reports_json` is the trade reports
+    file's text. Each hitter with a row carries its contract and trade report. The build stops if
+    the contract check or trade-report check finds a problem against every club's pool. With
+    `rows_may_disagree`, as a refresh builds, a row that's no club's target and a target with no
+    row don't stop it: they're drafted on the refresh's PR.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.
@@ -116,9 +123,11 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
                             {c.season: c for c in contexts}[SAVANT_SEASON], exports)
     linked, unmatched = _linked_hitters(lahman_lines, exports, identities, pitchers)
     run_values = _RunValues.read(exports, latest.war_inputs.pre_abs_framing_factor)
-    # Malformed rows are left out here, and the contract check below stops the build on them.
+    # Malformed rows are left out here, and the checks below stop the build on them.
     rows = {row.mlbam_id: row for row in well_formed_rows(rows_json)}
     contracts = _contracts(linked, rows, identities)
+    trade_reports = {row.mlbam_id: snapshot_trade_report(row)
+                     for row in well_formed_trade_reports(trade_reports_json)}
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
@@ -126,7 +135,8 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
         war_inputs=latest.war_inputs,
         upgrade_margin=pool.UPGRADE_MARGIN,
         hitters=[_hitter(hitter, league, weights, latest, run_values,
-                         contracts.get(hitter.mlbam_id))
+                         contracts.get(hitter.mlbam_id),
+                         trade_reports.get(hitter.mlbam_id))
                  for hitter in linked],
         backtest=backtest.run(
             [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
@@ -151,6 +161,11 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
                                          rows_may_disagree=rows_may_disagree):
         raise ValueError(f"The contract check found problems with {ROWS_FILE}:\n"
                          + "\n".join(f"  {problem}" for problem in problems))
+    if problems := trade_report_problems(trade_reports_json, snapshot.hitters, pools,
+                                         season=SAVANT_SEASON,
+                                         rows_may_disagree=rows_may_disagree):
+        raise ValueError(f"The trade-report check found problems with {TRADE_REPORTS_FILE}:\n"
+                         + "\n".join(f"  {problem}" for problem in problems))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / SNAPSHOT_FILE).write_text(snapshot.model_dump_json(indent=2) + "\n")
     (out_dir / SCHEMA_FILE).write_text(json.dumps(snapshot_schema(), indent=2) + "\n")
@@ -159,6 +174,8 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
     (out_dir / POOL_SCHEMA_FILE).write_text(json.dumps(pool_schema(), indent=2) + "\n")
     (out_dir / CONTRACTS_SCHEMA_FILE).write_text(
         json.dumps(contract_rows_schema(), indent=2) + "\n")
+    (out_dir / TRADE_REPORTS_SCHEMA_FILE).write_text(
+        json.dumps(trade_report_rows_schema(), indent=2) + "\n")
     _write_pools(out_dir, pools)
     return snapshot, manifest
 
@@ -474,7 +491,8 @@ def _contracts(linked: Sequence[_LinkedHitter], rows: dict[int, ContractRow],
 
 def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
             weights: dict[int, WobaWeights], latest: _LatestSeason,
-            run_values: _RunValues, contract: Contract | None) -> Hitter:
+            run_values: _RunValues, contract: Contract | None,
+            trade_report: TradeReport | None = None) -> Hitter:
     """The hitter as the snapshot holds them: their position and team, the seasons it
     covers, their projection, and the `contract` they carry, if they have a contract row.
 
@@ -506,6 +524,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
                                          per_full_season)._asdict())
                      for line in projection.seasons]),
         contract=contract,
+        trade_report=trade_report,
     )
 
 

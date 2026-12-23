@@ -75,7 +75,7 @@ The ranked view of the pool, which can be widened to all hitters. Each hitter wi
 _Avoid_: dashboard, leaderboard, table
 
 **Needs guide**:
-The summary that opens the board: for each positional need, how far short the club is, how many targets fit payroll room, the three with the most surplus value and their contracts, and any free agent.
+The summary that opens the board: for each positional need, how far short the club is, how many targets fit payroll room, and the targets with a reported path to acquire them — free agents and targets with a trade report — or "None reported" when a need has neither.
 _Avoid_: best available, availability
 
 **Player card**:
@@ -108,6 +108,10 @@ How a season's salary is set: pre-arbitration, arbitration year 1–3, guarantee
 **Contract row**:
 The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. Claude drafts it, and a person checks it before it merges.
 _Avoid_: contract entry, contract record
+
+**Trade report**:
+The hand-curated, cited record that current-offseason public reporting describes a target's team as open to trading them, shopping them, or listening on offers. Holds a one-sentence summary and its citations, for targets under contract only. Never claims a hitter is guaranteed to move, and having no report never means a team won't listen.
+_Avoid_: available, availability, gettable, trade candidate, rumor
 
 **Team control**:
 The seasons before a hitter can become a free agent, when their salary is set by the pre-arbitration and arbitration rules. Its last three seasons are arbitration years 1–3.
@@ -257,6 +261,9 @@ A comparison of Lahman and Savant counting stats for seasons both sources cover.
 
 **Contract check**:
 The check that every contract row is well formed, cites its sources and is for some club's target, and that every club's target has a row. The build runs it, and so does CI.
+
+**Trade-report check**:
+The check that every trade report is well formed, cites permitted current-offseason reports, names some club's target who is under contract (not a free agent), and matches the committed snapshot. The build runs it, and so does CI.
 
 **Unmatched player**:
 A player whose IDs can't be linked across sources. Listed in the provenance manifest, never dropped silently.

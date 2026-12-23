@@ -37,6 +37,7 @@ function hitter(
   return {
     mlbam_id: nextId++,
     contract,
+    trade_report: null,
     lahman_id: null,
     name,
     position,

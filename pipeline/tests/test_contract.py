@@ -12,9 +12,12 @@ from roster_pipeline.backtest import gate
 from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems, snapshot_contract
 from roster_pipeline.models import (Backtest, BacktestLeftOut, ContractRow, ContractRows, Pool,
-                                    TeamControlEstimate, club_profile_schema, contract_rows_schema,
-                                    pool_schema)
+                                    TeamControlEstimate, TradeReportRow, TradeReportRows,
+                                    club_profile_schema, contract_rows_schema, pool_schema,
+                                    trade_report_rows_schema)
 from roster_pipeline.pool import club_pool
+from roster_pipeline.trade_reports import (TRADE_REPORTS_FILE, snapshot_trade_report,
+                                           trade_report_problems)
 
 from source_files import SourceFiles
 
@@ -25,6 +28,11 @@ CLUBS = DATA / "clubs"
 def committed_rows() -> list[ContractRow]:
     """The committed contract rows."""
     return ContractRows.model_validate_json((DATA / "contracts.json").read_text()).root
+
+
+def committed_trade_reports() -> list[TradeReportRow]:
+    """The committed trade-report rows."""
+    return TradeReportRows.model_validate_json((DATA / TRADE_REPORTS_FILE).read_text()).root
 
 
 def committed_pools() -> dict[str, Pool]:
@@ -148,6 +156,47 @@ def test_the_committed_snapshot_carries_the_contract_each_committed_row_gives():
 def test_the_committed_contract_rows_are_listed_by_mlbam_id():
     # Like the snapshot's hitters, so each PR of rows shows a clean diff.
     ids = [row["mlbam_id"] for row in json.loads((DATA / "contracts.json").read_text())]
+
+    assert ids == sorted(ids)
+
+
+def test_the_committed_trade_reports_validate_against_the_committed_schema():
+    reports = json.loads((DATA / TRADE_REPORTS_FILE).read_text())
+    schema = json.loads((DATA / "trade-reports.schema.json").read_text())
+
+    errors = [e.message for e in Draft202012Validator(schema).iter_errors(reports)]
+
+    assert errors == []
+
+
+def test_the_committed_trade_reports_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "trade-reports.schema.json").read_text())
+
+    assert committed == trade_report_rows_schema()
+
+
+def test_the_committed_trade_reports_pass_the_trade_report_check_against_the_committed_snapshot():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+
+    assert trade_report_problems(
+        (DATA / TRADE_REPORTS_FILE).read_text(),
+        snapshot.hitters,
+        committed_pools(),
+        season=snapshot.season,
+    ) == []
+
+
+def test_the_committed_snapshot_carries_the_trade_report_each_committed_row_gives():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    carried = {hitter.mlbam_id: hitter.trade_report for hitter in snapshot.hitters
+               if hitter.trade_report}
+
+    assert carried == {row.mlbam_id: snapshot_trade_report(row)
+                       for row in committed_trade_reports()}
+
+
+def test_the_committed_trade_reports_are_listed_by_mlbam_id():
+    ids = [row["mlbam_id"] for row in json.loads((DATA / TRADE_REPORTS_FILE).read_text())]
 
     assert ids == sorted(ids)
 

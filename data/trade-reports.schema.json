@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "description": "A public report a figure is taken from.",
+      "properties": {
+        "title": {
+          "description": "The report's title, which a link to it reads.",
+          "title": "Title",
+          "type": "string"
+        },
+        "publisher": {
+          "description": "Who published it.",
+          "title": "Publisher",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "published": {
+          "description": "The day it was published.",
+          "format": "date",
+          "title": "Published",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "publisher",
+        "url",
+        "published"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "TradeReportRow": {
+      "additionalProperties": false,
+      "description": "A target's trade report, as data/trade-reports.json records it (ADR-0011).",
+      "properties": {
+        "mlbam_id": {
+          "description": "The hitter's MLBAM ID, as the snapshot gives it.",
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The hitter's name as the snapshot gives it, so a reviewer can tell whose row it is.",
+          "title": "Name",
+          "type": "string"
+        },
+        "summary": {
+          "description": "A one-sentence plain-text summary of what the cited reports say about the selling team's willingness to trade the hitter.",
+          "title": "Summary",
+          "type": "string"
+        },
+        "sources": {
+          "description": "The reports it's taken from.",
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mlbam_id",
+        "name",
+        "summary",
+        "sources"
+      ],
+      "title": "TradeReportRow",
+      "type": "object"
+    }
+  },
+  "description": "The trade reports, curated by hand for targets under contract, by MLBAM ID (ADR-0011).",
+  "items": {
+    "$ref": "#/$defs/TradeReportRow"
+  },
+  "title": "TradeReportRows",
+  "type": "array"
+}

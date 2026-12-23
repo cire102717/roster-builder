@@ -3,6 +3,7 @@ the contract rows. These models are the single source of truth for each."""
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
+import re
 from typing import Annotated, Literal
 
 from pydantic import (AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, RootModel,
@@ -254,6 +255,63 @@ class Contract(StrictModel):
                     "agent.")
 
 
+# Sentence-boundary pattern that avoids tripping on common abbreviations like St. Louis, Jr.,
+# Sr., Mr., Dr., vs., or single-letter initials like J.D.
+_MULTI_SENTENCE = re.compile(
+    r"(?:[!?]\s+\S|(?<!\bSt)(?<!\bJr)(?<!\bSr)(?<!\bMr)(?<!\bDr)(?<!\bvs)(?<!\b[A-Z])\.\s+[A-Z])"
+)
+
+
+def _validate_trade_summary(summary: str) -> str:
+    """Checks that a trade-report summary is one non-blank plain-text sentence."""
+    stripped = summary.strip()
+    if not stripped:
+        raise ValueError("summary must not be blank")
+    if stripped != summary:
+        raise ValueError("summary must not have leading or trailing whitespace")
+    if "\n" in stripped or "\r" in stripped:
+        raise ValueError("summary must be a single line")
+    if _MULTI_SENTENCE.search(stripped):
+        raise ValueError("summary must be a single sentence")
+    return summary
+
+
+class TradeReportRow(StrictModel):
+    """A target's trade report, as data/trade-reports.json records it (ADR-0011)."""
+
+    mlbam_id: int = Field(description="The hitter's MLBAM ID, as the snapshot gives it.")
+    name: str = Field(description="The hitter's name as the snapshot gives it, so a reviewer "
+                                  "can tell whose row it is.")
+    summary: str = Field(
+        description="A one-sentence plain-text summary of what the cited reports say about "
+                    "the selling team's willingness to trade the hitter.")
+    sources: Citations
+
+    @model_validator(mode="after")
+    def _summary_is_one_plain_sentence(self) -> "TradeReportRow":
+        _validate_trade_summary(self.summary)
+        return self
+
+
+class TradeReportRows(RootModel[list[TradeReportRow]]):
+    """The trade reports, curated by hand for targets under contract, by MLBAM ID (ADR-0011)."""
+
+
+class TradeReport(StrictModel):
+    """Current-offseason public reporting that a target's team is open to trading them, as the
+    snapshot carries it from their trade report row (ADR-0011)."""
+
+    summary: str = Field(
+        description="A one-sentence plain-text summary of what the cited reports say about "
+                    "the selling team's willingness to trade the hitter.")
+    sources: Citations
+
+    @model_validator(mode="after")
+    def _summary_is_one_plain_sentence(self) -> "TradeReport":
+        _validate_trade_summary(self.summary)
+        return self
+
+
 # A *Line model is a line as a source or Marcel gives it. A *Season model is that line as
 # the snapshot holds it, with its wOBA.
 
@@ -392,6 +450,9 @@ class Hitter(StrictModel):
     # Their contract, from their contract row. None for a hitter with no row, who isn't any
     # club's target.
     contract: Contract | None = None
+    # Current-offseason public reporting that their team is open to trading them (ADR-0011).
+    # None when no trade report is on file.
+    trade_report: TradeReport | None = None
 
     def pa_in(self, season: int) -> int:
         """Their PA in `season`. A hitter with no line for it had none."""
@@ -536,7 +597,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[14] = 14
+    schema_version: Literal[15] = 15
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
@@ -631,6 +692,12 @@ def contract_rows_schema() -> dict:
     """The JSON Schema for the contract rows, which an editor can check them against as
     they're written."""
     return ContractRows.model_json_schema(mode="serialization")
+
+
+def trade_report_rows_schema() -> dict:
+    """The JSON Schema for the trade reports, which an editor can check them against as
+    they're written."""
+    return TradeReportRows.model_json_schema(mode="serialization")
 
 
 def pool_schema() -> dict:

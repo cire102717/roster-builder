@@ -14,6 +14,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
   return {
     mlbam_id,
     contract: null,
+    trade_report: null,
     lahman_id: null,
     name,
     position,

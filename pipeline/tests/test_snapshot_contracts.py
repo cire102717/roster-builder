@@ -91,10 +91,12 @@ def every_targets_row() -> list[dict]:
             team_control(CAL, "Cal Strong", CLUB), team_control(FOX, "Fox Strong", SECOND)]
 
 
-def build_for_two_clubs(sources: SourceFiles, out_dir: Path, rows: list[dict]) -> dict:
-    """Builds `sources` into `out_dir` for both fake clubs, with `rows` as the contract rows, and
-    returns the snapshot it wrote."""
+def build_for_two_clubs(sources: SourceFiles, out_dir: Path, rows: list[dict], *,
+                        trade_reports: list[dict] | None = None) -> dict:
+    """Builds `sources` into `out_dir` for both fake clubs, with `rows` as the contract rows and
+    optional `trade_reports`, and returns the snapshot it wrote."""
     build(sources.write(), out_dir, clubs=[FAKE_CLUB, SECOND_CLUB], rows_json=json.dumps(rows),
+          trade_reports_json=json.dumps(trade_reports or []),
           built_at=datetime(2026, 12, 9, tzinfo=UTC), pipeline_sha="0" * 40)
     return json.loads((out_dir / "snapshot.json").read_text())
 
@@ -102,6 +104,11 @@ def build_for_two_clubs(sources: SourceFiles, out_dir: Path, rows: list[dict]) -
 def contracts(snapshot: dict) -> dict[int, dict | None]:
     """Each hitter's contract in `snapshot`, by MLBAM ID."""
     return {hitter["mlbam_id"]: hitter["contract"] for hitter in snapshot["hitters"]}
+
+
+def trade_reports_of(snapshot: dict) -> dict[int, dict | None]:
+    """Each hitter's trade report in `snapshot`, by MLBAM ID."""
+    return {hitter["mlbam_id"]: hitter["trade_report"] for hitter in snapshot["hitters"]}
 
 
 def test_the_snapshot_carries_each_targets_contract_and_no_one_elses(tmp_path):
@@ -217,5 +224,42 @@ def test_estimated_team_control_for_a_hitter_the_register_gives_no_debut_stops_t
             "The Chadwick register has no MLB debut year for these hitters, whose contract rows "
             "estimate their team control from it: Fox Strong (MLBAM 8)")):
         build_for_two_clubs(two_clubs(tmp_path / "raw", fox_debut=""), out_dir, rows)
+
+    assert not out_dir.exists()
+
+
+def trade_report_row(mlbam_id: int, name: str, *, slug: str = "talks") -> dict:
+    return {
+        "mlbam_id": mlbam_id,
+        "name": name,
+        "summary": "Their team has reportedly listened on trade offers before the lockout.",
+        "sources": [report(slug)],
+    }
+
+
+def test_the_snapshot_carries_each_targets_trade_report_and_none_for_everyone_else(tmp_path):
+    rows = every_targets_row()
+    reports = [trade_report_row(SID, "Sid Strong", slug="sid-talks"),
+               trade_report_row(FOX, "Fox Strong", slug="fox-talks")]
+
+    snapshot = build_for_two_clubs(two_clubs(tmp_path / "raw"), tmp_path / "out", rows,
+                                   trade_reports=reports)
+
+    expected = {row["mlbam_id"]: {"summary": row["summary"], "sources": row["sources"]}
+                for row in reports}
+    assert trade_reports_of(snapshot) == {
+        WES: None, DEE: None, STU: None, CY: None, CAL: None, FAY: None, **expected,
+    }
+
+
+def test_a_trade_report_for_a_free_agent_stops_the_build_before_it_writes_anything(tmp_path):
+    out_dir = tmp_path / "out"
+    rows = every_targets_row()
+    # Stu Strong is a free agent in every_targets_row.
+    reports = [trade_report_row(STU, "Stu Strong")]
+
+    with pytest.raises(ValueError, match=re.escape(
+            "Row 1, Stu Strong (3): a free agent has no team to trade them.")):
+        build_for_two_clubs(two_clubs(tmp_path / "raw"), out_dir, rows, trade_reports=reports)
 
     assert not out_dir.exists()
