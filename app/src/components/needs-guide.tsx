@@ -88,8 +88,10 @@ export function NeedsGuide({
   )
 }
 
-/** The needs guide table itself, shared between the board and the /design style guide. Scrolls
- * sideways within its own box on narrow screens with the position column held in place. */
+/** The needs guide table itself, shared between the board and the /design style guide. On a phone,
+ * the free agents and targets keep a column wide enough for their names, and the table scrolls
+ * sideways within its own box with the position column held in place, its caption kept to the
+ * box's width. */
 export function NeedsGuideTable({
   caption,
   rows,
@@ -102,9 +104,9 @@ export function NeedsGuideTable({
   positionLink: (position: Position) => ReactNode
 }) {
   return (
-    <div className="overflow-x-auto print:overflow-visible">
+    <div className="@container overflow-x-auto print:overflow-visible">
       <table className="w-full [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1 print:type-print-table print:[&_td]:px-1 print:[&_th]:static print:[&_th]:px-1">
-        <caption className="py-0.5">{caption}</caption>
+        <caption className="max-w-[100cqw] py-0.5">{caption}</caption>
         <thead>
           <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom [&_th]:leading-tight">
             <th scope="col" className="sticky left-0 z-10 w-px bg-muted pl-2 text-left print:static">
@@ -122,7 +124,8 @@ export function NeedsGuideTable({
             <th scope="col" className="w-20 text-left">
               Fit payroll room
             </th>
-            <th scope="col" className="text-left">
+            {/* Without a width of its own, a phone squeezes it beside the figures to a word a line. */}
+            <th scope="col" className="min-w-60 text-left print:min-w-0">
               Free agents &amp; in trade talks
             </th>
           </tr>

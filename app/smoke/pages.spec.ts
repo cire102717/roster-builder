@@ -148,6 +148,45 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   await expect.poll(() => scrollY(page)).toBe(0)
 })
 
+for (const width of [360, 390]) {
+  test(`on a ${width}px phone, the page doesn't scroll sideways, and the needs guide scrolls within its own box with room for its names`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    // The board and the guide scroll within their own boxes, so the page is no wider than the
+    // screen.
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+
+    // The column of names keeps 15rem, the width it's laid out for on a phone, rather than being
+    // squeezed to a word a line beside the figures.
+    const guide = page.getByRole('table', { name: /^Needs guide for the / })
+    const names = guide.getByRole('columnheader', { name: 'Free agents & in trade talks' })
+    expect.soft((await names.boundingBox())!.width).toBeGreaterThanOrEqual(15 * 16)
+
+    expect.soft(await sidewaysScroll(guide)).toEqual({ captionFits: true, scrolls: true, positionHeld: true })
+  })
+}
+
+/** Whether the needs guide's caption fits in the box that scrolls the guide, whether the guide
+ * scrolls sideways in it, and whether, scrolled all the way across, the Position column is still
+ * at the box's left edge. The box is the table's parent. */
+function sidewaysScroll(guide: Locator) {
+  return guide.evaluate((table: HTMLTableElement) => {
+    const box = table.parentElement!
+    const boxLeft = box.getBoundingClientRect().left + box.clientLeft
+    const boxRight = boxLeft + box.clientWidth
+    const caption = table.caption!.getBoundingClientRect()
+    // Each within a pixel, for rounding.
+    const captionFits = caption.left >= boxLeft - 1 && caption.right <= boxRight + 1
+    box.scrollLeft = box.scrollWidth
+    const position = table.querySelector('thead th')!.getBoundingClientRect()
+    return { captionFits, scrolls: box.scrollLeft > 0, positionHeld: Math.abs(position.left - boxLeft) <= 1 }
+  })
+}
+
 /** How far the page is scrolled down. */
 function scrollY(page: Page) {
   return page.evaluate(() => window.scrollY)

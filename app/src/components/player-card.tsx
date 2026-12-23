@@ -51,7 +51,7 @@ export function PlayerCard({
     // Printed, it has no box around it, which a page would cut through.
     <section
       aria-label="Player card"
-      className="print-card rounded-lg border p-4 print:border-0 print:p-0 [&_td]:px-2 [&_th]:px-2"
+      className="print-card rounded-lg border p-4 print:border-0 print:p-0 [&_td]:px-1 [&_th]:px-1 sm:[&_td]:px-2 sm:[&_th]:px-2"
     >
       <h2 className="mt-0">{hitter.name}</h2>
       <p className="type-small text-muted-foreground">
