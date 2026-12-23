@@ -248,12 +248,14 @@ function Design() {
         <h3>Needs guide</h3>
         <p>
           Opens the board with one row per positional need, widest gap first: the position as a link, the club's best,
-          the regulars' median, how far short, how many targets fit payroll room, the three with the most surplus value
-          and their contract facts, and any free agent. A 2px ink rule separates the header row; on narrow screens the
-          table scrolls sideways within its box with the position column held in place.
+          the regulars' median, how far short, how many targets fit payroll room, and the free agents and up to three
+          targets with cited current-offseason trade reports (with their contract facts, source cues, and an overflow
+          count when more than three have trade reports), or "None reported" when a need has neither. A 2px ink rule
+          separates the header row; on narrow screens the table scrolls sideways within its box with the position column
+          held in place.
         </p>
         <NeedsGuideTable
-          caption="A needs guide row, as the board sets one"
+          caption="Needs guide rows, as the board sets them"
           rows={DESIGN_GUIDE_ROWS}
           payrollRoomText="$42.5M"
           positionLink={(position) => (
@@ -321,8 +323,9 @@ function Design() {
   )
 }
 
-/** A sample row for the /design page's needs guide specimen, covering all three contract facts
- * and a free agent without naming any real player or committed club. */
+/** Sample rows for the /design page's needs guide specimen: one covering a free agent, all three
+ * contract facts with trade-report source cues, and an overflow count; and one with no free agents
+ * or trade reports ("None reported"), without naming any real player or committed club. */
 const DESIGN_GUIDE_ROWS: NeedsGuideDisplayRow[] = [
   {
     position: '3B',
@@ -331,31 +334,49 @@ const DESIGN_GUIDE_ROWS: NeedsGuideDisplayRow[] = [
     shortBy: '1.9',
     targetCount: 30,
     fitCount: 28,
-    topSurplus: [
+    freeAgents: [
+      {
+        id: 'sample-fa',
+        name: 'A free agent',
+        breakEven: { dollars: 25_530_000 },
+        fitsPayrollRoom: true,
+      },
+    ],
+    tradeTalks: [
       {
         id: 'sample-1',
         name: 'A hitter',
         surplusValue: 144_790_000,
         contractFact: { kind: 'guaranteed contract', lastGuaranteedSeason: 2033 },
+        sourceCue: 'Example Gazette, 2026',
       },
       {
         id: 'sample-2',
         name: 'A second hitter',
         surplusValue: 118_930_000,
         contractFact: { kind: 'team control', lastSeason: 2030, estimated: false },
+        sourceCue: 'Example Sports, 2026',
       },
       {
         id: 'sample-3',
         name: 'A third hitter',
         surplusValue: 97_710_000,
         contractFact: { kind: 'team control', lastSeason: 2031, estimated: true },
+        sourceCue: 'Example Tribune, 2026',
       },
     ],
-    freeAgent: {
-      name: 'A free agent',
-      breakEven: { dollars: 25_530_000 },
-      fitsPayrollRoom: true,
-    },
+    moreInTradeTalks: 1,
+  },
+  {
+    position: 'CF',
+    clubBest: 1.1,
+    regularsMedian: 1.5,
+    shortBy: '0.4',
+    targetCount: 12,
+    fitCount: 10,
+    freeAgents: [],
+    tradeTalks: [],
+    moreInTradeTalks: 0,
   },
 ]
 
