@@ -5,7 +5,7 @@
 import { type AssumptionsInUse, DEFAULT_VALUATION } from './assumptions.ts'
 import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
 import type { Pool } from './club.ts'
-import { type CostIn2027, costIn2027, valuationOf } from './hitter-valuation.ts'
+import { fitsPayrollRoom, valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { years } from './format.ts'
 import { firstProjectedSeason } from './marcel.ts'
@@ -171,8 +171,7 @@ export function listHitters(
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
       (need === undefined || needs.has(hitter.position)) &&
-      (fits === undefined ||
-        fitsWithin(costIn2027(valuation(hitter), assumptions.valuation), assumptions.payrollRoomDollars)) &&
+      (fits === undefined || fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars)) &&
       (all === true || targets.has(hitter.mlbam_id)) &&
       (contract === undefined || contractFilter(hitter) === contract) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
@@ -189,11 +188,6 @@ export function listHitters(
     sort,
     direction,
   }
-}
-
-/** Whether `cost` is at most `payrollRoom`. A hitter with no 2027 cost has no 2027 salary to fit. */
-function fitsWithin(cost: CostIn2027 | undefined, payrollRoom: number): boolean {
-  return cost !== undefined && cost.dollars <= payrollRoom
 }
 
 /** Which of the contract filter's choices lists `hitter`, if either does: none for a hitter with

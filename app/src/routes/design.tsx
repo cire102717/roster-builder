@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -242,6 +243,23 @@ function Design() {
             </dd>
           </div>
         </dl>
+        <h3>Needs guide</h3>
+        <p>
+          Opens the board with one row per positional need, widest gap first: the position as a link, the club's best,
+          the regulars' median, how far short, how many targets fit payroll room, the three with the most surplus value
+          and their contract facts, and any free agent. A 2px ink rule separates the header row; on narrow screens the
+          table scrolls sideways within its box with the position column held in place.
+        </p>
+        <NeedsGuideTable
+          caption="A needs guide row, as the board sets one"
+          rows={DESIGN_GUIDE_ROWS}
+          payrollRoomText="$42.5M"
+          positionLink={(position) => (
+            <a href="#components" className={GUIDE_POSITION_LINK}>
+              {position}
+            </a>
+          )}
+        />
       </section>
 
       <section aria-labelledby="data">
@@ -272,6 +290,44 @@ function Design() {
     </main>
   )
 }
+
+/** A sample row for the /design page's needs guide specimen, covering all three contract facts
+ * and a free agent without naming any real player or committed club. */
+const DESIGN_GUIDE_ROWS: NeedsGuideDisplayRow[] = [
+  {
+    position: '3B',
+    clubBest: 0,
+    regularsMedian: 1.9,
+    shortBy: '1.9',
+    targetCount: 30,
+    fitCount: 28,
+    topSurplus: [
+      {
+        id: 'sample-1',
+        name: 'A hitter',
+        surplusValue: 144_790_000,
+        contractFact: { kind: 'guaranteed contract', lastGuaranteedSeason: 2033 },
+      },
+      {
+        id: 'sample-2',
+        name: 'A second hitter',
+        surplusValue: 118_930_000,
+        contractFact: { kind: 'team control', lastSeason: 2030, estimated: false },
+      },
+      {
+        id: 'sample-3',
+        name: 'A third hitter',
+        surplusValue: 97_710_000,
+        contractFact: { kind: 'team control', lastSeason: 2031, estimated: true },
+      },
+    ],
+    freeAgent: {
+      name: 'A free agent',
+      breakEven: { dollars: 25_530_000 },
+      fitsPayrollRoom: true,
+    },
+  },
+]
 
 /** Each token's name, with a swatch of its color, its value and its use. */
 function TokenTable({ caption, tokens }: { caption: string; tokens: readonly ColorToken[] }) {

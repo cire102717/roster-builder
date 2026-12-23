@@ -74,6 +74,10 @@ _Avoid_: candidate, prospect
 The ranked view of the pool, which can be widened to all hitters. Each hitter with a contract shows their surplus value, or their break-even salary as a free agent. A hitter without one shows "no contract on file" instead, never a blank or a zero.
 _Avoid_: dashboard, leaderboard, table
 
+**Needs guide**:
+The summary that opens the board: for each positional need, how far short the club is, how many targets fit payroll room, the three with the most surplus value and their contracts, and any free agent.
+_Avoid_: best available, availability
+
 **Player card**:
 The panel beside the board, or under it on a narrow screen, that shows the selected hitter in detail: their contract and its surplus breakdown, season by season, or a free agent's break-even salary; the projection, its reliability and the runs behind Projected WAR (approx.), with the projection ranked in percentiles among regulars; and their last five seasons with the trend.
 _Avoid_: detail panel, profile

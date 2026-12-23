@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import type { ClubProfile } from '../src/club.gen.ts'
+import type { Pool } from '../src/pool.gen.ts'
 
 /** The file in each club's folder that holds its club profile. */
 export const PROFILE_FILE = 'club.json'
@@ -24,6 +25,11 @@ export function clubFolders(clubsDir: string): string[] {
 /** The club profile in a club's folder. */
 export function readClubProfile(folder: string): ClubProfile {
   return JSON.parse(readFileSync(join(folder, PROFILE_FILE), 'utf8')) as ClubProfile
+}
+
+/** The club's pool in its folder. */
+export function readClubPool(folder: string): Pool {
+  return JSON.parse(readFileSync(join(folder, POOL_FILE), 'utf8')) as Pool
 }
 
 /** The folder of the club `club` names, by its abbreviation, in `clubsDir`. */

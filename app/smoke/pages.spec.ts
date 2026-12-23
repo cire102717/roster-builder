@@ -31,6 +31,27 @@ test('the board lists hitters', async ({ page }) => {
   await expect(board.getByRole('rowheader').first()).toBeVisible()
 })
 
+test('at 1440×900, the board header row and at least five hitters show on the first screen without scrolling', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const board = page.getByRole('table', { name: /^Hitters, \d{4} projection$/ })
+  const headerBox = await board.locator('thead').boundingBox()
+  expect(headerBox).not.toBeNull()
+  expect(headerBox!.y).toBeGreaterThanOrEqual(0)
+  expect(headerBox!.y + headerBox!.height).toBeLessThanOrEqual(900)
+
+  const fifthHitterBox = await board.locator('tbody tr').nth(4).boundingBox()
+  const scrollBox = await board.evaluate((table) => {
+    const { bottom } = table.parentElement!.getBoundingClientRect()
+    return { bottom }
+  })
+  expect(fifthHitterBox).not.toBeNull()
+  expect(fifthHitterBox!.y + fifthHitterBox!.height).toBeLessThanOrEqual(Math.min(900, scrollBox.bottom + 1))
+})
+
 test('on a 1280×800 laptop, the board shows the value columns without scrolling sideways, in both views', async ({ page }) => {
   // Surplus value and break-even salary come right after Projected WAR (approx.) in both views,
   // where a laptop shows them.
@@ -86,21 +107,21 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   expect(scrolled).toBeGreaterThan(0)
   const rows = board.getByRole('row')
   // The hitters pinned below start below the first screen.
-  for (const row of [rows.nth(5), rows.nth(6)]) expect(await pageTop(row)).toBeGreaterThan(800)
+  for (const row of [rows.nth(7), rows.nth(8)]) expect(await pageTop(row)).toBeGreaterThan(800)
 
   // Each change is checked once the board is drawn after it: the router would scroll the page
   // after drawing it, not as soon as the link changes.
   // A pin by mouse.
-  const mousePin = rows.nth(5).getByRole('button', { name: /^Pin / })
+  const mousePin = rows.nth(7).getByRole('button', { name: /^Pin / })
   await mousePin.click()
   await expect(mousePin).toHaveAttribute('aria-pressed', 'true')
   expect(await scrollY(page)).toBe(scrolled)
 
   // A pin by keyboard: a hitter's name clicked, which puts them on the player card and makes their
   // row's pin a Tab stop, then Tab to that pin, and Space.
-  await rows.nth(6).getByRole('rowheader').getByRole('button').click()
+  await rows.nth(8).getByRole('rowheader').getByRole('button').click()
   await page.keyboard.press('Tab')
-  const keyboardPin = rows.nth(6).getByRole('button', { name: /^Pin / })
+  const keyboardPin = rows.nth(8).getByRole('button', { name: /^Pin / })
   await expect(keyboardPin).toBeFocused()
   await page.keyboard.press('Space')
   await expect(keyboardPin).toHaveAttribute('aria-pressed', 'true')

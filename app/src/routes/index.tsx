@@ -20,7 +20,7 @@ import {
   readLink,
 } from '../board-link.ts'
 import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type ValueColumn } from '../board-list.ts'
-import type { ClubProfile, PositionalNeed } from '../club.ts'
+import type { ClubProfile } from '../club.ts'
 import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
@@ -28,14 +28,16 @@ import { Citations, sourcesLabel, sourceSummary } from '../components/citation.t
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
+import { GUIDE_POSITION_LINK, NeedsGuide } from '../components/needs-guide.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
-import { baseballDecimal, medianOfTenths, seasonSpan, whole } from '../format.ts'
+import { baseballDecimal, seasonSpan, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
-import { POSITIONS } from '../positions.ts'
+import { buildNeedsGuide, type NeedsGuideRow } from '../needs-guide.ts'
+import { type Position, POSITIONS } from '../positions.ts'
 import { listOrNone, readSharedLink, wholeNumber } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
@@ -70,6 +72,7 @@ function Board() {
   const { shortlist = [], compare = [] } = search
   const inUse = assumptionsInUse(club, search)
   const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search, inUse)
+  const guideRows = buildNeedsGuide(snapshot, clubPool, inUse)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
   // each keystroke. It leaves the page where it is: the router would scroll it to the top, away
@@ -123,6 +126,16 @@ function Board() {
     ...carriedAssumptions(search, club),
     ...keptForTheBoard(withoutDefaults(search)),
   }
+  // A needs-guide position link opens the pool at that position, sorted by surplus value highest
+  // first, keeping the shortlist, the view and the assumptions in use.
+  const toNeed = (at: Position): BoardLink => ({
+    position: at,
+    sort: 'surplus-value',
+    view: view === 'projection' ? undefined : view,
+    shortlist: listOrNone(shortlist),
+    compare: listOrNone(compare),
+    ...carriedAssumptions(search, club),
+  })
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it, and out
   // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If
   // they're on the player card, the next hitter takes their place there, or the one before if
@@ -202,15 +215,27 @@ function Board() {
   )
   return (
     // Printed, the board goes across the page, and the player card on pages of its own (styles.css).
-    <main className="print-board">
-      <h1>Acquisition board</h1>
+    <main className="print-board mx-8 my-3 print:m-0">
+      <h1 className="mb-1.5">Acquisition board</h1>
       <LinkNotice page="board" ignored={ignored} />
       <ChangedAssumptions changed={inUse.changed} onReset={resetAssumptions} />
       <ClubSituation
         club={club}
-        needs={clubPool.positional_needs}
+        guideRows={guideRows}
         projectedSeason={projectedSeason}
         payrollRoom={inUse.assumptions.payrollRoom}
+        positionLink={(at) => (
+          <Link
+            to="/"
+            search={toNeed(at)}
+            replace
+            resetScroll={false}
+            onClick={() => setChosen(null)}
+            className={GUIDE_POSITION_LINK}
+          >
+            {at}
+          </Link>
+        )}
       >
         <AssumptionsPanel
           assumptions={inUse.assumptions}
@@ -222,18 +247,18 @@ function Board() {
       {/* Every filter, in as few rows as they can fit, in reading order: search, position, contract,
           age, PA, at a positional need, fits payroll room, shortlist only, all hitters, Clear
           filters, the skip link, the season shown and the first Compare the shortlist. */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 print:hidden [&_input[type='number']]:py-0.5 [&_input[type='search']]:py-0.5">
         <label className={FILTER_LABEL}>
           Search by name
           <input
             ref={searchBox}
             type="search"
-            className="w-36"
+            className="w-32"
             value={q}
             onChange={(event) => changeFilters({ q: event.target.value || undefined })}
           />
         </label>
-        <fieldset className="mb-0 flex-wrap gap-x-2.5 gap-y-1 type-small">
+        <fieldset className="mb-0 flex-wrap gap-x-2 gap-y-1 type-small">
           <legend>Position</legend>
           {[undefined, ...POSITIONS].map((option) => (
             <label key={option ?? 'All'}>
@@ -247,7 +272,7 @@ function Board() {
             </label>
           ))}
         </fieldset>
-        <fieldset className="mb-0 flex-wrap gap-x-2.5 gap-y-1 type-small">
+        <fieldset className="mb-0 flex-wrap gap-x-2 gap-y-1 type-small">
           <legend>Contract</legend>
           {[undefined, ...CONTRACT_FILTERS].map((option) => (
             <label key={option ?? 'Any'}>
@@ -264,19 +289,19 @@ function Board() {
         <NumberFilter
           label={`Minimum age in ${projectedSeason}`}
           value={minAge}
-          width="w-16"
+          width="w-14"
           onChange={(value) => changeFilters({ minAge: value })}
         />
         <NumberFilter
           label={`Maximum age in ${projectedSeason}`}
           value={maxAge}
-          width="w-16"
+          width="w-14"
           onChange={(value) => changeFilters({ maxAge: value })}
         />
         <NumberFilter
           label={`Minimum ${snapshot.season} PA`}
           value={minPa}
-          width="w-20"
+          width="w-16"
           onChange={(value) => changeFilters({ minPa: value })}
         />
         <label className="type-small">
@@ -366,7 +391,7 @@ function Board() {
           Compare the shortlist
         </Link>
       </div>
-      <p role="status" className="type-small text-muted-foreground">
+      <p role="status" className="my-1 type-small text-muted-foreground">
         Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
         sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
       </p>
@@ -392,7 +417,7 @@ function Board() {
                 free to wrap, though a hitter's name never does, and nothing stays on screen as it
                 scrolls. */}
             <table className="w-full print:type-print-table print:[&_td]:px-1 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-1">
-              <caption>
+              <caption className="py-1">
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
               </caption>
               <thead>
@@ -409,8 +434,16 @@ function Board() {
                   {header(positionColumn, 'sticky top-0 z-10')}
                   {header(team, 'sticky top-0 z-10')}
                   {columns.map((column) =>
-                    // Wide enough that the long Projected WAR (approx.) header takes two lines.
-                    header(column, column === war ? 'sticky top-0 z-10 min-w-36 print:min-w-0' : 'sticky top-0 z-10'),
+                    // Wide enough that Projected WAR (approx.) and Break-even salary take two
+                    // lines even in a pool with no free agents.
+                    header(
+                      column,
+                      column === war
+                        ? 'sticky top-0 z-10 min-w-36 print:min-w-0'
+                        : column.id === 'break-even-salary'
+                          ? 'sticky top-0 z-10 min-w-32 print:min-w-0'
+                          : 'sticky top-0 z-10',
+                    ),
                   )}
                 </tr>
               </thead>
@@ -510,36 +543,46 @@ function Board() {
 const PAYROLL_ROOM_ENTRY = 'payroll-room'
 const COMPETITIVE_WINDOW_ENTRY = 'competitive-window'
 
-/** Where the club stands: its positional needs beside its payroll room in use and competitive
- * window as prominent figures with their sources' publishers and dates, each linking to its full
- * entry after the board, with the assumptions panel (`children`) under the figures. */
+/** Where the club stands: its needs guide beside its payroll room in use and competitive window
+ * as prominent figures with their sources' publishers and dates, each linking to its full entry
+ * after the board, with the assumptions panel (`children`) under the figures. On narrow screens,
+ * the guide stacks above the figures. */
 function ClubSituation({
   club,
-  needs,
+  guideRows,
   projectedSeason,
   payrollRoom,
+  positionLink,
   children,
 }: {
   club: ClubProfile
-  needs: PositionalNeed[]
+  guideRows: NeedsGuideRow[]
   projectedSeason: number
   payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
+  positionLink: (position: Position) => ReactNode
   children: ReactNode
 }) {
   const competitiveWindow = club.competitive_window
   return (
-    <section aria-labelledby="club-situation" className="mb-3">
-      <h2 id="club-situation" className="mt-4 mb-2">
+    <section aria-labelledby="club-situation" className="mb-1.5">
+      <h2 id="club-situation" className="mt-0 mb-0.5">
         Where the {club.name} stand
       </h2>
-      {/* Side by side on a wide screen, so the board's hitters start higher on a laptop's first
-          screen, and on the page printed, so they start on the first page. */}
-      <div className="grid items-start gap-x-8 gap-y-3 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)] print:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
-        <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
-        {/* The panel goes under the two figures, beside the needs, so closed it doesn't push the
+      {/* Side by side on a wide screen and on the page printed, with the guide taking the main
+          width and the two figures stacked cleanly beside it, so the board's first hitters show
+          on the first screen. */}
+      <div className="grid items-start gap-x-5 gap-y-2.5 lg:grid-cols-[minmax(0,1fr)_16.5rem] print:grid-cols-[minmax(0,1fr)_12rem] print:gap-x-4">
+        <NeedsGuide
+          rows={guideRows}
+          clubName={club.name}
+          projectedSeason={projectedSeason}
+          payrollRoomText={shownInUse(payrollRoom)}
+          positionLink={positionLink}
+        />
+        {/* The panel goes under the two figures, beside the guide, so closed it doesn't push the
             board's hitters down. */}
         <div>
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 print:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1 print:grid-cols-1">
             <div>
               <dt id="payroll-room-label" className="type-label text-muted-foreground">
                 {payrollRoom.label}
@@ -585,7 +628,7 @@ function ClubSituation({
               </dd>
             </div>
           </dl>
-          <div className="mt-3">{children}</div>
+          <div className="mt-2.5">{children}</div>
         </div>
       </div>
     </section>
@@ -633,49 +676,6 @@ function ClubSituationDetails({
         {sourcesLabel(competitiveWindow.sources)}: <Citations sources={competitiveWindow.sources} />.
       </p>
     </section>
-  )
-}
-
-/** The club's positional needs, each with its best Projected WAR (approx.) there against the
- * regulars' median (ADR-0009). */
-function PositionalNeeds({
-  needs,
-  clubName,
-  projectedSeason,
-}: {
-  needs: PositionalNeed[]
-  clubName: string
-  projectedSeason: number
-}) {
-  if (needs.length === 0) return <p>The {clubName} have no positional needs.</p>
-  return (
-    <div>
-      <table>
-        <caption>
-          Positional needs of the {clubName}, by {projectedSeason} Projected WAR (approx.)
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Position</th>
-            <th scope="col">Club's best</th>
-            <th scope="col">Regulars' median</th>
-          </tr>
-        </thead>
-        <tbody>
-          {needs.map((need) => (
-            <tr key={need.position}>
-              <th scope="row">{need.position}</th>
-              <td>{need.club_best.toFixed(1)}</td>
-              <td>{medianOfTenths(need.regulars_median)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 mb-0 type-small text-muted-foreground">
-        A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
-        median of regulars there. Where the club has no hitter, its best is 0, replacement level.
-      </p>
-    </div>
   )
 }
 
