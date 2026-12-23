@@ -61,7 +61,7 @@ test('printed, the board says which hitters it lists, which its filters showed o
   await expect(listing).toBeVisible()
 })
 
-test('printed, where the club stands sits beside its positional needs, as on a wide screen, so the board starts sooner', async ({
+test('printed, payroll room and the competitive window sit beside the positional needs, and their full entries follow the board before the player card', async ({
   page,
 }) => {
   await page.goto('/')
@@ -71,8 +71,20 @@ test('printed, where the club stands sits beside its positional needs, as on a w
 
   const situation = page.getByRole('region', { name: /^Where the .+ stand$/ })
   const needs = await situation.getByRole('table').boundingBox()
-  const payrollRoom = await situation.getByRole('term').first().boundingBox()
-  expect(payrollRoom!.x).toBeGreaterThan(needs!.x + needs!.width)
+  const terms = situation.getByRole('term')
+  await expect(terms).toHaveCount(2)
+  for (const term of await terms.all()) {
+    const box = await term.boundingBox()
+    expect(box!.x).toBeGreaterThan(needs!.x + needs!.width)
+  }
+
+  const boardBox = await boardOf(page).boundingBox()
+  const details = page.getByRole('region', { name: /^Where the .+ stand, in full$/ })
+  await expect(details).toBeVisible()
+  const detailsBox = await details.boundingBox()
+  const cardBox = await page.getByRole('region', { name: 'Player card' }).boundingBox()
+  expect(detailsBox!.y).toBeGreaterThanOrEqual(boardBox!.y + boardBox!.height - 1)
+  expect(cardBox!.y).toBeGreaterThanOrEqual(detailsBox!.y + detailsBox!.height - 1)
 })
 
 // The pool and all hitters, whose names and teams run longer, in each view.

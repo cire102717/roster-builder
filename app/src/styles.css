@@ -74,6 +74,11 @@
  * The type scale: one utility for each role, applied to its elements below. The /design
  * page shows each one (src/design/type-scale.ts lists them).
  */
+@utility type-figure {
+  @apply text-3xl leading-none font-extrabold tracking-tight;
+  font-variant-numeric: tabular-nums;
+}
+
 @utility type-title {
   @apply text-2xl font-semibold tracking-tight;
 }

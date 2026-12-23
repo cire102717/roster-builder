@@ -19,3 +19,14 @@ export function Citations({ sources }: { sources: CitationFields[] }) {
     </span>
   ))
 }
+
+/** The reports a figure is taken from, as their publishers and dates only, for compact displays
+ * that link to the full citations elsewhere. */
+export function sourceSummary(sources: CitationFields[]): string {
+  return sources.map((source) => `${source.publisher}, ${day(source.published)}`).join('; ')
+}
+
+/** "Source" for one report, "Sources" for more. */
+export function sourcesLabel(sources: CitationFields[]): string {
+  return sources.length === 1 ? 'Source' : 'Sources'
+}
