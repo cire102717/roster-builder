@@ -55,6 +55,7 @@ function hitter(name: string, wobas: Record<number, number>, projected: number):
   return {
     mlbam_id: 1,
     contract: null,
+    trade_report: null,
     lahman_id: null,
     name,
     position: 'DH',

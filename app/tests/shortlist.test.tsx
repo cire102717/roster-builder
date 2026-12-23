@@ -13,6 +13,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
   return {
     mlbam_id,
     contract: null,
+    trade_report: null,
     lahman_id: null,
     name,
     position,
@@ -36,7 +37,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
 
 // Four hitters, ranked as listed: two shortstops, a first baseman and a catcher.
 const SAMPLE: Snapshot = {
-  schema_version: 14,
+  schema_version: 15,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],

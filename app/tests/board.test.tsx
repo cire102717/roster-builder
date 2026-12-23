@@ -22,7 +22,7 @@ import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifie
 // Durán debuted in 2026, so Lahman doesn't have him yet, and Abreu in 2023.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 14,
+  schema_version: 15,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -46,6 +46,7 @@ const SAMPLE: Snapshot = {
     {
       mlbam_id: 660710,
       contract: null,
+      trade_report: null,
       lahman_id: null,
       name: 'Rodolfo Durán',
       position: 'C',
@@ -70,6 +71,7 @@ const SAMPLE: Snapshot = {
     {
       mlbam_id: 677800,
       contract: null,
+      trade_report: null,
       lahman_id: 'abreuwi02',
       name: 'Wilyer Abreu',
       position: 'RF',
@@ -100,6 +102,7 @@ const SAMPLE: Snapshot = {
     {
       mlbam_id: 682928,
       contract: null,
+      trade_report: null,
       lahman_id: 'abramcj01',
       name: 'CJ Abrams',
       position: 'SS',
@@ -1837,7 +1840,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v14')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v15')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

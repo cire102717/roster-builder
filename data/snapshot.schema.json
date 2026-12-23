@@ -384,6 +384,17 @@
             }
           ],
           "default": null
+        },
+        "trade_report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TradeReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -394,7 +405,8 @@
         "team",
         "seasons",
         "projection",
-        "contract"
+        "contract",
+        "trade_report"
       ],
       "title": "Hitter",
       "type": "object"
@@ -1003,6 +1015,32 @@
       "title": "TeamControlEstimate",
       "type": "object"
     },
+    "TradeReport": {
+      "additionalProperties": false,
+      "description": "Current-offseason public reporting that a target's team is open to trading them, as the\nsnapshot carries it from their trade report row (ADR-0011).",
+      "properties": {
+        "summary": {
+          "description": "A one-sentence plain-text summary of what the cited reports say about the selling team's willingness to trade the hitter.",
+          "title": "Summary",
+          "type": "string"
+        },
+        "sources": {
+          "description": "The reports it's taken from.",
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary",
+        "sources"
+      ],
+      "title": "TradeReport",
+      "type": "object"
+    },
     "WarInputs": {
       "additionalProperties": false,
       "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the framing factor, the\nreplacement level and the standard positional adjustments.",
@@ -1110,8 +1148,8 @@
   "description": "The derived data the board serves, built from the sources at one point in time.\nIt's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields\nand rows marked \"x-copyright\": \"\u00a9 MLBAM\" are derived, even in part, from MLB Advanced\nMedia's data in Baseball Savant's files, and that license excludes them (ADR-0005).",
   "properties": {
     "schema_version": {
-      "const": 14,
-      "default": 14,
+      "const": 15,
+      "default": 15,
       "title": "Schema Version",
       "type": "integer"
     },

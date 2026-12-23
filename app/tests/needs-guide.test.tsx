@@ -23,6 +23,7 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number,
   return projectedThrough2032({
     mlbam_id,
     contract,
+    trade_report: null,
     lahman_id: null,
     name,
     position,

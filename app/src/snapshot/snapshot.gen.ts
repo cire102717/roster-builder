@@ -10,7 +10,7 @@
  * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
  */
 export interface Snapshot {
-  schema_version: 14;
+  schema_version: 15;
   built_at: string;
   season: number;
   league: (LahmanLeagueContext | SavantLeagueContext)[];
@@ -86,6 +86,7 @@ export interface Hitter {
   seasons: (LahmanHitterSeason | SavantHitterSeason)[];
   projection: Projection;
   contract: Contract | null;
+  trade_report: TradeReport | null;
 }
 /**
  * A season of a hitter's from Lahman.
@@ -325,6 +326,22 @@ export interface ContractOption {
    * What's owed if it's declined.
    */
   buyout: number;
+}
+/**
+ * Current-offseason public reporting that a target's team is open to trading them, as the
+ * snapshot carries it from their trade report row (ADR-0011).
+ */
+export interface TradeReport {
+  /**
+   * A one-sentence plain-text summary of what the cited reports say about the selling team's willingness to trade the hitter.
+   */
+  summary: string;
+  /**
+   * The reports it's taken from.
+   *
+   * @minItems 1
+   */
+  sources: Citation[];
 }
 /**
  * Marcel's backtest: `season` projected from the three seasons before it and scored

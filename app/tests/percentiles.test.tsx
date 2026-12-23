@@ -27,6 +27,7 @@ function hitter(
   return {
     mlbam_id,
     contract: null,
+    trade_report: null,
     lahman_id: null,
     name,
     position,
@@ -92,7 +93,7 @@ function hittersIn(latestSeason: number): Hitter[] {
 /** A snapshot of `latestSeason` with the sample's five hitters. */
 function sample(latestSeason = 2026): Snapshot {
   return {
-    schema_version: 14,
+    schema_version: 15,
     built_at: '2026-12-11T12:00:00Z',
     season: latestSeason,
     league: [],
