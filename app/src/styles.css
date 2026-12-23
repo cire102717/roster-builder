@@ -240,8 +240,13 @@
 
 /* The pages' own elements. Utilities, and so components, override them. */
 @layer base {
+  /* Half the margin at the sides on a phone, below Tailwind's sm breakpoint, as the frame has. */
   main {
-    margin: 2rem;
+    margin: 2rem 1rem;
+
+    @media (width >= 40rem) {
+      margin: 2rem;
+    }
   }
 
   @media print {

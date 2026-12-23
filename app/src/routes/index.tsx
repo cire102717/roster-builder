@@ -236,7 +236,7 @@ function Board() {
   )
   return (
     // Printed, the board goes across the page, and the player card on pages of its own (styles.css).
-    <main className="print-board mx-8 my-3 print:m-0">
+    <main className="print-board mx-4 my-3 sm:mx-8 print:m-0">
       <h1 className="mb-1.5">Acquisition board</h1>
       <LinkNotice page="board" ignored={ignored} />
       <ChangedAssumptions changed={inUse.changed} onReset={resetAssumptions} />
@@ -438,10 +438,12 @@ function Board() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
         <div key="board" className="relative lg:min-h-96 print:static print:min-h-0">
           {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
-              on screen as the board scrolls (WCAG 2.2, 2.4.11). */}
+              on screen as the board scrolls (WCAG 2.2, 2.4.11). Positioned, it clips the
+              screen-reader text inside its cells, which would otherwise widen a phone's page to
+              the board's width. */}
           <div
             ref={keepFocusClearOfPinned}
-            className="max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none print:static print:max-h-none print:overflow-visible print:border-0"
+            className="relative max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none print:static print:max-h-none print:overflow-visible print:border-0"
           >
             {/* Printed, it fits across the page in smaller type, with its cells closer together and
                 free to wrap, though a hitter's name never does, and nothing stays on screen as it

@@ -9,7 +9,8 @@ import type { MetricPercentile } from '../percentiles.ts'
  *   printed cells show numbers only. On a highlighted row (`bg-primary`), the bar sits inside a
  *   white (`bg-background`) pill track so every step keeps at least 3:1 against what it sits on
  *   for every club.
- * - `large` (~150px long): reused by the player card's larger percentile bars. */
+ * - `large` (~150px long, 96px on a phone so the card's percentile table fits its width): reused
+ *   by the player card's larger percentile bars. */
 export function PercentileBar({
   percentile,
   size = 'compact',
@@ -24,7 +25,7 @@ export function PercentileBar({
     return (
       <span
         aria-hidden="true"
-        className="inline-block h-2.5 w-37 shrink-0 rounded-full bg-muted align-middle print:[print-color-adjust:exact]"
+        className="inline-block h-2.5 w-24 shrink-0 rounded-full bg-muted align-middle sm:w-37 print:[print-color-adjust:exact]"
       >
         <span className="block h-full rounded-full" style={{ width: `${percentile}%`, backgroundColor: stepColor }} />
       </span>
