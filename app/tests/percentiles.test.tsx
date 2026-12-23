@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { hex, renderRoute, shownRows, spokenRows } from './routes.tsx'
+import { hex, renderRoute, rowsOf, shownRows, spokenRows, tab, unqualifiedWar } from './routes.tsx'
 
 /** What the hitting percentiles read in a projected line. */
 type Hitting = Pick<ProjectedSeason, 'pa' | 'ab' | 'doubles' | 'triples' | 'hr' | 'bb' | 'so' | 'woba'>
@@ -421,6 +421,207 @@ test("percentiles don't change with the board's sort, filters or search, or in a
 
   await openBoard(SAMPLE, '/?q=ana&position=SS&minPa=600&sort=name&order=desc')
   expect(spokenRows(percentileTable())).toEqual(ANA_SPOKEN)
+})
+
+// A hitter with no 2027 projection, for testing the board's "—" cells and sort placement.
+const UNPROJECTED: Hitter = {
+  ...SAMPLE.hitters[0]!,
+  mlbam_id: 99,
+  name: 'Ura Unprojected',
+  position: 'RF',
+  seasons: [],
+  projection: {
+    reliability: 0.2,
+    baserunning_runs_per_full_season: 0,
+    fielding_runs_per_full_season: 0,
+    seasons: [],
+  },
+}
+
+const SAMPLE_WITH_UNPROJECTED: Snapshot = {
+  ...SAMPLE,
+  hitters: [...SAMPLE.hitters, UNPROJECTED],
+}
+
+// Hand-worked-out board percentile columns for SAMPLE_WITH_UNPROJECTED (same peers as SAMPLE:
+// regulars Ana, Ben and Dee; fielders Ana and Ben; Ura has no 2027 projection):
+// - Ana Ace:    WAR 83 (step 8), Batting 83 (step 8), Baserunning 17 (step 2), Fielding 75 (step 7)
+// - Ben Bat:    WAR 33 (step 3), Batting 50 (step 5), Baserunning 83 (step 8), Fielding 25 (step 3)
+// - Dee Hammer: WAR 33 (step 3), Batting 17 (step 2), Baserunning 50 (step 5), Fielding Doesn't field
+// - Fay Rookie: WAR 0  (step 1), Batting 0  (step 1), Baserunning 100 (step 9), Fielding 100 (step 9)
+// - Eli Bench:  WAR 0  (step 1), Batting 0  (step 1), Baserunning 67 (step 7), Fielding 50 (step 5)
+// - Ura Unproj: — / None across all four
+const PCT_COLS = ['Projected WAR (approx.)', 'Batting', 'Baserunning', 'Fielding'] as const
+
+test('the board shows a four-column percentile group with bar length, scale step, and numbers as heard and seen, in both views', async () => {
+  const board = await openBoard(SAMPLE_WITH_UNPROJECTED)
+
+  // Group header names the ranking basis and projected season, with approximate WAR (ADR-0003).
+  const groupHeader = within(board).getByRole('columnheader', {
+    name: 'Percentile among regulars, 2027 projection',
+  })
+  expect((groupHeader as HTMLTableCellElement).colSpan).toBe(4)
+  expect(groupHeader.getAttribute('scope')).toBe('colgroup')
+  expect(unqualifiedWar(document.body.textContent ?? '')).toEqual([])
+
+  // Sighted and screen-reader cell values match for every hitter (bar is aria-hidden, number is
+  // the cell's text; DH shows "Doesn't field"; hitter with no projection shows "—" / "None").
+  const boardPercentiles = (table: HTMLElement) =>
+    rowsOf(table).map((row) => [row.Hitter, ...PCT_COLS.map((col) => row[col])])
+  expect(boardPercentiles(board)).toEqual([
+    ['Ana Ace', '83', '83', '17', '75'],
+    ['Ben Bat', '33', '50', '83', '25'],
+    ['Dee Hammer', '33', '17', '50', "Doesn't field"],
+    ['Fay Rookie', '0', '0', '100', '100'],
+    ['Eli Bench', '0', '0', '67', '50'],
+    ['Ura Unprojected', '—None', '—None', '—None', '—None'],
+  ])
+
+  // Check as heard (spokenRows) and as seen (shownRows) for Ana, Dee (DH) and Ura (no projection).
+  // In SAMPLE every hitter has contract: null, so "No contract on file" is one colSpan=2 cell at
+  // index 5, putting the four percentile cells at indices 6..9.
+  const bodyRows = [...(board as HTMLTableElement).tBodies[0]!.rows]
+  const pctSlice = (rowText: string) => rowText.split(', ').slice(6, 10)
+  const spokenBody = spokenRows(board).slice(2)
+  const shownBody = shownRows(board).slice(2)
+  // Ana Ace (row 0): bar is hidden from AT, so spoken and shown both give the plain numbers.
+  expect(pctSlice(spokenBody[0]!)).toEqual(['83', '83', '17', '75'])
+  expect(pctSlice(shownBody[0]!)).toEqual(['83', '83', '17', '75'])
+  // Dee Hammer (row 2): DH fielding says "Doesn't field".
+  expect(pctSlice(spokenBody[2]!)).toEqual(['33', '17', '50', "Doesn't field"])
+  expect(pctSlice(shownBody[2]!)).toEqual(['33', '17', '50', "Doesn't field"])
+  // Ura Unprojected (row 5): sighted sees "—", screen reader hears "None".
+  expect(pctSlice(shownBody[5]!)).toEqual(['—', '—', '—', '—'])
+  expect(pctSlice(spokenBody[5]!)).toEqual(['None', 'None', 'None', 'None'])
+
+  // Check each cell's bar length and scale step on the board.
+  const barSummary = (row: HTMLTableRowElement) =>
+    [...row.cells].slice(6, 10).map((cell) => {
+      const bar = cell.querySelector<HTMLElement>('[aria-hidden="true"]')
+      const fill = bar?.querySelector<HTMLElement>('[style*="width"]')
+      if (!fill) return 'no bar'
+      const color = hex(getComputedStyle(fill).backgroundColor)
+      const step = PERCENTILE_SCALE.findIndex(({ value }) => value === color) + 1
+      return `${fill.style.width} step ${step}`
+    })
+  expect(barSummary(bodyRows[0]!)).toEqual(['83% step 8', '83% step 8', '17% step 2', '75% step 7'])
+  expect(barSummary(bodyRows[2]!)).toEqual(['33% step 3', '17% step 2', '50% step 5', 'no bar'])
+  expect(barSummary(bodyRows[3]!)).toEqual(['0% step 1', '0% step 1', '100% step 9', '100% step 9'])
+  expect(barSummary(bodyRows[5]!)).toEqual(['no bar', 'no bar', 'no bar', 'no bar'])
+
+  // Highlighted row (Ana, currently on the player card) uses the white background track so every
+  // step meets 3:1 against what it sits on; non-highlighted rows use the muted track.
+  const anaTrack = bodyRows[0]!.cells[6]!.querySelector<HTMLElement>('[aria-hidden="true"]')!
+  const benTrack = bodyRows[1]!.cells[6]!.querySelector<HTMLElement>('[aria-hidden="true"]')!
+  expect(anaTrack.className).toContain('bg-background')
+  expect(benTrack.className).toContain('bg-muted')
+
+  // Switching to the 2026 season view keeps the same four 2027-projection percentile columns.
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(
+    within(season).getByRole('columnheader', { name: 'Percentile among regulars, 2027 projection' }),
+  ).toBeTruthy()
+  expect(boardPercentiles(season)).toEqual([
+    ['Ana Ace', '83', '83', '17', '75'],
+    ['Ben Bat', '33', '50', '83', '25'],
+    ['Dee Hammer', '33', '17', '50', "Doesn't field"],
+    ['Fay Rookie', '0', '0', '100', '100'],
+    ['Eli Bench', '0', '0', '67', '50'],
+    ['Ura Unprojected', '—None', '—None', '—None', '—None'],
+  ])
+  expect(unqualifiedWar(document.body.textContent ?? '')).toEqual([])
+})
+
+test("each hitter's four percentile cells on the board match the player card's", async () => {
+  const board = await openBoard(SAMPLE)
+  const boardRows = Object.fromEntries(
+    rowsOf(board).map((row) => [row.Hitter, PCT_COLS.map((col) => row[col])]),
+  )
+
+  for (const hitter of SAMPLE.hitters) {
+    choose(board, hitter.name)
+    // The card's Value group rows are indices 1..4 of shownRows(percentileTable()):
+    // Projected WAR (approx.), Batting, Baserunning, Fielding.
+    const cardShown = shownRows(percentileTable())
+      .slice(1, 5)
+      .map((row) => row.split(', ')[2])
+    expect(boardRows[hitter.name]).toEqual(cardShown)
+  }
+})
+
+test('an unranked percentile cell on the board uses the player card wording with no bar', async () => {
+  // Dee is the only regular, and a DH, so Eli's fielding has no fielders to rank against.
+  const [, , dee, eli] = SAMPLE.hitters
+  const board = await openBoard({ ...SAMPLE, hitters: [dee!, eli!] })
+  const rows = Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row]))
+
+  expect(rows['Eli Bench']?.Fielding).toBe('Not ranked')
+  expect(rows['Dee Hammer']?.Fielding).toBe("Doesn't field")
+  const eliRow = [...(board as HTMLTableElement).tBodies[0]!.rows].find((r) => r.textContent?.includes('Eli Bench'))!
+  expect(eliRow.cells[9]!.querySelector('[aria-hidden="true"]')).toBeNull()
+})
+
+test('each percentile column sorts highest first then lowest, reproduces from its link, and unknown sorts fall back with a notice', async () => {
+  const cases: Array<[string, string, string[]]> = [
+    // In SAMPLE_WITH_UNPROJECTED:
+    // WAR: Ana (83), Ben (33, WAR 2.0), Dee (33, WAR 2.0), Fay (0, WAR 0.9), Eli (0, WAR 0.5), Ura (none)
+    ['percentile-war', 'Projected WAR (approx.)', ['Ana Ace', 'Ben Bat', 'Dee Hammer', 'Fay Rookie', 'Eli Bench', 'Ura Unprojected']],
+    // Batting: Ana (83), Ben (50), Dee (17), Fay (0, WAR 0.9), Eli (0, WAR 0.5), Ura (none)
+    ['percentile-batting', 'Batting', ['Ana Ace', 'Ben Bat', 'Dee Hammer', 'Fay Rookie', 'Eli Bench', 'Ura Unprojected']],
+    // Baserunning: Fay (100), Ben (83), Eli (67), Dee (50), Ana (17), Ura (none)
+    ['percentile-baserunning', 'Baserunning', ['Fay Rookie', 'Ben Bat', 'Eli Bench', 'Dee Hammer', 'Ana Ace', 'Ura Unprojected']],
+    // Fielding: Fay (100), Ana (75), Eli (50), Ben (25), then unmeasured Dee (DH, WAR 2.0) and Ura (none)
+    ['percentile-fielding', 'Fielding', ['Fay Rookie', 'Ana Ace', 'Eli Bench', 'Ben Bat', 'Dee Hammer', 'Ura Unprojected']],
+  ]
+
+  for (const [param, label, expectedDesc] of cases) {
+    const { url } = renderRoute('/', SAMPLE_WITH_UNPROJECTED)
+    const board = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+    const header = within(board).getByRole('columnheader', { name: label })
+    fireEvent.click(within(header).getByRole('button'))
+
+    expect(rowsOf(board).map((row) => row.Hitter)).toEqual(expectedDesc)
+    expect(header.getAttribute('aria-sort')).toBe('descending')
+    expect(url()).toBe(`/?sort=${param}`)
+    cleanup()
+
+    // Reopening the link reproduces the sorted board with no notice.
+    renderRoute(`/?sort=${param}`, SAMPLE_WITH_UNPROJECTED)
+    const reopened = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+    expect(rowsOf(reopened).map((row) => row.Hitter)).toEqual(expectedDesc)
+    expect(screen.queryByRole('alert')).toBeNull()
+    cleanup()
+  }
+
+  // Unknown sort value falls back to default (WAR) with the board's notice.
+  renderRoute('/?sort=percentile-unknown', SAMPLE_WITH_UNPROJECTED)
+  const fallback = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
+  expect(screen.getByRole('alert').textContent).toContain('sort=percentile-unknown')
+  expect(within(fallback).getByRole('columnheader', { name: '2027 Projected WAR (approx.)' }).getAttribute('aria-sort')).toBe(
+    'descending',
+  )
+})
+
+test('Tab reaches the four new percentile sort buttons in header order, and the board keeps its single hitter Tab stop', async () => {
+  const board = await openBoard(SAMPLE)
+  const breakEvenButton = within(within(board).getByRole('columnheader', { name: /^Break-even salary/ })).getByRole('button')
+  breakEvenButton.focus()
+
+  const visited: Array<string | undefined> = []
+  for (let i = 0; i < 6; i++) {
+    tab()
+    visited.push(document.activeElement?.textContent?.trim())
+  }
+  expect(visited).toEqual(['Projected WAR (approx.)', 'Batting', 'Baserunning', 'Fielding', 'Age', 'Reliability'])
+
+  // Only the hitter on the player card is a Tab stop among the board's hitters.
+  const tabbableHitters = within(board)
+    .getAllByRole('rowheader')
+    .map((header) => within(header).getByRole('button'))
+    .filter((button) => button.tabIndex >= 0)
+    .map((button) => button.textContent)
+  expect(tabbableHitters).toEqual(['Ana Ace'])
 })
 
 const NOT_A_REGULAR_2026 = "Not a regular: fewer than 250 PA in 2026. This projection is placed among the regulars' projections."

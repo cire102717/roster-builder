@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
+import { BoardPercentileCell } from '../components/percentile-bar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { Button } from '../components/ui/button.tsx'
@@ -12,6 +13,7 @@ import {
   PERCENTILE_SCALE,
 } from '../design/tokens.ts'
 import { TYPE_SCALE, TYPEFACE } from '../design/type-scale.ts'
+import { BOARD_PERCENTILE_METRICS } from '../percentiles.ts'
 
 export const Route = createFileRoute('/design')({
   head: () => ({ meta: [{ title: 'Design system · roster-builder' }] }),
@@ -260,6 +262,34 @@ function Design() {
             </a>
           )}
         />
+        <h3>Percentile cells</h3>
+        <p>
+          Each cell in the board's percentile group pairs a compact 40px track (hidden from assistive technology and
+          hidden in print) with the percentile number. On the highlighted row for the hitter on the player card, the
+          bar sits inside a white track so every step keeps at least 3:1 against what it sits on.
+        </p>
+        <table>
+          <caption>Percentile cells, as the board sets them</caption>
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Cell</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DESIGN_PERCENTILE_CELLS.map(({ label, percentile, highlighted }) => (
+              <tr key={label} className={highlighted ? 'bg-primary text-primary-foreground' : undefined}>
+                <th scope="row">{label}</th>
+                <td>
+                  <BoardPercentileCell
+                    result={{ metric: BOARD_PERCENTILE_METRICS[0]!.metric, kind: 'ranked', value: 0, percentile }}
+                    highlighted={highlighted}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       <section aria-labelledby="data">
@@ -327,6 +357,16 @@ const DESIGN_GUIDE_ROWS: NeedsGuideDisplayRow[] = [
       fitsPayrollRoom: true,
     },
   },
+]
+
+/** Sample percentile cells across the scale for /design, plus the highlighted row's white track. */
+const DESIGN_PERCENTILE_CELLS = [
+  { label: 'Step 1 (low)', percentile: 5, highlighted: false },
+  { label: 'Step 3', percentile: 33, highlighted: false },
+  { label: 'Step 5 (middle)', percentile: 50, highlighted: false },
+  { label: 'Step 7', percentile: 75, highlighted: false },
+  { label: 'Step 9 (high)', percentile: 95, highlighted: false },
+  { label: 'Highlighted row', percentile: 5, highlighted: true },
 ]
 
 /** Each token's name, with a swatch of its color, its value and its use. */

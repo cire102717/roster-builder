@@ -149,16 +149,23 @@ const NO_CONTRACT = 'No contract on file'
 const UNVALUED = { [SURPLUS_VALUE]: NO_CONTRACT, [BREAK_EVEN]: NO_CONTRACT }
 // The card's by-season table heads its column without a year.
 const WAR_BY_SEASON = 'Projected WAR (approx.)'
+// Percentiles among SAMPLE's two regulars (Abreu and Abrams; Durán had 91 PA in 2026):
+// Abrams leads WAR (3.3 vs 2.9), batting (11.7 vs 9.6), baserunning (3.9 vs -0.5) → 75th;
+// Abreu leads fielding (6.3 vs -9.5) → 75th; Durán is below both in WAR/batting (0th) and between
+// them in baserunning (0.6) and fielding (-0.9) → 50th.
+const DURAN_PCT = { 'Projected WAR (approx.)': '0', Batting: '0', Baserunning: '50', Fielding: '50' }
+const ABREU_PCT = { 'Projected WAR (approx.)': '25', Batting: '25', Baserunning: '25', Fielding: '75' }
+const ABRAMS_PCT = { 'Projected WAR (approx.)': '75', Batting: '75', Baserunning: '75', Fielding: '25' }
 const DURAN_2027 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM]: 'SD',
-  [WAR_2027]: '0.8', ...UNVALUED, Age: '29',
+  [WAR_2027]: '0.8', ...UNVALUED, ...DURAN_PCT, Age: '29',
   Reliability: '0.27 Low', wOBA: '.293', PA: '246', AB: '220', R: '27', H: '48', '2B': '10', '3B': '1', HR: '8',
   RBI: '26', SB: '3', CS: '1', BB: '21', SO: '57' }
 const ABREU_2027 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM]: 'BOS',
-  [WAR_2027]: '2.9', ...UNVALUED, Age: '28',
+  [WAR_2027]: '2.9', ...UNVALUED, ...ABREU_PCT, Age: '28',
   Reliability: '0.84', wOBA: '.336', PA: '581', AB: '513', R: '72', H: '128', '2B': '31', '3B': '2', HR: '22',
   RBI: '74', SB: '8', CS: '4', BB: '59', SO: '132' }
 const ABRAMS_2027 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM]: 'WSH',
-  [WAR_2027]: '3.3', ...UNVALUED, Age: '27',
+  [WAR_2027]: '3.3', ...UNVALUED, ...ABRAMS_PCT, Age: '27',
   Reliability: '0.86', wOBA: '.340', PA: '590', AB: '527', R: '82', H: '136', '2B': '28', '3B': '4', HR: '23',
   RBI: '75', SB: '27', CS: '6', BB: '46', SO: '128' }
 
@@ -477,16 +484,19 @@ test("each hitter's team comes right after their position, whichever season is s
   expect(headersOf(season).slice(0, 4)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM])
 })
 
-test('the value columns come right after 2027 Projected WAR (approx.) whichever season is shown, and wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
-  // Surplus value and break-even salary lead, where a laptop shows them, and wOBA leads the stats.
+test('the value columns and percentile group come right after 2027 Projected WAR (approx.) whichever season is shown, and wOBA comes right after Reliability in the projection, and first among the stats in the 2026 season', async () => {
+  // Surplus value and break-even salary lead, where a laptop shows them, followed by the four
+  // percentile columns under their group header, and wOBA leads the stats.
   const projection = await openBoard(SAMPLE)
   expect(headersOf(projection)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM, WAR_2027, SURPLUS_VALUE,
-    BREAK_EVEN, 'Age', 'Reliability', 'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
+    BREAK_EVEN, 'Projected WAR (approx.)', 'Batting', 'Baserunning', 'Fielding',
+    'Age', 'Reliability', 'wOBA', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 
   fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
 
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(headersOf(season)).toEqual(['Hitter', 'Shortlist', 'Position', TEAM, WAR_2027, SURPLUS_VALUE, BREAK_EVEN,
+    'Projected WAR (approx.)', 'Batting', 'Baserunning', 'Fielding',
     'wOBA', 'G', 'PA', 'AB', 'R', 'H', '2B', '3B', 'HR', 'RBI', 'SB', 'CS', 'BB', 'SO'])
 })
 
@@ -504,13 +514,13 @@ test('Projected WAR (approx.) can be negative', async () => {
 // Their 2026 lines, as the board shows them, beside the 2027 Projected WAR (approx.) they're
 // ranked by.
 const DURAN_2026 = { Hitter: 'Rodolfo Durán', Shortlist: '', Position: 'C', [TEAM]: 'SD',
-  [WAR_2027]: '0.8', ...UNVALUED, wOBA: '.236', G: '38',
+  [WAR_2027]: '0.8', ...UNVALUED, ...DURAN_PCT, wOBA: '.236', G: '38',
   PA: '91', AB: '82', R: '8', H: '12', '2B': '4', '3B': '0', HR: '3', RBI: '8', SB: '0', CS: '0', BB: '7', SO: '24' }
 const ABREU_2026 = { Hitter: 'Wilyer Abreu', Shortlist: '', Position: 'RF', [TEAM]: 'BOS',
-  [WAR_2027]: '2.9', ...UNVALUED, wOBA: '.335', G: '157',
+  [WAR_2027]: '2.9', ...UNVALUED, ...ABREU_PCT, wOBA: '.335', G: '157',
   PA: '679', AB: '597', R: '81', H: '148', '2B': '38', '3B': '4', HR: '24', RBI: '76', SB: '8', CS: '4', BB: '71', SO: '141' }
 const ABRAMS_2026 = { Hitter: 'CJ Abrams', Shortlist: '', Position: 'SS', [TEAM]: 'WSH',
-  [WAR_2027]: '3.3', ...UNVALUED, wOBA: '.357', G: '152',
+  [WAR_2027]: '3.3', ...UNVALUED, ...ABRAMS_PCT, wOBA: '.357', G: '152',
   PA: '654', AB: '579', R: '93', H: '151', '2B': '30', '3B': '4', HR: '33', RBI: '106', SB: '34', CS: '6', BB: '57', SO: '158' }
 
 test("the board can show each hitter's 2026 line instead, still ranked by 2027 Projected WAR (approx.)", async () => {
@@ -1874,9 +1884,10 @@ function hitterLike(
   }
 }
 
-/** The board's column headers, in order. */
+/** The board's leaf column headers, in order (excluding the group header row above them). */
 function headersOf(board: HTMLElement) {
-  return within(board).getAllByRole('columnheader').map((header) => header.textContent)
+  const headRows = (board as HTMLTableElement).tHead!.rows
+  return within(headRows[headRows.length - 1]!).getAllByRole('columnheader').map((header) => header.textContent)
 }
 
 /** The headers of the columns `board` is marked as sorted by. */

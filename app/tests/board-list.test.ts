@@ -271,8 +271,73 @@ test.each(BY_VALUE)('sorting by %s lists the hitters without it after the rest, 
   expect(listed({ sort, order: 'asc' })).toEqual(ascending)
 })
 
+// Five hitters for sorting by percentile among regulars. Three are regulars (250+ PA in 2026), one
+// of them a DH (so fielders' peers are two), one is a non-regular (Eli, 200 PA), and one has no
+// 2027 projection (Unprojected). Every percentile column puts the ranked hitters in a different
+// order so a column reading the wrong metric fails immediately.
+// Worked out by hand:
+// - Regulars: Ana (WAR 5.0, bat 20, bsr -1, fld 6), Ben (WAR 2.0, bat 15, bsr 2, fld -2),
+//   Dee (DH: WAR 3.0, bat 12, bsr 0, doesn't field).
+// - Eli (LF, 200 PA: WAR 0.5, bat 18, bsr 3, fld 1).
+// - Percentiles:
+//   - WAR:         Ana 83, Dee 50, Ben 17, Eli 0,   Unprojected (none)
+//   - Batting:     Ana 83, Eli 67, Ben 50, Dee 17,  Unprojected (none)
+//   - Baserunning: Eli 100, Ben 83, Dee 50, Ana 17, Unprojected (none)
+//   - Fielding:    Ana 75, Eli 50, Ben 25, Dee (doesn't field), Unprojected (none)
+//   In Fielding, Dee (WAR 3.0) and Unprojected both lack a percentile and come last either way,
+//   ordered by WAR highest first (Dee before Unprojected).
+const P_ANA = 'Ana Pct'
+const P_BEN = 'Ben Pct'
+const P_DEE = 'Dee DH'
+const P_ELI = 'Eli Bench'
+const P_UNPROJ = 'Ura Unprojected'
+const RANKED = snapshotOf(
+  hitter(P_UNPROJ, { position: 'CF', latest: { pa: 100 }, projected: null }),
+  hitter(P_ELI, {
+    position: 'LF',
+    latest: { pa: 200 },
+    projected: { war: 0.5, batting_runs: 18, baserunning_runs: 3, fielding_runs: 1 },
+  }),
+  hitter(P_DEE, {
+    position: 'DH',
+    latest: { pa: 500 },
+    projected: { war: 3.0, batting_runs: 12, baserunning_runs: 0, fielding_runs: 0 },
+  }),
+  hitter(P_BEN, {
+    position: '1B',
+    latest: { pa: 300 },
+    projected: { war: 2.0, batting_runs: 15, baserunning_runs: 2, fielding_runs: -2 },
+  }),
+  hitter(P_ANA, {
+    position: 'SS',
+    latest: { pa: 600 },
+    projected: { war: 5.0, batting_runs: 20, baserunning_runs: -1, fielding_runs: 6 },
+  }),
+)
+
+const BY_PERCENTILE: Array<[string, string[], string[]]> = [
+  ['percentile-war', [P_ANA, P_DEE, P_BEN, P_ELI, P_UNPROJ], [P_ELI, P_BEN, P_DEE, P_ANA, P_UNPROJ]],
+  ['percentile-batting', [P_ANA, P_ELI, P_BEN, P_DEE, P_UNPROJ], [P_DEE, P_BEN, P_ELI, P_ANA, P_UNPROJ]],
+  ['percentile-baserunning', [P_ELI, P_BEN, P_DEE, P_ANA, P_UNPROJ], [P_ANA, P_DEE, P_BEN, P_ELI, P_UNPROJ]],
+  ['percentile-fielding', [P_ANA, P_ELI, P_BEN, P_DEE, P_UNPROJ], [P_BEN, P_ELI, P_ANA, P_DEE, P_UNPROJ]],
+]
+
+test.each(BY_PERCENTILE)(
+  'sorting by %s ranks highest first then lowest, with hitters without a value last either way',
+  (sort, descending, ascending) => {
+    const listed = (search: BoardSearch) => names(listHitters(RANKED, everyoneTargeted(RANKED), search, DEFAULTS).hitters)
+
+    expect(listed({ sort, order: 'desc' })).toEqual(descending)
+    expect(listed({ sort, order: 'asc' })).toEqual(ascending)
+    // First click (no explicit order) sorts highest first.
+    const defaultDir = listHitters(RANKED, everyoneTargeted(RANKED), { sort }, DEFAULTS)
+    expect(defaultDir.direction).toBe('descending')
+    expect(names(defaultDir.hitters)).toEqual(descending)
+  },
+)
+
 test('every column the board can be sorted by has its order checked here', () => {
-  expect(new Set([...DESCENDING, ...BY_VALUE].map(([id]) => id))).toEqual(SORTS)
+  expect(new Set([...DESCENDING, ...BY_VALUE, ...BY_PERCENTILE].map(([id]) => id))).toEqual(SORTS)
 })
 
 test.each(DESCENDING)('sorting by %s lists the hitters one way, then the other', (sort, descending) => {

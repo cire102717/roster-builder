@@ -167,5 +167,27 @@ test("the percentile scale is the same whatever the club's colors", () => {
   for (const club of committedClubs()) {
     expect(scale(club)).toEqual(scale(FAKE_CLUB))
   }
-  expect(scale(FAKE_CLUB)).toHaveLength(9)
+  // Each of the 9 steps is paired against both white (the page and the highlighted row's white
+  // track) and muted (a normal row's bar track).
+  expect(scale(FAKE_CLUB)).toHaveLength(PERCENTILE_SCALE.length * 2)
+})
+
+test.each([
+  ...committedClubs().map((club) => [club.name, club] as const),
+  ['a fake club', FAKE_CLUB] as const,
+])("every percentile step meets 3:1 on white and on muted, and the highlighted row's white track meets 3:1 on %s's primary fill", (_, club) => {
+  const pairs = colorPairs(club)
+  // Every step against white (background) and against the normal track (muted).
+  for (const { name } of PERCENTILE_SCALE) {
+    const onWhite = pairs.find(({ color, on }) => color.name === name && on.name === 'background')
+    const onMuted = pairs.find(({ color, on }) => color.name === name && on.name === 'muted')
+    expect(onWhite, `${name} on background`).toBeDefined()
+    expect(onMuted, `${name} on muted`).toBeDefined()
+    expect(onWhite!.ratio).toBeGreaterThanOrEqual(AA['non-text'])
+    expect(onMuted!.ratio).toBeGreaterThanOrEqual(AA['non-text'])
+  }
+  // Highlighted row: white track (background) sits on the club's primary fill, holding the bar.
+  const trackOnPrimary = pairs.find(({ color, on }) => color.name === 'background' && on.name === 'primary')
+  expect(trackOnPrimary, 'background on primary').toBeDefined()
+  expect(trackOnPrimary!.ratio).toBeGreaterThanOrEqual(AA['non-text'])
 })

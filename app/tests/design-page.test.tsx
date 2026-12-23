@@ -64,12 +64,14 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'club-accent on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
     { Pair: 'club-accent on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
+    // Highlighted board row's percentile bar track on the club's primary fill.
+    { Pair: 'background on primary', Sample: '', Contrast: '9.18:1', 'AA needs': '3:1' },
     { Pair: 'data-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
     { Pair: 'data-3 on background', Sample: '', Contrast: '3.42:1', 'AA needs': '3:1' },
     { Pair: 'data-4 on background', Sample: '', Contrast: '3.06:1', 'AA needs': '3:1' },
-    // A percentile bar's fill and its marker's ring, on the page. The number on the marker is
-    // foreground on background, above.
+    // A percentile bar's fill and its marker's ring, on the page and the highlighted row's white
+    // track, and on a normal board row's muted track.
     { Pair: 'percentile-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'percentile-2 on background', Sample: '', Contrast: '5.07:1', 'AA needs': '3:1' },
     { Pair: 'percentile-3 on background', Sample: '', Contrast: '5.02:1', 'AA needs': '3:1' },
@@ -79,6 +81,15 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'percentile-7 on background', Sample: '', Contrast: '4.29:1', 'AA needs': '3:1' },
     { Pair: 'percentile-8 on background', Sample: '', Contrast: '4.09:1', 'AA needs': '3:1' },
     { Pair: 'percentile-9 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-1 on muted', Sample: '', Contrast: '4.71:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-2 on muted', Sample: '', Contrast: '4.61:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-3 on muted', Sample: '', Contrast: '4.57:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-4 on muted', Sample: '', Contrast: '4.48:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-5 on muted', Sample: '', Contrast: '4.39:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-6 on muted', Sample: '', Contrast: '4.14:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-7 on muted', Sample: '', Contrast: '3.90:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-8 on muted', Sample: '', Contrast: '3.72:1', 'AA needs': '3:1' },
+    { Pair: 'percentile-9 on muted', Sample: '', Contrast: '3.51:1', 'AA needs': '3:1' },
   ])
 })
 
@@ -151,6 +162,15 @@ test('the design page shows each component in use', async () => {
   expect(within(guide).getAllByRole('listitem')).toHaveLength(3)
   expect(within(guide).getByText('Estimated').getAttribute('data-variant')).toBe('caution')
   expect(guide.textContent).toContain('Free agent:')
+  const cells = within(components).getByRole('table', { name: 'Percentile cells, as the board sets them' })
+  expect(rowsOf(cells)).toEqual([
+    { Step: 'Step 1 (low)', Cell: '5' },
+    { Step: 'Step 3', Cell: '33' },
+    { Step: 'Step 5 (middle)', Cell: '50' },
+    { Step: 'Step 7', Cell: '75' },
+    { Step: 'Step 9 (high)', Cell: '95' },
+    { Step: 'Highlighted row', Cell: '5' },
+  ])
 })
 
 test('the design page shows the data palette, the same whatever the club', async () => {

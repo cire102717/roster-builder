@@ -101,6 +101,11 @@ for (const path of ['/', '/?view=season', '/?all=true', '/?all=true&view=season'
     const rows = boardOf(page).locator('tbody tr')
     await expect(rows.last()).toBeVisible()
     expect(await rows.count()).toBeGreaterThan(0)
+    // The board's percentile cells print their numbers only, with their bars hidden.
+    const visibleBoardBars = await boardOf(page)
+      .locator('tbody td span[aria-hidden="true"] span[style*="width"]')
+      .evaluateAll((elements) => elements.filter((el) => el.checkVisibility()).length)
+    expect(visibleBoardBars).toBe(0)
   })
 }
 

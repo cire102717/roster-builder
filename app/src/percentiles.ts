@@ -63,6 +63,10 @@ function metric(
   }
 }
 
+/** The four projection value metrics shown in the board's percentile column group, in order,
+ * keyed by their board sort suffix (`sort=percentile-<key>`). */
+export type BoardPercentileKey = 'war' | 'batting' | 'baserunning' | 'fielding'
+
 /** Every metric a projection is ranked by, in the order the player card shows them. Projected
  * WAR (approx.) and the runs behind it are the projection's totals, which the board ranks by. */
 const METRICS: readonly Metric[] = [
@@ -76,6 +80,22 @@ const METRICS: readonly Metric[] = [
   metric('BB%', 'Hitting', PERCENT, (line) => (100 * line.bb) / line.pa),
   metric('ISO', 'Hitting', BASEBALL_DECIMAL, (line) => (line.doubles + 2 * line.triples + 3 * line.hr) / line.ab),
 ]
+
+/** The four value metrics shown on the board's percentile column group, each paired with its sort
+ * suffix and its index in `METRICS` (so the board and player card always read the same ranking). */
+export const BOARD_PERCENTILE_METRICS: ReadonlyArray<{
+  key: BoardPercentileKey
+  metric: Metric
+  index: number
+}> = (['war', 'batting', 'baserunning', 'fielding'] as const).map((key, index) => ({
+  key,
+  metric: METRICS[index]!,
+  index,
+}))
+
+const BOARD_METRIC_INDEX: Record<BoardPercentileKey, number> = Object.fromEntries(
+  BOARD_PERCENTILE_METRICS.map(({ key, index }) => [key, index]),
+) as Record<BoardPercentileKey, number>
 
 /** A hitter's value for one metric, and where it ranks among their peers:
  * - `ranked`: its percentile, from 0 to 100;
@@ -138,13 +158,26 @@ function peerValues(snapshot: Snapshot): Map<Metric, number[]> {
   return values
 }
 
+/** Each hitter's percentiles within a snapshot, memoized so sorting and drawing the board's
+ * percentile columns never recompute them. */
+const HITTER_PERCENTILES = new WeakMap<Snapshot, WeakMap<Hitter, MetricPercentile[] | undefined>>()
+
 /** Where `hitter`'s projection for the first projected season ranks among the regulars', for
  * every metric. Undefined if they have no projection for it. */
 export function percentilesOf(snapshot: Snapshot, hitter: Hitter): MetricPercentile[] | undefined {
+  let byHitter = HITTER_PERCENTILES.get(snapshot)
+  if (!byHitter) {
+    byHitter = new WeakMap()
+    HITTER_PERCENTILES.set(snapshot, byHitter)
+  }
+  if (byHitter.has(hitter)) return byHitter.get(hitter)
   const line = projectedLine(hitter, firstProjectedSeason(snapshot.season))
-  if (!line) return undefined
+  if (!line) {
+    byHitter.set(hitter, undefined)
+    return undefined
+  }
   const peers = peerValues(snapshot)
-  return METRICS.map((metric): MetricPercentile => {
+  const computed = METRICS.map((metric): MetricPercentile => {
     if (!rankedBy(metric, hitter)) return { metric, kind: 'doesntField' }
     const value = metric.valueIn(line)
     const values = peers.get(metric)!
@@ -152,6 +185,19 @@ export function percentilesOf(snapshot: Snapshot, hitter: Hitter): MetricPercent
       ? { metric, kind: 'unranked', value }
       : { metric, kind: 'ranked', value, percentile: percentile(value, values, metric.better) }
   })
+  byHitter.set(hitter, computed)
+  return computed
+}
+
+/** `hitter`'s percentile for one of the board's four percentile columns, read from the same
+ * ranking the player card uses. Undefined if `hitter` has no projection for the first projected
+ * season. */
+export function valuePercentileOf(
+  snapshot: Snapshot,
+  hitter: Hitter,
+  key: BoardPercentileKey,
+): MetricPercentile | undefined {
+  return percentilesOf(snapshot, hitter)?.[BOARD_METRIC_INDEX[key]]
 }
 
 /** The share of `peers` whose value is worse than `value`, with equal values counting half, as
