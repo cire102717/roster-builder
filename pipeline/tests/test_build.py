@@ -85,8 +85,9 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The position, team, projection, contract and wOBA have tests of their own.
-    assert [{**without(without(without(without(h, "position"), "team"), "projection"), "contract"),
+    # The position, team, projection, contract, trade_report and wOBA have tests of their own.
+    assert [{**without(without(without(without(without(h, "position"), "team"), "projection"),
+                               "contract"), "trade_report"),
              "seasons": [without(s, "woba") for s in h["seasons"]]}
             for h in snapshot["hitters"]] == [
         {
@@ -1379,7 +1380,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 14
+    assert snapshot["schema_version"] == 15
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1442,7 +1443,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 14,
+        "snapshot_schema_version": 15,
         "built_at": "2026-11-30T08:15:00Z",
     }
 

@@ -33,6 +33,7 @@ def built(sources: SourceFiles, data_dir: Path, *, clubs: Sequence[ClubProfile] 
     the rest of the summary is the same for every club."""
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "contracts.json").write_text("[]")
+    (data_dir / "trade-reports.json").write_text("[]")
     build(sources.write(), data_dir, clubs=clubs, rows_json="[]", built_at=built_at,
           pipeline_sha=PIPELINE_SHA)
     return BuiltSnapshot.read(data_dir, clubs)
@@ -445,7 +446,7 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 14 | 14 |",
+        "| Schema version | 15 | 15 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",

@@ -13,6 +13,7 @@ from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline.build import WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
 from roster_pipeline.contracts import ROWS_FILE
+from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.git_repo import GitRepo
 from roster_pipeline.models import Pool
 from roster_pipeline.refresh import RefreshStopped, refresh
@@ -40,6 +41,7 @@ def main() -> None:
     clubs = read_clubs(CLUBS_DIR)
     snapshot, manifest = build(args.sources, args.out, clubs=clubs,
                                rows_json=(DATA / ROWS_FILE).read_text(),
+                               trade_reports_json=(DATA / TRADE_REPORTS_FILE).read_text(),
                                built_at=datetime.now(UTC).replace(microsecond=0),
                                pipeline_sha=pipeline_sha)
     *rest, last = WRITTEN_FILES

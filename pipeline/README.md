@@ -24,7 +24,7 @@ A refresh rebuilds the snapshot from updated sources and opens it as a `data:` P
 
 The refresh stops at the first step that fails, and opens a PR only if every step passes. Whatever stops it, Ctrl-C included, it ends on `main` with the committed files and deletes any branch it pushed. If GitHub can't be reached to delete it, it says how to:
 
-1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json`, `data/club.schema.json`, `data/pool.schema.json` and `data/contracts.schema.json` at the repo root, and the pool of every club in `data/clubs/`, each in the club's folder as `pool.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check), a club no hitter in the snapshot plays for, and every other check the build makes, but one: unlike `build-snapshot`, it doesn't stop when the refreshed pools and the contract rows disagree, since the rows a changed pool needs can only be drafted once it's built. The committed files stay as they were.
+1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json`, `data/club.schema.json`, `data/pool.schema.json`, `data/contracts.schema.json` and `data/trade-reports.schema.json` at the repo root, and the pool of every club in `data/clubs/`, each in the club's folder as `pool.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check), a club no hitter in the snapshot plays for, and every other check the build makes, but one: unlike `build-snapshot`, it doesn't stop when the refreshed pools and the contract rows disagree, since the rows a changed pool needs can only be drafted once it's built. The committed files stay as they were.
 2. **Compare.** If the snapshot and the manifest are the same as the committed ones, apart from when and by which pipeline commit they were built, there's nothing to refresh, and the committed files are put back. The pools aren't compared: CI checks that each committed pool is what the pool rules give from the committed snapshot, so they change only when it does. A manifest that changed alone still makes a PR, such as when a source file changes but the snapshot doesn't, so the committed manifest always traces the snapshot to the files it was last built from.
 3. **CI.** It commits the six files and every club's pool to a new `data/refresh-<date>-<time>` branch and pushes it. If the refreshed pools and the contract rows agree, it runs `ci.yml` on the branch through its manual trigger, so the checks are CI's own, not a copy. If any of them fails, it deletes the branch from GitHub and keeps it locally to look at. If they disagree, CI can't pass until the rows are drafted, so it skips this step. The ruleset's two other required checks, Smoke tests and Vercel – roster-builder, need the Nationals' deployment, so they run on the PR, and it can't merge until they pass.
 4. **PR.** It opens a PR into `main`, titled `data: refresh the snapshot, built <date>`, with a link to the CI run and the diff summary, then goes back to `main`. When the pools and the rows disagree, the PR is a draft with no CI run. Its description says to add and remove the rows each club's section of the diff summary lists, on its branch, then rebuild with `uv run build-snapshot`.
@@ -133,6 +133,26 @@ A refresh's build doesn't check whether each row is for some club's target, or w
 ### Drafting and review
 
 Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need. CI fails while any target has no row, so the rows a new club or a refresh needs go into its branch, which merges into `main` once every row is in. Each PR's description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The maintainer checks every row before the PR merges.
+
+## Trade reports
+
+`data/trade-reports.json` holds optional, hand-curated trade reports for targets under contract (ADR-0011), listed by MLBAM ID. Like contract rows, they're shared across clubs (ADR-0010) and record league-wide selling-team reporting rather than club-specific rumors. `src/roster_pipeline/models.py` defines `TradeReportRow`, and the build writes its JSON Schema to `data/trade-reports.schema.json`. Each row merges onto its hitter's `trade_report` in `data/snapshot.json` (or `null` when none is on file), so edits require rebuilding with `uv run build-snapshot`.
+
+A row holds:
+
+- **`mlbam_id` and `name`:** the hitter, matching the snapshot.
+- **`summary`:** a single plain-text sentence summarizing what the cited reports say about the selling team's willingness to move the hitter.
+- **`sources`:** at least one cited report published during the current offseason (on or after October 1 of the snapshot's latest season).
+
+### The trade-report check
+
+The trade-report check, `src/roster_pipeline/trade_reports.py`, runs during `build-snapshot` and in CI (`tests/test_contract.py`). It lists every problem by row and fails on:
+
+- **A row the schema doesn't allow,** including a blank, multi-line, or multi-sentence `summary`, or an empty `sources` list.
+- **A row that doesn't match the snapshot or the pools:** an unknown MLBAM ID, a mismatched name, a duplicate row, or a hitter who isn't any club's target (ignored during a refresh until the draft PR removes stale rows).
+- **A free agent:** free agents have no team to trade them.
+- **A source trade reports never cite:** the same banned domains as contract rows (`NEVER_CITED`).
+- **A stale citation:** any citation published before October 1 of the snapshot's latest season.
 
 ## The overlap check
 

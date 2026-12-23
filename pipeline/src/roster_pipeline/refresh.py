@@ -10,6 +10,7 @@ from typing import Protocol
 from roster_pipeline.build import WRITTEN_FILES, build
 from roster_pipeline.clubs import pool_file
 from roster_pipeline.contracts import ROWS_FILE
+from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -66,6 +67,7 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     try:
         # The build checks every source and writes nothing unless they all pass.
         build(sources_dir, data_dir, clubs=clubs, rows_json=(data_dir / ROWS_FILE).read_text(),
+              trade_reports_json=(data_dir / TRADE_REPORTS_FILE).read_text(),
               built_at=built_at, pipeline_sha=pipeline_sha, rows_may_disagree=True)
     except (ValueError, FileNotFoundError) as error:
         raise RefreshStopped(f"The build stopped, so nothing was pushed.\n{error}") from error
@@ -112,10 +114,14 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
 
 
 def _rows_disagree(built: BuiltSnapshot) -> bool:
-    """Whether the built pools and the contract rows the snapshot carries disagree: whether
-    some club's target has no row, or some row is for no club's target."""
+    """Whether the built pools and the contract rows or trade reports the snapshot carries
+    disagree: whether some club's target has no contract row, or some contract row or trade
+    report is for no club's target."""
     targets = {mlbam_id for club_pool in built.pools.values() for mlbam_id in club_pool.targets}
-    return targets != {hitter.mlbam_id for hitter in built.snapshot.hitters if hitter.contract}
+    with_contracts = {hitter.mlbam_id for hitter in built.snapshot.hitters if hitter.contract}
+    with_trade_reports = {hitter.mlbam_id for hitter in built.snapshot.hitters
+                          if hitter.trade_report}
+    return targets != with_contracts or not (with_trade_reports <= targets)
 
 
 def _put_back(committed_files: dict[Path, bytes]) -> None:
