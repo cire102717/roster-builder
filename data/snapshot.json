@@ -1,6 +1,6 @@
 {
   "schema_version": 15,
-  "built_at": "2026-12-23T16:29:20Z",
+  "built_at": "2026-12-23T19:45:46Z",
   "season": 2026,
   "league": [
     {
@@ -17629,7 +17629,23 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "Arizona has held trade discussions on Marte and explored prospect and big-league returns, though his full 10-and-5 no-trade rights complicate any post-lockout deal.",
+        "sources": [
+          {
+            "title": "Latest On Ketel Marte",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/latest-on-ketel-marte.html",
+            "published": "2026-11-14"
+          },
+          {
+            "title": "Ketel Marte Reportedly Only Willing To Waive No-Trade Clause For Pre-Lockout Deals",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/ketel-marte-reportedly-only-willing-to-waive-no-trade-clause-for-pre-lockout-deals.html",
+            "published": "2026-11-30"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 606992,
@@ -30528,7 +30544,17 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Yankees are reportedly willing to listen on McMahon and prepared to move on from him after a down 2026 season.",
+        "sources": [
+          {
+            "title": "The complicated lockout reality for Yankees infield trade market",
+            "publisher": "New York Post",
+            "url": "https://nypost.com/2026/11/12/sports/the-complicated-lockout-reality-for-yankees-infield-trade-market/",
+            "published": "2026-11-12"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 641933,
@@ -75764,7 +75790,17 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Marlins have drawn trade interest in Stowers and are reportedly willing to listen to offers, though they are not actively shopping him.",
+        "sources": [
+          {
+            "title": "Marlins Receiving Trade Interest In Kyle Stowers",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/marlins-receiving-trade-interest-in-kyle-stowers.html",
+            "published": "2026-11-26"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 669087,
@@ -80105,7 +80141,17 @@
           "last_season": 2029
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Marlins are reportedly willing to listen to trade offers for Edwards if a team meets a high asking price.",
+        "sources": [
+          {
+            "title": "Marlins Willing To Listen On Otto Lopez, Xavier Edwards",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/10/marlins-willing-to-listen-to-offers-for-otto-lopez-xavier-edwards.html",
+            "published": "2026-10-22"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 669369,
@@ -96446,7 +96492,17 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Rangers are reportedly open to trading Jung as they look for ways to reshape their roster.",
+        "sources": [
+          {
+            "title": "Rangers Reportedly Open To Trading Josh Jung",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/rangers-reportedly-open-to-trading-josh-jung.html",
+            "published": "2026-11-30"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 675659,
@@ -103484,7 +103540,17 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Orioles have reportedly told teams they are willing to trade from their third-base surplus, including Alexander, to add starting pitching.",
+        "sources": [
+          {
+            "title": "Orioles Reportedly Willing To Trade Infielders For Starting Pitchers",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/orioles-reportedly-willing-to-trade-infielders-for-starting-pitchers.html",
+            "published": "2026-11-26"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 677943,
@@ -140726,7 +140792,17 @@
           "last_season": 2030
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "The Orioles have reportedly told teams they are willing to trade from their third-base surplus, including Mayo, to add starting pitching.",
+        "sources": [
+          {
+            "title": "Orioles Reportedly Willing To Trade Infielders For Starting Pitchers",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/orioles-reportedly-willing-to-trade-infielders-for-starting-pitchers.html",
+            "published": "2026-11-26"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 691728,
@@ -153904,7 +153980,17 @@
           ]
         }
       },
-      "trade_report": null
+      "trade_report": {
+        "summary": "Rival teams reportedly expect the Rockies to be more willing to entertain offers for Goodman this winter, with Colorado's front office saying it must stay open-minded.",
+        "sources": [
+          {
+            "title": "Rockies Notes: Goodman, Pitching Needs",
+            "publisher": "MLB Trade Rumors",
+            "url": "https://www.mlbtraderumors.com/2026/11/rockies-notes-goodman-pitching-needs.html",
+            "published": "2026-11-16"
+          }
+        ]
+      }
     },
     {
       "mlbam_id": 696135,
