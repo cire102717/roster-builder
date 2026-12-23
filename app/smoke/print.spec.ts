@@ -61,7 +61,7 @@ test('printed, the board says which hitters it lists, which its filters showed o
   await expect(listing).toBeVisible()
 })
 
-test('printed, payroll room and the competitive window sit beside the positional needs, and their full entries follow the board before the player card', async ({
+test('printed, the needs guide sits above the board with payroll room and the competitive window beside it, and their full entries follow the board before the player card', async ({
   page,
 }) => {
   await page.goto('/')
@@ -70,15 +70,17 @@ test('printed, payroll room and the competitive window sit beside the positional
   await printOn(page, PAPER.across)
 
   const situation = page.getByRole('region', { name: /^Where the .+ stand$/ })
-  const needs = await situation.getByRole('table').boundingBox()
+  const guide = situation.getByRole('table', { name: /^Needs guide for the / })
+  const guideBox = await guide.boundingBox()
   const terms = situation.getByRole('term')
   await expect(terms).toHaveCount(2)
   for (const term of await terms.all()) {
     const box = await term.boundingBox()
-    expect(box!.x).toBeGreaterThan(needs!.x + needs!.width)
+    expect(box!.x).toBeGreaterThan(guideBox!.x + guideBox!.width)
   }
 
   const boardBox = await boardOf(page).boundingBox()
+  expect(boardBox!.y).toBeGreaterThanOrEqual(guideBox!.y + guideBox!.height - 1)
   const details = page.getByRole('region', { name: /^Where the .+ stand, in full$/ })
   await expect(details).toBeVisible()
   const detailsBox = await details.boundingBox()

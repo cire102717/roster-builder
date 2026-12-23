@@ -1,0 +1,385 @@
+/** Seam 4: the needs guide that opens the board (#158), rendered whole from a sample snapshot
+ * with the fake club and a fake pool, and across every committed club's pool. */
+
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import type { Pool } from '../src/club.ts'
+import type { Position } from '../src/positions.ts'
+import { committedSnapshot } from '../src/snapshot/committed.ts'
+import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import { WHAT_A_TRADE_COSTS } from '../src/valuation-text.ts'
+import { committedClubPools } from './committed-clubs.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
+import { projectedThrough2032 } from './projections.ts'
+import { renderRoute, rowsOf, SNAPSHOT_WITHOUT_DATA, spokenRows, tab, unqualifiedWar } from './routes.tsx'
+
+/** A hitter with `war` Projected WAR (approx.) in each season from 2027 to 2032, and `contract`.
+ * Their lines are filler, the same for every hitter. */
+function hitter(mlbam_id: number, name: string, position: Position, war: number, contract: Contract | null): Hitter {
+  const counts = {
+    g: 140, pa: 560, ab: 500, r: 70, h: 135, doubles: 27, triples: 3, hr: 18, rbi: 70, sb: 10, cs: 3,
+    bb: 50, so: 120, ibb: 3, hbp: 6, sh: 1, sf: 3, gidp: 10, woba: 0.33,
+  }
+  return projectedThrough2032({
+    mlbam_id,
+    contract,
+    lahman_id: null,
+    name,
+    position,
+    team: null,
+    seasons: [{ season: 2026, source: 'savant', ...counts }],
+    projection: {
+      reliability: 0.8,
+      baserunning_runs_per_full_season: 0,
+      fielding_runs_per_full_season: 0,
+      seasons: [{
+        season: 2027, age: 28, ...counts, batting_runs: 0, baserunning_runs: 0, fielding_runs: 0,
+        positional_runs: 0, replacement_runs: 16, war,
+      }],
+    },
+  })
+}
+
+// Default assumptions: $11.23M per Projected WAR (approx.), 5% salary inflation and 5% discount
+// rate (so inflation and discounting cancel: each season's discounted market value is war ×
+// $11.23M), arbitration at 40/60/80% of market value, $780,000 minimum salary, 3-year free-agent
+// contract length (discount sum 1 + 1/1.05 + 1/1.05² = 2.85941043), and FAKE_CLUB's $42.5M
+// payroll room for 2027.
+//
+// Worked out by hand at the defaults:
+// At 3B (gap 1.9 - 0.0 = 1.9; 5 targets, 4 fit $42.5M):
+// - Gina Guaranteed (3.0 WAR, $20M/yr 2027–29 + $25M club option 2030 with $2M buyout):
+//   2027: 33.69 - 20 = $13.69M; 2028: (35.3745 - 20)/1.05 = $14.6424M;
+//   2029: (37.1432 - 20)/1.05² = $15.5494M; 2030 option ($39.0004M > $23M, exercised):
+//   (39.0004 - 25)/1.05³ = $12.0941M. Total surplus: $55.98M. 2027 salary $20M fits.
+//   Last guaranteed season is 2029 (the 2030 option is not guaranteed).
+// - Toby Control (2.0 WAR, team control through 2030: pre-arb 2027, arb1–3 2028–30):
+//   2027: 22.46 - 0.78 = $21.68M; 2028–30: 22.46 × (0.6 + 0.4 + 0.2) = $26.952M.
+//   Total surplus: $48.63M. 2027 salary $780,000 fits.
+// - Eva Estimated (2.5 WAR, estimated team control, debut 2023 → through 2029, arb1–3 2027–29):
+//   2.5 × 11.23 × (0.6 + 0.4 + 0.2) = $33.69M. 2027 salary 0.4 × 28.075 = $11.23M fits.
+// - Fourth Surplus (1.5 WAR, $25M for 2027): 16.845 - 25 = −$8.16M. 2027 salary $25M fits.
+// - Expensive Vet (1.0 WAR, $50M for 2027): 11.23 - 50 = −$38.77M. 2027 salary $50M doesn't fit.
+// - Outside Target (5.0 WAR, team control through 2031): NOT in pool.targets, so excluded.
+//
+// At C (gap 1.9 - 1.0 = 0.9; tied with 2B, C comes first in scorebook order; 3 targets, 3 fit):
+// - Carl Catcher (2.0 WAR, team control through 2028, arb2–3): 22.46 × (0.4 + 0.2) = $13.48M.
+//   2027 salary 0.6 × 22.46 = $13.48M fits.
+// - Freddie Free (2.5 WAR, free agent): 3 × 28.075 / 2.85941043 = $29.46M/yr. Fits $42.5M.
+// - Faye Lower (1.0 WAR, free agent): 3 × 11.23 / 2.85941043 = $11.78M/yr. Fits $42.5M.
+//
+// At 2B (gap 2.2 - 1.3 = 0.9; tied with C despite IEEE-754 2.2 - 1.3 > 1.9 - 1.0; 2 targets, 0 fit):
+// - Big Deal (4.0 WAR, $45M/yr 2027–28): 2027: 44.92 - 45 = −$0.08M;
+//   2028: (47.166 - 45)/1.05 = $2.0629M. Total surplus: $1.98M. 2027 salary $45M doesn't fit.
+// - Star Agent (4.0 WAR, free agent): 3 × 44.92 / 2.85941043 = $47.13M/yr. Over $42.5M.
+//
+// At 1B (gap 1.4 - 1.1 = 0.3; 2 targets, 2 fit, no free agent):
+// - One First (1.5 WAR, team control through 2028, arb2–3): 16.845 × 0.6 = $10.11M.
+//   2027 salary 0.6 × 16.845 = $10.11M fits.
+// - Two First (1.2 WAR, team control through 2027, arb3): 13.476 × 0.2 = $2.7M.
+//   2027 salary 0.8 × 13.476 = $10.78M fits.
+const SAMPLE: Snapshot = {
+  ...SNAPSHOT_WITHOUT_DATA,
+  hitters: [
+    hitter(
+      1,
+      'Gina Guaranteed',
+      '3B',
+      3.0,
+      guaranteedWith('SEA', {
+        seasons: [2027, 2028, 2029],
+        dollars: 20_000_000,
+        options: [{ season: 2030, kind: 'club', price: 25_000_000, buyout: 2_000_000 }],
+      }),
+    ),
+    hitter(2, 'Toby Control', '3B', 2.0, teamControl('MIA', 2030)),
+    hitter(3, 'Eva Estimated', '3B', 2.5, estimatedTeamControl('TEX', 2023)),
+    hitter(4, 'Fourth Surplus', '3B', 1.5, guaranteedWith('BOS', { seasons: [2027], dollars: 25_000_000 })),
+    hitter(5, 'Expensive Vet', '3B', 1.0, guaranteedWith('NYY', { seasons: [2027], dollars: 50_000_000 })),
+    hitter(6, 'Outside Target', '3B', 5.0, teamControl('LAD', 2031)),
+    hitter(7, 'Carl Catcher', 'C', 2.0, teamControl('ARI', 2028)),
+    hitter(8, 'Freddie Free', 'C', 2.5, freeAgent()),
+    hitter(9, 'Faye Lower', 'C', 1.0, freeAgent()),
+    hitter(10, 'Big Deal', '2B', 4.0, guaranteedWith('CHC', { seasons: [2027, 2028], dollars: 45_000_000 })),
+    hitter(11, 'Star Agent', '2B', 4.0, freeAgent()),
+    hitter(12, 'One First', '1B', 1.5, teamControl('PHI', 2028)),
+    hitter(13, 'Two First', '1B', 1.2, teamControl('MIL', 2027)),
+  ],
+}
+
+// Intentionally unsorted in the pool so widest-gap-first ordering and scorebook tie-breaking are tested.
+const POOL: Pool = {
+  positional_needs: [
+    { position: '2B', club_best: 1.3, regulars_median: 2.2 },
+    { position: '1B', club_best: 1.1, regulars_median: 1.4 },
+    { position: '3B', club_best: 0.0, regulars_median: 1.9 },
+    { position: 'C', club_best: 1.0, regulars_median: 1.9 },
+  ],
+  // Every hitter except Outside Target (6).
+  targets: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13],
+}
+
+const GUIDE_CAPTION = 'Needs guide for the Riverton Otters, by 2027 Projected WAR (approx.)'
+
+/** Renders the board at `path` with `snapshot` and `pool`, and returns the needs guide table, the
+ * board table, and the current URL reader. */
+async function openGuide(path = '/', snapshot: Snapshot = SAMPLE, pool: Pool = POOL) {
+  const { url } = renderRoute(path, snapshot, undefined, pool)
+  const guide = await screen.findByRole('table', { name: GUIDE_CAPTION })
+  const board = screen.getByRole('table', { name: /^Hitters, / })
+  return { guide, board, url }
+}
+
+/** The body row for `position` in `guide`. */
+function guideRow(guide: HTMLElement, position: Position) {
+  return within(guide).getByRole('rowheader', { name: position }).closest('tr')!
+}
+
+test('the needs guide lists every positional need widest gap first, breaks ties in position order, shows how far short, counts targets fitting payroll room, and names when none fit', async () => {
+  const { guide } = await openGuide()
+
+  expect(
+    rowsOf(guide).map((row) => ({
+      Position: row.Position,
+      "Club's best": row["Club's best"],
+      "Regulars' median": row["Regulars' median"],
+      'Short by': row['Short by'],
+      'Fit payroll room': row['Fit payroll room'],
+    })),
+  ).toEqual([
+    { Position: '3B', "Club's best": '0.0', "Regulars' median": '1.9', 'Short by': '1.9', 'Fit payroll room': '4 of 5' },
+    { Position: 'C', "Club's best": '1.0', "Regulars' median": '1.9', 'Short by': '0.9', 'Fit payroll room': '3 of 3' },
+    {
+      Position: '2B',
+      "Club's best": '1.3',
+      "Regulars' median": '2.2',
+      'Short by': '0.9',
+      'Fit payroll room': 'None of the 2 fit $42.5M',
+    },
+    { Position: '1B', "Club's best": '1.1', "Regulars' median": '1.4', 'Short by': '0.3', 'Fit payroll room': '2 of 2' },
+  ])
+})
+
+test('each row names up to three targets with the most surplus value and their contract facts, and fewer when the need has fewer', async () => {
+  const { guide } = await openGuide()
+
+  // 3B has five targets with surplus value, plus a non-target excluded from the pool; only the top
+  // three targets show, covering guaranteed (through its last guaranteed season, not its option
+  // year), team control, and estimated team control with the Estimated badge.
+  const thirdBase = guideRow(guide, '3B')
+  expect(within(thirdBase).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Gina Guaranteed $55.98M Guaranteed contract through 2029',
+    'Toby Control $48.63M Team control through 2030',
+    'Eva Estimated $33.69M Team control through 2029 Estimated',
+  ])
+  expect(within(thirdBase).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
+  expect(thirdBase.textContent).not.toContain('Fourth Surplus')
+  expect(thirdBase.textContent).not.toContain('Expensive Vet')
+  expect(thirdBase.textContent).not.toContain('Outside Target')
+
+  // Needs with fewer than three targets with surplus value show as many as they have, even when no
+  // target fits payroll room (2B).
+  expect(within(guideRow(guide, 'C')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Carl Catcher $13.48M Team control through 2028',
+  ])
+  expect(within(guideRow(guide, '2B')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Big Deal $1.98M Guaranteed contract through 2028',
+  ])
+  expect(within(guideRow(guide, '1B')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'One First $10.11M Team control through 2028',
+    'Two First $2.7M Team control through 2027',
+  ])
+})
+
+test('the free-agent line names the highest break-even free agent at each need that has one, notes when they exceed payroll room, and is omitted where none exists', async () => {
+  const { guide } = await openGuide()
+
+  // C has two free agents (Freddie $29.46M, Faye $11.78M); Freddie leads and fits $42.5M.
+  const catcher = guideRow(guide, 'C')
+  expect(catcher.textContent).toContain('Free agent: Freddie Free, worth up to $29.46M a year')
+  expect(catcher.textContent).not.toContain('over ')
+  expect(catcher.textContent).not.toContain('Faye Lower')
+
+  // 2B's free agent (Star Agent $47.13M) exceeds $42.5M payroll room, so the line says so.
+  const secondBase = guideRow(guide, '2B')
+  expect(secondBase.textContent).toContain('Free agent: Star Agent, worth up to $47.13M a year (over $42.5M payroll room)')
+
+  // 3B and 1B have no free agents, so neither gets a free-agent line.
+  expect(guideRow(guide, '3B').textContent).not.toContain('Free agent:')
+  expect(guideRow(guide, '1B').textContent).not.toContain('Free agent:')
+})
+
+test('a free agent whose break-even salary is below the minimum salary is stated plainly, noting if even the minimum exceeds payroll room', async () => {
+  // Low Bid is at 0.0 WAR, so break-even salary is below the $780,000 minimum salary. At $42.5M
+  // payroll room he fits; at $500,000 he doesn't.
+  const snapshot: Snapshot = {
+    ...SNAPSHOT_WITHOUT_DATA,
+    hitters: [hitter(1, 'Low Bid', 'DH', 0.0, freeAgent())],
+  }
+  const pool: Pool = { positional_needs: [{ position: 'DH', club_best: 0.0, regulars_median: 1.0 }], targets: [1] }
+
+  const { guide } = await openGuide('/', snapshot, pool)
+  expect(guideRow(guide, 'DH').textContent).toContain('Free agent: Low Bid, below the minimum salary')
+  expect(guideRow(guide, 'DH').textContent).not.toContain('over ')
+  cleanup()
+
+  const over = await openGuide('/?payroll=0.5', snapshot, pool)
+  expect(guideRow(over.guide, 'DH').textContent).toContain(
+    'Free agent: Low Bid, below the minimum salary (over $500,000 payroll room)',
+  )
+})
+
+test('changing assumptions in the link re-ranks the guide by dollars per WAR and recounts fit by payroll room, with the board notice covering it', async () => {
+  // At $8M per WAR (worked out by hand):
+  // - Toby Control (2.0 WAR, team control through 2030): 2027: 16 - 0.78 = $15.22M;
+  //   2028–30: 16 × 1.2 = $19.2M → $34.42M.
+  // - Eva Estimated (2.5 WAR, est. team control through 2029): 20 × 1.2 = $24.0M.
+  // - Gina Guaranteed (3.0 WAR, $20M/yr 2027–29 + $25M option 2030): 2027: 24 - 20 = $4.0M;
+  //   2028: (25.2 - 20)/1.05 = $4.9524M; 2029: (26.46 - 20)/1.05² = $5.8594M;
+  //   2030 ($27.783M > $23M, exercised): (27.783 - 25)/1.05³ = $2.4041M → $17.22M.
+  // Gina drops from 1st to 3rd.
+  // At $50M payroll room, both 2B targets ($45M and $47.13M at defaults, or $33.57M at $8M/WAR) fit.
+  // At $20M payroll room and default $11.23M/WAR, Freddie Free ($29.46M) exceeds payroll room so C
+  // drops from 3 of 3 to 2 of 3 and names the overage.
+  const { guide } = await openGuide('/?perWar=8&payroll=50')
+
+  expect(within(guideRow(guide, '3B')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Toby Control $34.42M Team control through 2030',
+    'Eva Estimated $24.0M Team control through 2029 Estimated',
+    'Gina Guaranteed $17.22M Guaranteed contract through 2029',
+  ])
+  expect(rowsOf(guide).find((row) => row.Position === '2B')?.['Fit payroll room']).toBe('2 of 2')
+  expect(guideRow(guide, '2B').textContent).not.toContain('over ')
+  // The board's existing Changed assumptions notice shows, and the guide adds no second notice.
+  const changed = screen.getByRole('region', { name: 'Changed assumptions' })
+  expect(within(changed).getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getAllByRole('region', { name: 'Changed assumptions' })).toHaveLength(1)
+  cleanup()
+
+  const tighter = await openGuide('/?payroll=20')
+  expect(rowsOf(tighter.guide).find((row) => row.Position === 'C')?.['Fit payroll room']).toBe('2 of 3')
+  expect(guideRow(tighter.guide, 'C').textContent).toContain(
+    'Free agent: Freddie Free, worth up to $29.46M a year (over $20.0M payroll room)',
+  )
+})
+
+test('each position links to the board at that position sorted by surplus value, keeping the shortlist, view and assumptions', async () => {
+  const { guide, url } = await openGuide('/?shortlist=1,7&view=season&perWar=8&q=carl&all=true')
+
+  const link = within(guideRow(guide, '3B')).getByRole('link', { name: '3B' })
+  const params = Object.fromEntries(new URL(link.getAttribute('href')!, 'https://board.example').searchParams)
+  expect(params).toEqual({
+    position: '3B',
+    sort: 'surplus-value',
+    view: 'season',
+    shortlist: '1,7',
+    perWar: '8',
+  })
+
+  fireEvent.click(link)
+
+  // Opens the board at 3B, sorted by surplus value highest first at $8M/WAR, keeping the season view
+  // and shortlist while clearing the previous name search and all-hitters toggle.
+  expect(Object.fromEntries(new URL(url(), 'https://board.example').searchParams)).toEqual(params)
+  const board = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(rowsOf(board).map((row) => row.Hitter)).toEqual([
+    'Toby Control',
+    'Eva Estimated',
+    'Gina Guaranteed',
+    'Fourth Surplus',
+    'Expensive Vet',
+  ])
+  expect(within(board).getByRole('columnheader', { name: 'Surplus value' }).getAttribute('aria-sort')).toBe(
+    'descending',
+  )
+})
+
+test('the guide never calls a target available, gettable or a bargain, and states the positional-need definition and trade cost under the table', async () => {
+  await openGuide()
+  const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+
+  expect(situation.textContent).not.toMatch(/available|gettable|bargain/i)
+  expect(situation.textContent).toContain(
+    "A positional need is a position where the club's best 2027 Projected WAR (approx.) is below the median of " +
+      'regulars there. Where the club has no hitter, its best is 0, replacement level.',
+  )
+  expect(situation.textContent).toContain(WHAT_A_TRADE_COSTS)
+  expect(unqualifiedWar(situation.textContent ?? '')).toEqual([])
+})
+
+test('a screen reader hears the guide caption and row headers, and Tab visits the position links in reading order before the figures', async () => {
+  const { guide } = await openGuide()
+
+  // Caption names the table, and each position is a row header in widest-gap-first order.
+  expect(within(guide).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(['3B', 'C', '2B', '1B'])
+  const spoken = spokenRows(guide)
+  expect(spoken[0]).toBe("Position, Club's best, Regulars' median, Short by, Fit payroll room, Most surplus value")
+  expect(spoken[1]).toContain('3B, 0.0, 1.9, 1.9, 4 of 5, ')
+  expect(spoken[1]).toContain('Gina Guaranteed $55.98M Guaranteed contract through 2029')
+
+  // Tab order: site nav → guide's position links (3B, C, 2B, 1B) → figure links → Assumptions.
+  const boardNav = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Board' })
+  boardNav.focus()
+  const visited = [document.activeElement?.textContent?.trim()]
+  for (let i = 0; i < 9; i++) {
+    tab()
+    visited.push(document.activeElement?.textContent?.trim())
+  }
+  expect(visited).toEqual([
+    'Board',
+    'Methodology',
+    'Data & Sources',
+    '3B',
+    'C',
+    '2B',
+    '1B',
+    '$42.5M',
+    '2028–31',
+    'Assumptions',
+  ])
+})
+
+test('the board renders the needs guide for every committed club pool with the expected needs, order and wording', async () => {
+  const seen = new Map<string, string[]>()
+
+  for (const { club, pool } of committedClubPools()) {
+    renderRoute('/', committedSnapshot, club, pool)
+    const guide = await screen.findByRole('table', {
+      name: `Needs guide for the ${club.name}, by ${committedSnapshot.season + 1} Projected WAR (approx.)`,
+    })
+    const situation = screen.getByRole('region', { name: `Where the ${club.name} stand` })
+    const positions = within(guide).getAllByRole('rowheader').map((header) => header.textContent!)
+    seen.set(club.abbreviation, positions)
+
+    expect(situation.textContent).not.toMatch(/available|gettable|bargain/i)
+    expect(unqualifiedWar(situation.textContent ?? '')).toEqual([])
+    // Every need row links to that position sorted by surplus value.
+    for (const position of positions) {
+      const link = within(guide).getByRole('link', { name: position })
+      expect(link.getAttribute('href')).toBe(`/?position=${position}&sort=surplus-value`)
+    }
+    cleanup()
+  }
+
+  // Detroit Tigers: three needs (3B gap 1.9, CF gap 0.4, RF gap 0.2).
+  // Washington Nationals: five needs (C and 3B tied at 0.9 with C first in scorebook order, then 1B 0.8, 2B 0.2, DH 0.1).
+  expect(seen.get('DET')).toEqual(['3B', 'CF', 'RF'])
+  expect(seen.get('WSH')).toEqual(['C', '3B', '1B', '2B', 'DH'])
+})
+
+test('guaranteed contracts with a later option season report the last guaranteed season, not the option season', async () => {
+  // Using guaranteed() from tests/contracts.ts: salaries 2027–2028 + club option 2029.
+  const snapshot: Snapshot = {
+    ...SNAPSHOT_WITHOUT_DATA,
+    hitters: [hitter(1, 'Opt Optioned', 'RF', 3.0, guaranteed('SD', [2027, 2028], 10_000_000))],
+  }
+  const pool: Pool = { positional_needs: [{ position: 'RF', club_best: 0.0, regulars_median: 1.5 }], targets: [1] }
+
+  const { guide } = await openGuide('/', snapshot, pool)
+
+  expect(within(guideRow(guide, 'RF')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    // 2027: 33.69 - 10 = 23.69; 2028: (35.3745 - 10)/1.05 = 24.1662; 2029 option ($37.1432M > $20M,
+    // exercised): (37.1432 - 22)/1.05² = 13.7354 → $61.59M. Last guaranteed season is 2028.
+    'Opt Optioned $61.59M Guaranteed contract through 2028',
+  ])
+})

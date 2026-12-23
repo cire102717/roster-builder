@@ -174,16 +174,24 @@ const NEEDS: Pool = {
   targets: [677800],
 }
 
-test("the board shows each of the club's positional needs, with its best there against the regulars' median", async () => {
+test("the board opens with the needs guide for each of the club's positional needs, with its best there against the regulars' median", async () => {
   await openBoard(SAMPLE, NEEDS)
   const needs = screen.getByRole('table', {
-    name: 'Positional needs of the Riverton Otters, by 2027 Projected WAR (approx.)',
+    name: 'Needs guide for the Riverton Otters, by 2027 Projected WAR (approx.)',
   })
 
-  // A median can fall halfway between two tenths.
-  expect(rowsOf(needs)).toEqual([
-    { Position: 'C', "Club's best": '0.0', "Regulars' median": '1.25' },
-    { Position: 'RF', "Club's best": '1.1', "Regulars' median": '1.4' },
+  // A median can fall halfway between two tenths. C's gap is 1.25 (1.3 to one decimal) and RF's is
+  // 0.3, so C comes first.
+  expect(
+    rowsOf(needs).map((row) => ({
+      Position: row.Position,
+      "Club's best": row["Club's best"],
+      "Regulars' median": row["Regulars' median"],
+      'Short by': row['Short by'],
+    })),
+  ).toEqual([
+    { Position: 'C', "Club's best": '0.0', "Regulars' median": '1.25', 'Short by': '1.3' },
+    { Position: 'RF', "Club's best": '1.1', "Regulars' median": '1.4', 'Short by': '0.3' },
   ])
 })
 
@@ -278,7 +286,7 @@ test('the board names a competitive window of one season as that season alone, r
 test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
   await openBoard(SAMPLE)
 
-  expect(screen.queryByRole('table', { name: /^Positional needs/ })).toBeNull()
+  expect(screen.queryByRole('table', { name: /^Needs guide/ })).toBeNull()
   expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
 })
 

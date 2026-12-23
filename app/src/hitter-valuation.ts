@@ -62,6 +62,18 @@ export function costIn2027(valued: Valuation | undefined, assumptions: Valuation
   return 'cost' in reading ? reading.cost : undefined
 }
 
+/** Whether a hitter valued as `valued`, at `assumptions`, fits within `payrollRoom` (in dollars):
+ * their 2027 salary, or a free agent's break-even salary (at least the minimum salary), is at most
+ * `payrollRoom`. A hitter with no 2027 cost never fits. */
+export function fitsPayrollRoom(
+  valued: Valuation | undefined,
+  assumptions: ValuationAssumptions,
+  payrollRoom: number,
+): boolean {
+  const cost = costIn2027(valued, assumptions)
+  return cost !== undefined && cost.dollars <= payrollRoom
+}
+
 /** The last season `hitter`'s contract owes them anything, options included, as the valuation reads
  * it. None for a free agent, or a hitter with no contract. */
 export function lastSeasonOwed(hitter: Pick<Hitter, 'contract'>): number | undefined {

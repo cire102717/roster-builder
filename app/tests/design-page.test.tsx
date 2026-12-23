@@ -145,6 +145,12 @@ test('the design page shows each component in use', async () => {
   expect(figure.textContent).toBe('Payroll room for 2027')
   expect(figure.nextElementSibling?.textContent).toContain('$42.5M')
   expect(within(components).getByRole('link', { name: '$42.5M' }).getAttribute('href')).toBe('#components')
+  const guide = within(components).getByRole('table', { name: 'A needs guide row, as the board sets one' })
+  expect(within(guide).getByRole('rowheader', { name: '3B' })).toBeTruthy()
+  expect(within(guide).getByRole('link', { name: '3B' }).getAttribute('href')).toBe('#components')
+  expect(within(guide).getAllByRole('listitem')).toHaveLength(3)
+  expect(within(guide).getByText('Estimated').getAttribute('data-variant')).toBe('caution')
+  expect(guide.textContent).toContain('Free agent:')
 })
 
 test('the design page shows the data palette, the same whatever the club', async () => {
