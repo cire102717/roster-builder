@@ -1,6 +1,35 @@
 @import 'tailwindcss';
 
 /*
+ * Public Sans (uswds/public-sans v2.001, SIL Open Font License 1.1), self-hosted from
+ * public/fonts/ beside its license (OFL.txt). Three weights cover the type scale and the
+ * buyer's guide's display roles; text shows in the system font while each file loads.
+ */
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/PublicSans-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/PublicSans-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/PublicSans-ExtraBold.woff2') format('woff2');
+}
+
+/*
  * Colors: none are written here. Every color is a design token (src/design/tokens.ts),
  * which the root route writes into the page as a CSS variable. The theme below turns
  * each one into Tailwind utilities, such as bg-club and text-muted-foreground, and
@@ -8,6 +37,7 @@
  */
 @theme {
   --color-*: initial;
+  --font-sans: 'Public Sans', system-ui, sans-serif;
 }
 
 @theme inline {
@@ -81,7 +111,7 @@
 
   body {
     @apply bg-background type-body text-foreground;
-    font-family: system-ui, sans-serif;
+    font-family: 'Public Sans', system-ui, sans-serif;
   }
 
   /* A focus ring that shows on every surface: the club accent on the page, and the text
@@ -239,6 +269,10 @@
 
   table {
     @apply type-small;
+    /* Tabular numerals across every table — the board, the player card's tables and the
+       comparison, on screen and printed — so columns of numbers, season row headers included,
+       line up vertically. */
+    font-variant-numeric: tabular-nums;
   }
 
   caption {
@@ -268,7 +302,6 @@
 
   td {
     text-align: right;
-    font-variant-numeric: tabular-nums;
   }
 
   fieldset {
