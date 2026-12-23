@@ -3,6 +3,7 @@ import { dollars, medianOfTenths } from '../format.ts'
 import type { ContractFact, GuideFreeAgent, NeedsGuideRow } from '../needs-guide.ts'
 import type { Position } from '../positions.ts'
 import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
+import { sourceYearSummary } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /** A single row of the needs guide table, as rendered on the board and in the /design specimen. */
@@ -13,12 +14,25 @@ export interface NeedsGuideDisplayRow {
   shortBy: string
   targetCount: number
   fitCount: number
-  topSurplus: Array<{ id: number | string; name: string; surplusValue: number; contractFact: ContractFact }>
-  freeAgent: { name: string; breakEven: GuideFreeAgent['breakEven']; fitsPayrollRoom: boolean } | undefined
+  freeAgents: Array<{
+    id: number | string
+    name: string
+    breakEven: GuideFreeAgent['breakEven']
+    fitsPayrollRoom: boolean
+  }>
+  tradeTalks: Array<{
+    id: number | string
+    name: string
+    surplusValue: number
+    contractFact: ContractFact
+    sourceCue: string
+  }>
+  moreInTradeTalks: number
 }
 
 /** The needs guide opening the board: one row per positional need, widest gap first, followed by
- * the positional-need definition and what a trade costs relative to surplus value. */
+ * the positional-need definition, what a trade costs relative to surplus value, and the scope of
+ * the reported-market column. */
 export function NeedsGuide({
   rows,
   clubName,
@@ -41,17 +55,20 @@ export function NeedsGuide({
     shortBy: row.shortBy,
     targetCount: row.targetCount,
     fitCount: row.fitCount,
-    topSurplus: row.topSurplus.map(({ hitter, surplusValue, contractFact }) => ({
+    freeAgents: row.freeAgents.map(({ hitter, breakEven, fitsPayrollRoom }) => ({
+      id: hitter.mlbam_id,
+      name: hitter.name,
+      breakEven,
+      fitsPayrollRoom,
+    })),
+    tradeTalks: row.tradeTalks.map(({ hitter, surplusValue, contractFact, tradeReport }) => ({
       id: hitter.mlbam_id,
       name: hitter.name,
       surplusValue,
       contractFact,
+      sourceCue: sourceYearSummary(tradeReport.sources),
     })),
-    freeAgent: row.freeAgent && {
-      name: row.freeAgent.hitter.name,
-      breakEven: row.freeAgent.breakEven,
-      fitsPayrollRoom: row.freeAgent.fitsPayrollRoom,
-    },
+    moreInTradeTalks: row.moreInTradeTalks,
   }))
   return (
     <div className="min-w-0">
@@ -63,7 +80,9 @@ export function NeedsGuide({
       />
       <p className="mt-1 mb-0 type-small leading-snug text-muted-foreground">
         A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
-        median of regulars there. Where the club has no hitter, its best is 0, replacement level. {WHAT_A_TRADE_COSTS}
+        median of regulars there. Where the club has no hitter, its best is 0, replacement level. {WHAT_A_TRADE_COSTS}{' '}
+        Free agents &amp; in trade talks lists only free agents and targets with cited current-offseason trade reports;
+        an unlisted target isn't untouchable, just not cited here.
       </p>
     </div>
   )
@@ -104,7 +123,7 @@ export function NeedsGuideTable({
               Fit payroll room
             </th>
             <th scope="col" className="text-left">
-              Most surplus value
+              Free agents &amp; in trade talks
             </th>
           </tr>
         </thead>
@@ -119,29 +138,48 @@ export function NeedsGuideTable({
               <td className="align-top font-semibold whitespace-nowrap">{row.shortBy}</td>
               <td className="text-left align-top leading-snug">{fitText(row, payrollRoomText)}</td>
               <td className="text-left align-top">
-                {row.topSurplus.length > 0 && (
-                  <ol className="grid list-none grid-cols-1 gap-x-2.5 gap-y-0.5 pl-0 sm:grid-cols-3 print:grid-cols-3 [&>li]:mt-0">
-                    {row.topSurplus.map(({ id, name, surplusValue, contractFact }) => (
-                      <li key={id} className="min-w-0 leading-tight">
-                        <span className="font-semibold">{name}</span>{' '}
-                        <span className="whitespace-nowrap">{dollars(surplusValue)}</span>{' '}
-                        <span className="block type-label font-normal leading-tight text-muted-foreground print:type-print-table">
-                          <ContractFactText fact={contractFact} />
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {row.freeAgent && (
-                  <p className={`${row.topSurplus.length > 0 ? 'mt-0.5' : 'mt-0'} mb-0 leading-tight text-foreground`}>
-                    <span className="font-semibold">Free agent:</span> {freeAgentDetail(row.freeAgent, payrollRoomText)}
+                {row.freeAgents.map((freeAgent, i) => (
+                  <p
+                    key={freeAgent.id}
+                    className={`${i > 0 ? 'mt-0.5' : 'mt-0'} mb-0 leading-tight text-foreground`}
+                  >
+                    {i > 0 && ' '}
+                    <span className="font-semibold">Free agent:</span> {freeAgentDetail(freeAgent, payrollRoomText)}
                   </p>
-                )}
-                {row.topSurplus.length === 0 && !row.freeAgent && (
+                ))}
+                {row.tradeTalks.length > 0 && (
                   <>
-                    <span aria-hidden="true">—</span>
-                    <span className="sr-only">None</span>
+                    {row.freeAgents.length > 0 && ' '}
+                    <ol
+                      className={`grid list-none grid-cols-1 gap-x-2.5 gap-y-0.5 pl-0 ${tradeTalksGridColumns(row.tradeTalks.length)} [&>li]:mt-0 ${
+                        row.freeAgents.length > 0 ? 'mt-0.5' : 'mt-0'
+                      }`}
+                    >
+                      {row.tradeTalks.map(({ id, name, surplusValue, contractFact, sourceCue }) => (
+                        <li key={id} className="min-w-0 leading-tight">
+                          <span className="font-semibold">{name}</span>{' '}
+                          <span className="whitespace-nowrap">{dollars(surplusValue)}</span>{' '}
+                          <span className="type-label font-normal leading-tight text-muted-foreground print:type-print-table">
+                            <ContractFactText fact={contractFact} />
+                          </span>{' '}
+                          <span className="block type-label font-normal leading-tight text-muted-foreground print:type-print-table">
+                            In trade talks · {sourceCue}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
                   </>
+                )}
+                {row.moreInTradeTalks > 0 && (
+                  <>
+                    {' '}
+                    <p className="mt-0.5 mb-0 type-label leading-tight text-muted-foreground print:type-print-table">
+                      +{row.moreInTradeTalks} more in trade talks
+                    </p>
+                  </>
+                )}
+                {row.freeAgents.length === 0 && row.tradeTalks.length === 0 && (
+                  <span className="text-muted-foreground">None reported</span>
                 )}
               </td>
             </tr>
@@ -150,6 +188,14 @@ export function NeedsGuideTable({
       </table>
     </div>
   )
+}
+
+/** Grid columns for the trade-talks list, sized to its item count so 1- or 2-target rows use the
+ * cell width cleanly instead of squeezing into empty third columns. */
+function tradeTalksGridColumns(count: number): string {
+  if (count <= 1) return ''
+  if (count === 2) return 'sm:grid-cols-2 print:grid-cols-2'
+  return 'sm:grid-cols-3 print:grid-cols-3'
 }
 
 /** Shared styling for a position link in the needs guide's row header. */
@@ -166,7 +212,7 @@ function fitText(row: Pick<NeedsGuideDisplayRow, 'targetCount' | 'fitCount'>, pa
 /** The free-agent text after "Free agent: ": their name, their break-even salary, and a note when
  * it exceeds the payroll room in use. */
 function freeAgentDetail(
-  freeAgent: NonNullable<NeedsGuideDisplayRow['freeAgent']>,
+  freeAgent: NeedsGuideDisplayRow['freeAgents'][number],
   payrollRoomText: string,
 ): string {
   const value =

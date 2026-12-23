@@ -26,6 +26,16 @@ export function sourceSummary(sources: CitationFields[]): string {
   return sources.map((source) => `${source.publisher}, ${day(source.published)}`).join('; ')
 }
 
+/** The reports a figure is taken from, as deduplicated publishers and years only, for tight
+ * inline cues such as the needs guide. */
+export function sourceYearSummary(sources: CitationFields[]): string {
+  const seen = new Set<string>()
+  for (const source of sources) {
+    seen.add(`${source.publisher}, ${new Date(source.published).getUTCFullYear()}`)
+  }
+  return [...seen].join('; ')
+}
+
 /** "Source" for one report, "Sources" for more. */
 export function sourcesLabel(sources: CitationFields[]): string {
   return sources.length === 1 ? 'Source' : 'Sources'

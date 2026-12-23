@@ -156,12 +156,16 @@ test('the design page shows each component in use', async () => {
   expect(figure.textContent).toBe('Payroll room for 2027')
   expect(figure.nextElementSibling?.textContent).toContain('$42.5M')
   expect(within(components).getByRole('link', { name: '$42.5M' }).getAttribute('href')).toBe('#components')
-  const guide = within(components).getByRole('table', { name: 'A needs guide row, as the board sets one' })
-  expect(within(guide).getByRole('rowheader', { name: '3B' })).toBeTruthy()
+  const guide = within(components).getByRole('table', { name: 'Needs guide rows, as the board sets them' })
+  expect(within(guide).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(['3B', 'CF'])
   expect(within(guide).getByRole('link', { name: '3B' }).getAttribute('href')).toBe('#components')
+  expect(within(guide).getByRole('link', { name: 'CF' }).getAttribute('href')).toBe('#components')
   expect(within(guide).getAllByRole('listitem')).toHaveLength(3)
   expect(within(guide).getByText('Estimated').getAttribute('data-variant')).toBe('caution')
   expect(guide.textContent).toContain('Free agent:')
+  expect(guide.textContent).toContain('In trade talks · ')
+  expect(guide.textContent).toContain('+1 more in trade talks')
+  expect(rowsOf(guide).find((row) => row.Position === 'CF')?.['Free agents & in trade talks']).toBe('None reported')
   const cells = within(components).getByRole('table', { name: 'Percentile cells, as the board sets them' })
   expect(rowsOf(cells)).toEqual([
     { Step: 'Step 1 (low)', Cell: '5' },

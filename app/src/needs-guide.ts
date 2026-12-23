@@ -5,7 +5,7 @@ import { type BoardAssumptions, boardColumns } from './board-list.ts'
 import type { Pool, PositionalNeed } from './club.ts'
 import { fitsPayrollRoom } from './hitter-valuation.ts'
 import { SCOREBOOK } from './positions.ts'
-import type { Hitter, Snapshot } from './snapshot/snapshot.gen.ts'
+import type { Hitter, Snapshot, TradeReport } from './snapshot/snapshot.gen.ts'
 
 /** The contract fact shown beside a target in the needs guide: the player card's Status wording
  * without its citations. */
@@ -13,15 +13,16 @@ export type ContractFact =
   | { kind: 'guaranteed contract'; lastGuaranteedSeason: number | undefined }
   | { kind: 'team control'; lastSeason: number; estimated: boolean }
 
-/** One of the up to three targets with the most surplus value at a positional need. */
+/** One of the up to three targets with a cited trade report at a positional need, ranked by
+ * surplus value. */
 export interface GuideTarget {
   hitter: Hitter
   surplusValue: number
   contractFact: ContractFact
+  tradeReport: TradeReport
 }
 
-/** The free agent with the highest break-even salary at a positional need, and whether they fit
- * the payroll room in use. */
+/** A free-agent target at a positional need, and whether they fit the payroll room in use. */
 export interface GuideFreeAgent {
   hitter: Hitter
   breakEven: { dollars: number } | 'below the minimum salary'
@@ -40,15 +41,18 @@ export interface NeedsGuideRow {
   targetCount: number
   /** How many of those targets fit the payroll room in use. */
   fitCount: number
-  /** Up to three targets at this position with the most surplus value, ranked as the board ranks
+  /** Every free-agent target at this position, highest break-even salary first, ties broken by
+   * Projected WAR (approx.). */
+  freeAgents: GuideFreeAgent[]
+  /** Up to three targets at this position with a cited trade report, ranked as the board ranks
    * surplus value, whether or not they fit payroll room. */
-  topSurplus: GuideTarget[]
-  /** The free-agent target at this position with the highest break-even salary, if any exists. */
-  freeAgent: GuideFreeAgent | undefined
+  tradeTalks: GuideTarget[]
+  /** How many additional targets at this position have a cited trade report beyond those shown. */
+  moreInTradeTalks: number
 }
 
-// How many top surplus-value targets each row of the guide names.
-const TOP_SURPLUS_COUNT = 3
+// How many targets with a cited trade report each row of the guide names before showing an overflow count.
+const TOP_TRADE_TALKS_COUNT = 3
 
 /** Builds the needs guide rows for `clubPool` from `snapshot`, valued and checked for payroll fit
  * at `assumptions`: widest gap first, ties broken in scorebook position order. */
@@ -73,28 +77,40 @@ export function buildNeedsGuide(
         fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars),
       ).length
 
-      const topSurplus = targets
-        .filter((hitter) => valuation(hitter)?.measure === 'surplus value')
-        .sort((a, b) => -surplusColumn.compare(a, b) || war.compare(b, a))
-        .slice(0, TOP_SURPLUS_COUNT)
-        .map((hitter): GuideTarget => {
-          const valued = valuation(hitter)!
-          if (valued.measure !== 'surplus value') {
-            throw new Error('Expected surplus value for a target under contract')
-          }
-          return {
-            hitter,
-            surplusValue: valued.surplusValue,
-            contractFact: contractFactOf(hitter.contract!.terms),
-          }
-        })
-
-      const topFreeAgent = targets
+      const freeAgents = targets
         .filter((hitter) => valuation(hitter)?.measure === 'break-even salary')
-        .sort((a, b) => -breakEvenColumn.compare(a, b) || war.compare(b, a))[0]
-      const freeAgent = topFreeAgent ? guideFreeAgentOf(topFreeAgent, valuation(topFreeAgent)!, assumptions) : undefined
+        .sort((a, b) => -breakEvenColumn.compare(a, b) || war.compare(b, a))
+        .map((hitter) => guideFreeAgentOf(hitter, valuation(hitter)!, assumptions))
 
-      return { need, gapHundredths, shortBy, targetCount: targets.length, fitCount, topSurplus, freeAgent }
+      const allTradeTalks = targets
+        .filter((hitter) => hitter.trade_report !== null && valuation(hitter)?.measure === 'surplus value')
+        .sort((a, b) => -surplusColumn.compare(a, b) || war.compare(b, a))
+
+      const tradeTalks = allTradeTalks.slice(0, TOP_TRADE_TALKS_COUNT).map((hitter): GuideTarget => {
+        const valued = valuation(hitter)!
+        if (valued.measure !== 'surplus value') {
+          throw new Error('Expected surplus value for a target under contract')
+        }
+        return {
+          hitter,
+          surplusValue: valued.surplusValue,
+          contractFact: contractFactOf(hitter.contract!.terms),
+          tradeReport: hitter.trade_report!,
+        }
+      })
+
+      const moreInTradeTalks = Math.max(0, allTradeTalks.length - TOP_TRADE_TALKS_COUNT)
+
+      return {
+        need,
+        gapHundredths,
+        shortBy,
+        targetCount: targets.length,
+        fitCount,
+        freeAgents,
+        tradeTalks,
+        moreInTradeTalks,
+      }
     })
     .sort((a, b) => b.gapHundredths - a.gapHundredths || SCOREBOOK[a.need.position] - SCOREBOOK[b.need.position])
 }
