@@ -132,7 +132,11 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('foreground', 'muted', 'text'),
     pair('muted-foreground', 'muted', 'text'),
     pair('primary', 'background', 'text'),
+    // A chosen button in a joined group, such as a position, is filled with primary: its label and
+    // count sit on it, and its fill stands out from the page.
     pair('primary-foreground', 'primary', 'text'),
+    // The chosen list tab, on the board's title bar, is underlined in primary.
+    pair('primary', 'background', 'non-text'),
     pair('club-foreground', 'club', 'text'),
     pair('caution-foreground', 'caution', 'text'),
     // A printout leaves the caution fill off, so a badge's text and outline, and the link

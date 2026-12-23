@@ -580,7 +580,7 @@ test('a comparison reached from a board sorted by surplus value, showing the 202
   const board = await screen.findByRole('table', { name: 'Hitters, 2026 season' })
   // The lowest surplus value first, then the hitters without one, the highest Projected WAR (approx.) first.
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Cy Mask', 'Ana Ace', 'Ben Bat', 'Eve Eye'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 5 hitters, sorted by surplus value, lowest first.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 pinned hitters, sorted by surplus value, lowest first.')
 })
 
 test('market=true survives a /compare round-trip: entering from the board, choosing hitters, resetting assumptions, and returning to the shortlist', async () => {
@@ -611,7 +611,10 @@ test('market=true survives a /compare round-trip: entering from the board, choos
   fireEvent.click(screen.getByRole('link', { name: 'Back to the shortlist' }))
 
   const board = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
-  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Free agents & in trade talks' }).checked).toBe(true)
+  // The Status control's Free agents & in trade talks (#181).
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).selectedOptions[0]?.text).toMatch(
+    /^Free agents & in trade talks \(/,
+  )
   // Ana Ace has a trade report; Cy Mask has none, so market=true keeps only Ana Ace.
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Ana Ace'])
 })
@@ -664,7 +667,7 @@ test("a sort the board can't use, in a comparison's link, is named by the board'
     "This link had values the board can't use, so it's ignored them: sort=nope.",
   )
   expect(screen.getByRole('status').textContent).toBe(
-    'Showing 2 of 5 hitters, sorted by 2027 Projected WAR (approx.), highest first.',
+    'Showing 2 of 2 pinned hitters, sorted by 2027 Projected WAR (approx.), highest first.',
   )
 })
 
@@ -717,7 +720,7 @@ test('the five-minute flow: sort and filter the board, pin hitters to the shortl
   // The highest surplus value first, then the hitters without one, the highest Projected WAR (approx.) first.
   const shortlist = await screen.findByRole('table', { name: 'Hitters, 2027 projection' })
   expect(rowsOf(shortlist).map((row) => row.Hitter)).toEqual(['Ana Ace', 'Cy Mask', 'Ben Bat', 'Eve Eye'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 5 hitters, sorted by surplus value, highest first.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 pinned hitters, sorted by surplus value, highest first.')
 })
 
 /** The hitters `chooser` offers, in order, by their checkboxes' labels: every one, or those `which` picks. */

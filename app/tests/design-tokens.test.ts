@@ -36,7 +36,7 @@ test.each([
   expect(failing).toEqual([])
 })
 
-test('every color the source paints text, a surface or a chart with is checked against what it sits on', () => {
+test('every color the source paints text, a surface, an edge or a chart with is checked against what it sits on', () => {
   // A color can be used without a pair being added for it. Read where the source paints
   // text and surfaces, through Tailwind utilities or CSS, and check each has one.
   //
@@ -67,6 +67,12 @@ test('every color the source paints text, a surface or a chart with is checked a
   expect([...svg].filter((name) => !exempt.has(name) && !pairs.some(({ color }) => color.name === name))).toEqual([])
   // It reads both ways of painting: a utility, as the trend chart's rules are painted, and a style, as its marks are.
   expect([...svg]).toEqual(expect.arrayContaining(['border', 'data-1', 'background']))
+
+  // A border or an outline that marks something, such as the chosen list tab's underline (#181) or a
+  // control's edge, is paired too. The border token is exempt here as well: its rules are decorative.
+  const edges = painted(`\\b(?:border|outline)(?:-[blrtxy])?-${token}`, `(?<![\\w-])(?:border|outline)(?:-[a-z]+)?-color:\\s*var\\(--${token}`)
+  expect([...edges].filter((name) => name !== 'border' && !pairs.some(({ color }) => color.name === name))).toEqual([])
+  expect([...edges]).toEqual(expect.arrayContaining(['primary', 'input', 'ring']))
 })
 
 test('styles.css turns every token into Tailwind utilities, and has a utility for every type role', () => {

@@ -1,7 +1,7 @@
 /** Seam 4: the /design style guide, rendered whole for a fake club, and for every committed club
  * where a club's colors show or mustn't. */
 
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
@@ -52,6 +52,8 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'muted-foreground on muted', Sample: 'Aa', Contrast: '7.03:1', 'AA needs': '4.5:1' },
     { Pair: 'primary on background', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'primary-foreground on primary', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
+    // The chosen list tab's underline (#181).
+    { Pair: 'primary on background', Sample: '', Contrast: '9.18:1', 'AA needs': '3:1' },
     { Pair: 'club-foreground on club', Sample: 'Aa', Contrast: '9.18:1', 'AA needs': '4.5:1' },
     { Pair: 'caution-foreground on caution', Sample: 'Aa', Contrast: '8.14:1', 'AA needs': '4.5:1' },
     // Printed, without its fill: a badge's text and outline, and the link notice's, on the paper.
@@ -145,6 +147,28 @@ test('the design page shows each component in use', async () => {
     ['Pin A hitter', 'false'],
     ['Pin A pinned hitter', 'true'],
   ])
+  // The board's choices (#181): its list's tabs, a joined group, and the status line under them.
+  const radios = (name: string) =>
+    within(within(components).getByRole('group', { name }))
+      .getAllByRole<HTMLInputElement>('radio')
+      .map((radio) => [radio.labels?.[0]?.textContent, radio.checked])
+  expect(radios('A list, as the board’s tabs set it')).toEqual([
+    ['Targets (3)', true],
+    ['All hitters (5)', false],
+    ['Shortlist (1)', false],
+  ])
+  expect(radios('A choice, as a joined group sets it')).toEqual([
+    ['All (3)', false],
+    ['3B (2)', true],
+    ['CF (1)', false],
+  ])
+  fireEvent.click(within(components).getByRole('radio', { name: 'CF (1)' }))
+  expect(radios('A choice, as a joined group sets it').map(([, checked]) => checked)).toEqual([false, false, true])
+  expect(
+    within(components).getByText(
+      'Showing 2 of 3 targets, filtered to: 3B, sorted by 2027 Projected WAR (approx.), highest first.',
+    ),
+  ).toBeTruthy()
   expect(within(components).getByText('Low').getAttribute('data-variant')).toBe('caution')
   expect(within(components).getAllByText('Sourced')[0]!.getAttribute('data-variant')).toBe('neutral')
   const badgeRows = within(components).getByRole('table', { name: 'In trade talks badge on board rows' })

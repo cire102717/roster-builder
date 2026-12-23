@@ -122,45 +122,51 @@ test("of the board's pins, only the hitter on the player card's is in the Tab or
   expect(pinsInTabOrder(board)).toEqual(['Pin Cy Mask'])
 })
 
-test('shortlist only lists just the pinned hitters with the other filters, and Clear filters turns it off but keeps the pins', async () => {
+test("the Shortlist tab lists just the pinned hitters with the other filters, Clear filters keeps it and the pins, and Targets goes back", async () => {
   const { board, url } = await openBoardAt('/')
-  expect(labelOf(shortlistOnly())).toBe('Shortlist only (0 pinned)')
+  expect(labelOf(shortlistTab())).toBe('Shortlist (0)')
   fireEvent.click(pin(board, 'Dee Glove'))
   fireEvent.click(pin(board, 'Ben Bat'))
   fireEvent.click(pin(board, 'Ana Ace'))
-  expect(labelOf(shortlistOnly())).toBe('Shortlist only (3 pinned)')
+  expect(labelOf(shortlistTab())).toBe('Shortlist (3)')
 
-  fireEvent.click(shortlistOnly())
+  fireEvent.click(shortlistTab())
 
   expect(hitters(board)).toEqual(['Ana Ace', 'Ben Bat', 'Dee Glove'])
   choosePosition('SS')
   expect(hitters(board)).toEqual(['Ana Ace', 'Dee Glove'])
   expect(linkParams(url())).toEqual({ shortlist: '4,2,1', shortlistOnly: 'true', position: 'SS' })
 
+  // The list is the title bar's to choose (#181), so clearing the filters keeps it.
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-  expect(shortlistOnly().checked).toBe(false)
+  expect(shortlistTab().checked).toBe(true)
+  expect(hitters(board)).toEqual(['Ana Ace', 'Ben Bat', 'Dee Glove'])
+  expect(linkParams(url())).toEqual({ shortlist: '4,2,1', shortlistOnly: 'true' })
+
+  fireEvent.click(screen.getByRole('radio', { name: /^Targets \(/ }))
+
   expect(hitters(board)).toEqual(['Ana Ace', 'Ben Bat', 'Cy Mask', 'Dee Glove'])
-  expect(labelOf(shortlistOnly())).toBe('Shortlist only (3 pinned)')
+  expect(labelOf(shortlistTab())).toBe('Shortlist (3)')
   expect(linkParams(url())).toEqual({ shortlist: '4,2,1' })
 })
 
-test('rendering the board from a copied link reproduces the shortlist, and shortlist only', async () => {
+test('rendering the board from a copied link reproduces the shortlist, and its tab', async () => {
   const { board, url } = await openBoardAt('/')
   fireEvent.click(pin(board, 'Cy Mask'))
   fireEvent.click(pin(board, 'Ana Ace'))
-  fireEvent.click(shortlistOnly())
+  fireEvent.click(shortlistTab())
   const link = url()
   cleanup()
 
   const reopened = await openBoardAt(link)
 
   expect(hitters(reopened.board)).toEqual(['Ana Ace', 'Cy Mask'])
-  expect(shortlistOnly().checked).toBe(true)
-  expect(labelOf(shortlistOnly())).toBe('Shortlist only (2 pinned)')
+  expect(shortlistTab().checked).toBe(true)
+  expect(labelOf(shortlistTab())).toBe('Shortlist (2)')
   expect(pin(reopened.board, 'Ana Ace').getAttribute('aria-pressed')).toBe('true')
   // The link keeps the order they were pinned in.
-  fireEvent.click(shortlistOnly())
+  fireEvent.click(screen.getByRole('radio', { name: /^Targets \(/ }))
   fireEvent.click(pin(reopened.board, 'Ben Bat'))
   expect(linkParams(reopened.url())).toEqual({ shortlist: '3,1,2' })
 })
@@ -172,7 +178,7 @@ test("a link's unknown or malformed IDs are dropped from the shortlist, with the
   const { board, url } = await openBoardAt('/?shortlist=2,abc,999,,2,-1,abc,1.0,1&shortlistOnly=true')
 
   expect(hitters(board)).toEqual(['Ana Ace', 'Ben Bat'])
-  expect(labelOf(shortlistOnly())).toBe('Shortlist only (2 pinned)')
+  expect(labelOf(shortlistTab())).toBe('Shortlist (2)')
   expect(screen.getByRole('alert').textContent).toBe(
     "This link had values the board can't use, so it's ignored them: " +
       'shortlist=abc, shortlist=999, shortlist=-1, and shortlist=1.0.',
@@ -184,7 +190,7 @@ test("a link's unknown or malformed IDs are dropped from the shortlist, with the
   expect(linkParams(url())).toEqual({ shortlist: '2,1', shortlistOnly: 'true', position: 'SS' })
 })
 
-test('under shortlist only, unpinning the hitter on the player card moves them and focus to the next pinned hitter', async () => {
+test('on the Shortlist tab, unpinning the hitter on the player card moves them and focus to the next pinned hitter', async () => {
   // Their row goes, and focus with it would fall back to the start of the page.
   const { board } = await openBoardAt('/?shortlist=1,2,3&shortlistOnly=true')
   fireEvent.click(within(board).getByRole('button', { name: 'Ben Bat' }))
@@ -207,10 +213,10 @@ test('under shortlist only, unpinning the hitter on the player card moves them a
   fireEvent.click(pin(board, 'Ana Ace'))
 
   expect(hitters(board)).toEqual([])
-  expect(document.activeElement).toBe(shortlistOnly())
+  expect(document.activeElement).toBe(shortlistTab())
 })
 
-test("under shortlist only, unpinning from the player card moves it to the next pinned hitter, with focus on its pin", async () => {
+test("on the Shortlist tab, unpinning from the player card moves it to the next pinned hitter, with focus on its pin", async () => {
   const { board } = await openBoardAt('/?shortlist=1,2,3&shortlistOnly=true')
   fireEvent.click(within(board).getByRole('button', { name: 'Ben Bat' }))
   cardPin('Ben Bat').focus()
@@ -231,7 +237,7 @@ test("under shortlist only, unpinning from the player card moves it to the next 
   fireEvent.click(cardPin('Ana Ace'))
 
   expect(screen.queryByRole('region', { name: 'Player card' })).toBeNull()
-  expect(document.activeElement).toBe(shortlistOnly())
+  expect(document.activeElement).toBe(shortlistTab())
 })
 
 /** The player card's pin, for the hitter named `name`. */
@@ -244,9 +250,9 @@ function playerCardHitter() {
   return within(playerCard()).getByRole('heading', { level: 2 }).textContent
 }
 
-/** The board's Shortlist only checkbox. */
-function shortlistOnly() {
-  return screen.getByRole<HTMLInputElement>('checkbox', { name: /^Shortlist only/ })
+/** The tab on the board's title bar that lists the shortlist. */
+function shortlistTab() {
+  return screen.getByRole<HTMLInputElement>('radio', { name: /^Shortlist \(/ })
 }
 
 
