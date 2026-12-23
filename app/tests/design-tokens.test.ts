@@ -1,9 +1,10 @@
 /** The design tokens: every color the interface is painted with, and whether everyone
  * on staff can read it. */
 
+import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { allColorTokens, colorPairs, contrastRatio, DATA_PALETTE, PERCENTILE_SCALE } from '../src/design/tokens.ts'
-import { TYPE_SCALE } from '../src/design/type-scale.ts'
+import { TYPE_SCALE, TYPEFACE } from '../src/design/type-scale.ts'
 import { closestPair, difference, type Vision } from './color-vision.ts'
 import { committedClubs } from './committed-clubs.ts'
 import { FAKE_CLUB } from './fake-club.ts'
@@ -78,6 +79,35 @@ test('styles.css turns every token into Tailwind utilities, and has a utility fo
     .toEqual([])
   expect(TYPE_SCALE.filter(({ utility }) => !css.includes(`@utility ${utility} {`)).map(({ utility }) => utility))
     .toEqual([])
+})
+
+test('styles.css self-hosts Public Sans at weights 400, 600 and 800 with swap fallback and tabular figures on tables', () => {
+  const css = sourceFiles().find(({ path }) => path.endsWith('styles.css'))!.text
+  const fontFaces = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([block]) => block)
+
+  for (const { weight, file } of TYPEFACE.weights) {
+    const face = fontFaces.find(
+      (block) =>
+        block.includes(`font-family: '${TYPEFACE.name}';`) &&
+        block.includes(`font-weight: ${weight};`) &&
+        block.includes(`url('/fonts/${file}')`),
+    )
+    expect(face, `a @font-face rule for ${TYPEFACE.name} ${weight}`).toBeDefined()
+    expect(face).toContain('font-display: swap;')
+  }
+  expect(css).toContain(`font-family: '${TYPEFACE.name}', ${TYPEFACE.fallback};`)
+  expect(css).toMatch(/table\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/s)
+})
+
+test('the font files and their SIL Open Font License 1.1 text ship together in public/fonts', () => {
+  for (const { file } of TYPEFACE.weights) {
+    expect(existsSync(`public/fonts/${file}`), `public/fonts/${file}`).toBe(true)
+  }
+  const licensePath = `public/fonts/${TYPEFACE.licenseFile}`
+  expect(existsSync(licensePath), licensePath).toBe(true)
+  const license = readFileSync(licensePath, 'utf8')
+  expect(license).toContain('SIL OPEN FONT LICENSE Version 1.1')
+  expect(license).toContain(TYPEFACE.name)
 })
 
 // Two colors about 10 apart by CIEDE2000 read as different colors at a glance, not just

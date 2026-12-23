@@ -88,7 +88,7 @@ export function TrendChart({
           contrast can be measured: axe can't tell what's behind text in an SVG. The image says every value, so a
           screen reader skips them. */}
       <div className="mt-2 grid max-w-88 grid-cols-[2.5rem_minmax(0,1fr)]">
-        <div aria-hidden="true" className="relative type-label text-muted-foreground">
+        <div aria-hidden="true" className="relative type-label text-muted-foreground tabular-nums">
           {ticks.map((woba) => (
             <span key={woba} className="absolute right-2 -translate-y-1/2" style={{ top: share(scales.woba(woba), height) }}>
               {baseballDecimal(woba, 3)}

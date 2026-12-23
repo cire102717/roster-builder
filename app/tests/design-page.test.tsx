@@ -82,10 +82,14 @@ test('the design page shows the contrast of every color in use against what it s
   ])
 })
 
-test('the design page shows the type scale, each role with the utility that sets it', async () => {
+test('the design page shows the typeface, its weights, tabular figures and the type scale', async () => {
   await openDesign()
 
-  const scale = screen.getByRole('list', { name: 'Type scale' })
+  const section = screen.getByRole('region', { name: 'Type scale' })
+  expect(section.textContent).toContain('Public Sans')
+  expect(section.textContent).toContain('SIL Open Font License 1.1')
+
+  const scale = within(section).getByRole('list', { name: 'Type scale' })
   expect(within(scale).getAllByRole('listitem').map((role) => role.textContent)).toEqual([
     'Page title · type-title',
     'Section heading · type-section',
@@ -94,6 +98,19 @@ test('the design page shows the type scale, each role with the utility that sets
     'Tables, captions and the footer · type-small',
     'Badges · type-label',
     "The board's table, printed · type-print-table",
+  ])
+
+  const weights = within(section).getByRole('table', { name: 'Weights' })
+  expect(rowsOf(weights)).toEqual([
+    { Weight: '400', Name: 'Regular', Sample: 'Aa 0123456789' },
+    { Weight: '600', Name: 'SemiBold', Sample: 'Aa 0123456789' },
+    { Weight: '800', Name: 'ExtraBold', Sample: 'Aa 0123456789' },
+  ])
+
+  const figures = within(section).getByRole('table', { name: 'Tabular figures' })
+  expect(rowsOf(figures)).toEqual([
+    { Column: 'Narrow digits', PA: '111', wOBA: '.311', 'Surplus value': '$11.1M' },
+    { Column: 'Wide digits', PA: '888', wOBA: '.388', 'Surplus value': '$88.8M' },
   ])
 })
 

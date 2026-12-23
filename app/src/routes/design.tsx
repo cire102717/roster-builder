@@ -10,7 +10,7 @@ import {
   DATA_PALETTE,
   PERCENTILE_SCALE,
 } from '../design/tokens.ts'
-import { TYPE_SCALE } from '../design/type-scale.ts'
+import { TYPE_SCALE, TYPEFACE } from '../design/type-scale.ts'
 
 export const Route = createFileRoute('/design')({
   head: () => ({ meta: [{ title: 'Design system · roster-builder' }] }),
@@ -79,9 +79,11 @@ function Design() {
       <section aria-labelledby="type">
         <h2 id="type">Type scale</h2>
         <p>
-          One typeface, the reader's system font, at six sizes, and a seventh for the board printed. Each role has a
-          utility, and the page's elements take theirs from it. Numbers in tables use tabular figures, so columns line
-          up.
+          One self-hosted typeface, {TYPEFACE.name} ({TYPEFACE.license}, shipped beside its files in{' '}
+          <code>public/fonts/</code>), at weights 400, 600 and 800 across six sizes and a seventh for the board
+          printed. The reader's system font stays as the fallback while the font loads, so text is never hidden. Each
+          role has a utility, and the page's elements take theirs from it. Numbers in columns use tabular figures, on
+          screen and printed.
         </p>
         <ul aria-labelledby="type" className="list-none pl-0">
           {TYPE_SCALE.map(({ role, utility }) => (
@@ -90,6 +92,56 @@ function Design() {
             </li>
           ))}
         </ul>
+        <h3>Weights</h3>
+        <table>
+          <caption>Weights</caption>
+          <thead>
+            <tr>
+              <th scope="col">Weight</th>
+              <th scope="col">Name</th>
+              <th scope="col">Sample</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TYPEFACE.weights.map(({ weight, name, utility }) => (
+              <tr key={weight}>
+                <th scope="row">{weight}</th>
+                <td className="text-left">{name}</td>
+                <td className={`text-left ${utility}`}>Aa 0123456789</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>Tabular figures</h3>
+        <p>
+          Narrow and wide digits take the same width in every table — the board, the player card's tables and the
+          comparison — so columns line up vertically.
+        </p>
+        <table>
+          <caption>Tabular figures</caption>
+          <thead>
+            <tr>
+              <th scope="col">Column</th>
+              <th scope="col">PA</th>
+              <th scope="col">wOBA</th>
+              <th scope="col">Surplus value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Narrow digits</th>
+              <td>111</td>
+              <td>.311</td>
+              <td>$11.1M</td>
+            </tr>
+            <tr>
+              <th scope="row">Wide digits</th>
+              <td>888</td>
+              <td>.388</td>
+              <td>$88.8M</td>
+            </tr>
+          </tbody>
+        </table>
       </section>
 
       <section aria-labelledby="components">
