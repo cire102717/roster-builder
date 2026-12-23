@@ -80,10 +80,10 @@ function Design() {
         <h2 id="type">Type scale</h2>
         <p>
           One self-hosted typeface, {TYPEFACE.name} ({TYPEFACE.license}, shipped beside its files in{' '}
-          <code>public/fonts/</code>), at weights 400, 600 and 800 across six sizes and a seventh for the board
+          <code>public/fonts/</code>), at weights 400, 600 and 800 across seven sizes and an eighth for the board
           printed. The reader's system font stays as the fallback while the font loads, so text is never hidden. Each
-          role has a utility, and the page's elements take theirs from it. Numbers in columns use tabular figures, on
-          screen and printed.
+          role has a utility, and the page's elements take theirs from it. Numbers in columns and large figures use
+          tabular numerals, on screen and printed.
         </p>
         <ul aria-labelledby="type" className="list-none pl-0">
           {TYPE_SCALE.map(({ role, utility }) => (
@@ -218,6 +218,30 @@ function Design() {
         <p>
           <Link to="/methodology">A link to the methodology page</Link>
         </p>
+        <h3>Figures</h3>
+        <p>
+          Prominent numbers pair a figure label (<code>type-label</code>), a large figure (<code>type-figure</code>)
+          linking to its full entry, and a source line (<code>type-small</code> in secondary text).
+        </p>
+        <dl>
+          <div>
+            <dt id="design-figure-label" className="type-label text-muted-foreground">
+              Payroll room for 2027
+            </dt>
+            <dd className="mt-1">
+              <a
+                href="#components"
+                aria-describedby="design-figure-label"
+                className="type-figure underline-offset-4 print:text-foreground print:no-underline"
+              >
+                $42.5M
+              </a>{' '}
+              <p className="mt-1 mb-0 type-small text-muted-foreground">
+                Sources: Example Gazette, November 20, 2026; Example Sports, November 28, 2026.
+              </p>
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section aria-labelledby="data">

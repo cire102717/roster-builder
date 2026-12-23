@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   type AssumptionsInUse,
   assumptionsInUse,
@@ -23,7 +24,7 @@ import type { ClubProfile, PositionalNeed } from '../club.ts'
 import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
-import { Citations } from '../components/citation.tsx'
+import { Citations, sourcesLabel, sourceSummary } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
@@ -92,6 +93,7 @@ function Board() {
   }
   // The hitter on the player card: the one chosen, or the top-ranked until someone is.
   const [chosen, setChosen] = useState<number | null>(null)
+  const printing = usePrinting()
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
   // How many hitters All lists: those the other filters leave, at every position.
   const countAll = POSITIONS.reduce((sum, at) => sum + counts[at], 0)
@@ -217,60 +219,21 @@ function Board() {
           summaryRef={assumptionsSummary}
         />
       </ClubSituation>
-      <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3 print:hidden">
+      {/* Every filter, in as few rows as they can fit, in reading order: search, position, contract,
+          age, PA, at a positional need, fits payroll room, shortlist only, all hitters, Clear
+          filters, the skip link, the season shown and the first Compare the shortlist. */}
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
         <label className={FILTER_LABEL}>
           Search by name
           <input
             ref={searchBox}
             type="search"
-            className="w-56"
+            className="w-36"
             value={q}
             onChange={(event) => changeFilters({ q: event.target.value || undefined })}
           />
         </label>
-        <NumberFilter
-          label={`Minimum age in ${projectedSeason}`}
-          value={minAge}
-          onChange={(value) => changeFilters({ minAge: value })}
-        />
-        <NumberFilter
-          label={`Maximum age in ${projectedSeason}`}
-          value={maxAge}
-          onChange={(value) => changeFilters({ maxAge: value })}
-        />
-        <NumberFilter
-          label={`Minimum ${snapshot.season} PA`}
-          value={minPa}
-          onChange={(value) => changeFilters({ minPa: value })}
-        />
-        <label>
-          <input
-            type="checkbox"
-            checked={need === true}
-            onChange={(event) => changeFilters({ need: event.target.checked || undefined })}
-          />{' '}
-          At a positional need
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={all === true}
-            onChange={(event) => changeFilters({ all: event.target.checked || undefined })}
-          />{' '}
-          All hitters
-        </label>
-        <label>
-          <input
-            ref={shortlistOnlyBox}
-            type="checkbox"
-            checked={shortlistOnly === true}
-            onChange={(event) => changeFilters({ shortlistOnly: event.target.checked || undefined })}
-          />{' '}
-          Shortlist only ({shortlist.length} pinned)
-        </label>
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
-        <fieldset className="mb-0 flex-wrap">
+        <fieldset className="mb-0 flex-wrap gap-x-2.5 gap-y-1 type-small">
           <legend>Position</legend>
           {[undefined, ...POSITIONS].map((option) => (
             <label key={option ?? 'All'}>
@@ -284,22 +247,7 @@ function Board() {
             </label>
           ))}
         </fieldset>
-        {/* Beside the positions, where the line has room on a laptop, so the board's header row
-            stays where it was. */}
-        <label>
-          <input
-            type="checkbox"
-            checked={fits === true}
-            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
-          />{' '}
-          Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
-        </label>
-      </div>
-      {/* The last filter, Clear filters and the first Compare the shortlist share the line with whose
-          lines are shown, which has room for them on a laptop, so the board's header row stays
-          where it was. Clear filters comes after every filter, and the skip link after it. */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
-        <fieldset className="mb-0 flex-wrap">
+        <fieldset className="mb-0 flex-wrap gap-x-2.5 gap-y-1 type-small">
           <legend>Contract</legend>
           {[undefined, ...CONTRACT_FILTERS].map((option) => (
             <label key={option ?? 'Any'}>
@@ -313,6 +261,57 @@ function Board() {
             </label>
           ))}
         </fieldset>
+        <NumberFilter
+          label={`Minimum age in ${projectedSeason}`}
+          value={minAge}
+          width="w-16"
+          onChange={(value) => changeFilters({ minAge: value })}
+        />
+        <NumberFilter
+          label={`Maximum age in ${projectedSeason}`}
+          value={maxAge}
+          width="w-16"
+          onChange={(value) => changeFilters({ maxAge: value })}
+        />
+        <NumberFilter
+          label={`Minimum ${snapshot.season} PA`}
+          value={minPa}
+          width="w-20"
+          onChange={(value) => changeFilters({ minPa: value })}
+        />
+        <label className="type-small">
+          <input
+            type="checkbox"
+            checked={need === true}
+            onChange={(event) => changeFilters({ need: event.target.checked || undefined })}
+          />{' '}
+          At a positional need
+        </label>
+        <label className="type-small">
+          <input
+            type="checkbox"
+            checked={fits === true}
+            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
+          />{' '}
+          Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
+        </label>
+        <label className="type-small">
+          <input
+            ref={shortlistOnlyBox}
+            type="checkbox"
+            checked={shortlistOnly === true}
+            onChange={(event) => changeFilters({ shortlistOnly: event.target.checked || undefined })}
+          />{' '}
+          Shortlist only ({shortlist.length} pinned)
+        </label>
+        <label className="type-small">
+          <input
+            type="checkbox"
+            checked={all === true}
+            onChange={(event) => changeFilters({ all: event.target.checked || undefined })}
+          />{' '}
+          All hitters
+        </label>
         <Button
           type="button"
           variant="outline"
@@ -341,7 +340,7 @@ function Board() {
             Skip to hitters
           </a>
         )}
-        <fieldset className="mb-0">
+        <fieldset className="mb-0 gap-x-2.5 type-small">
           <legend>Show</legend>
           <label>
             <input
@@ -377,10 +376,12 @@ function Board() {
       </p>
       {/* Side by side on a wide screen, where the player card's column, the second Compare the
           shortlist and the card, sets the height and the board scrolls within it, so the two end on
-          one line. On a narrow one, the column goes under. Printed, the card follows the whole board,
-          which doesn't scroll. */}
+          one line. The full entries for payroll room and the competitive window follow below both.
+          On a narrow screen, the column and full entries stack under the board. Printed, the layout
+          is pure block (so Chromium keeps named-page sizing for the upright card) and places the
+          full entries after the board before the card's upright pages. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
-        <div className="relative lg:min-h-96 print:static print:min-h-0">
+        <div key="board" className="relative lg:min-h-96 print:static print:min-h-0">
           {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
               on screen as the board scrolls (WCAG 2.2, 2.4.11). */}
           <div
@@ -463,7 +464,15 @@ function Board() {
             {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
           </div>
         </div>
-        <div>
+        {printing && (
+          <ClubSituationDetails
+            key="details"
+            club={club}
+            payrollRoom={inUse.assumptions.payrollRoom}
+            className="lg:col-span-2"
+          />
+        )}
+        <div key="card">
           {/* The board's Compare the shortlist again, for the keyboard: a reader pins hitters on
               the board, and the first is back past every column header. This one is two Tabs from
               the hitter on the player card, past their pin. It belongs to the shortlist, not the
@@ -484,13 +493,26 @@ function Board() {
             />
           )}
         </div>
+        {!printing && (
+          <ClubSituationDetails
+            key="details"
+            club={club}
+            payrollRoom={inUse.assumptions.payrollRoom}
+            className="lg:col-span-2"
+          />
+        )}
       </div>
     </main>
   )
 }
 
-/** Where the club stands: its positional needs, its payroll room in use and its competitive
- * window, with the assumptions panel, its `children`, under them. */
+// Anchors for the two full entries after the board, targeted by the figures' links.
+const PAYROLL_ROOM_ENTRY = 'payroll-room'
+const COMPETITIVE_WINDOW_ENTRY = 'competitive-window'
+
+/** Where the club stands: its positional needs beside its payroll room in use and competitive
+ * window as prominent figures with their sources' publishers and dates, each linking to its full
+ * entry after the board, with the assumptions panel (`children`) under the figures. */
 function ClubSituation({
   club,
   needs,
@@ -506,36 +528,110 @@ function ClubSituation({
 }) {
   const competitiveWindow = club.competitive_window
   return (
-    <section aria-labelledby="club-situation" className="mb-4">
-      <h2 id="club-situation">Where the {club.name} stand</h2>
-      {/* Side by side on a wide screen, so the board's hitters still start on a laptop's first screen, and
-          on the page printed, so they start on the first page. */}
-      <div className="grid items-start gap-x-8 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)] print:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
+    <section aria-labelledby="club-situation" className="mb-3">
+      <h2 id="club-situation" className="mt-4 mb-2">
+        Where the {club.name} stand
+      </h2>
+      {/* Side by side on a wide screen, so the board's hitters start higher on a laptop's first
+          screen, and on the page printed, so they start on the first page. */}
+      <div className="grid items-start gap-x-8 gap-y-3 lg:grid-cols-[fit-content(22rem)_minmax(0,1fr)] print:grid-cols-[fit-content(22rem)_minmax(0,1fr)]">
         <PositionalNeeds needs={needs} clubName={club.name} projectedSeason={projectedSeason} />
-        {/* The panel goes under the payroll room and the competitive window, beside the needs, which
-            are taller, so closed it doesn't push the board's hitters down. */}
+        {/* The panel goes under the two figures, beside the needs, so closed it doesn't push the
+            board's hitters down. */}
         <div>
-          <dl>
-            <dt>{payrollRoom.label}</dt>
-            <dd>
-              {shownInUse(payrollRoom)}
-              {payrollRoom.changed && (
-                <>
-                  {' '}
-                  <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
-                </>
-              )}
-              . Sources: <Citations sources={payrollRoom.basis.sources} />.
-            </dd>
-            <dt>Competitive window</dt>
-            <dd>
-              {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's
-              public statements. {competitiveWindow.reason} Sources: <Citations sources={competitiveWindow.sources} />.
-            </dd>
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 print:grid-cols-2">
+            <div>
+              <dt id="payroll-room-label" className="type-label text-muted-foreground">
+                {payrollRoom.label}
+              </dt>
+              <dd className="mt-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <a
+                    href={`#${PAYROLL_ROOM_ENTRY}`}
+                    aria-describedby="payroll-room-label"
+                    className="type-figure underline-offset-4 print:text-foreground print:no-underline"
+                  >
+                    {shownInUse(payrollRoom)}
+                  </a>
+                  {payrollRoom.changed && (
+                    <>
+                      {' '}
+                      <span className="type-small">
+                        <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
+                      </span>
+                    </>
+                  )}
+                </div>{' '}
+                <p className="mt-1 mb-0 type-small text-muted-foreground">
+                  {sourcesLabel(payrollRoom.basis.sources)}: {sourceSummary(payrollRoom.basis.sources)}.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt id="competitive-window-label" className="type-label text-muted-foreground">
+                Competitive window, our reading
+              </dt>
+              <dd className="mt-1">
+                <a
+                  href={`#${COMPETITIVE_WINDOW_ENTRY}`}
+                  aria-describedby="competitive-window-label"
+                  className="type-figure underline-offset-4 print:text-foreground print:no-underline"
+                >
+                  {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}
+                </a>{' '}
+                <p className="mt-1 mb-0 type-small text-muted-foreground">
+                  {sourcesLabel(competitiveWindow.sources)}: {sourceSummary(competitiveWindow.sources)}.
+                </p>
+              </dd>
+            </div>
           </dl>
-          {children}
+          <div className="mt-3">{children}</div>
         </div>
       </div>
+    </section>
+  )
+}
+
+/** The full entries for payroll room and the competitive window, placed after the board so their
+ * reasons and full article headlines don't push the board down, and linked from the figures above.
+ * Printed, they follow the board across the page before the player card's upright pages. */
+function ClubSituationDetails({
+  club,
+  payrollRoom,
+  className,
+}: {
+  club: ClubProfile
+  payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
+  className?: string
+}) {
+  const competitiveWindow = club.competitive_window
+  return (
+    <section aria-labelledby="club-situation-details" className={className}>
+      <h2 id="club-situation-details" className="mt-2">
+        Where the {club.name} stand, in full
+      </h2>
+      <h3 id={PAYROLL_ROOM_ENTRY}>{payrollRoom.label}</h3>
+      <p>
+        {shownInUse(payrollRoom)}
+        {payrollRoom.changed && (
+          <>
+            {' '}
+            <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
+          </>
+        )}
+        . {payrollRoom.reason}
+      </p>
+      <p>
+        {sourcesLabel(payrollRoom.basis.sources)}: <Citations sources={payrollRoom.basis.sources} />.
+      </p>
+      <h3 id={COMPETITIVE_WINDOW_ENTRY}>Competitive window</h3>
+      <p>
+        {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's public
+        statements. {competitiveWindow.reason}
+      </p>
+      <p>
+        {sourcesLabel(competitiveWindow.sources)}: <Citations sources={competitiveWindow.sources} />.
+      </p>
     </section>
   )
 }
@@ -553,7 +649,7 @@ function PositionalNeeds({
 }) {
   if (needs.length === 0) return <p>The {clubName} have no positional needs.</p>
   return (
-    <div className="mb-4">
+    <div>
       <table>
         <caption>
           Positional needs of the {clubName}, by {projectedSeason} Projected WAR (approx.)
@@ -575,12 +671,37 @@ function PositionalNeeds({
           ))}
         </tbody>
       </table>
-      <p className="type-small text-muted-foreground">
+      <p className="mt-2 mb-0 type-small text-muted-foreground">
         A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
         median of regulars there. Where the club has no hitter, its best is 0, replacement level.
       </p>
     </div>
   )
+}
+
+/** Whether the browser is laying out the page to print, updated synchronously on print media
+ * changes and before/after printing so the board's full entries move before the player card while
+ * keeping pure block layout for Chromium's named-page sizing. */
+function usePrinting(): boolean {
+  const [printing, setPrinting] = useState(false)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('print')
+    const sync = (matches: boolean) => flushSync(() => setPrinting(matches))
+    if (media.matches) setPrinting(true)
+    const onMediaChange = (event: MediaQueryListEvent) => sync(event.matches)
+    const onBeforePrint = () => sync(true)
+    const onAfterPrint = () => sync(false)
+    media.addEventListener('change', onMediaChange)
+    window.addEventListener('beforeprint', onBeforePrint)
+    window.addEventListener('afterprint', onAfterPrint)
+    return () => {
+      media.removeEventListener('change', onMediaChange)
+      window.removeEventListener('beforeprint', onBeforePrint)
+      window.removeEventListener('afterprint', onAfterPrint)
+    }
+  }, [])
+  return printing
 }
 
 /** A ref that keeps `hitter`'s entry in `elements` as the element it's on, while that's on the
@@ -595,8 +716,8 @@ function keptIn(elements: Map<number, HTMLButtonElement>, hitter: Hitter) {
 // The id of the board's one Tab stop, the hitter on the player card, which Skip to hitters leads to.
 const CURRENT_HITTER = 'current-hitter'
 
-// A filter's label sits above its box.
-const FILTER_LABEL = 'flex flex-col gap-1 type-small font-medium'
+// A filter's label sits inline beside its box so the filter bar takes fewer rows.
+const FILTER_LABEL = 'flex items-center gap-1.5 type-small font-medium'
 
 /** How the contract filter names each of its choices. */
 const CONTRACT_FILTER_LABELS: Record<ContractFilter, string> = {
@@ -652,10 +773,12 @@ const LISTED_CONTRACTS: Record<ContractFilter, string> = {
 function NumberFilter({
   label,
   value,
+  width = 'w-24',
   onChange,
 }: {
   label: string
   value: number | undefined
+  width?: string
   onChange: (value: number | undefined) => void
 }) {
   return (
@@ -666,7 +789,7 @@ function NumberFilter({
         inputMode="numeric"
         min={0}
         step={1}
-        className="w-24"
+        className={width}
         value={value ?? ''}
         onChange={(event) => onChange(typedNumber(event.target.value, value))}
       />

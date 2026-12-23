@@ -79,8 +79,8 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   const board = page.getByRole('table', { name: /^Hitters, \d{4} projection$/ })
-  // Scrolled down to the hitters, which start below the first screen, with the filters and the
-  // link to the comparison still on screen above them, so clicking them doesn't scroll the page.
+  // Scrolled down so the hitters pinned below (which start below the first screen) are in view,
+  // with the filters still on screen above them, so clicking them doesn't scroll the page.
   await page.evaluate((top) => window.scrollTo(0, top - 300), await pageTop(board.locator('thead')))
   const scrolled = await scrollY(page)
   expect(scrolled).toBeGreaterThan(0)

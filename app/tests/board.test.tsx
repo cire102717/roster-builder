@@ -187,37 +187,69 @@ test("the board shows each of the club's positional needs, with its best there a
   ])
 })
 
-test("the board shows the club's payroll room for 2027, with every report it's read from", async () => {
-  await openBoard(SAMPLE)
+test("the board shows the club's payroll room and competitive window as figures with their sources' publishers and dates, each linking to its full entry after the board", async () => {
+  const board = await openBoard(SAMPLE)
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  expect(termsOf(situation)).toMatchObject({
+  // The full entries follow the board in the document.
+  expect(board.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  // Each figure shows its label, its prominent figure linked to its full entry's heading, and
+  // its sources' publishers and dates without the full article headlines.
+  expect(termsOf(situation)).toEqual({
     'Payroll room for 2027':
-      '$42.5M. Sources: Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
-      '(River Valley Sports, November 28, 2026).',
+      '$42.5M Sources: Riverton Gazette, November 20, 2026; River Valley Sports, November 28, 2026.',
+    'Competitive window, our reading':
+      '2028–31 Sources: Riverton Gazette, September 30, 2026; River Valley Sports, August 14, 2026.',
   })
-  expect(within(situation).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
-    'https://gazette.example/otters-room',
-  )
-  expect(within(situation).getByRole('link', { name: 'Otters sign a closer' }).getAttribute('href')).toBe(
-    'https://rivervalley.example/otters-closer',
-  )
+  const payrollLink = within(situation).getByRole('link', { name: '$42.5M' })
+  const windowLink = within(situation).getByRole('link', { name: '2028–31' })
+  expect(payrollLink.getAttribute('href')).toBe('#payroll-room')
+  expect(windowLink.getAttribute('href')).toBe('#competitive-window')
+  expect(within(situation).queryByRole('link', { name: 'Otters have room to add a bat' })).toBeNull()
+  expect(within(situation).queryByRole('link', { name: 'Otters prospects on the doorstep' })).toBeNull()
+
+  // Each link targets the heading of its full entry after the board.
+  const payrollHeading = within(details).getByRole('heading', { level: 3, name: 'Payroll room for 2027' })
+  const windowHeading = within(details).getByRole('heading', { level: 3, name: 'Competitive window' })
+  expect(payrollHeading.id).toBe('payroll-room')
+  expect(windowHeading.id).toBe('competitive-window')
 })
 
-test("the board shows the club's competitive window as our reading of its public statements, with its reason and the reports it rests on", async () => {
+test("the full entries after the board hold each figure's reason, how it's read, and every source's headline, publisher, date and link", async () => {
   await openBoard(SAMPLE)
-  const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  expect(termsOf(situation)).toMatchObject({
-    'Competitive window':
-      "2028–31, our reading of the club's public statements. Its best young hitters reach the majors in 2028, and " +
-      'its ace is signed through 2031. Sources: Otters prospects on the doorstep (Riverton Gazette, September 30, ' +
-      '2026); Otters lock up their ace (River Valley Sports, August 14, 2026).',
-  })
-  expect(within(situation).getByRole('link', { name: 'Otters prospects on the doorstep' }).getAttribute('href')).toBe(
+  // Payroll room: figure, reason and both linked reports from FAKE_CLUB.
+  expect(details.textContent).toContain(
+    '$42.5M. The Gazette reports the club will hold its payroll and spend what comes off the books, less the closer ' +
+      'it signed before the lockout.',
+  )
+  expect(details.textContent).toContain(
+    'Sources: Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
+      '(River Valley Sports, November 28, 2026).',
+  )
+  expect(within(details).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
+    'https://gazette.example/otters-room',
+  )
+  expect(within(details).getByRole('link', { name: 'Otters sign a closer' }).getAttribute('href')).toBe(
+    'https://rivervalley.example/otters-closer',
+  )
+
+  // Competitive window: span, reading label, reason and both linked reports from FAKE_CLUB.
+  expect(details.textContent).toContain(
+    "2028–31, our reading of the club's public statements. Its best young hitters reach the majors in 2028, and " +
+      'its ace is signed through 2031.',
+  )
+  expect(details.textContent).toContain(
+    'Sources: Otters prospects on the doorstep (Riverton Gazette, September 30, 2026); Otters lock up their ace ' +
+      '(River Valley Sports, August 14, 2026).',
+  )
+  expect(within(details).getByRole('link', { name: 'Otters prospects on the doorstep' }).getAttribute('href')).toBe(
     'https://gazette.example/otters-prospects',
   )
-  expect(within(situation).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
+  expect(within(details).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
     'https://rivervalley.example/otters-ace',
   )
 })
@@ -237,8 +269,10 @@ const ONE_SEASON_WINDOW: ClubProfile = {
 test('the board names a competitive window of one season as that season alone, rather than a span of it', async () => {
   await openBoardFor(ONE_SEASON_WINDOW, SAMPLE)
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
+  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  expect(termsOf(situation)['Competitive window']).toMatch(/^2028, our reading of the club's public statements\. /)
+  expect(within(situation).getByRole('link', { name: '2028' }).getAttribute('href')).toBe('#competitive-window')
+  expect(details.textContent).toContain("2028, our reading of the club's public statements. ")
 })
 
 test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
@@ -1231,10 +1265,52 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
 
 // The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters,
 // right after the filters, takes the keyboard past them.
-test('with no filter set, Tab from the contract filter and then Enter skip to the hitter on the player card', async () => {
+test('Tab moves from the top of the page through the figures, the assumptions summary, the filters in their new order and Skip to hitters', async () => {
+  await openBoard(SAMPLE)
+  const focusLabel = () => {
+    const active = document.activeElement as HTMLInputElement | null
+    return active?.labels?.[0]?.textContent?.trim() ?? active?.textContent?.trim()
+  }
+  const boardNav = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Board' })
+  boardNav.focus()
+
+  const visited = [focusLabel()]
+  for (let i = 0; i < 19; i++) {
+    tab()
+    visited.push(focusLabel())
+  }
+
+  // With no filter set, Clear filters is disabled and skipped; All hitters is the last filter
+  // before Skip to hitters, followed by the season shown, Compare the shortlist and the first
+  // board column header.
+  expect(visited).toEqual([
+    'Board',
+    'Methodology',
+    'Data & Sources',
+    '$42.5M',
+    '2028–31',
+    'Assumptions',
+    'Search by name',
+    'All (3)',
+    'Any',
+    'Minimum age in 2027',
+    'Maximum age in 2027',
+    'Minimum 2026 PA',
+    'At a positional need',
+    'Fits payroll room ($42.5M)',
+    'Shortlist only (0 pinned)',
+    'All hitters',
+    'Skip to hitters',
+    '2027 projection',
+    'Compare the shortlist',
+    'Hitter',
+  ])
+})
+
+test('with no filter set, Tab from All hitters and then Enter skip to the hitter on the player card', async () => {
   const board = await openBoard(SAMPLE)
-  // Clear filters is off, so the contract filter's choice is the last filter Tab reaches.
-  within(screen.getByRole('group', { name: 'Contract' })).getByRole('radio', { checked: true }).focus()
+  // Clear filters is off, so All hitters is the last filter Tab reaches.
+  screen.getByRole('checkbox', { name: 'All hitters' }).focus()
 
   tab()
   expect(focusedName()).toBe('Skip to hitters')
@@ -1243,13 +1319,15 @@ test('with no filter set, Tab from the contract filter and then Enter skip to th
   expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'CJ Abrams' }))
 })
 
-test('with a filter set, Tab from Clear filters and then Enter skip to the hitter on the player card', async () => {
+test('with a filter set, Tab from All hitters goes through Clear filters and Skip to hitters to the hitter on the player card', async () => {
   const board = await openBoard(SAMPLE)
   // Durán had 91 PA in 2026, so this leaves Abrams and Abreu. Abreu is chosen, not top.
   enter('Minimum 2026 PA', '250')
   fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
-  screen.getByRole('button', { name: 'Clear filters' }).focus()
+  screen.getByRole('checkbox', { name: 'All hitters' }).focus()
 
+  tab()
+  expect(focusedName()).toBe('Clear filters')
   tab()
   expect(focusedName()).toBe('Skip to hitters')
   follow()

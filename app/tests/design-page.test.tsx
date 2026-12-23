@@ -91,12 +91,13 @@ test('the design page shows the typeface, its weights, tabular figures and the t
 
   const scale = within(section).getByRole('list', { name: 'Type scale' })
   expect(within(scale).getAllByRole('listitem').map((role) => role.textContent)).toEqual([
+    'Large figures · type-figure',
     'Page title · type-title',
     'Section heading · type-section',
     'Subheading · type-subsection',
     'Body · type-body',
-    'Tables, captions and the footer · type-small',
-    'Badges · type-label',
+    'Tables, captions, source lines and the footer · type-small',
+    'Badges and figure labels · type-label',
     "The board's table, printed · type-print-table",
   ])
 
@@ -140,6 +141,10 @@ test('the design page shows each component in use', async () => {
   ])
   expect(within(components).getByRole('link', { name: 'A link to the methodology page' }).getAttribute('href'))
     .toBe('/methodology')
+  const figure = within(components).getByRole('term')
+  expect(figure.textContent).toBe('Payroll room for 2027')
+  expect(figure.nextElementSibling?.textContent).toContain('$42.5M')
+  expect(within(components).getByRole('link', { name: '$42.5M' }).getAttribute('href')).toBe('#components')
 })
 
 test('the design page shows the data palette, the same whatever the club', async () => {
