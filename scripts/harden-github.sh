@@ -47,6 +47,12 @@ gh api --method PUT "repos/$repo/actions/permissions/fork-pr-contributor-approva
   -f approval_policy=all_external_contributors
 echo "Fork PRs need approval before their workflows run."
 
+# Only collaborators, who have write access, can open a PR. Anyone can still fork the repo,
+# and read and comment on PRs.
+gh api --method PATCH -H "X-GitHub-Api-Version: 2026-03-10" "repos/$repo" \
+  -f pull_request_creation_policy=collaborators_only >/dev/null
+echo "Only collaborators can open PRs."
+
 # GitHub flags dependencies with known vulnerabilities, and Renovate reads the alerts to
 # open fix PRs without waiting for the schedule. This turns on alerts only: Dependabot
 # opens no PRs.
