@@ -148,11 +148,14 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('club-accent', 'muted', 'non-text'),
     pair('club-accent', 'background', 'non-text'),
     pair('input', 'background', 'non-text'),
+    // On the board's highlighted row (filled with primary), a percentile bar sits inside a white
+    // track so every percentile step keeps at least 3:1 against what it sits on.
+    pair('background', 'primary', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
-    // A percentile bar's fill and its marker's ring. The fill covers the track, which is
-    // decorative, so the fill is seen against the page; the ring against the white dot it rings
-    // and the page around it. The number on the marker is foreground on background.
+    // A percentile bar's fill and its marker's ring against white (the page and the highlighted
+    // row's track), and the fill against a normal board row's muted track.
     ...PERCENTILE_SCALE.map(({ name }) => pair(name, 'background', 'non-text')),
+    ...PERCENTILE_SCALE.map(({ name }) => pair(name, 'muted', 'non-text')),
   ]
 }
 

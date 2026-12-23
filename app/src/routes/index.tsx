@@ -19,7 +19,15 @@ import {
   ORDER,
   readLink,
 } from '../board-link.ts'
-import { boardColumns, type Column, listHitters, type NumberColumn, SORTS, type ValueColumn } from '../board-list.ts'
+import {
+  boardColumns,
+  type Column,
+  listHitters,
+  type NumberColumn,
+  type PercentileColumn,
+  SORTS,
+  type ValueColumn,
+} from '../board-list.ts'
 import type { ClubProfile } from '../club.ts'
 import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
@@ -29,6 +37,7 @@ import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
 import { GUIDE_POSITION_LINK, NeedsGuide } from '../components/needs-guide.tsx'
+import { BoardPercentileCell } from '../components/percentile-bar.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
@@ -80,8 +89,20 @@ function Board() {
   const update = (changes: BoardLink) =>
     navigate({ search: withoutDefaults({ ...search, ...changes }), replace: true, resetScroll: false })
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { name, position: positionColumn, team, war, projectionView, seasonView, sortColumn: columnFor } =
-    boardColumns(snapshot.season, inUse.valuation)
+  const {
+    name,
+    position: positionColumn,
+    team,
+    war,
+    beforePercentiles,
+    percentileGroup,
+    projectionAfterPercentiles,
+    seasonAfterPercentiles,
+    projectionView,
+    seasonView,
+    sortColumn: columnFor,
+  } = boardColumns(snapshot.season, inUse.valuation, snapshot)
+  const afterPercentiles = view === 'projection' ? projectionAfterPercentiles : seasonAfterPercentiles
   const columns = view === 'projection' ? projectionView : seasonView
   // A link says only what differs from the default view, even when the link it came from
   // spelled a default out.
@@ -416,35 +437,64 @@ function Board() {
             {/* Printed, it fits across the page in smaller type, with its cells closer together and
                 free to wrap, though a hitter's name never does, and nothing stays on screen as it
                 scrolls. */}
-            <table className="w-full print:type-print-table print:[&_td]:px-1 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-1">
+            <table className="w-full print:type-print-table print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:px-1 print:[&_[data-slot=badge]]:py-0 print:[&_[data-slot=badge]]:type-print-table print:[&_td]:px-0.5 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-0.5">
               <caption className="py-1">
                 Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
               </caption>
-              <thead>
+              <colgroup>
+                <col />
+                <col className="print:hidden" />
+                <col span={2 + beforePercentiles.length} />
+              </colgroup>
+              <colgroup span={percentileGroup.length} />
+              <colgroup span={afterPercentiles.length} />
+              <thead className="sticky top-0 z-20 print:static">
+                {/* Group header above the four percentile columns. Putting every sort button in
+                    the second row keeps Tab order strictly left to right across the board. */}
                 <tr>
+                  <td className="sticky left-0 z-20 border-b-0 bg-muted py-0.5 print:static" />
+                  <td className="border-b-0 bg-muted py-0.5 print:hidden" />
+                  <td colSpan={2 + beforePercentiles.length} className="border-b-0 bg-muted py-0.5" />
+                  <th
+                    scope="colgroup"
+                    colSpan={percentileGroup.length}
+                    className="border-b border-border bg-muted py-0.5 text-center type-label font-semibold whitespace-nowrap text-muted-foreground print:type-print-table print:whitespace-normal print:text-foreground"
+                  >
+                    Percentile among regulars, {projectedSeason} projection
+                  </th>
+                  <td colSpan={afterPercentiles.length} className="border-b-0 bg-muted py-0.5" />
+                </tr>
+                <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom">
                   {/* The header stays on screen while the board scrolls down, and the hitter's name
                       while it scrolls across. Its column leaves little room on its right, where
                       the pins come next. */}
-                  {header(name, 'sticky top-0 left-0 z-20 pr-1 text-left')}
+                  {header(name, 'sticky left-0 z-20 bg-muted pr-1 text-left print:static')}
                   {/* Named for assistive technology. The pins under it are named for what they do,
                       so the column is no wider than they are, and wOBA still shows on a laptop. */}
-                  <th scope="col" className="sticky top-0 z-10 px-0.5 print:hidden">
+                  <th scope="col" className="bg-muted px-0.5 print:hidden">
                     <span className="sr-only">Shortlist</span>
                   </th>
-                  {header(positionColumn, 'sticky top-0 z-10')}
-                  {header(team, 'sticky top-0 z-10')}
-                  {columns.map((column) =>
+                  {header(positionColumn, 'bg-muted')}
+                  {header(team, 'bg-muted')}
+                  {beforePercentiles.map((column) =>
                     // Wide enough that Projected WAR (approx.) and Break-even salary take two
                     // lines even in a pool with no free agents.
                     header(
                       column,
                       column === war
-                        ? 'sticky top-0 z-10 min-w-36 print:min-w-0'
+                        ? 'bg-muted min-w-36 print:min-w-0'
                         : column.id === 'break-even-salary'
-                          ? 'sticky top-0 z-10 min-w-32 print:min-w-0'
-                          : 'sticky top-0 z-10',
+                          ? 'bg-muted min-w-32 print:min-w-0'
+                          : 'bg-muted',
                     ),
                   )}
+                  {percentileGroup.map((column) =>
+                    header(
+                      column,
+                      column.metric === 'war' ? 'bg-muted min-w-36 print:min-w-0' : 'bg-muted',
+                    ),
+                  )}
+                  {afterPercentiles.map((column) => header(column, 'bg-muted'))}
                 </tr>
               </thead>
               <tbody>
@@ -462,7 +512,7 @@ function Board() {
                         : 'cursor-pointer bg-background'
                     }
                   >
-                    <th scope="row" className="sticky left-0 bg-inherit pr-1 whitespace-nowrap">
+                    <th scope="row" className="sticky left-0 z-10 bg-inherit pr-1 whitespace-nowrap print:static">
                       <button
                         type="button"
                         id={hitter === current ? CURRENT_HITTER : undefined}
@@ -489,7 +539,7 @@ function Board() {
                     </td>
                     <td>{hitter.position}</td>
                     <td>{shownTeam(hitter, club.abbreviation)}</td>
-                    {columns.map((column) => bodyCell(column, hitter))}
+                    {columns.map((column) => bodyCell(column, hitter, hitter === current))}
                   </tr>
                 ))}
               </tbody>
@@ -816,7 +866,7 @@ function typedNumber(text: string, was: number | undefined) {
  *   out from under the pointer before the click lands. */
 function keepFocusClearOfPinned(board: HTMLDivElement | null) {
   const header = board?.querySelector('thead')
-  const hitterHeader = header?.querySelector('th')
+  const hitterHeader = header?.querySelector('tr:last-child th')
   if (!board || !header || !hitterHeader) return
   const observer = new ResizeObserver(() => {
     board.style.scrollPaddingTop = `${header.getBoundingClientRect().height}px`
@@ -838,7 +888,14 @@ function keepFocusClearOfPinned(board: HTMLDivElement | null) {
 
 /** `hitter`'s cell in a view's `column`, if it has one of its own: a hitter with no contract has
  * one cell across both value columns. */
-function bodyCell(column: NumberColumn | ValueColumn, hitter: Hitter): ReactNode {
+function bodyCell(column: NumberColumn | ValueColumn | PercentileColumn, hitter: Hitter, highlighted: boolean): ReactNode {
+  if (column.kind === 'percentile') {
+    return (
+      <td key={column.id} className="whitespace-nowrap print:whitespace-normal">
+        <BoardPercentileCell result={column.percentile(hitter)} highlighted={highlighted} />
+      </td>
+    )
+  }
   if (!('valuation' in column)) return <td key={column.id}>{cell(column, hitter)}</td>
   const valuation = column.valuation(hitter)
   if (valuation === undefined) {

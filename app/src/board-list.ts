@@ -10,6 +10,12 @@ import { paIn, projectedLine, seasonLine } from './lines.ts'
 import { years } from './format.ts'
 import { firstProjectedSeason } from './marcel.ts'
 import { matchesName } from './name-search.ts'
+import {
+  BOARD_PERCENTILE_METRICS,
+  type BoardPercentileKey,
+  type MetricPercentile,
+  valuePercentileOf,
+} from './percentiles.ts'
 import { POSITIONS, type Position, SCOREBOOK } from './positions.ts'
 import type { HitterSeason } from './snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from './snapshot/snapshot.gen.ts'
@@ -51,6 +57,18 @@ export interface ValueColumn extends Column {
   measured: (hitter: Hitter) => boolean
   /** The hitter's valuation, if they have a contract. */
   valuation: (hitter: Hitter) => Valuation | undefined
+}
+
+/** A column of a projection's percentile among regulars, highest first on the first click. A
+ * hitter without a ranked percentile (no projection, a DH for Fielding, or no peers) is listed
+ * after the rest, either way. */
+export interface PercentileColumn extends Column {
+  kind: 'percentile'
+  metric: BoardPercentileKey
+  measured: (hitter: Hitter) => boolean
+  /** The hitter's percentile result from the same ranking the player card uses, or undefined when
+   * they have no projection for the first projected season. */
+  percentile: (hitter: Hitter) => MetricPercentile | undefined
 }
 
 /** What the board values hitters at: the assumptions the valuation reads, and payroll room, in
@@ -115,19 +133,41 @@ const TEAM_ORDER: Record<BoardTeam['kind'], number> = { team: 0, 'free agent': 1
  * their team, which both views show after their position; Projected WAR (approx.) for the
  * season after, which both views show and the board is ranked by until another column is
  * chosen; the value columns, which both views show after it, valued at `assumptions`, the
- * defaults unless they're given; each view's columns; and every column it can be sorted by. */
-export function boardColumns(latestSeason: number, assumptions: ValuationAssumptions = DEFAULT_VALUATION) {
+ * defaults unless they're given; the four percentile columns under their group header, which both
+ * views show after the value columns; each view's remaining stat columns; and every column it can
+ * be sorted by. */
+export function boardColumns(
+  latestSeason: number,
+  assumptions: ValuationAssumptions = DEFAULT_VALUATION,
+  snapshot?: Snapshot,
+) {
   const projectedSeason = firstProjectedSeason(latestSeason)
   const war = warColumn(projectedSeason)
   const [surplusValue, breakEvenSalary] = valueColumns(assumptions)
-  const projectionView = [war, surplusValue, breakEvenSalary, ...projectionColumns(projectedSeason)]
-  const seasonView = [war, surplusValue, breakEvenSalary, ...seasonColumns(latestSeason)]
-  const sortable = [NAME, POSITION, TEAM, ...projectionView, ...seasonView]
+  const beforePercentiles: Array<NumberColumn | ValueColumn> = [war, surplusValue, breakEvenSalary]
+  const percentileGroup = percentileColumns(projectedSeason, snapshot)
+  const projectionAfterPercentiles = projectionColumns(projectedSeason)
+  const seasonAfterPercentiles = seasonColumns(latestSeason)
+  const projectionView = [...beforePercentiles, ...percentileGroup, ...projectionAfterPercentiles]
+  const seasonView = [...beforePercentiles, ...percentileGroup, ...seasonAfterPercentiles]
+  const sortable = [
+    NAME,
+    POSITION,
+    TEAM,
+    ...beforePercentiles,
+    ...percentileGroup,
+    ...projectionAfterPercentiles,
+    ...seasonAfterPercentiles,
+  ]
   return {
     name: NAME,
     position: POSITION,
     team: TEAM,
     war,
+    beforePercentiles,
+    percentileGroup,
+    projectionAfterPercentiles,
+    seasonAfterPercentiles,
     projectionView,
     seasonView,
     /** Each hitter's valuation, if they have a contract. */
@@ -160,7 +200,7 @@ export function listHitters(
   const targets = new Set(clubPool.targets)
   const pinnedIds = new Set(shortlist)
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const { war, sortColumn, valuation } = boardColumns(snapshot.season, assumptions.valuation)
+  const { war, sortColumn, valuation } = boardColumns(snapshot.season, assumptions.valuation, snapshot)
   const sort = sortColumn(search.sort)
   const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sort.first
   const sign = direction === 'ascending' ? 1 : -1
@@ -266,6 +306,30 @@ function valueColumn(
     measured: (hitter) => measure(hitter) !== undefined,
     valuation,
   }
+}
+
+/** The four percentile columns for `projectedSeason`, ranked among regulars using the same
+ * ranking the player card reads from `snapshot`. */
+function percentileColumns(projectedSeason: number, snapshot?: Snapshot): PercentileColumn[] {
+  return BOARD_PERCENTILE_METRICS.map(({ key, metric }) => {
+    const percentile = (hitter: Hitter) => (snapshot ? valuePercentileOf(snapshot, hitter, key) : undefined)
+    const rankedValue = (hitter: Hitter) => {
+      const result = percentile(hitter)
+      return result?.kind === 'ranked' ? result.percentile : undefined
+    }
+    return {
+      id: `percentile-${key}`,
+      label: metric.label,
+      name: `${metric.label} percentile in the ${projectedSeason} projection`,
+      kind: 'percentile',
+      metric: key,
+      compare: (a, b) => (rankedValue(a) ?? 0) - (rankedValue(b) ?? 0),
+      first: 'descending',
+      reads: { descending: 'highest first', ascending: 'lowest first' },
+      measured: (hitter) => rankedValue(hitter) !== undefined,
+      percentile,
+    }
+  })
 }
 
 /** Each hitter's Projected WAR (approx.) for `season`. Always labeled approximate (ADR-0003):
