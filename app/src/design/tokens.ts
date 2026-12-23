@@ -149,8 +149,10 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('club-accent', 'background', 'non-text'),
     pair('input', 'background', 'non-text'),
     // On the board's highlighted row (filled with primary), a percentile bar sits inside a white
-    // track so every percentile step keeps at least 3:1 against what it sits on.
+    // track so every percentile step keeps at least 3:1 against what it sits on, and the neutral
+    // In trade talks badge sits on a muted pill that stands out at least 3:1 against primary.
     pair('background', 'primary', 'non-text'),
+    pair('muted', 'primary', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
     // A percentile bar's fill and its marker's ring against white (the page and the highlighted
     // row's track), and the fill against a normal board row's muted track.

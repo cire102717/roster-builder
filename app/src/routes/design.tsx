@@ -183,8 +183,38 @@ function Design() {
         </p>
         <p>
           A neutral badge marks a plain fact about a figure, such as a salary a report gives:{' '}
-          <Badge variant="neutral">Sourced</Badge>
+          <Badge variant="neutral">Sourced</Badge>, or a target with a cited current-offseason trade report stacked
+          under their team on the board, keeping WCAG AA contrast on both normal and highlighted rows.
         </p>
+        <table>
+          <caption>In trade talks badge on board rows</caption>
+          <thead>
+            <tr>
+              <th scope="col">Row</th>
+              <th scope="col">Team</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="bg-background">
+              <th scope="row">Normal row</th>
+              <td>
+                EXA{' '}
+                <span className="mt-0.5 block">
+                  <Badge variant="neutral">In trade talks</Badge>
+                </span>
+              </td>
+            </tr>
+            <tr className="bg-primary text-primary-foreground">
+              <th scope="row">Highlighted row</th>
+              <td>
+                EXA{' '}
+                <span className="mt-0.5 block">
+                  <Badge variant="neutral">In trade talks</Badge>
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
         <h3>Tables</h3>
         <table>
           <caption>A table, as the board sets one</caption>

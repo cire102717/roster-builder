@@ -64,8 +64,9 @@ test('the design page shows the contrast of every color in use against what it s
     { Pair: 'club-accent on muted', Sample: '', Contrast: '5.19:1', 'AA needs': '3:1' },
     { Pair: 'club-accent on background', Sample: '', Contrast: '5.70:1', 'AA needs': '3:1' },
     { Pair: 'input on background', Sample: '', Contrast: '4.83:1', 'AA needs': '3:1' },
-    // Highlighted board row's percentile bar track on the club's primary fill.
+    // Highlighted board row's percentile bar track and neutral badge pill on the club's primary fill.
     { Pair: 'background on primary', Sample: '', Contrast: '9.18:1', 'AA needs': '3:1' },
+    { Pair: 'muted on primary', Sample: '', Contrast: '8.35:1', 'AA needs': '3:1' },
     { Pair: 'data-1 on background', Sample: '', Contrast: '5.18:1', 'AA needs': '3:1' },
     { Pair: 'data-2 on background', Sample: '', Contrast: '3.86:1', 'AA needs': '3:1' },
     { Pair: 'data-3 on background', Sample: '', Contrast: '3.42:1', 'AA needs': '3:1' },
@@ -146,6 +147,18 @@ test('the design page shows each component in use', async () => {
   ])
   expect(within(components).getByText('Low').getAttribute('data-variant')).toBe('caution')
   expect(within(components).getByText('Sourced').getAttribute('data-variant')).toBe('neutral')
+  const badgeRows = within(components).getByRole('table', { name: 'In trade talks badge on board rows' })
+  expect(rowsOf(badgeRows)).toEqual([
+    { Row: 'Normal row', Team: 'EXA In trade talks' },
+    { Row: 'Highlighted row', Team: 'EXA In trade talks' },
+  ])
+  expect(within(badgeRows).getAllByText('In trade talks').map((badge) => badge.getAttribute('data-variant'))).toEqual([
+    'neutral',
+    'neutral',
+  ])
+  expect(within(badgeRows).getByRole('rowheader', { name: 'Highlighted row' }).closest('tr')?.className).toContain(
+    'bg-primary',
+  )
   expect(rowsOf(within(components).getByRole('table', { name: 'A table, as the board sets one' }))).toEqual([
     { Hitter: 'A hitter', Shortlist: '', PA: '600', wOBA: '.340' },
     { Hitter: 'A pinned hitter', Shortlist: '', PA: '550', wOBA: '.355' },

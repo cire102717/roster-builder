@@ -17,14 +17,15 @@ const OPTION_NAMES: Record<ContractOption['kind'], string> = {
 
 /**
  * A hitter's contract, as their contract row gives it (ADR-0002): their team as of the lockout
- * and their status, each with the reports it's taken from. A guaranteed contract states each
- * salary once, for its run of seasons: its reported average annual value, badged as sourced.
- * Then come its options. Team control no report states is badged as estimated, with the rule
- * it's worked out by. A hitter with no contract isn't any club's target. `label` heads it and
- * names it. Printed, a page never ends inside it.
+ * and their status, each with the reports it's taken from, plus their curated current-offseason
+ * trade report when one is on file (ADR-0011). A guaranteed contract states each salary once, for
+ * its run of seasons: its reported average annual value, badged as sourced. Then come its options.
+ * Team control no report states is badged as estimated, with the rule it's worked out by. A hitter
+ * with no contract isn't any club's target. `label` heads it and names it. Printed, a page never
+ * ends inside it.
  */
 export function ContractDetails({ hitter, label }: { hitter: Hitter; label: string }) {
-  const { contract } = hitter
+  const { contract, trade_report: report } = hitter
   return (
     <section aria-label={label} className="print:break-inside-avoid">
       <h3>{label}</h3>
@@ -51,6 +52,14 @@ export function ContractDetails({ hitter, label }: { hitter: Hitter; label: stri
               <>
                 <dt>Opt-outs</dt>
                 <dd>After {LIST.format(contract.terms.opt_outs_after.map(String))}</dd>
+              </>
+            )}
+            {report !== null && (
+              <>
+                <dt>Trade talks</dt>
+                <dd>
+                  {report.summary} From <Citations sources={report.sources} />.
+                </dd>
               </>
             )}
           </dl>

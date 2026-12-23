@@ -20,9 +20,9 @@ export interface ComparisonSearch {
   compare?: number[]
 }
 
-/** The board's parameters the comparison keeps for the way back to the board: its sort, which way it's sorted, and
- * whose lines it shows, so the board lists the shortlist as it was sorted and shown. */
-const KEPT_FOR_THE_BOARD = ['sort', 'order', 'view'] as const satisfies ReadonlyArray<keyof BoardSearch>
+/** The board's parameters the comparison keeps for the way back to the board: its sort, which way it's sorted,
+ * whose lines it shows, and whether the market filter is on, so the board lists the shortlist as it was left. */
+const KEPT_FOR_THE_BOARD = ['sort', 'order', 'view', 'market'] as const satisfies ReadonlyArray<keyof BoardSearch>
 
 /** What the comparison keeps of the board's view, as the link wrote it. The board reads it when it shows it, and names
  * any value it can't use, so the comparison doesn't check it. */
@@ -64,11 +64,12 @@ export function readComparisonLink(
  * means the board's default, so it's left out. */
 export function keptForTheBoard(link: { [K in keyof KeptForTheBoard]?: unknown }): KeptForTheBoard {
   // Typed as the board reads them, though they're as written, "sort=nope" too: the router types every link's text that
-  // way (src/router.tsx), and the board reads it again.
+  // way (src/router.tsx), and the board reads it again. Flag parameters such as market arrive as true from the board
+  // and as text from a link.
   return Object.fromEntries(
     KEPT_FOR_THE_BOARD.flatMap((key) => {
       const value = link[key]
-      return typeof value === 'string' && value !== '' ? [[key, value]] : []
+      return value === true || (typeof value === 'string' && value !== '') ? [[key, value]] : []
     }),
   ) as KeptForTheBoard
 }

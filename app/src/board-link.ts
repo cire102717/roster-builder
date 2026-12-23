@@ -47,6 +47,8 @@ export interface BoardSearch {
   all?: true
   /** Only the free agents, or only the hitters under contract. */
   contract?: ContractFilter
+  /** Only free agents and targets with a cited current-offseason trade report. */
+  market?: true
   /** Only the hitters pinned to the shortlist. */
   shortlistOnly?: true
   /** The column the board is sorted by, when it isn't the first projected season's Projected
@@ -75,6 +77,7 @@ export const FILTERS = [
   'fits',
   'all',
   'contract',
+  'market',
   'shortlistOnly',
 ] as const satisfies ReadonlyArray<keyof BoardSearch>
 
@@ -95,6 +98,7 @@ const PARAMS: {
   fits: (value) => on(value) ?? INVALID,
   all: (value) => on(value) ?? INVALID,
   contract: (value) => CONTRACT_FILTERS.find((filter) => filter === value) ?? INVALID,
+  market: (value) => on(value) ?? INVALID,
   shortlistOnly: (value) => on(value) ?? INVALID,
   sort: (value, sorts) => (typeof value === 'string' && sorts.has(value) ? value : INVALID),
   order: (value) => DIRECTIONS.map((way) => ORDER[way]).find((order) => order === value) ?? INVALID,

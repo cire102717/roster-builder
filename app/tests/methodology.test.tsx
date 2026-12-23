@@ -416,6 +416,26 @@ test('the methodology page explains positional needs, the upgrade margin and the
   }
 })
 
+test('the methodology page explains what trade reports cover and that absence of a report never means a team will not listen', async () => {
+  await openMethodology(SAMPLE)
+  const section = screen.getByRole('region', { name: 'Trade reports' })
+
+  for (const sentence of [
+    'A trade report records current-offseason public reporting — published on or after October 1, 2026, for the ' +
+      "2026–27 offseason — that a target's team is shopping them, actively listening on offers, open to trading " +
+      'them, or has held trade talks involving them.',
+    "Reports are league-wide and cover targets under contract only: they summarize the selling team's reported " +
+      'stance rather than linking hitters to a specific acquiring club, and speculative trade ideas or proposals ' +
+      "don't qualify.",
+    "Absence of a trade report never means a hitter is untouchable or that a team won't listen — only that no " +
+      'curated current-offseason report says their team is open to trading them. Nor does a trade report guarantee ' +
+      'a hitter will move.',
+  ]) {
+    expect(section.textContent).toContain(sentence)
+  }
+  expect(section.textContent).not.toMatch(/available|availability|gettable|bargain|trade candidate|rumor/i)
+})
+
 test("the methodology page gives payroll room's default from the club profile as a judgment, with every report it's read from and how", async () => {
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })

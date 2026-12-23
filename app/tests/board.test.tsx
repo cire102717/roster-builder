@@ -7,8 +7,8 @@ import { DEFAULT_VALUATION } from '../src/assumptions.ts'
 import { valuationOf } from '../src/hitter-valuation.ts'
 import { firstSeasonShown, SEASONS_SHOWN } from '../src/lines.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
-import type { Contract, ContractOption, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, guaranteedPaying, guaranteedWith, teamControl } from './contracts.ts'
+import type { Contract, ContractOption, Hitter, Snapshot, TradeReport } from '../src/snapshot/snapshot.gen.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedPaying, guaranteedWith, report, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
@@ -376,6 +376,148 @@ test('the contract filter lists only the free agents or only the hitters under c
 
   expect(within(reopenedContract).getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
   expect(linkParams(reopened.url())).toEqual({})
+})
+
+// A trade report with two cited articles, for testing the board filter, row badge and player card.
+const ABREU_TRADE_REPORT: TradeReport = {
+  summary: 'New York has reportedly listened on trade offers for Abreu ahead of the lockout.',
+  sources: [
+    report('abreu-trade-talks'),
+    {
+      title: 'Outfield market notes',
+      publisher: 'Example Sports',
+      url: 'https://sports.example.com/outfield-notes',
+      published: '2026-11-20',
+    },
+  ],
+}
+
+// CONTRACTED, with Abreu carrying a trade report and an additional under-contract hitter without
+// one so filtering, composition, badges and player-card citations can all be checked together.
+const MARKET_SNAPSHOT: Snapshot = {
+  ...CONTRACTED,
+  hitters: [
+    ...CONTRACTED.hitters.map((hitter) =>
+      hitter.mlbam_id === 677800 ? { ...hitter, trade_report: ABREU_TRADE_REPORT } : hitter,
+    ),
+    underContract(hitterLike(SAMPLE.hitters[2]!, { mlbam_id: 901, name: 'Quiet Star' }), teamControl('LAD', 2030)),
+  ],
+}
+
+test('the Free agents & in trade talks filter narrows to free agents and targets in trade talks, composes with Contract and other filters, reproduces from a link, and resets via Clear filters', async () => {
+  const { board, url } = await openBoardAt('/?all=true', MARKET_SNAPSHOT)
+  const market = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Free agents & in trade talks' })
+  const contract = () => screen.getByRole('group', { name: 'Contract' })
+  const chooseContract = (name: string) => fireEvent.click(within(contract()).getByRole('radio', { name }))
+  const hitters = () => rowsOf(board).map((row) => row.Hitter)
+
+  expect(market().checked).toBe(false)
+  expect(hitters()).toEqual(['CJ Abrams', 'Quiet Star', 'Wilyer Abreu', 'Rodolfo Durán'])
+
+  // Alone: matches free agent (Durán) + hitter with trade report (Abreu), excludes Quiet Star and Abrams.
+  fireEvent.click(market())
+  expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
+  expect(linkParams(url())).toEqual({ all: 'true', market: 'true' })
+  expect(positionOptions()).toEqual([
+    'All (2)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (0)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
+  ])
+
+  // Composed with Contract: Under contract → only targets in trade talks.
+  chooseContract('Under contract')
+  expect(hitters()).toEqual(['Wilyer Abreu'])
+  expect(linkParams(url())).toEqual({ all: 'true', market: 'true', contract: 'under-contract' })
+
+  // Composed with Contract: Free agent → only free agents.
+  chooseContract('Free agent')
+  expect(hitters()).toEqual(['Rodolfo Durán'])
+  expect(linkParams(url())).toEqual({ all: 'true', market: 'true', contract: 'free-agent' })
+
+  // Switch back to Under contract and reopen from the copied link.
+  chooseContract('Under contract')
+  const link = url()
+  cleanup()
+  const reopened = await openBoardAt(link, MARKET_SNAPSHOT)
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
+  expect(market().checked).toBe(true)
+  expect(within(contract()).getByRole<HTMLInputElement>('radio', { name: 'Under contract' }).checked).toBe(true)
+
+  // Clear filters resets both market and contract.
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(market().checked).toBe(false)
+  expect(within(contract()).getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
+  expect(linkParams(reopened.url())).toEqual({})
+
+  // Invalid market value in a link falls back to off with a notice.
+  cleanup()
+  await openBoardAt('/?market=nope', MARKET_SNAPSHOT)
+  expect(market().checked).toBe(false)
+  expect(screen.getByRole('alert').textContent).toBe(
+    "This link had values the board can't use, so it's ignored them: market=nope.",
+  )
+})
+
+test('a target with a trade report shows an In trade talks neutral badge stacked in the Team cell on normal and highlighted rows, in both views, without breaking team sort', async () => {
+  const board = await openBoard(MARKET_SNAPSHOT)
+  const rowOf = (table: HTMLElement, name: string) =>
+    within(table).getByRole('rowheader', { name }).closest('tr')!
+
+  // Abreu has a trade report; Quiet Star, Abrams and Durán do not.
+  expect(Object.fromEntries(rowsOf(board).map((row) => [row.Hitter, row[TEAM]]))).toEqual({
+    'CJ Abrams': 'WSH',
+    'Quiet Star': 'LAD',
+    'Wilyer Abreu': 'NYY In trade talks',
+    'Rodolfo Durán': 'Free agent',
+  })
+  const abreuBadge = within(rowOf(board, 'Wilyer Abreu')).getByText('In trade talks')
+  expect(abreuBadge.getAttribute('data-slot')).toBe('badge')
+  expect(abreuBadge.getAttribute('data-variant')).toBe('neutral')
+  expect(within(rowOf(board, 'Quiet Star')).queryByText('In trade talks')).toBeNull()
+  expect(within(rowOf(board, 'Rodolfo Durán')).queryByText('In trade talks')).toBeNull()
+
+  // Selecting Abreu highlights the row in club primary while keeping the neutral badge.
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  expect(rowOf(board, 'Wilyer Abreu').className).toContain('bg-primary')
+  expect(within(rowOf(board, 'Wilyer Abreu')).getByText('In trade talks').getAttribute('data-variant')).toBe('neutral')
+
+  // Same badge in the 2026 season view.
+  fireEvent.click(screen.getByRole('radio', { name: '2026 season' }))
+  const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
+  expect(within(rowOf(season, 'Wilyer Abreu')).getByText('In trade talks').getAttribute('data-variant')).toBe('neutral')
+
+  // Sorting by Team still orders by team abbreviation (LAD, NYY, WSH, Free agent).
+  fireEvent.click(within(within(season).getByRole('columnheader', { name: TEAM })).getByRole('button'))
+  expect(rowsOf(season).map((row) => row.Hitter)).toEqual([
+    'Quiet Star',
+    'Wilyer Abreu',
+    'CJ Abrams',
+    'Rodolfo Durán',
+  ])
+})
+
+test('the player card shows a Trade talks entry with summary and clickable dated citations when a hitter has a trade report, and omits it otherwise', async () => {
+  const board = await openBoard(MARKET_SNAPSHOT)
+
+  // Quiet Star has a contract but no trade report: no Trade talks entry.
+  fireEvent.click(within(board).getByRole('button', { name: 'Quiet Star' }))
+  expect(termsOf(cardContract())).not.toHaveProperty('Trade talks')
+
+  // Abreu has a trade report with two cited sources: Trade talks appears inside ContractDetails.
+  fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
+  const contract = cardContract()
+  expect(termsOf(contract)).toEqual({
+    'Team as of the lockout': `NYY, from ${cited('nyy-roster')}`,
+    Status: `Team control through 2029, from ${cited('avoids-arbitration')}`,
+    'Trade talks':
+      `New York has reportedly listened on trade offers for Abreu ahead of the lockout. ` +
+      `From ${cited('abreu-trade-talks')}; Outfield market notes (Example Sports, November 20, 2026).`,
+  })
+  expect(within(contract).getByRole('link', { name: 'Report: abreu-trade-talks' }).getAttribute('href')).toBe(
+    'https://news.example.com/abreu-trade-talks',
+  )
+  expect(within(contract).getByRole('link', { name: 'Outfield market notes' }).getAttribute('href')).toBe(
+    'https://sports.example.com/outfield-notes',
+  )
+  expect(document.body.textContent).not.toMatch(/available|availability|gettable|bargain|trade candidate|rumor/i)
 })
 
 // SAMPLE's hitters and two more, projected through 2032 and valued at the default assumptions:
@@ -1296,7 +1438,7 @@ test('Tab moves from the top of the page through the figures, the assumptions su
   boardNav.focus()
 
   const visited = [focusLabel()]
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 20; i++) {
     tab()
     visited.push(focusLabel())
   }
@@ -1319,6 +1461,7 @@ test('Tab moves from the top of the page through the figures, the assumptions su
     'Minimum 2026 PA',
     'At a positional need',
     'Fits payroll room ($42.5M)',
+    'Free agents & in trade talks',
     'Shortlist only (0 pinned)',
     'All hitters',
     'Skip to hitters',

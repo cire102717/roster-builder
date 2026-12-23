@@ -25,7 +25,8 @@ function Sources() {
       <p>
         Where the board's numbers come from, what each source is used for, and the terms it comes under. Nothing is
         scraped. Each stats source is a published database or a file its publisher offers for download, and
-        contracts come from news reports. No stats or contracts come from FanGraphs or Baseball-Reference.
+        contracts and trade reports come from news reports. No stats, contracts or trade reports come from FanGraphs
+        or Baseball-Reference.
       </p>
 
       <Section id="lahman" heading={LAHMAN.name}>
@@ -108,6 +109,32 @@ function Sources() {
           for a contract's terms and a hitter's status, but never its arbitration projections: the board estimates
           arbitration salaries by its own rule. The maintainer checks every row against its reports before it is
           added.
+        </p>
+      </Section>
+
+      <Section id="trade-reports" heading="Trade reports">
+        <Entry label="Credit">
+          Public offseason news reports and club beat reporting. Every trade report cites the reports it's taken from.
+        </Entry>
+        <Entry label="Used for">
+          Noting targets under contract whose teams have been reported during the{' '}
+          {seasonSpan(savantSeason, firstProjectedSeason(savantSeason))} offseason as open to trading them, shopping
+          them, listening on offers, or holding trade talks. Shown in the needs guide, on the board, and on the player
+          card.
+        </Entry>
+        <Entry label="License">
+          None (and not MLBAM data). Each report remains its publisher's: a row summarizes the selling team's reported
+          stance in its own words and links to the report rather than copying it.
+        </Entry>
+        <h3>Curated by hand</h3>
+        <p>
+          No public dataset records which hitters teams are open to trading without scraping, so trade reports are
+          curated by hand from current-offseason reporting, for targets under contract only. Nothing is scraped.
+          Entries come from individual news articles, club beat reports, and national or MLB Trade Rumors news
+          summaries citing front-office reporting — never from Spotrac, Cot's Baseball Contracts, FanGraphs or
+          Baseball-Reference, and never from speculative trade proposals or club-specific links. An AI model may draft
+          rows with supporting quotes, and a person checks every row against its cited reports before it is added.
+          Absence of a trade report never means a team won't listen.
         </p>
       </Section>
 

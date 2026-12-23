@@ -9,7 +9,7 @@ import type { BoardSearch } from '../src/board-link.ts'
 import { listHitters, SORTS } from '../src/board-list.ts'
 import type { HitterSeason } from '../src/snapshot/rows.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { estimatedTeamControl, freeAgent, guaranteed, teamControl } from './contracts.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, report, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
@@ -31,13 +31,22 @@ function hitter(
     projected?: Partial<ProjectedSeason> | null
     latest?: Partial<HitterSeason> | null
     contract?: Hitter['contract']
+    trade_report?: Hitter['trade_report']
   } = {},
 ): Hitter {
-  const { position = 'SS', team = 'BOS', reliability = 0.8, projected = {}, latest = {}, contract = null } = picked
+  const {
+    position = 'SS',
+    team = 'BOS',
+    reliability = 0.8,
+    projected = {},
+    latest = {},
+    contract = null,
+    trade_report = null,
+  } = picked
   return {
     mlbam_id: nextId++,
     contract,
-    trade_report: null,
+    trade_report,
     lahman_id: null,
     name,
     position,
@@ -444,4 +453,47 @@ test("shortlist only lists only the pinned hitters, in the board's order, and co
   expect(names(listHitters(snapshot, everyoneTargeted(snapshot), { shortlistOnly: true }, DEFAULTS).hitters)).toEqual([])
   // Off, a shortlist doesn't narrow the board.
   expect(names(listHitters(snapshot, everyoneTargeted(snapshot), { shortlist }, DEFAULTS).hitters)).toEqual(['Ben Unpinned', 'Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
+})
+
+test('the market filter lists free agents and hitters with a trade report, composes with Contract and other filters, and counts only them', () => {
+  const tradeTalk = { summary: 'Their team has reportedly listened on trade offers.', sources: [report('trade-talks')] }
+  const annFree = hitter('Ann Free', { position: 'C', projected: { war: 5 }, contract: freeAgent() })
+  const benTalks = hitter('Ben Talks', {
+    position: '3B',
+    projected: { war: 4 },
+    contract: teamControl('SEA', 2029),
+    trade_report: tradeTalk,
+  })
+  const calEstTalks = hitter('Cal EstTalks', {
+    position: '3B',
+    projected: { war: 3 },
+    contract: estimatedTeamControl('TEX', 2024),
+    trade_report: tradeTalk,
+  })
+  const deeQuiet = hitter('Dee Quiet', {
+    position: '3B',
+    projected: { war: 2 },
+    contract: guaranteed('NYY', [2027, 2028]),
+  })
+  const eveNone = hitter('Eve Untargeted', { position: 'SS', projected: { war: 1 } })
+  const snapshot = snapshotOf(annFree, benTalks, calEstTalks, deeQuiet, eveNone)
+  const pool = {
+    positional_needs: [{ position: '3B' as const, club_best: 0.5, regulars_median: 2.0 }],
+    targets: [annFree.mlbam_id, benTalks.mlbam_id, calEstTalks.mlbam_id, deeQuiet.mlbam_id],
+  }
+  const listed = (search: BoardSearch) => listHitters(snapshot, pool, search, DEFAULTS)
+
+  // Alone: free agents OR non-null trade_report, within the pool, and position counts follow.
+  const marketOnly = listed({ market: true })
+  expect(names(marketOnly.hitters)).toEqual(['Ann Free', 'Ben Talks', 'Cal EstTalks'])
+  expect(marketOnly.counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 2, SS: 0, LF: 0, CF: 0, RF: 0, DH: 0 })
+
+  // Composed with Contract: Under contract + market=true shows only targets in trade talks.
+  expect(names(listed({ market: true, contract: 'under-contract' }).hitters)).toEqual(['Ben Talks', 'Cal EstTalks'])
+  // Composed with Contract: Free agent + market=true shows only free agents.
+  expect(names(listed({ market: true, contract: 'free-agent' }).hitters)).toEqual(['Ann Free'])
+  // Composed with At a positional need (3B only).
+  expect(names(listed({ market: true, need: true }).hitters)).toEqual(['Ben Talks', 'Cal EstTalks'])
+  // Composed with All hitters: still excludes hitters with neither free-agent contract nor trade report.
+  expect(names(listed({ market: true, all: true }).hitters)).toEqual(['Ann Free', 'Ben Talks', 'Cal EstTalks'])
 })
