@@ -1,6 +1,5 @@
 import type { MouseEvent } from 'react'
-import { percentileStep } from '../design/tokens.ts'
-import { baseballDecimal, ordinal, seasonSpan, whole } from '../format.ts'
+import { baseballDecimal, seasonSpan, whole } from '../format.ts'
 import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
@@ -8,16 +7,19 @@ import type { ClubProfile } from '../club.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import type { ValuationAssumptions } from '../valuation.ts'
 import { ContractDetails } from './contract-details.tsx'
+import { PlayerCardPercentileBar } from './percentile-bar.tsx'
 import { PinButton } from './pin-button.tsx'
+import { PlayerCardLead, playerCardLeadOf } from './player-card-lead.tsx'
 import { Reliability } from './reliability.tsx'
 import { SurplusBreakdown } from './surplus-breakdown.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen: their contract and its surplus breakdown, or a free agent's break-even salary, what the
- * projection says about them, and their last five seasons with the trend that leads to it. Their
- * pin, under their name, pins them to the shortlist.
+ * screen. Opens with what the hitter is worth against their contract (surplus value or break-even
+ * salary, and 2027 salary with its basis badge), then their pin, then their percentiles as large
+ * bars, then their contract and citations, surplus breakdown, last five seasons, trend, and
+ * projected WAR by season.
  */
 export function PlayerCard({
   hitter,
@@ -31,7 +33,7 @@ export function PlayerCard({
   snapshot: Snapshot
   /** The club the board is prepared for, whose competitive window the surplus breakdown marks. */
   club: ClubProfile
-  /** The assumptions the surplus breakdown values the hitter at. */
+  /** The assumptions the lead and surplus breakdown value the hitter at. */
   assumptions: ValuationAssumptions
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
@@ -42,6 +44,7 @@ export function PlayerCard({
   const projectedSeason = firstProjectedSeason(latestSeason)
   const projected = projectedLine(hitter, projectedSeason)
   const percentiles = percentilesOf(snapshot, hitter)
+  const lead = playerCardLeadOf(hitter, assumptions)
   // The longest bar is the hitter's best season, or one win if none reaches it.
   const scale = Math.max(1, ...hitter.projection.seasons.map(({ war }) => war))
   return (
@@ -55,12 +58,11 @@ export function PlayerCard({
         {hitter.position} · age {projected?.age} in {projectedSeason} · reliability{' '}
         <Reliability value={hitter.projection.reliability} />
       </p>
+      <PlayerCardLead lead={lead} />
       <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
-      <ContractDetails hitter={hitter} label="Contract" />
-      <SurplusBreakdown hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
       {projected && (
-        <>
-          <p className="type-title">
+        <div className="print:break-inside-avoid">
+          <p className="mt-4 mb-1 type-title">
             {projected.war.toFixed(1)}{' '}
             <span className="type-small font-normal">{projectedSeason} Projected WAR (approx.)</span>
           </p>
@@ -73,7 +75,13 @@ export function PlayerCard({
               regulars' projections.
             </p>
           )}
-          <table>
+        </div>
+      )}
+      <ContractDetails hitter={hitter} label="Contract" />
+      <SurplusBreakdown hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
+      {projected && (
+        <>
+          <table className="print:break-inside-avoid">
             <caption>
               Seasons {seasonSpan(firstSeasonShown(latestSeason), latestSeason)} and {projectedSeason} projection
             </caption>
@@ -105,7 +113,7 @@ export function PlayerCard({
           <TrendChart hitter={hitter} latestSeason={latestSeason} scales={trendScales([hitter], latestSeason)} />
         </>
       )}
-      <table>
+      <table className="print:break-inside-avoid">
         <caption>Projected WAR (approx.) by season</caption>
         <thead>
           <tr>
@@ -161,7 +169,7 @@ function PercentileTable({
 }) {
   const groups = [...new Set(percentiles.map(({ metric }) => metric.group))]
   return (
-    <table>
+    <table className="w-full [&_td]:px-1 [&_td:last-child]:pr-0 [&_th]:px-1 [&_th:first-child]:pl-0">
       <caption>
         Percentiles among regulars ({REGULAR_MIN_PA}+ PA in {latestSeason})
       </caption>
@@ -214,44 +222,9 @@ function PercentileCells({ ranked }: { ranked: MetricPercentile }) {
         <>
           <td>{ranked.metric.format(ranked.value)}</td>
           <td>
-            {/* The bar is for the eye; assistive technology reads the percentile as an ordinal. */}
-            <PercentileBar percentile={ranked.percentile} />
-            <span className="sr-only">{ordinal(ranked.percentile)} percentile</span>
+            <PlayerCardPercentileBar percentile={ranked.percentile} />
           </td>
         </>
       )
   }
-}
-
-/** A percentile drawn as a bar: a track filled to it, ending in a marker that holds the
- * number. It's hidden from assistive technology, which reads the row's percentile as text.
- *
- * The fill and the marker's ring take the percentile's step of the scale, each 3:1 or more on
- * the page. The marker is a white dot with the number in the text color, so the number reads
- * at 4.5:1 whatever the step, as Savant's white number on the step's color wouldn't. */
-function PercentileBar({ percentile }: { percentile: number }) {
-  // A step is chosen by the percentile, so it's painted by its variable rather than a utility
-  // whose name Tailwind would have to find written out.
-  const stepColor = `var(--${percentileStep(percentile).name})`
-  return (
-    // The bar is as tall as the marker, so the row makes room for it and markers in neighboring
-    // rows never overlap. The margins leave room for the marker, which is centered on the fill's
-    // end, at 0 or 100. It's data, so it prints with its colors, which a printout leaves off
-    // other backgrounds.
-    <span aria-hidden="true" className="mx-4 inline-flex h-8 w-32 items-center align-middle print:[print-color-adjust:exact]">
-      <span className="h-2 w-full rounded-full bg-muted">
-        <span
-          className="relative block h-full rounded-full"
-          style={{ width: `${percentile}%`, backgroundColor: stepColor }}
-        >
-          <span
-            className="absolute top-1/2 right-0 flex size-8 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 bg-background type-label text-foreground"
-            style={{ borderColor: stepColor }}
-          >
-            {percentile}
-          </span>
-        </span>
-      </span>
-    </span>
-  )
 }

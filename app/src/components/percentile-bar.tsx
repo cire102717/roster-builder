@@ -1,4 +1,5 @@
 import { percentileStep } from '../design/tokens.ts'
+import { ordinal } from '../format.ts'
 import type { MetricPercentile } from '../percentiles.ts'
 
 /** A percentile bar: a horizontal track filled to `percentile`% in the percentile scale's step for
@@ -23,7 +24,7 @@ export function PercentileBar({
     return (
       <span
         aria-hidden="true"
-        className="inline-block h-2.5 w-38 shrink-0 rounded-full bg-muted align-middle print:[print-color-adjust:exact]"
+        className="inline-block h-2.5 w-37 shrink-0 rounded-full bg-muted align-middle print:[print-color-adjust:exact]"
       >
         <span className="block h-full rounded-full" style={{ width: `${percentile}%`, backgroundColor: stepColor }} />
       </span>
@@ -69,5 +70,23 @@ export function BoardPercentileCell({
       <PercentileBar percentile={result.percentile} highlighted={highlighted} />
       <span className="min-w-[3ch] text-right print:min-w-0">{result.percentile}</span>
     </span>
+  )
+}
+
+/** One ranked cell in the player card's percentile table (and the /design page's specimen): the
+ * board's percentile bar at its large size (~150px track) paired with the tabular percentile
+ * number beside it in the text color. Assistive technology reads the percentile as an ordinal,
+ * keeping the table's spoken text unchanged. */
+export function PlayerCardPercentileBar({ percentile }: { percentile: number }) {
+  return (
+    <>
+      <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+        <PercentileBar percentile={percentile} size="large" />
+        <span aria-hidden="true" className="min-w-[3ch] text-right">
+          {percentile}
+        </span>
+      </span>
+      <span className="sr-only">{ordinal(percentile)} percentile</span>
+    </>
   )
 }

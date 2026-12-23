@@ -154,8 +154,8 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('background', 'primary', 'non-text'),
     pair('muted', 'primary', 'non-text'),
     ...DATA_PALETTE.map(({ name }) => pair(name, 'background', 'non-text')),
-    // A percentile bar's fill and its marker's ring against white (the page and the highlighted
-    // row's track), and the fill against a normal board row's muted track.
+    // A percentile bar's fill against white (the page and the highlighted row's track), and
+    // against a normal row's muted track.
     ...PERCENTILE_SCALE.map(({ name }) => pair(name, 'background', 'non-text')),
     ...PERCENTILE_SCALE.map(({ name }) => pair(name, 'muted', 'non-text')),
   ]

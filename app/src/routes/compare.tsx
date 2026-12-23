@@ -16,15 +16,15 @@ import { ContractDetails, NO_CONTRACT } from '../components/contract-details.tsx
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
 import { Reliability } from '../components/reliability.tsx'
+import { SALARY_BASES, SalaryIn2027 } from '../components/salary-in-2027.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
-import { Badge } from '../components/ui/badge.tsx'
 import { baseballDecimal, dollars, LIST, roundedAsWritten, whole } from '../format.ts'
 import { type CostIn2027, type PayrollFitReading, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
 import { COUNTS_SHOWN, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { listOrNone, readSharedLink } from '../shared-link.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
-import { FIRST_SEASON_VALUED, type OptionDecision, type ValuationAssumptions } from '../valuation.ts'
+import { FIRST_SEASON_VALUED, type ValuationAssumptions } from '../valuation.ts'
 import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 
 export const Route = createFileRoute('/compare')({
@@ -235,7 +235,7 @@ function PayrollTotal({
   }
   if (costs.length === 0) return null
   const total = sumOf(costs)
-  const parts = Object.entries(BASES).flatMap(([basis, { inTotal }]) => {
+  const parts = Object.entries(SALARY_BASES).flatMap(([basis, { inTotal }]) => {
     const resting = costs.filter((cost) => cost.basis === basis)
     return resting.length > 0 ? [{ dollars: sumOf(resting), inTotal }] : []
   })
@@ -391,28 +391,9 @@ function valueCell(column: ValueColumn, hitter: Hitter): ReactNode {
 function salaryCell(hitter: Hitter, reading: PayrollFitReading | undefined): ReactNode {
   // A hitter with no contract has one cell across the value rows, in the first.
   if (reading === undefined) return null
-  if (!('cost' in reading)) return <td key={hitter.mlbam_id}>{leavingText(reading.leaves)}</td>
-  const { badge, variant } = BASES[reading.cost.basis]
   return (
     <td key={hitter.mlbam_id}>
-      {dollars(reading.cost.dollars)} <Badge variant={variant}>{badge}</Badge>
+      <SalaryIn2027 reading={reading} />
     </td>
   )
-}
-
-/** Why a hitter doesn't play 2027 under their contract, from the option rule's `decision`: it declines their option
- * on 2027, or has them take the opt-out after 2026. */
-function leavingText(decision: OptionDecision): string {
-  const why =
-    decision.kind === 'opt-out' ? `opt-out after ${FIRST_SEASON_VALUED - 1} taken` : `${decision.kind} option declined`
-  return `Doesn't play ${FIRST_SEASON_VALUED}: ${why}`
-}
-
-/** Each basis of a 2027 cost, in the order the total lists them: how its cell badges it, a sourced salary as a plain
- * fact, and an estimated one or a free agent's break-even salary, which no report gives, with care; and how the total
- * names it. */
-const BASES: Record<CostIn2027['basis'], { badge: string; variant: 'neutral' | 'caution'; inTotal: string }> = {
-  sourced: { badge: 'Sourced', variant: 'neutral', inTotal: 'sourced' },
-  estimated: { badge: 'Estimated', variant: 'caution', inTotal: 'estimated' },
-  'break-even': { badge: 'Break-even', variant: 'caution', inTotal: 'at break-even' },
 }

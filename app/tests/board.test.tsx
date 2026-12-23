@@ -866,6 +866,169 @@ test('the board sorts by projected wOBA, highest first', async () => {
   ])
 })
 
+test("the player card leads with value, then Pin, then percentiles, then contract, breakdown, seasons, trend, and Projected WAR (approx.) by season, as a screen reader hears them", async () => {
+  // Check the full reading order for all four contract kinds: guaranteed contract, team control,
+  // free agent, and no contract on file.
+  const cases: Array<{
+    kind: string
+    contract: Contract | null
+    lead: string
+    hasBreakdown: string | null
+  }> = [
+    {
+      kind: 'guaranteed contract',
+      contract: guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 30_000_000 }),
+      // 2027: 3.3 × $11.23M − $30M = $7.059M; 2028: (3.3 × $11.23M × 1.05 − $30M) / 1.05 = $8.4876M → $15.55M.
+      lead: 'Surplus value (2027–28)$15.55M2027 salary$30.0M Sourced',
+      hasBreakdown: 'Surplus breakdown',
+    },
+    {
+      kind: 'team control',
+      contract: teamControl('SEA', 2029),
+      // 2027–29 are arb 1–3 (40/60/80%): 3.3 × $11.23M × (0.6 + 0.4 + 0.2) = $44.47M;
+      // 2027 salary is 40% of 3.3 × $11.23M = $14.82M.
+      lead: 'Surplus value (2027–29)$44.47M2027 salary$14.82M Estimated',
+      hasBreakdown: 'Surplus breakdown',
+    },
+    {
+      kind: 'free agent',
+      contract: freeAgent(),
+      // 3 × 3.3 × $11.23M / (1 + 1/1.05 + 1/1.05²) = $38.88M a year.
+      lead: 'Break-even salary (3 years)Up to $38.88M a year2027 salary$38.88M Break-even',
+      hasBreakdown: 'Break-even salary',
+    },
+    {
+      kind: 'no contract',
+      contract: null,
+      lead: 'No contract on file',
+      hasBreakdown: null,
+    },
+  ]
+
+  for (const { kind, contract, lead, hasBreakdown } of cases) {
+    await openBoard(abramsUnder(contract))
+    const card = screen.getByRole('region', { name: 'Player card' })
+
+    const heading = within(card).getByRole('heading', { level: 2, name: 'CJ Abrams' })
+    const pin = within(card).getByRole('button', { name: 'Pin CJ Abrams' })
+    const percentiles = within(card).getByRole('table', { name: 'Percentiles among regulars (250+ PA in 2026)' })
+    const contractSection = within(card).getByRole('region', { name: 'Contract' })
+    const breakdownSection = hasBreakdown ? within(card).getByRole('region', { name: hasBreakdown }) : null
+    const seasons = within(card).getByRole('table', { name: 'Seasons 2022–26 and 2027 projection' })
+    const trend = within(card).getByRole('figure', { name: /^wOBA by season/ })
+    const warBySeason = within(card).getByRole('table', { name: 'Projected WAR (approx.) by season' })
+
+    // The lead sits between the subtitle line and Pin, and holds no links.
+    const subtitle = heading.nextElementSibling!
+    const leadEl = subtitle.nextElementSibling!
+    expect(leadEl.textContent, kind).toBe(lead)
+    expect(within(leadEl as HTMLElement).queryAllByRole('link'), kind).toEqual([])
+    expect(leadEl.nextElementSibling, kind).toBe(pin)
+
+    // Strict DOM / screen-reader reading order across every section in the card.
+    const ordered = [
+      heading,
+      subtitle,
+      leadEl,
+      pin,
+      percentiles,
+      contractSection,
+      ...(breakdownSection ? [breakdownSection] : []),
+      seasons,
+      trend,
+      warBySeason,
+    ]
+    for (let i = 1; i < ordered.length; i++) {
+      expect(
+        ordered[i - 1]!.compareDocumentPosition(ordered[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        `${kind}: item ${i} follows item ${i - 1}`,
+      ).toBeTruthy()
+    }
+
+    // What a screen reader hears (excluding aria-hidden visuals) follows the exact same order.
+    const spoken = spokenText(card)
+    const milestones = [
+      'CJ Abrams',
+      'SS · age 27 in 2027 · reliability 0.86',
+      lead,
+      'Pin',
+      'Percentiles among regulars (250+ PA in 2026)',
+      'Projected WAR (approx.)3.375th percentile',
+      'Contract',
+      ...(hasBreakdown ? [hasBreakdown] : []),
+      'Seasons 2022–26 and 2027 projection',
+      'wOBA by season',
+      'Projected WAR (approx.) by season',
+    ]
+    let cursor = -1
+    for (const phrase of milestones) {
+      const at = spoken.indexOf(phrase, cursor + 1)
+      expect(at, `${kind}: "${phrase}" after index ${cursor}`).toBeGreaterThan(cursor)
+      cursor = at
+    }
+    cleanup()
+  }
+})
+
+test("the player card's lead handles one-season horizons, free agents below minimum salary, and hitters who don't play 2027 under their contract", async () => {
+  // One-season guaranteed contract (2027 only, $20M, 3.3 WAR → $37.059M − $20M = $17.06M):
+  // horizon reads "2027" rather than "2027–27".
+  await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027], dollars: 20_000_000 })))
+  let card = screen.getByRole('region', { name: 'Player card' })
+  let lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
+  expect(termsOf(lead)).toEqual({
+    'Surplus value (2027)': '$17.06M',
+    '2027 salary': '$20.0M Sourced',
+  })
+  expect(within(lead).getByText('Sourced').getAttribute('data-variant')).toBe('neutral')
+  cleanup()
+
+  // Free agent worth 0.0 WAR: break-even salary is below the minimum salary, and payroll fit
+  // counts the $780,000 minimum salary as their 2027 salary.
+  await openBoard(abramsUnder(freeAgent(), [0.0]))
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+  card = screen.getByRole('region', { name: 'Player card' })
+  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
+  expect(termsOf(lead)).toEqual({
+    'Break-even salary (3 years)': 'Below the minimum salary',
+    '2027 salary': '$780,000 Break-even',
+  })
+  expect(within(lead).getByText('Break-even').getAttribute('data-variant')).toBe('caution')
+  cleanup()
+
+  // Declined 2027 club option ($20M price, $3M buyout; 1.0 WAR worth $11.23M < $17M):
+  // surplus is −$3.0M and 2027 salary says why they don't play 2027.
+  await openBoard(
+    abramsUnder(
+      guaranteedWith('NYY', {
+        seasons: [],
+        dollars: 0,
+        options: [{ season: 2027, kind: 'club', price: 20_000_000, buyout: 3_000_000 }],
+      }),
+      [1.0],
+    ),
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+  card = screen.getByRole('region', { name: 'Player card' })
+  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
+  expect(termsOf(lead)).toEqual({
+    'Surplus value (2027)': '−$3.0M',
+    '2027 salary': "Doesn't play 2027: club option declined",
+  })
+  cleanup()
+
+  // Opt-out after 2026 taken ($5M/yr, 3.3 WAR worth $37.06M > $5M): $0 surplus, doesn't play 2027.
+  await openBoard(
+    abramsUnder(guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2026] })),
+  )
+  card = screen.getByRole('region', { name: 'Player card' })
+  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
+  expect(termsOf(lead)).toEqual({
+    'Surplus value (2027)': '$0',
+    '2027 salary': "Doesn't play 2027: opt-out after 2026 taken",
+  })
+})
+
 test("the player card shows the top-ranked hitter, with their Projected WAR (approx.), the runs behind it and their hitting, ranked among the regulars", async () => {
   await openBoard(SAMPLE)
 
@@ -1513,6 +1676,58 @@ test('from the hitter on the player card, two Tabs, past their pin, reach Compar
   expect(focusedName()).toBe('Compare the shortlist')
 })
 
+test('Tab moves from the board hitter to the second Compare the shortlist, then through the player card in reading order (Pin, then contract and breakdown citations)', async () => {
+  // Abrams on a guaranteed contract with a trade report: the lead and percentiles have no links,
+  // so Tab hits Pin first inside the card, then Contract's citations (team, status, trade talks),
+  // then Surplus breakdown's citation, then leaves the card for the full club-situation entries.
+  const base = abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000))
+  const snapshot: Snapshot = {
+    ...base,
+    hitters: base.hitters.map((hitter) =>
+      hitter.mlbam_id === 682928 ? { ...hitter, trade_report: ABREU_TRADE_REPORT } : hitter,
+    ),
+  }
+  const board = await openBoard(snapshot)
+  within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
+
+  const visited: Array<string | null | undefined> = []
+  for (let i = 0; i < 9; i++) {
+    tab()
+    const active = document.activeElement
+    visited.push(active?.getAttribute('aria-label') ?? active?.textContent?.trim())
+  }
+
+  expect(visited).toEqual([
+    'Pin CJ Abrams',
+    'Compare the shortlist',
+    'Pin CJ Abrams',
+    'Report: nyy-roster',
+    'Report: signs-extension',
+    'Report: abreu-trade-talks',
+    'Outfield market notes',
+    'Report: signs-extension',
+    'Otters have room to add a bat',
+  ])
+  cleanup()
+
+  // With no contract, Pin is the only Tab stop inside the card.
+  const noContractBoard = await openBoard(SAMPLE)
+  within(noContractBoard).getByRole('button', { name: 'CJ Abrams' }).focus()
+
+  const visitedNoContract: Array<string | null | undefined> = []
+  for (let i = 0; i < 4; i++) {
+    tab()
+    const active = document.activeElement
+    visitedNoContract.push(active?.getAttribute('aria-label') ?? active?.textContent?.trim())
+  }
+  expect(visitedNoContract).toEqual([
+    'Pin CJ Abrams',
+    'Compare the shortlist',
+    'Pin CJ Abrams',
+    'Otters have room to add a bat',
+  ])
+})
+
 test('the Compare the shortlist after the board links where the first does', async () => {
   // Sorted by name, showing the 2026 season and with an assumption changed, which the comparison
   // carries along with the shortlist and the hitters chosen to compare.
@@ -2097,6 +2312,13 @@ function follow() {
 /** The name on whatever has focus. */
 function focusedName() {
   return document.activeElement?.textContent
+}
+
+/** The text of `root` as assistive technology hears it, skipping `aria-hidden="true"` nodes. */
+function spokenText(root: Node): string {
+  if (root instanceof Element && root.getAttribute('aria-hidden') === 'true') return ''
+  if (root instanceof Element) return [...root.childNodes].map(spokenText).join('')
+  return root.textContent ?? ''
 }
 
 /** The hitter the player card shows. */
