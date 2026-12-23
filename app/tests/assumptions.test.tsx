@@ -235,7 +235,7 @@ test("a link's assumptions that aren't numbers, or are outside what each accepts
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: PER_WAR }).value).toBe('11.23')
 
   // The next change drops them from the link, and the notice with them.
-  fireEvent.click(screen.getByRole('checkbox', { name: 'All hitters' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^All hitters \(/ }))
   expect(url()).toBe('/?all=true')
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -328,7 +328,7 @@ test("the assumptions and the comparison's choice go with the AGM from the compa
   ])
 
   // A change on the board keeps them too. The first Compare the shortlist, before the board.
-  fireEvent.click(screen.getByRole('checkbox', { name: 'All hitters' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^All hitters \(/ }))
   fireEvent.click(screen.getAllByRole('link', { name: 'Compare the shortlist' })[0]!)
   const table = await screen.findByRole('table', { name: '2027 projection' })
   expect(paramsOf(url())).toEqual({ shortlist: '1,2,3', compare: '1,3,2', perWar: '20' })
@@ -433,9 +433,11 @@ test('the payroll-fit filter works with the other filters, each position counts 
   const positions = screen.getByRole('group', { name: 'Position' })
   const counted = () => within(positions).getAllByRole('radio').map((radio) => radio.parentElement?.textContent?.trim())
 
-  expect(counted()).toEqual(['All (3)', 'C (0)', '1B (1)', '2B (1)', '3B (0)', 'SS (0)', 'LF (0)', 'CF (0)', 'RF (0)', 'DH (1)'])
+  // Only the positions with hitters left (#181).
+  expect(counted()).toEqual(['All (3)', '1B (1)', '2B (1)', 'DH (1)'])
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Free agent' }))
+  const status = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' })
+  fireEvent.change(status, { target: { value: [...status.options].find((option) => option.text.startsWith('Free agents ('))!.value } })
   expect(names(board)).toEqual(['Fran Agent', 'Low Bid'])
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
@@ -563,7 +565,7 @@ test('a link leaves an assumption out at its default: one spelled out goes at th
   const { url } = renderRoute('/?perWar=11.23&inflation=4', SAMPLE)
   await boardTable()
 
-  fireEvent.click(screen.getByRole('checkbox', { name: 'All hitters' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^All hitters \(/ }))
   expect(url()).toBe('/?inflation=4&all=true')
 
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Salary inflation, in percent a year' }), {

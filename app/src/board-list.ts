@@ -3,7 +3,18 @@
  * board's own. */
 
 import { type AssumptionsInUse, DEFAULT_VALUATION } from './assumptions.ts'
-import { type BoardLink, type ContractFilter, DIRECTIONS, type Direction, ORDER, type View } from './board-link.ts'
+import {
+  type BoardLink,
+  type BoardSearch,
+  type ContractFilter,
+  DIRECTIONS,
+  type Direction,
+  ORDER,
+  STATUS_SEARCH,
+  STATUSES,
+  type Status,
+  type View,
+} from './board-link.ts'
 import type { Pool } from './club.ts'
 import { fitsPayrollRoom, valuationOf } from './hitter-valuation.ts'
 import { paIn, projectedLine, seasonLine } from './lines.ts'
@@ -183,10 +194,10 @@ export function boardColumns(
 /** The ids of the columns the board can be sorted by, which don't depend on the season. */
 export const SORTS: ReadonlySet<string> = new Set(boardColumns(0).sortable.map(({ id }) => id))
 
-/** The hitters to list for `search`, in order; how many hitters are at each position; and the
- * column they're sorted by, and which way. Unless `search` says otherwise, the hitters are the
+/** The hitters to list for `search`, in order; how many hitters each Position and Status choice
+ * would list; and the column they're sorted by, and which way. Unless `search` says otherwise, the hitters are the
  * club's targets, in its `clubPool`, and they're sorted by Projected WAR (approx.), a column's own
- * first way. Shortlist only lists the pinned hitters in that order too, rather than the order
+ * first way. The Shortlist tab lists the pinned hitters in that order too, rather than the order
  * they were pinned in. The positional-need filter goes by the club's `clubPool` too. Hitters are
  * valued at `assumptions`, and the payroll-fit filter goes by its payroll room. */
 export function listHitters(
@@ -194,7 +205,15 @@ export function listHitters(
   clubPool: Pool,
   search: BoardLink,
   assumptions: BoardAssumptions,
-): { hitters: Hitter[]; counts: Record<Position, number>; sort: Column; direction: Direction } {
+): {
+  hitters: Hitter[]
+  counts: Record<Position, number>
+  atNeed: number
+  anyPosition: number
+  statusCounts: Record<Status, number>
+  sort: Column
+  direction: Direction
+} {
   const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, market, shortlistOnly, shortlist = [] } = search
   const needs = new Set(clubPool.positional_needs.map((positionalNeed) => positionalNeed.position))
   const targets = new Set(clubPool.targets)
@@ -204,28 +223,40 @@ export function listHitters(
   const sort = sortColumn(search.sort)
   const direction = DIRECTIONS.find((way) => ORDER[way] === search.order) ?? sort.first
   const sign = direction === 'ascending' ? 1 : -1
-  // Each position's count is of the hitters the other filters leave.
-  const matching = snapshot.hitters.filter(
+  // Each choice's count is of the hitters the other controls leave. A positional need is one
+  // of the position control's choices, and the contract and market filters are the Status
+  // control's, so the hitters every other filter leaves come first.
+  const others = snapshot.hitters.filter(
     (hitter) =>
       matchesName(hitter.name, q) &&
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
-      (need === undefined || needs.has(hitter.position)) &&
       (fits === undefined || fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars)) &&
-      (all === true || targets.has(hitter.mlbam_id)) &&
-      (contract === undefined || contractFilter(hitter) === contract) &&
-      (market === undefined || isInMarket(hitter)) &&
+      // The shortlist is a list of its own, like the pool and all hitters: every pinned hitter.
+      (all === true || shortlistOnly === true || targets.has(hitter.mlbam_id)) &&
       (shortlistOnly === undefined || pinnedIds.has(hitter.mlbam_id)),
   )
+  const hasStatus = (hitter: Hitter, filters: Pick<BoardSearch, 'contract' | 'market'>) =>
+    (filters.contract === undefined || contractFilter(hitter) === filters.contract) &&
+    (filters.market === undefined || isInMarket(hitter))
+  const matching = others.filter((hitter) => hasStatus(hitter, { contract, market }))
   const countAt = (at: Position) => matching.filter((hitter) => hitter.position === at).length
+  const atANeed = (hitter: Hitter) => needs.has(hitter.position)
+  const atPosition = (hitter: Hitter) =>
+    (position === undefined || hitter.position === position) && (need === undefined || atANeed(hitter))
   // Hitters without the column's measure go last, either way. Ties go to the higher Projected WAR
   // (approx.), so a position lists its best first.
   const unmeasured = (hitter: Hitter) => Number(sort.measured?.(hitter) === false)
   return {
     hitters: matching
-      .filter((hitter) => position === undefined || hitter.position === position)
+      .filter(atPosition)
       .sort((a, b) => unmeasured(a) - unmeasured(b) || sign * sort.compare(a, b) || war.compare(b, a)),
     counts: Object.fromEntries(POSITIONS.map((at) => [at, countAt(at)])) as Record<Position, number>,
+    atNeed: matching.filter(atANeed).length,
+    anyPosition: matching.length,
+    statusCounts: Object.fromEntries(
+      STATUSES.map((status) => [status, others.filter((hitter) => atPosition(hitter) && hasStatus(hitter, STATUS_SEARCH[status])).length]),
+    ) as Record<Status, number>,
     sort,
     direction,
   }

@@ -22,6 +22,31 @@ export const CONTRACT_FILTERS = ['free-agent', 'under-contract'] as const
 
 export type ContractFilter = (typeof CONTRACT_FILTERS)[number]
 
+/** The board's Status control's choices, each a pair of the contract and market filters a
+ * link carries, so every link written before it still reads: any hitter; the free agents and the
+ * targets in trade talks; the free agents; the hitters under contract in trade talks; and the
+ * hitters under contract. */
+export const STATUSES = ['any', 'market', 'free-agent', 'in-trade-talks', 'under-contract'] as const
+
+export type Status = (typeof STATUSES)[number]
+
+/** The contract and market filters each Status choice sets. */
+export const STATUS_SEARCH: Record<Status, Pick<BoardSearch, 'contract' | 'market'>> = {
+  any: {},
+  market: { market: true },
+  'free-agent': { contract: 'free-agent' },
+  'in-trade-talks': { contract: 'under-contract', market: true },
+  'under-contract': { contract: 'under-contract' },
+}
+
+/** The Status choice a link's contract and market filters make. Every free agent is in the market,
+ * so a link with both lists the free agents. */
+export function statusOf({ contract, market }: Pick<BoardSearch, 'contract' | 'market'>): Status {
+  if (contract === 'free-agent') return 'free-agent'
+  if (contract === 'under-contract') return market ? 'in-trade-talks' : 'under-contract'
+  return market ? 'market' : 'any'
+}
+
 /** Whose lines the board shows: Marcel's projection, or the latest season's as it happened. */
 export const VIEWS = ['projection', 'season'] as const
 
@@ -65,8 +90,9 @@ export interface BoardSearch {
  * way back to the comparison. */
 export type BoardLink = BoardSearch & SharedSearch & ComparisonSearch
 
-/** The parameters that narrow the board, which Clear filters resets. The shortlist itself isn't
- * one: clearing turns Shortlist only off and leaves the pins. */
+/** The parameters that narrow the board's list, which Clear filters resets. The list itself, the
+ * pool, all hitters or the shortlist, isn't one: it's the board's title bar's to choose, and
+ * clearing leaves it and the pins. */
 export const FILTERS = [
   'q',
   'position',
@@ -75,10 +101,8 @@ export const FILTERS = [
   'minPa',
   'need',
   'fits',
-  'all',
   'contract',
   'market',
-  'shortlistOnly',
 ] as const satisfies ReadonlyArray<keyof BoardSearch>
 
 /** A link's value the board can't use. */

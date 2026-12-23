@@ -381,7 +381,7 @@ test("a sort without an order runs the column's first way: names A to Z, numbers
   expect([unsorted.sort.id, unsorted.direction]).toEqual(['war', 'descending'])
 })
 
-test("the positional-need filter lists only the hitters at one of the club's positional needs, and counts only them", () => {
+test("the positional-need filter lists only the hitters at one of the club's positional needs, and counts what each position choice would list", () => {
   const snapshot = snapshotOf(
     hitter('Ann Catcher', { position: 'C' }),
     hitter('Ben Shortstop', { position: 'SS' }),
@@ -394,10 +394,17 @@ test("the positional-need filter lists only the hitters at one of the club's pos
       { position: '1B' as const, club_best: 0.6, regulars_median: 1.4 },
     ],
   }
-  const { hitters, counts } = listHitters(snapshot, pool, { need: true }, DEFAULTS)
+  const { hitters, counts, atNeed, anyPosition } = listHitters(snapshot, pool, { need: true }, DEFAULTS)
 
   expect(names(hitters)).toEqual(['Ann Catcher', 'Cal First'])
-  expect(counts).toEqual({ C: 1, '1B': 1, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 0 })
+  // A positional need is a choice of the position control (#181), so the counts are of what each
+  // choice would list: SS isn't a need, but choosing it lists Ben Shortstop.
+  expect(counts).toEqual({ C: 1, '1B': 1, '2B': 0, '3B': 0, SS: 1, LF: 0, CF: 0, RF: 0, DH: 0 })
+  expect(atNeed).toBe(2)
+  expect(anyPosition).toBe(3)
+  // The other filters narrow every count.
+  const young = listHitters(snapshot, pool, { need: true, q: 'Ann' }, DEFAULTS)
+  expect([young.atNeed, young.anyPosition, young.counts.C, young.counts.SS]).toEqual([1, 1, 1, 0])
 })
 
 test("the board lists only the club's targets, and counts only them, until it lists all hitters", () => {
@@ -444,10 +451,18 @@ test("shortlist only lists only the pinned hitters, in the board's order, and co
 
   expect(names(pinned.hitters)).toEqual(['Ann Pinned', 'Cal Pinned', 'Dee Pinned'])
   expect(pinned.counts).toEqual({ C: 1, '1B': 0, '2B': 0, '3B': 0, SS: 0, LF: 0, CF: 0, RF: 0, DH: 2 })
-  // With the other filters: Cal Pinned is the club's one target.
+  // The shortlist is a list of its own (#181): it lists every pinned hitter, a target or not.
+  // Cal Pinned is the club's one target.
   const calTargeted = { positional_needs: [], targets: [cal.mlbam_id] }
   expect(names(listHitters(snapshot, calTargeted, { shortlistOnly: true, shortlist }, DEFAULTS).hitters)).toEqual([
+    'Ann Pinned',
     'Cal Pinned',
+    'Dee Pinned',
+  ])
+  // With the other filters, among the pinned.
+  expect(names(listHitters(snapshot, calTargeted, { shortlistOnly: true, shortlist, position: 'DH' }, DEFAULTS).hitters)).toEqual([
+    'Cal Pinned',
+    'Dee Pinned',
   ])
   // With no one pinned, no one.
   expect(names(listHitters(snapshot, everyoneTargeted(snapshot), { shortlistOnly: true }, DEFAULTS).hitters)).toEqual([])
@@ -496,4 +511,23 @@ test('the market filter lists free agents and hitters with a trade report, compo
   expect(names(listed({ market: true, need: true }).hitters)).toEqual(['Ben Talks', 'Cal EstTalks'])
   // Composed with All hitters: still excludes hitters with neither free-agent contract nor trade report.
   expect(names(listed({ market: true, all: true }).hitters)).toEqual(['Ann Free', 'Ben Talks', 'Cal EstTalks'])
+})
+
+test('each Status choice counts the hitters it would list, with the other filters but not the contract and market filters it sets', () => {
+  const tradeTalk = { summary: 'Their team has reportedly listened on trade offers.', sources: [report('trade-talks')] }
+  const annFree = hitter('Ann Free', { position: 'C', projected: { war: 3 }, contract: freeAgent() })
+  const benTalks = hitter('Ben Talks', { position: '3B', projected: { war: 2 }, contract: teamControl('SEA', 2029), trade_report: tradeTalk })
+  const deeQuiet = hitter('Dee Quiet', { position: '3B', projected: { war: 1 }, contract: guaranteed('NYY', [2027, 2028]) })
+  const snapshot = snapshotOf(annFree, benTalks, deeQuiet)
+  const statusCounts = (search: BoardSearch) => listHitters(snapshot, everyoneTargeted(snapshot), search, DEFAULTS).statusCounts
+
+  // Any: all three. Free agents & in trade talks: Ann and Ben. Free agents: Ann. In trade talks:
+  // Ben, under contract with a trade report. Under contract: Ben and Dee.
+  const everyStatus = { any: 3, market: 2, 'free-agent': 1, 'in-trade-talks': 1, 'under-contract': 2 }
+  expect(statusCounts({})).toEqual(everyStatus)
+  // A Status already chosen doesn't change what the others would list.
+  expect(statusCounts({ contract: 'free-agent' })).toEqual(everyStatus)
+  expect(statusCounts({ contract: 'under-contract', market: true })).toEqual(everyStatus)
+  // The other filters narrow them: at 3B, Ben and Dee.
+  expect(statusCounts({ position: '3B' })).toEqual({ any: 2, market: 1, 'free-agent': 0, 'in-trade-talks': 1, 'under-contract': 2 })
 })

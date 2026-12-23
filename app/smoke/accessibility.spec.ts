@@ -68,8 +68,8 @@ test("the board's Skip to hitters link shows only while it has focus, and leads 
   // Hidden, it's a single pixel, so screen readers still find it.
   expect(await width()).toBeLessThanOrEqual(1)
 
-  // With no filter set, All hitters is the last filter Tab reaches before disabled Clear filters.
-  await page.getByRole('checkbox', { name: 'All hitters' }).focus()
+  // It comes right after the season shown, at the end of the board's title bar.
+  await page.getByRole('radio', { name: /^\d{4} projection$/ }).focus()
   await page.keyboard.press('Tab')
 
   expect(await focused(page)).toEqual({ control: expect.stringContaining('Skip to hitters'), focusVisible: true })

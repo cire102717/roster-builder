@@ -332,7 +332,8 @@
   }
 
   input[type='search'],
-  input[type='number'] {
+  input[type='number'],
+  select {
     @apply rounded-md border border-input bg-background px-2 py-1 type-small font-normal;
   }
 

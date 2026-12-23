@@ -19,17 +19,19 @@ test.each([
   ['/?contract=free-agent', 'Listing the pool, filtered to: free agents.'],
   ['/?contract=under-contract', 'Listing the pool, filtered to: hitters under contract.'],
   ['/?market=true', 'Listing the pool, filtered to: free agents & in trade talks.'],
-  ['/?contract=under-contract&market=true', 'Listing the pool, filtered to: hitters under contract; free agents & in trade talks.'],
+  // The Status control's In trade talks (#181).
+  ['/?contract=under-contract&market=true', 'Listing the pool, filtered to: in trade talks.'],
   ['/?fits=true', 'Listing the pool, filtered to: fits payroll room ($42.5M).'],
   // Payroll room in use, rather than its default.
   ['/?fits=true&payroll=50', 'Listing the pool, filtered to: fits payroll room ($50.0M).'],
-  ['/?shortlistOnly=true', 'Listing the pool, filtered to: the shortlist.'],
+  // The shortlist is a list of its own (#181), with or without all hitters.
+  ['/?shortlistOnly=true', 'Listing the shortlist, with no filters.'],
   ['/?q=soto', 'Listing the pool, filtered to: names matching "soto".'],
   // Every filter at once, each in its place.
   [
     '/?all=true&q=soto&position=C&need=true&minAge=25&maxAge=30&minPa=300&contract=free-agent&market=true&fits=true&shortlistOnly=true',
-    'Listing all hitters, filtered to: C; at a positional need; ages 25 to 30 in 2027; at least 300 PA in 2026; ' +
-      'free agents; free agents & in trade talks; fits payroll room ($42.5M); the shortlist; names matching "soto".',
+    'Listing the shortlist, filtered to: C; at a positional need; ages 25 to 30 in 2027; at least 300 PA in 2026; ' +
+      'free agents; free agents & in trade talks; fits payroll room ($42.5M); names matching "soto".',
   ],
 ])('printed, the board at %s names the filters it lists by, which its controls showed on screen', async (path, listing) => {
   renderRoute(path, SNAPSHOT_WITHOUT_DATA)

@@ -75,6 +75,33 @@ test('on a 1280×800 laptop, the board shows the value columns without scrolling
   for (const header of valueColumnsIn('season')) expect(await sidewaysPlace(header)).toEqual(shown)
 })
 
+test('on a 1280×800 laptop, the filters take at most two lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+
+  expect(await linesOf(page.getByRole('group', { name: 'Filters' }))).toBeLessThanOrEqual(2)
+})
+
+/** How many lines the controls in `group` take: each control, label and legend that shows starts a
+ * new line when it starts below the bottom of every one on the line before. */
+function linesOf(group: Locator) {
+  return group.evaluate((root) => {
+    const boxes = [...root.querySelectorAll('label, legend, input, select, button')]
+      .filter((element) => element.checkVisibility() && !element.classList.contains('sr-only'))
+      .map((element) => element.getBoundingClientRect())
+      .sort((a, b) => a.top - b.top)
+    let lines = 0
+    let bottom = -Infinity
+    for (const box of boxes) {
+      // Within a pixel, for rounding.
+      if (box.top >= bottom - 1) lines += 1
+      bottom = box.top >= bottom - 1 ? box.bottom : Math.max(bottom, box.bottom)
+    }
+    return lines
+  })
+}
+
 /** How far the board is scrolled sideways, and whether `header` lies wholly in the part of the
  * board that shows: right of the pinned Hitter column, which is the header row's first cell, and
  * left of the board's right edge. The board is the table's parent, which scrolls it. */
@@ -134,16 +161,17 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   await expect(board.getByRole('columnheader', { name: 'Hitter', exact: true })).toHaveAttribute('aria-sort', 'ascending')
   expect(await scrollY(page)).toBe(scrolled)
 
-  // A filter.
+  // A list, on the board's title bar.
   const showing = page.getByRole('status').filter({ hasText: /^Showing / })
   const shownBefore = (await showing.textContent())!
-  await page.getByRole('checkbox', { name: 'All hitters' }).check()
+  await page.getByRole('radio', { name: /^All hitters \(/ }).check()
   await expect(showing).not.toHaveText(shownBefore)
   expect(await scrollY(page)).toBe(scrolled)
 
   // Another page opens at the top. The Compare the shortlist after the board, further down the
-  // page than the first.
-  await page.getByRole('link', { name: 'Compare the shortlist' }).last().click()
+  // page than the first, which shows only while it has focus.
+  await page.getByRole('link', { name: 'Compare the shortlist' }).last().focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Comparison' })).toBeVisible()
   await expect.poll(() => scrollY(page)).toBe(0)
 })
@@ -167,6 +195,38 @@ for (const width of [360, 390]) {
     expect.soft((await names.boundingBox())!.width).toBeGreaterThanOrEqual(15 * 16)
 
     expect.soft(await sidewaysScroll(guide)).toEqual({ captionFits: true, scrolls: true, positionHeld: true })
+  })
+
+  test(`on a ${width}px phone, every filter and the board's title bar fit the screen, and each position button is at least 32px tall`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    // With All hitters, Position offers the most choices.
+    await page.getByRole('radio', { name: /^All hitters \(/ }).check()
+    await expect(page.getByRole('radio', { name: /^At a need \(/ })).toBeAttached()
+
+    // Each within a pixel, for rounding.
+    const pastTheEdge = await page.evaluate((screenWidth) => {
+      const controls = [...document.querySelectorAll('main label, main legend, main input, main select, main button, main a')]
+      return controls
+        .filter((element) => element.checkVisibility() && !element.classList.contains('sr-only'))
+        // The board and the needs guide scroll sideways within their own boxes.
+        .filter((element) => !element.closest('table'))
+        .filter((element) => {
+          const { left, right } = element.getBoundingClientRect()
+          return left < -1 || right > screenWidth + 1
+        })
+        .map((element) => element.textContent?.trim() || element.getAttribute('aria-label'))
+    }, width)
+    expect.soft(pastTheEdge).toEqual([])
+
+    const heights = await page
+      .getByRole('group', { name: 'Position' })
+      .locator('label')
+      .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height))
+    expect.soft(Math.min(...heights)).toBeGreaterThanOrEqual(32)
   })
 }
 

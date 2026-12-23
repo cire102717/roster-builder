@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { ButtonChoices } from '../components/button-choices.tsx'
 import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
 import { BoardPercentileCell, PlayerCardPercentileBar } from '../components/percentile-bar.tsx'
 import { Badge } from '../components/ui/badge.tsx'
@@ -20,6 +22,46 @@ export const Route = createFileRoute('/design')({
   head: () => ({ meta: [{ title: 'Design system · roster-builder' }] }),
   component: Design,
 })
+
+/** The board's two looks for a set of choices, each working, and the status line under them. */
+function ChoiceSpecimens() {
+  const [list, setList] = useState('targets')
+  const [position, setPosition] = useState('3B')
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="border-x border-t px-2.5">
+        <ButtonChoices
+          legend="A list, as the board’s tabs set it"
+          legendShown={false}
+          name="design-list"
+          look="tabs"
+          choices={[
+            { key: 'targets', label: 'Targets', count: 3 },
+            { key: 'all', label: 'All hitters', count: 5 },
+            { key: 'shortlist', label: 'Shortlist', count: 1 },
+          ]}
+          chosen={list}
+          onChoose={setList}
+        />
+      </div>
+      <ButtonChoices
+        legend="A choice, as a joined group sets it"
+        name="design-position"
+        look="joined"
+        choices={[
+          { key: 'all', label: 'All', count: 3 },
+          { key: '3B', label: '3B', count: 2 },
+          { key: 'CF', label: 'CF', count: 1 },
+        ]}
+        chosen={position}
+        onChoose={setPosition}
+      />
+      <p className="m-0 type-small text-muted-foreground">
+        Showing 2 of 3 targets, filtered to: 3B, sorted by 2027 Projected WAR (approx.), highest first.
+      </p>
+    </div>
+  )
+}
 
 /** The style guide: the tokens, type and components every page is built from, so new
  * views stay consistent. Everything on it is drawn from the same tokens the pages use. */
@@ -167,6 +209,15 @@ function Design() {
             Link
           </Button>
         </div>
+        <h3>Choices</h3>
+        <p>
+          A set of choices, one of them chosen, is a group of radio buttons drawn as buttons: one Tab stop, and the
+          arrow keys move through it. Each choice can say how many it would list. The board&rsquo;s list is a row of
+          tabs on its title bar, the chosen one underlined in the club&rsquo;s primary color. Its other choices, such as
+          a position, are a joined group, the chosen one filled. The status line under the filters says what the
+          board shows.
+        </p>
+        <ChoiceSpecimens />
         <h3>Pins</h3>
         <p>
           A pin is a toggle that pins a hitter to the shortlist, named for them. It shows a pushpin, filled when

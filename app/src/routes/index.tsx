@@ -13,11 +13,14 @@ import {
 import {
   type BoardLink,
   type BoardSearch,
-  CONTRACT_FILTERS,
   type ContractFilter,
   FILTERS,
   ORDER,
   readLink,
+  STATUS_SEARCH,
+  STATUSES,
+  type Status,
+  statusOf,
 } from '../board-link.ts'
 import {
   boardColumns,
@@ -31,6 +34,7 @@ import {
 import type { ClubProfile } from '../club.ts'
 import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../comparison-link.ts'
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
+import { ButtonChoices } from '../components/button-choices.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
 import { Citations, sourcesLabel, sourceSummary } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
@@ -76,11 +80,16 @@ function Board() {
   const comparisonReading = readComparisonLink(link, snapshot, sharedReading.search.shortlist ?? [])
   const search: BoardLink = { ...boardReading.search, ...sharedReading.search, ...comparisonReading.search }
   const ignored = [...boardReading.ignored, ...sharedReading.ignored, ...comparisonReading.ignored]
-  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, market, shortlistOnly, view = 'projection' } =
+  const { q = '', position, minAge, maxAge, minPa, need, fits, all, shortlistOnly, view = 'projection' } =
     search
   const { shortlist = [], compare = [] } = search
   const inUse = assumptionsInUse(club, search)
-  const { hitters, counts, sort: sortColumn, direction } = listHitters(snapshot, clubPool, search, inUse)
+  const { hitters, counts, atNeed, anyPosition, statusCounts, sort: sortColumn, direction } = listHitters(
+    snapshot,
+    clubPool,
+    search,
+    inUse,
+  )
   const guideRows = buildNeedsGuide(snapshot, clubPool, inUse)
   const navigate = Route.useNavigate()
   // Every change to the view replaces the link, so Back leaves the board rather than undoing
@@ -119,8 +128,33 @@ function Board() {
   const [chosen, setChosen] = useState<number | null>(null)
   const printing = usePrinting()
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
-  // How many hitters All lists: those the other filters leave, at every position.
-  const countAll = POSITIONS.reduce((sum, at) => sum + counts[at], 0)
+  // The board's list, on its title bar: the club's targets, all hitters or the shortlist.
+  const list: List = shortlistOnly ? 'shortlist' : all ? 'all' : 'targets'
+  const targetIds = new Set(clubPool.targets)
+  const listSizes: Record<List, number> = {
+    targets: snapshot.hitters.filter((hitter) => targetIds.has(hitter.mlbam_id)).length,
+    all: snapshot.hitters.length,
+    shortlist: shortlist.length,
+  }
+  const listSize = listSizes[list]
+  const listChoices = LISTS.map((key) => ({ key, label: LIST_LABELS[key], count: listSizes[key] }))
+  // Position offers the positions with hitters in the list, and the one a link chose. Every target
+  // is at a positional need (ADR-0009), so At a need is offered only with All hitters, or when a
+  // link chose it. Each choice counts what choosing it would list, and the chosen one what the board
+  // lists: they differ only for a link with both a position and a positional need.
+  const chosenPosition: string = position ?? (need ? 'need' : 'all')
+  const positionChoices = [
+    { key: 'all', label: 'All', count: anyPosition },
+    ...((list === 'all' && clubPool.positional_needs.length > 0) || need
+      ? [{ key: 'need', label: 'At a need', count: atNeed }]
+      : []),
+    ...POSITIONS.filter((at) => counts[at] > 0 || at === position).map((at) => ({ key: at, label: at, count: counts[at] })),
+  ].map((choice) => (choice.key === chosenPosition ? { ...choice, count: hitters.length } : choice))
+  // Status offers the choices with hitters, Any, and the one a link chose.
+  const status = statusOf(search)
+  const statusChoices = STATUSES.filter((choice) => choice === 'any' || choice === status || statusCounts[choice] > 0)
+  const filterPhrases = listedFilters(search, snapshot.season, shownInUse(inUse.assumptions.payrollRoom))
+  const filtered = FILTERS.some((key) => search[key] !== undefined)
   // A new filter, like a new sort, puts the new top hitter on the player card.
   const changeFilters = (changes: BoardSearch) => {
     update(changes)
@@ -129,7 +163,7 @@ function Board() {
   const buttons = useRef(new Map<number, HTMLButtonElement>())
   const pins = useRef(new Map<number, HTMLButtonElement>())
   const searchBox = useRef<HTMLInputElement>(null)
-  const shortlistOnlyBox = useRef<HTMLInputElement>(null)
+  const listTab = useRef<HTMLInputElement>(null)
   const assumptionsSummary = useRef<HTMLElement>(null)
   // Every assumption goes back to its default; the filters, the sort and the shortlist stay. Both
   // resets go off with what they reset, which would drop focus to the page, so it goes to the
@@ -158,7 +192,7 @@ function Board() {
     ...carriedAssumptions(search, club),
   })
   // Pinning a hitter adds them to the end of the shortlist; unpinning takes them off it, and out
-  // of the comparison's choice. Under shortlist only, unpinning takes their row away too. If
+  // of the comparison's choice. On the Shortlist tab, unpinning takes their row away too. If
   // they're on the player card, the next hitter takes their place there, or the one before if
   // they were last. Returns whether their row went, and who's on the player card now.
   const togglePin = (hitter: Hitter) => {
@@ -178,7 +212,7 @@ function Board() {
     return { rowGone, onCard }
   }
   // When a pin's row goes, focus on it goes to the pin of whoever's on the player card, or to
-  // Shortlist only when no one's left, rather than back to the start of the page. A pin on the
+  // the Shortlist tab when no one's left, rather than back to the start of the page. A pin on the
   // board doesn't choose its row's hitter for the player card.
   const pinOnBoard = (hitter: Hitter) => (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -186,14 +220,14 @@ function Board() {
     const { rowGone, onCard } = togglePin(hitter)
     if (!rowGone || !hadFocus) return
     if (onCard) pins.current.get(onCard.mlbam_id)?.focus()
-    else shortlistOnlyBox.current?.focus()
+    else listTab.current?.focus()
   }
   // The player card's pin stays where it is for whoever's on the card next, and keeps focus.
-  // When no one's left, the card goes, and focus moves to Shortlist only.
+  // When no one's left, the card goes, and focus moves to the Shortlist tab.
   const pinOnCard = (hitter: Hitter) => (event: MouseEvent<HTMLButtonElement>) => {
     const hadFocus = document.activeElement === event.currentTarget
     const { onCard } = togglePin(hitter)
-    if (!onCard && hadFocus) shortlistOnlyBox.current?.focus()
+    if (!onCard && hadFocus) listTab.current?.focus()
   }
   // Focus goes to a hitter's name on the board.
   const focusHitter = (hitter: Hitter) => buttons.current.get(hitter.mlbam_id)?.focus()
@@ -265,166 +299,110 @@ function Board() {
           summaryRef={assumptionsSummary}
         />
       </ClubSituation>
-      {/* Every filter, in as few rows as they can fit, in reading order: search, position, contract,
-          age, PA, at a positional need, fits payroll room, free agents & in trade talks, shortlist
-          only, all hitters, Clear filters, the skip link, the season shown and the first Compare the
-          shortlist. */}
-      <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 print:hidden [&_input[type='number']]:py-0.5 [&_input[type='search']]:py-0.5">
-        <label className={FILTER_LABEL}>
-          Search by name
-          <input
-            ref={searchBox}
-            type="search"
-            className="w-32"
-            value={q}
-            onChange={(event) => changeFilters({ q: event.target.value || undefined })}
+      {/* The six filters, in two groups that wrap as a whole: which hitters, by name, position
+          and status, and limits, by payroll fit, age and PA. The list they filter is on the board's
+          title bar. */}
+      <div
+        role="group"
+        aria-label="Filters"
+        className="mb-1.5 flex flex-wrap items-center gap-x-8 gap-y-2.5 print:hidden [&_input[type='number']]:py-0.5 [&_input[type='search']]:py-0.5 [&_select]:py-0.5"
+      >
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-sm:w-full">
+          <label className={`${FILTER_LABEL} max-sm:w-full`}>
+            Name
+            <input
+              ref={searchBox}
+              type="search"
+              aria-label="Search by name"
+              className="w-32 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+              value={q}
+              onChange={(event) => changeFilters({ q: event.target.value || undefined })}
+            />
+          </label>
+          <ButtonChoices
+            legend="Position"
+            name="position"
+            look="joined"
+            stackOnPhone
+            choices={positionChoices}
+            chosen={chosenPosition}
+            onChoose={(key) => changeFilters(positionSearch(key))}
           />
-        </label>
-        <fieldset className="mb-0 flex-wrap gap-x-2 gap-y-1 type-small">
-          <legend>Position</legend>
-          {[undefined, ...POSITIONS].map((option) => (
-            <label key={option ?? 'All'}>
-              <input
-                type="radio"
-                name="position"
-                checked={position === option}
-                onChange={() => changeFilters({ position: option })}
-              />{' '}
-              {option ?? 'All'} ({option === undefined ? countAll : counts[option]})
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="mb-0 flex-wrap gap-x-2 gap-y-1 type-small">
-          <legend>Contract</legend>
-          {[undefined, ...CONTRACT_FILTERS].map((option) => (
-            <label key={option ?? 'Any'}>
-              <input
-                type="radio"
-                name="contract"
-                checked={contract === option}
-                onChange={() => changeFilters({ contract: option })}
-              />{' '}
-              {option === undefined ? 'Any' : CONTRACT_FILTER_LABELS[option]}
-            </label>
-          ))}
-        </fieldset>
-        <NumberFilter
-          label={`Minimum age in ${projectedSeason}`}
-          value={minAge}
-          width="w-14"
-          onChange={(value) => changeFilters({ minAge: value })}
-        />
-        <NumberFilter
-          label={`Maximum age in ${projectedSeason}`}
-          value={maxAge}
-          width="w-14"
-          onChange={(value) => changeFilters({ maxAge: value })}
-        />
-        <NumberFilter
-          label={`Minimum ${snapshot.season} PA`}
-          value={minPa}
-          width="w-16"
-          onChange={(value) => changeFilters({ minPa: value })}
-        />
-        <label className="type-small">
-          <input
-            type="checkbox"
-            checked={need === true}
-            onChange={(event) => changeFilters({ need: event.target.checked || undefined })}
-          />{' '}
-          At a positional need
-        </label>
-        <label className="type-small">
-          <input
-            type="checkbox"
-            checked={fits === true}
-            onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
-          />{' '}
-          Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
-        </label>
-        <label className="type-small">
-          <input
-            type="checkbox"
-            checked={market === true}
-            onChange={(event) => changeFilters({ market: event.target.checked || undefined })}
-          />{' '}
-          Free agents &amp; in trade talks
-        </label>
-        <label className="type-small">
-          <input
-            ref={shortlistOnlyBox}
-            type="checkbox"
-            checked={shortlistOnly === true}
-            onChange={(event) => changeFilters({ shortlistOnly: event.target.checked || undefined })}
-          />{' '}
-          Shortlist only ({shortlist.length} pinned)
-        </label>
-        <label className="type-small">
-          <input
-            type="checkbox"
-            checked={all === true}
-            onChange={(event) => changeFilters({ all: event.target.checked || undefined })}
-          />{' '}
-          All hitters
-        </label>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={FILTERS.every((key) => search[key] === undefined)}
-          onClick={() => {
-            changeFilters(Object.fromEntries(FILTERS.map((key) => [key, undefined])))
-            // Clearing turns this button off, which would drop focus to the page.
-            searchBox.current?.focus()
-          }}
-        >
-          Clear filters
-        </Button>
-        {/* The column headers come before the hitters, each a Tab stop of its own, so this takes
-            the keyboard past them to the board's one: the hitter on the player card. It shows
-            only while it has focus. Its href is for before the app has loaded. */}
-        {current && (
-          <a
-            href={`#${CURRENT_HITTER}`}
-            className="sr-only type-small focus:not-sr-only"
-            onClick={(event) => {
-              // Focus moves without the link changing, so Back still leaves the board.
-              event.preventDefault()
-              focusHitter(current)
+          <label className={`${FILTER_LABEL} max-sm:w-full`}>
+            Status
+            {/* As wide as the choice it shows, where the browser can size it so, rather than its
+                longest, so a club with three needs has its filters on one line at 1440px. */}
+            <select
+              className="field-sizing-content max-sm:min-w-0 max-sm:flex-1"
+              value={status}
+              onChange={(event) =>
+                changeFilters({ contract: undefined, market: undefined, ...STATUS_SEARCH[event.target.value as Status] })
+              }
+            >
+              {statusChoices.map((choice) => (
+                <option key={choice} value={choice}>
+                  {STATUS_LABELS[choice]} ({statusCounts[choice]})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-sm:w-full">
+          <label className="type-small max-sm:w-full">
+            <input
+              type="checkbox"
+              checked={fits === true}
+              onChange={(event) => changeFilters({ fits: event.target.checked || undefined })}
+            />{' '}
+            Fits payroll room ({shownInUse(inUse.assumptions.payrollRoom)})
+          </label>
+          <span className={`${FILTER_LABEL} max-sm:w-full`}>
+            <NumberFilter
+              label={`Minimum age in ${projectedSeason}`}
+              shown={`Age in ${projectedSeason}`}
+              value={minAge}
+              width="w-14"
+              onChange={(value) => changeFilters({ minAge: value })}
+            />
+            <span className="font-normal">to</span>
+            <NumberFilter
+              label={`Maximum age in ${projectedSeason}`}
+              value={maxAge}
+              width="w-14"
+              onChange={(value) => changeFilters({ maxAge: value })}
+            />
+          </span>
+          <NumberFilter
+            label={`Minimum ${snapshot.season} PA`}
+            shown={`Minimum ${snapshot.season} PA`}
+            value={minPa}
+            width="w-16"
+            onChange={(value) => changeFilters({ minPa: value })}
+          />
+        </div>
+      </div>
+      <div className="my-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p role="status" className="m-0 type-small text-muted-foreground">
+          Showing {hitters.length} of {listSize} {listNoun(list, listSize)}
+          {/* A printout says what the filters are set to in its own line, below. */}
+          {filterPhrases.length > 0 && <span className="print:hidden">, filtered to: {filterPhrases.join('; ')}</span>},
+          sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
+        </p>
+        {filtered && (
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 type-small print:hidden"
+            onClick={() => {
+              changeFilters(Object.fromEntries(FILTERS.map((key) => [key, undefined])))
+              // Clearing takes this button away, which would drop focus to the page.
+              searchBox.current?.focus()
             }}
           >
-            Skip to hitters
-          </a>
+            Clear filters
+          </Button>
         )}
-        <fieldset className="mb-0 gap-x-2.5 type-small">
-          <legend>Show</legend>
-          <label>
-            <input
-              type="radio"
-              name="view"
-              checked={view === 'projection'}
-              onChange={() => update({ view: undefined })}
-            />{' '}
-            {projectedSeason} projection
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="view"
-              checked={view === 'season'}
-              onChange={() => update({ view: 'season' })}
-            />{' '}
-            {snapshot.season} season
-          </label>
-        </fieldset>
-        {/* A new entry in the history, so Back returns to the board. */}
-        <Link to="/compare" search={toComparison} className="type-small">
-          Compare the shortlist
-        </Link>
       </div>
-      <p role="status" className="my-1 type-small text-muted-foreground">
-        Showing {hitters.length} of {snapshot.hitters.length} {snapshot.hitters.length === 1 ? 'hitter' : 'hitters'},
-        sorted by {sortColumn.name}, {sortColumn.reads[direction]}.
-      </p>
       {/* A printout leaves the filters out, so it says what they're set to instead. */}
       <p className="hidden type-small text-muted-foreground print:block">
         {listing(search, snapshot.season, shownInUse(inUse.assumptions.payrollRoom))}
@@ -436,136 +414,187 @@ function Board() {
           is pure block (so Chromium keeps named-page sizing for the upright card) and places the
           full entries after the board before the card's upright pages. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
-        <div key="board" className="relative lg:min-h-96 print:static print:min-h-0">
-          {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
-              on screen as the board scrolls (WCAG 2.2, 2.4.11). Positioned, it clips the
-              screen-reader text inside its cells, which would otherwise widen a phone's page to
-              the board's width. */}
-          <div
-            ref={keepFocusClearOfPinned}
-            className="relative max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none print:static print:max-h-none print:overflow-visible print:border-0"
-          >
-            {/* Printed, it fits across the page in smaller type, with its cells closer together and
-                free to wrap, though a hitter's name never does, and nothing stays on screen as it
-                scrolls. */}
-            <table className="w-full print:type-print-table print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:px-1 print:[&_[data-slot=badge]]:py-0 print:[&_[data-slot=badge]]:type-print-table print:[&_[data-slot=badge]]:whitespace-normal print:[&_td]:px-0.5 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-0.5">
-              <caption className="py-1">
-                Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
-              </caption>
-              <colgroup>
-                <col />
-                <col className="print:hidden" />
-                <col span={2 + beforePercentiles.length} />
-              </colgroup>
-              <colgroup span={percentileGroup.length} />
-              <colgroup span={afterPercentiles.length} />
-              <thead className="sticky top-0 z-20 print:static">
-                {/* Group header above the four percentile columns. Putting every sort button in
-                    the second row keeps Tab order strictly left to right across the board. */}
-                <tr>
-                  <td className="sticky left-0 z-20 border-b-0 bg-muted py-0.5 print:static" />
-                  <td className="border-b-0 bg-muted py-0.5 print:hidden" />
-                  <td colSpan={2 + beforePercentiles.length} className="border-b-0 bg-muted py-0.5" />
-                  <th
-                    scope="colgroup"
-                    colSpan={percentileGroup.length}
-                    className="border-b border-border bg-muted py-0.5 text-center type-label font-semibold whitespace-nowrap text-muted-foreground print:type-print-table print:whitespace-normal print:text-foreground"
-                  >
-                    Percentile among regulars, {projectedSeason} projection
-                  </th>
-                  <td colSpan={afterPercentiles.length} className="border-b-0 bg-muted py-0.5" />
-                </tr>
-                <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom">
-                  {/* The header stays on screen while the board scrolls down, and the hitter's name
-                      while it scrolls across. Its column leaves little room on its right, where
-                      the pins come next. */}
-                  {header(name, 'sticky left-0 z-20 bg-muted pr-1 text-left print:static')}
-                  {/* Named for assistive technology. The pins under it are named for what they do,
-                      so the column is no wider than they are, and wOBA still shows on a laptop. */}
-                  <th scope="col" className="bg-muted px-0.5 print:hidden">
-                    <span className="sr-only">Shortlist</span>
-                  </th>
-                  {header(positionColumn, 'bg-muted')}
-                  {header(team, 'bg-muted')}
-                  {beforePercentiles.map((column) =>
-                    // Wide enough that Projected WAR (approx.) and Break-even salary take two
-                    // lines even in a pool with no free agents.
-                    header(
-                      column,
-                      column === war
-                        ? 'bg-muted min-w-36 print:min-w-0'
-                        : column.id === 'break-even-salary'
-                          ? 'bg-muted min-w-32 print:min-w-0'
-                          : 'bg-muted',
-                    ),
-                  )}
-                  {percentileGroup.map((column) =>
-                    header(
-                      column,
-                      column.metric === 'war' ? 'bg-muted min-w-36 print:min-w-0' : 'bg-muted',
-                    ),
-                  )}
-                  {afterPercentiles.map((column) => header(column, 'bg-muted'))}
-                </tr>
-              </thead>
-              <tbody>
-                {hitters.map((hitter, index) => (
-                  // The hitter on the player card has their row in the club color. A click anywhere
-                  // in a row chooses its hitter. Their name's button is how the keyboard and screen
-                  // readers reach them, and its clicks land here too.
-                  <tr
-                    key={hitter.mlbam_id}
-                    onClick={() => setChosen(hitter.mlbam_id)}
-                    // Printed, their row reads like the rest: on paper it has no fill.
-                    className={
-                      hitter === current
-                        ? 'cursor-pointer bg-primary text-primary-foreground print:bg-background print:text-foreground'
-                        : 'cursor-pointer bg-background'
-                    }
-                  >
-                    <th scope="row" className="sticky left-0 z-10 bg-inherit pr-1 whitespace-nowrap print:static">
-                      <button
-                        type="button"
-                        id={hitter === current ? CURRENT_HITTER : undefined}
-                        aria-current={hitter === current ? 'true' : undefined}
-                        // One Tab stop for the board: the hitter on the player card.
-                        tabIndex={hitter === current ? 0 : -1}
-                        onKeyDown={moveFrom(index)}
-                        ref={keptIn(buttons.current, hitter)}
-                      >
-                        {hitter.name}
-                      </button>
+        <div key="board" className="flex flex-col lg:min-h-96 print:block print:min-h-0">
+          {/* The board's title bar: the list it shows, the shortlist's comparison, whose lines
+              it shows, and the skip link past the column headers. */}
+          <div className="flex flex-wrap items-end justify-between gap-x-4 border-x border-t px-2.5 print:hidden">
+            <ButtonChoices
+              legend="List"
+              legendShown={false}
+              name="list"
+              look="tabs"
+              choices={listChoices}
+              chosen={list}
+              onChoose={(key) => changeFilters(LIST_SEARCH[key])}
+              chosenRef={listTab}
+            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-1.5 type-small">
+              {/* A new entry in the history, so Back returns to the board. */}
+              <Link to="/compare" search={toComparison} className="font-semibold">
+                Compare the shortlist
+              </Link>
+              <ButtonChoices
+                legend="Show"
+                name="view"
+                look="joined"
+                choices={[
+                  { key: 'projection', label: `${projectedSeason} projection` },
+                  { key: 'season', label: `${snapshot.season} season` },
+                ]}
+                chosen={view}
+                onChoose={(key) => update({ view: key === 'projection' ? undefined : key })}
+              />
+              {/* The column headers come before the hitters, each a Tab stop of its own, so this
+                  takes the keyboard past them to the board's one: the hitter on the player card.
+                  It shows only while it has focus. Its href is for before the app has loaded. */}
+              {current && (
+                <a
+                  href={`#${CURRENT_HITTER}`}
+                  className="sr-only type-small focus:not-sr-only"
+                  onClick={(event) => {
+                    // Focus moves without the link changing, so Back still leaves the board.
+                    event.preventDefault()
+                    focusHitter(current)
+                  }}
+                >
+                  Skip to hitters
+                </a>
+              )}
+            </div>
+          </div>
+          <div className="relative min-h-0 flex-1 print:static">
+            {/* Whatever takes focus is kept clear of the header and the Hitter column, which stay
+                on screen as the board scrolls (WCAG 2.2, 2.4.11). Positioned, it clips the
+                screen-reader text inside its cells, which would otherwise widen a phone's page to
+                the board's width. */}
+            <div
+              ref={keepFocusClearOfPinned}
+              className="relative max-h-[70vh] overflow-auto border lg:absolute lg:inset-0 lg:max-h-none print:static print:max-h-none print:overflow-visible print:border-0"
+            >
+              {/* Printed, it fits across the page in smaller type, with its cells closer together and
+                  free to wrap, though a hitter's name never does, and nothing stays on screen as it
+                  scrolls. */}
+              <table className="w-full print:type-print-table print:[&_[data-slot=badge]]:h-auto print:[&_[data-slot=badge]]:px-1 print:[&_[data-slot=badge]]:py-0 print:[&_[data-slot=badge]]:type-print-table print:[&_[data-slot=badge]]:whitespace-normal print:[&_td]:px-0.5 print:[&_td]:whitespace-normal print:[&_th]:static print:[&_th]:px-0.5">
+                {/* The title bar's tabs and season switch say this on screen. A printout leaves them
+                    out, so it shows the caption instead. */}
+                <caption className="sr-only print:not-sr-only print:py-1">
+                  Hitters, {view === 'projection' ? `${projectedSeason} projection` : `${snapshot.season} season`}
+                </caption>
+                <colgroup>
+                  <col />
+                  <col className="print:hidden" />
+                  <col span={2 + beforePercentiles.length} />
+                </colgroup>
+                <colgroup span={percentileGroup.length} />
+                <colgroup span={afterPercentiles.length} />
+                <thead className="sticky top-0 z-20 print:static">
+                  {/* Group header above the four percentile columns. Putting every sort button in
+                      the second row keeps Tab order strictly left to right across the board. */}
+                  <tr>
+                    <td className="sticky left-0 z-20 border-b-0 bg-muted py-0.5 print:static" />
+                    <td className="border-b-0 bg-muted py-0.5 print:hidden" />
+                    <td colSpan={2 + beforePercentiles.length} className="border-b-0 bg-muted py-0.5" />
+                    <th
+                      scope="colgroup"
+                      colSpan={percentileGroup.length}
+                      className="border-b border-border bg-muted py-0.5 text-center type-label font-semibold whitespace-nowrap text-muted-foreground print:type-print-table print:whitespace-normal print:text-foreground"
+                    >
+                      Percentile among regulars, {projectedSeason} projection
                     </th>
-                    <td className="px-0.5 print:hidden">
-                      {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
-                          right after their name. */}
-                      <PinButton
-                        hitterName={hitter.name}
-                        pinned={isPinned(hitter)}
-                        onClick={pinOnBoard(hitter)}
-                        tabIndex={hitter === current ? 0 : -1}
-                        compact
-                        ref={keptIn(pins.current, hitter)}
-                      />
-                    </td>
-                    <td>{hitter.position}</td>
-                    <td>
-                      {shownTeam(hitter, club.abbreviation)}
-                      {hitter.trade_report !== null && (
-                        <>
-                          {' '}
-                          <span className="mt-0.5 block">
-                            <Badge variant="neutral">In trade talks</Badge>
-                          </span>
-                        </>
-                      )}
-                    </td>
-                    {columns.map((column) => bodyCell(column, hitter, hitter === current))}
+                    <td colSpan={afterPercentiles.length} className="border-b-0 bg-muted py-0.5" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
+                  <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom">
+                    {/* The header stays on screen while the board scrolls down, and the hitter's name
+                        while it scrolls across. Its column leaves little room on its right, where
+                        the pins come next. */}
+                    {header(name, 'sticky left-0 z-20 bg-muted pr-1 text-left print:static')}
+                    {/* Named for assistive technology. The pins under it are named for what they do,
+                        so the column is no wider than they are, and wOBA still shows on a laptop. */}
+                    <th scope="col" className="bg-muted px-0.5 print:hidden">
+                      <span className="sr-only">Shortlist</span>
+                    </th>
+                    {header(positionColumn, 'bg-muted')}
+                    {header(team, 'bg-muted')}
+                    {beforePercentiles.map((column) =>
+                      // Wide enough that Projected WAR (approx.) and Break-even salary take two
+                      // lines even in a pool with no free agents.
+                      header(
+                        column,
+                        column === war
+                          ? 'bg-muted min-w-36 print:min-w-0'
+                          : column.id === 'break-even-salary'
+                            ? 'bg-muted min-w-32 print:min-w-0'
+                            : 'bg-muted',
+                      ),
+                    )}
+                    {percentileGroup.map((column) =>
+                      header(
+                        column,
+                        column.metric === 'war' ? 'bg-muted min-w-36 print:min-w-0' : 'bg-muted',
+                      ),
+                    )}
+                    {afterPercentiles.map((column) => header(column, 'bg-muted'))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {hitters.map((hitter, index) => (
+                    // The hitter on the player card has their row in the club color. A click anywhere
+                    // in a row chooses its hitter. Their name's button is how the keyboard and screen
+                    // readers reach them, and its clicks land here too.
+                    <tr
+                      key={hitter.mlbam_id}
+                      onClick={() => setChosen(hitter.mlbam_id)}
+                      // Printed, their row reads like the rest: on paper it has no fill.
+                      className={
+                        hitter === current
+                          ? 'cursor-pointer bg-primary text-primary-foreground print:bg-background print:text-foreground'
+                          : 'cursor-pointer bg-background'
+                      }
+                    >
+                      <th scope="row" className="sticky left-0 z-10 bg-inherit pr-1 whitespace-nowrap print:static">
+                        <button
+                          type="button"
+                          id={hitter === current ? CURRENT_HITTER : undefined}
+                          aria-current={hitter === current ? 'true' : undefined}
+                          // One Tab stop for the board: the hitter on the player card.
+                          tabIndex={hitter === current ? 0 : -1}
+                          onKeyDown={moveFrom(index)}
+                          ref={keptIn(buttons.current, hitter)}
+                        >
+                          {hitter.name}
+                        </button>
+                      </th>
+                      <td className="px-0.5 print:hidden">
+                        {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
+                            right after their name. */}
+                        <PinButton
+                          hitterName={hitter.name}
+                          pinned={isPinned(hitter)}
+                          onClick={pinOnBoard(hitter)}
+                          tabIndex={hitter === current ? 0 : -1}
+                          compact
+                          ref={keptIn(pins.current, hitter)}
+                        />
+                      </td>
+                      <td>{hitter.position}</td>
+                      <td>
+                        {shownTeam(hitter, club.abbreviation)}
+                        {hitter.trade_report !== null && (
+                          <>
+                            {' '}
+                            <span className="mt-0.5 block">
+                              <Badge variant="neutral">In trade talks</Badge>
+                            </span>
+                          </>
+                        )}
+                      </td>
+                      {columns.map((column) => bodyCell(column, hitter, hitter === current))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {hitters.length === 0 && <p className="px-4">No hitters match these filters.</p>}
+            </div>
           </div>
         </div>
         {printing && (
@@ -581,8 +610,9 @@ function Board() {
               the board, and the first is back past every column header. This one is two Tabs from
               the hitter on the player card, past their pin. It belongs to the shortlist, not the
               hitter, so it's above the card rather than in it. */}
-          <p className="mt-0 mb-2 type-small print:hidden">
-            <Link to="/compare" search={toComparison}>
+          <p className="m-0 type-small print:hidden">
+            {/* Shown only while it has focus: the one on the board's title bar shows. */}
+            <Link to="/compare" search={toComparison} className="sr-only focus:not-sr-only focus:mb-2 focus:inline-block">
               Compare the shortlist
             </Link>
           </p>
@@ -790,33 +820,71 @@ const CURRENT_HITTER = 'current-hitter'
 // A filter's label sits inline beside its box so the filter bar takes fewer rows.
 const FILTER_LABEL = 'flex items-center gap-1.5 type-small font-medium'
 
-/** How the contract filter names each of its choices. */
-const CONTRACT_FILTER_LABELS: Record<ContractFilter, string> = {
-  'free-agent': 'Free agent',
+/** The board's lists, its title bar's tabs: the club's targets, all hitters and the shortlist. */
+const LISTS = ['targets', 'all', 'shortlist'] as const
+
+type List = (typeof LISTS)[number]
+
+/** How each list's tab reads. */
+const LIST_LABELS: Record<List, string> = { targets: 'Targets', all: 'All hitters', shortlist: 'Shortlist' }
+
+/** The link each list's tab writes: `all` or `shortlistOnly`, as links have always carried them. */
+const LIST_SEARCH: Record<List, BoardSearch> = {
+  targets: { all: undefined, shortlistOnly: undefined },
+  all: { all: true, shortlistOnly: undefined },
+  shortlist: { shortlistOnly: true, all: undefined },
+}
+
+/** What the status line calls `count` of a list's hitters. */
+function listNoun(list: List, count: number): string {
+  const noun = { targets: 'target', all: 'hitter', shortlist: 'pinned hitter' }[list]
+  return count === 1 ? noun : `${noun}s`
+}
+
+/** The link a Position choice writes: All, At a need, or one position. A positional need is one of
+ * Position's choices, so choosing a position turns it off. */
+function positionSearch(key: string): BoardSearch {
+  if (key === 'all') return { position: undefined, need: undefined }
+  if (key === 'need') return { position: undefined, need: true }
+  return { position: key as Position, need: undefined }
+}
+
+/** How the Status control names each of its choices. */
+const STATUS_LABELS: Record<Status, string> = {
+  any: 'Any',
+  market: 'Free agents & in trade talks',
+  'free-agent': 'Free agents',
+  'in-trade-talks': 'In trade talks',
   'under-contract': 'Under contract',
 }
 
 /** Which hitters the board lists, for a printout, which leaves out the filters that choose them:
- * the pool or all hitters, then each filter set, or that none is. */
+ * the pool, all hitters or the shortlist, then each filter set, or that none is. */
 function listing(link: BoardLink, latestSeason: number, payrollRoom: string): string {
-  const facts = { latestSeason, projectedSeason: firstProjectedSeason(latestSeason), payrollRoom }
-  const filters = Object.values(LISTED_FILTERS)
-    .map((phrase) => phrase(link, facts))
-    .filter((filter) => filter !== undefined)
-  const listed = link.all ? 'all hitters' : 'the pool'
+  const filters = listedFilters(link, latestSeason, payrollRoom)
+  const listed = link.shortlistOnly ? 'the shortlist' : link.all ? 'all hitters' : 'the pool'
   return filters.length === 0
     ? `Listing ${listed}, with no filters.`
     : `Listing ${listed}, filtered to: ${filters.join('; ')}.`
 }
 
+/** Each filter set in `link`, as the printout and the status line both name it. */
+function listedFilters(link: BoardLink, latestSeason: number, payrollRoom: string): string[] {
+  const facts = { latestSeason, projectedSeason: firstProjectedSeason(latestSeason), payrollRoom }
+  return Object.values(LISTED_FILTERS)
+    .map((phrase) => phrase(link, facts))
+    .filter((filter) => filter !== undefined)
+}
+
 /**
  * How a printout names each filter while it's set, in the order a reader would weigh them, and
  * nothing while it's off. Each filter has one, or the typecheck fails, so none drops out of a
- * printout. All hitters isn't among them: it says which hitters the rest filter. The two ages
- * read as one range when both are set.
+ * printout. The list isn't among them: it says which hitters the rest filter. The two ages read as
+ * one range when both are set, and the contract and market filters as the one Status choice in
+ * trade talks.
  */
 const LISTED_FILTERS: Record<
-  Exclude<(typeof FILTERS)[number], 'all'>,
+  (typeof FILTERS)[number],
   (link: BoardLink, facts: { latestSeason: number; projectedSeason: number; payrollRoom: string }) => string | undefined
 > = {
   position: ({ position }) => position,
@@ -828,10 +896,12 @@ const LISTED_FILTERS: Record<
   maxAge: ({ minAge, maxAge }, { projectedSeason }) =>
     maxAge === undefined || minAge !== undefined ? undefined : `age ${maxAge} or younger in ${projectedSeason}`,
   minPa: ({ minPa }, { latestSeason }) => (minPa === undefined ? undefined : `at least ${minPa} PA in ${latestSeason}`),
-  contract: ({ contract }) => (contract ? LISTED_CONTRACTS[contract] : undefined),
-  market: ({ market }) => (market ? 'free agents & in trade talks' : undefined),
+  contract: (link) => {
+    if (statusOf(link) === 'in-trade-talks') return 'in trade talks'
+    return link.contract ? LISTED_CONTRACTS[link.contract] : undefined
+  },
+  market: (link) => (link.market && statusOf(link) !== 'in-trade-talks' ? 'free agents & in trade talks' : undefined),
   fits: ({ fits }, { payrollRoom }) => (fits ? `fits payroll room (${payrollRoom})` : undefined),
-  shortlistOnly: ({ shortlistOnly }) => (shortlistOnly ? 'the shortlist' : undefined),
   q: ({ q }) => (q ? `names matching "${q}"` : undefined),
 }
 
@@ -841,30 +911,39 @@ const LISTED_CONTRACTS: Record<ContractFilter, string> = {
   'under-contract': 'hitters under contract',
 }
 
-/** A box for a filter that takes a whole number, empty while the filter is off. */
+/** A box for a filter that takes a whole number, empty while the filter is off. `label` names it;
+ * `shown` is the label beside it, if it has one, which can be shorter. */
 function NumberFilter({
   label,
+  shown,
   value,
   width = 'w-24',
   onChange,
 }: {
   label: string
+  shown?: string
   value: number | undefined
   width?: string
   onChange: (value: number | undefined) => void
 }) {
-  return (
+  const box = (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      step={1}
+      aria-label={shown === undefined || shown !== label ? label : undefined}
+      className={width}
+      value={value ?? ''}
+      onChange={(event) => onChange(typedNumber(event.target.value, value))}
+    />
+  )
+  return shown === undefined ? (
+    box
+  ) : (
     <label className={FILTER_LABEL}>
-      {label}
-      <input
-        type="number"
-        inputMode="numeric"
-        min={0}
-        step={1}
-        className={width}
-        value={value ?? ''}
-        onChange={(event) => onChange(typedNumber(event.target.value, value))}
-      />
+      {shown}
+      {box}
     </label>
   )
 }

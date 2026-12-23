@@ -43,7 +43,7 @@ test('printed, the board leaves out its controls and keeps where the club stands
   await expect(page.getByRole('banner').getByText(deployedClub().name, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: 'Acquisition board' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^Where the .+ stand$/ })).toBeVisible()
-  await expect(page.getByRole('status').getByText(/^Showing \d+ of \d+ hitters, sorted by/)).toBeVisible()
+  await expect(page.getByRole('status').getByText(/^Showing \d+ of \d+ targets, sorted by/)).toBeVisible()
   await expect(boardOf(page).getByRole('rowheader').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Player card' })).toBeVisible()
   await expect(page.getByRole('contentinfo').getByText(/^Data built/)).toBeVisible()

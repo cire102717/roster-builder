@@ -300,22 +300,22 @@ test('with no positional needs, the board says the club has none, rather than sh
   expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
 })
 
-test('the board starts from the pool, All hitters widens it and the positional-need filter narrows it with the other filters, a link carries them, and Clear filters goes back to the pool', async () => {
+test('the board starts from the pool, its All hitters tab widens it and At a need narrows it with the other filters, a link carries them, and Clear filters turns them off but keeps the list', async () => {
   const { board, url } = await openBoardAt('/', SAMPLE, NEEDS)
-  const atNeed = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'At a positional need' })
-  const allHitters = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'All hitters' })
+  const radio = (name: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name })
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
   expect(hitters()).toEqual(['Wilyer Abreu'])
-  expect(allHitters().checked).toBe(false)
+  expect(radio(/^Targets \(/).checked).toBe(true)
 
-  fireEvent.click(allHitters())
+  fireEvent.click(radio(/^All hitters \(/))
 
   expect(hitters()).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
-  fireEvent.click(atNeed())
+  // At a need is a Position choice (#181); choosing a position turns it off.
+  choosePosition('At a need')
   expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
   choosePosition('C')
   expect(hitters()).toEqual(['Rodolfo Durán'])
-  choosePosition('All')
+  choosePosition('At a need')
   expect(linkParams(url())).toEqual({ need: 'true', all: 'true' })
 
   const link = url()
@@ -323,11 +323,17 @@ test('the board starts from the pool, All hitters widens it and the positional-n
   const reopened = await openBoardAt(link, SAMPLE, NEEDS)
 
   expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
-  expect([atNeed().checked, allHitters().checked]).toEqual([true, true])
+  expect([radio(/^At a need \(/).checked, radio(/^All hitters \(/).checked]).toEqual([true, true])
 
+  // The list is the title bar's to choose, so clearing the filters keeps it.
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-  expect([atNeed().checked, allHitters().checked]).toEqual([false, false])
+  expect([radio(/^All \(/).checked, radio(/^All hitters \(/).checked]).toEqual([true, true])
+  expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
+  expect(linkParams(reopened.url())).toEqual({ all: 'true' })
+
+  fireEvent.click(radio(/^Targets \(/))
+
   expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
   expect(linkParams(reopened.url())).toEqual({})
 })
@@ -352,15 +358,13 @@ const CONTRACTED: Snapshot = {
   }),
 }
 
-test('the contract filter lists only the free agents or only the hitters under contract, a link carries it, and Clear filters turns it off', async () => {
+test("Status's Free agents and Under contract list only the free agents or only the hitters under contract, a link carries them, and Clear filters turns them off", async () => {
   const { board, url } = await openBoardAt('/?all=true', CONTRACTED)
-  const contract = screen.getByRole('group', { name: 'Contract' })
-  const choose = (name: string) => fireEvent.click(within(contract).getByRole('radio', { name }))
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
 
-  choose('Free agent')
+  chooseStatus('Free agents (')
   expect(hitters()).toEqual(['Rodolfo Durán'])
-  choose('Under contract')
+  chooseStatus('Under contract')
   expect(hitters()).toEqual(['Wilyer Abreu'])
   expect(linkParams(url())).toEqual({ all: 'true', contract: 'under-contract' })
 
@@ -369,13 +373,12 @@ test('the contract filter lists only the free agents or only the hitters under c
   const reopened = await openBoardAt(link, CONTRACTED)
 
   expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
-  const reopenedContract = screen.getByRole('group', { name: 'Contract' })
-  expect(within(reopenedContract).getByRole<HTMLInputElement>('radio', { name: 'Under contract' }).checked).toBe(true)
+  expect(statusChosen()).toBe('Under contract (1)')
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-  expect(within(reopenedContract).getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
-  expect(linkParams(reopened.url())).toEqual({})
+  expect(statusChosen()).toBe('Any (3)')
+  expect(linkParams(reopened.url())).toEqual({ all: 'true' })
 })
 
 // A trade report with two cited articles, for testing the board filter, row badge and player card.
@@ -404,53 +407,44 @@ const MARKET_SNAPSHOT: Snapshot = {
   ],
 }
 
-test('the Free agents & in trade talks filter narrows to free agents and targets in trade talks, composes with Contract and other filters, reproduces from a link, and resets via Clear filters', async () => {
+test("Status's Free agents & in trade talks narrows to free agents and targets in trade talks, In trade talks to the hitters under contract among them, a link reproduces each, and Clear filters resets it", async () => {
   const { board, url } = await openBoardAt('/?all=true', MARKET_SNAPSHOT)
-  const market = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Free agents & in trade talks' })
-  const contract = () => screen.getByRole('group', { name: 'Contract' })
-  const chooseContract = (name: string) => fireEvent.click(within(contract()).getByRole('radio', { name }))
   const hitters = () => rowsOf(board).map((row) => row.Hitter)
 
-  expect(market().checked).toBe(false)
+  expect(statusChosen()).toBe('Any (4)')
   expect(hitters()).toEqual(['CJ Abrams', 'Quiet Star', 'Wilyer Abreu', 'Rodolfo Durán'])
 
-  // Alone: matches free agent (Durán) + hitter with trade report (Abreu), excludes Quiet Star and Abrams.
-  fireEvent.click(market())
+  // Matches the free agent (Durán) and the hitter with a trade report (Abreu), not Quiet Star or Abrams.
+  chooseStatus('Free agents & in trade talks')
   expect(hitters()).toEqual(['Wilyer Abreu', 'Rodolfo Durán'])
   expect(linkParams(url())).toEqual({ all: 'true', market: 'true' })
-  expect(positionOptions()).toEqual([
-    'All (2)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (0)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  // Position offers only the positions with hitters left (#181).
+  expect(positionOptions()).toEqual(['All (2)', 'C (1)', 'RF (1)'])
 
-  // Composed with Contract: Under contract → only targets in trade talks.
-  chooseContract('Under contract')
+  // In trade talks: under contract and in the market, as links have written it.
+  chooseStatus('In trade talks')
   expect(hitters()).toEqual(['Wilyer Abreu'])
   expect(linkParams(url())).toEqual({ all: 'true', market: 'true', contract: 'under-contract' })
 
-  // Composed with Contract: Free agent → only free agents.
-  chooseContract('Free agent')
+  chooseStatus('Free agents (')
   expect(hitters()).toEqual(['Rodolfo Durán'])
-  expect(linkParams(url())).toEqual({ all: 'true', market: 'true', contract: 'free-agent' })
+  expect(linkParams(url())).toEqual({ all: 'true', contract: 'free-agent' })
 
-  // Switch back to Under contract and reopen from the copied link.
-  chooseContract('Under contract')
+  chooseStatus('In trade talks')
   const link = url()
   cleanup()
   const reopened = await openBoardAt(link, MARKET_SNAPSHOT)
   expect(rowsOf(reopened.board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu'])
-  expect(market().checked).toBe(true)
-  expect(within(contract()).getByRole<HTMLInputElement>('radio', { name: 'Under contract' }).checked).toBe(true)
+  expect(statusChosen()).toBe('In trade talks (1)')
 
-  // Clear filters resets both market and contract.
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-  expect(market().checked).toBe(false)
-  expect(within(contract()).getByRole<HTMLInputElement>('radio', { name: 'Any' }).checked).toBe(true)
-  expect(linkParams(reopened.url())).toEqual({})
+  expect(statusChosen()).toBe('Any (4)')
+  expect(linkParams(reopened.url())).toEqual({ all: 'true' })
 
-  // Invalid market value in a link falls back to off with a notice.
+  // An invalid market value in a link falls back to off with a notice.
   cleanup()
   await openBoardAt('/?market=nope', MARKET_SNAPSHOT)
-  expect(market().checked).toBe(false)
+  expect(statusChosen()).toBe('Any (4)')
   expect(screen.getByRole('alert').textContent).toBe(
     "This link had values the board can't use, so it's ignored them: market=nope.",
   )
@@ -598,7 +592,7 @@ test('the board sorts by surplus value or by break-even salary, highest first, t
   sortBy(SURPLUS_VALUE)
 
   expect(hitters()).toEqual(['Wilyer Abreu', 'Paid Hitter', 'CJ Abrams', 'Rodolfo Durán', 'Low Bid'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 hitters, sorted by surplus value, highest first.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 targets, sorted by surplus value, highest first.')
   sortBy(SURPLUS_VALUE)
   expect(hitters()).toEqual(['Paid Hitter', 'Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán', 'Low Bid'])
 
@@ -606,7 +600,7 @@ test('the board sorts by surplus value or by break-even salary, highest first, t
 
   expect(hitters()).toEqual(['Rodolfo Durán', 'Low Bid', 'CJ Abrams', 'Wilyer Abreu', 'Paid Hitter'])
   expect(screen.getByRole('status').textContent).toBe(
-    'Showing 5 of 5 hitters, sorted by break-even salary over 3 years, highest first.',
+    'Showing 5 of 5 targets, sorted by break-even salary over 3 years, highest first.',
   )
   sortBy(BREAK_EVEN)
   expect(hitters()).toEqual(['Low Bid', 'Rodolfo Durán', 'CJ Abrams', 'Wilyer Abreu', 'Paid Hitter'])
@@ -716,7 +710,7 @@ test('switching seasons keeps the order, even by a column the other season lacks
   expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['Rodolfo Durán', 'Wilyer Abreu', 'CJ Abrams'])
   expect(sortedColumns(season)).toEqual([])
   expect(screen.getByRole('status').textContent)
-    .toBe('Showing 3 of 3 hitters, sorted by Age in the 2027 projection, highest first.')
+    .toBe('Showing 3 of 3 targets, sorted by Age in the 2027 projection, highest first.')
 })
 
 test("switching seasons doesn't re-sort by the other season's line of the same stat", async () => {
@@ -730,7 +724,7 @@ test("switching seasons doesn't re-sort by the other season's line of the same s
   expect(rowsOf(season).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Wilyer Abreu', 'Rodolfo Durán'])
   expect(sortedColumns(season)).toEqual([])
   expect(screen.getByRole('status').textContent)
-    .toBe('Showing 3 of 3 hitters, sorted by PA in the 2027 projection, highest first.')
+    .toBe('Showing 3 of 3 targets, sorted by PA in the 2027 projection, highest first.')
 })
 
 test('a reliability below 0.70 is badged as low', async () => {
@@ -771,12 +765,12 @@ test('the board sorts by name, A to Z, then Z to A', async () => {
   // As the names are written, first name first.
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['CJ Abrams', 'Rodolfo Durán', 'Wilyer Abreu'])
   expect(hitter.getAttribute('aria-sort')).toBe('ascending')
-  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by name, A to Z.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 targets, sorted by name, A to Z.')
 
   fireEvent.click(within(hitter).getByRole('button'))
 
   expect(rowsOf(board).map((row) => row.Hitter)).toEqual(['Wilyer Abreu', 'Rodolfo Durán', 'CJ Abrams'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 hitters, sorted by name, Z to A.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 3 of 3 targets, sorted by name, Z to A.')
 })
 
 test("a hitter with a contract shows their team as of the lockout, a free agent says so, and anyone else shows their 2026 team", async () => {
@@ -824,13 +818,13 @@ test('the board sorts by team as it shows it, A to Z, then free agents, then hit
   expect(rowsOf(board).map((row) => row.Hitter))
     .toEqual(['Ty Tiger', 'Wilyer Abreu', 'CJ Abrams', 'Rodolfo Durán', 'Unlisted Hitter'])
   expect(team.getAttribute('aria-sort')).toBe('ascending')
-  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 hitters, sorted by team, A to Z.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 targets, sorted by team, A to Z.')
 
   fireEvent.click(within(team).getByRole('button'))
 
   expect(rowsOf(board).map((row) => row.Hitter))
     .toEqual(['Unlisted Hitter', 'Rodolfo Durán', 'CJ Abrams', 'Wilyer Abreu', 'Ty Tiger'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 hitters, sorted by team, Z to A.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 5 of 5 targets, sorted by team, Z to A.')
 })
 
 test('the board sorts by position in scorebook order, best Projected WAR (approx.) first at each', async () => {
@@ -845,13 +839,13 @@ test('the board sorts by position in scorebook order, best Projected WAR (approx
   // Catcher, shortstop and right field are 2, 6 and 9 in the scorebook.
   expect(rowsOf(board).map((row) => row.Hitter))
     .toEqual(['Rodolfo Durán', 'CJ Abrams', 'Second Shortstop', 'Wilyer Abreu'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by position, C to DH.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 targets, sorted by position, C to DH.')
 
   fireEvent.click(within(position).getByRole('button'))
 
   expect(rowsOf(board).map((row) => row.Hitter))
     .toEqual(['Wilyer Abreu', 'CJ Abrams', 'Second Shortstop', 'Rodolfo Durán'])
-  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 hitters, sorted by position, DH to C.')
+  expect(screen.getByRole('status').textContent).toBe('Showing 4 of 4 targets, sorted by position, DH to C.')
 })
 
 test('the board sorts by projected wOBA, highest first', async () => {
@@ -1589,26 +1583,21 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
   expect(hittersInTabOrder(board)).toEqual(['Rodolfo Durán'])
 })
 
-// The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters,
-// right after the filters, takes the keyboard past them.
-test('Tab moves from the top of the page through the figures, the assumptions summary, the filters in their new order and Skip to hitters', async () => {
+// The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters, at
+// the end of the board's title bar, takes the keyboard past them.
+test("Tab moves from the top of the page through the figures, the assumptions summary, the six filters, the board's title bar and Skip to hitters", async () => {
   await openBoard(SAMPLE)
-  const focusLabel = () => {
-    const active = document.activeElement as HTMLInputElement | null
-    return active?.labels?.[0]?.textContent?.trim() ?? active?.textContent?.trim()
-  }
   const boardNav = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Board' })
   boardNav.focus()
 
-  const visited = [focusLabel()]
-  for (let i = 0; i < 20; i++) {
+  const visited = [focusedControl()]
+  for (let i = 0; i < 17; i++) {
     tab()
-    visited.push(focusLabel())
+    visited.push(focusedControl())
   }
 
-  // With no filter set, Clear filters is disabled and skipped; All hitters is the last filter
-  // before Skip to hitters, followed by the season shown, Compare the shortlist and the first
-  // board column header.
+  // With no filter set, Clear filters isn't there (#181). The title bar's list, Compare the
+  // shortlist and the season shown come before Skip to hitters and the first column header.
   expect(visited).toEqual([
     'Board',
     'Methodology',
@@ -1618,45 +1607,45 @@ test('Tab moves from the top of the page through the figures, the assumptions su
     'Assumptions',
     'Search by name',
     'All (3)',
-    'Any',
+    'Status',
+    'Fits payroll room ($42.5M)',
     'Minimum age in 2027',
     'Maximum age in 2027',
     'Minimum 2026 PA',
-    'At a positional need',
-    'Fits payroll room ($42.5M)',
-    'Free agents & in trade talks',
-    'Shortlist only (0 pinned)',
-    'All hitters',
-    'Skip to hitters',
-    '2027 projection',
+    'Targets (3)',
     'Compare the shortlist',
+    '2027 projection',
+    'Skip to hitters',
     'Hitter',
   ])
 })
 
-test('with no filter set, Tab from All hitters and then Enter skip to the hitter on the player card', async () => {
+test('with no filter set, Tab from the last filter crosses the title bar, and Skip to hitters then Enter reach the hitter on the player card', async () => {
   const board = await openBoard(SAMPLE)
-  // Clear filters is off, so All hitters is the last filter Tab reaches.
-  screen.getByRole('checkbox', { name: 'All hitters' }).focus()
+  screen.getByRole('spinbutton', { name: 'Minimum 2026 PA' }).focus()
 
-  tab()
-  expect(focusedName()).toBe('Skip to hitters')
+  const visited = [1, 2, 3, 4].map(() => {
+    tab()
+    return focusedControl()
+  })
+  expect(visited).toEqual(['Targets (3)', 'Compare the shortlist', '2027 projection', 'Skip to hitters'])
   follow()
 
   expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'CJ Abrams' }))
 })
 
-test('with a filter set, Tab from All hitters goes through Clear filters and Skip to hitters to the hitter on the player card', async () => {
+test('with a filter set, Tab from the last filter goes through Clear filters and the title bar to Skip to hitters, and on to the hitter on the player card', async () => {
   const board = await openBoard(SAMPLE)
   // Durán had 91 PA in 2026, so this leaves Abrams and Abreu. Abreu is chosen, not top.
   enter('Minimum 2026 PA', '250')
   fireEvent.click(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
-  screen.getByRole('checkbox', { name: 'All hitters' }).focus()
+  screen.getByRole('spinbutton', { name: 'Minimum 2026 PA' }).focus()
 
-  tab()
-  expect(focusedName()).toBe('Clear filters')
-  tab()
-  expect(focusedName()).toBe('Skip to hitters')
+  const visited = [1, 2, 3, 4, 5].map(() => {
+    tab()
+    return focusedControl()
+  })
+  expect(visited).toEqual(['Clear filters', 'Targets (3)', 'Compare the shortlist', '2027 projection', 'Skip to hitters'])
   follow()
 
   expect(document.activeElement).toBe(within(board).getByRole('button', { name: 'Wilyer Abreu' }))
@@ -1879,38 +1868,28 @@ test('choosing a position shows only the hitters who play it', async () => {
 test('each position says how many hitters the other filters leave there', async () => {
   await openBoard(SAMPLE)
 
-  // In scorebook order, catcher to DH.
-  expect(positionOptions()).toEqual([
-    'All (3)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  // In scorebook order, catcher to DH, only the positions with hitters (#181).
+  expect(positionOptions()).toEqual(['All (3)', 'C (1)', 'SS (1)', 'RF (1)'])
 
   // Choosing a position leaves the counts as they are: each is what choosing it would show.
   choosePosition('SS')
 
-  expect(positionOptions()).toEqual([
-    'All (3)', 'C (1)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  expect(positionOptions()).toEqual(['All (3)', 'C (1)', 'SS (1)', 'RF (1)'])
 
   search('abr')
 
-  expect(positionOptions()).toEqual([
-    'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  expect(positionOptions()).toEqual(['All (2)', 'SS (1)', 'RF (1)'])
 
   // Durán, the catcher, is 29 in 2027, and had 91 PA in 2026.
   search('')
   enter('Maximum age in 2027', '28')
 
-  expect(positionOptions()).toEqual([
-    'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  expect(positionOptions()).toEqual(['All (2)', 'SS (1)', 'RF (1)'])
 
   enter('Maximum age in 2027', '')
   enter('Minimum 2026 PA', '100')
 
-  expect(positionOptions()).toEqual([
-    'All (2)', 'C (0)', '1B (0)', '2B (0)', '3B (0)', 'SS (1)', 'LF (0)', 'CF (0)', 'RF (1)', 'DH (0)',
-  ])
+  expect(positionOptions()).toEqual(['All (2)', 'SS (1)', 'RF (1)'])
 })
 
 test('the age filter keeps the hitters whose 2027 age is in its range', async () => {
@@ -1991,12 +1970,12 @@ test('the board says how many of the hitters it shows, and how they are sorted',
   await openBoard(SAMPLE)
 
   expect(screen.getByRole('status').textContent)
-    .toBe('Showing 3 of 3 hitters, sorted by 2027 Projected WAR (approx.), highest first.')
+    .toBe('Showing 3 of 3 targets, sorted by 2027 Projected WAR (approx.), highest first.')
 
   choosePosition('SS')
 
   expect(screen.getByRole('status').textContent)
-    .toBe('Showing 1 of 3 hitters, sorted by 2027 Projected WAR (approx.), highest first.')
+    .toBe('Showing 1 of 3 targets, filtered to: SS, sorted by 2027 Projected WAR (approx.), highest first.')
 })
 
 test('when no hitter matches, the board says so and no one is on the player card', async () => {
@@ -2076,7 +2055,7 @@ test("a link's values the board can't use fall back to the defaults, with a noti
   expect(boardView()).toMatchObject({
     hitters: ['CJ Abrams', 'Wilyer Abreu'],
     caption: 'Hitters, 2027 projection',
-    sort: 'Showing 2 of 3 hitters, sorted by 2027 Projected WAR (approx.), highest first.',
+    sort: 'Showing 2 of 3 targets, filtered to: at least 250 PA in 2026; names matching "abr", sorted by 2027 Projected WAR (approx.), highest first.',
     position: 'All (2)',
     minAge: '',
     maxAge: '',
@@ -2286,6 +2265,17 @@ function choosePosition(position: string) {
   fireEvent.click(within(toolbar).getByRole('radio', { name: new RegExp(`^${position} \\(`) }))
 }
 
+/** Chooses the Status choice whose text starts with `label`. */
+function chooseStatus(label: string) {
+  const box = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' })
+  fireEvent.change(box, { target: { value: [...box.options].find((option) => option.text.startsWith(label))!.value } })
+}
+
+/** The Status choice chosen, as it reads. */
+function statusChosen() {
+  return screen.getByRole<HTMLSelectElement>('combobox', { name: 'Status' }).selectedOptions[0]?.text
+}
+
 /** The options on the board's position toolbar, by the label each reads as. */
 function positionOptions() {
   return within(screen.getByRole('group', { name: 'Position' }))
@@ -2312,6 +2302,15 @@ function follow() {
 /** The name on whatever has focus. */
 function focusedName() {
   return document.activeElement?.textContent
+}
+
+/** What the focused control is named, roughly as assistive technology names it: its aria-label,
+ * or its label's text without the control's own, or its text. */
+function focusedControl() {
+  const control = document.activeElement as HTMLInputElement | null
+  const label = control?.labels?.[0]
+  const name = control?.getAttribute('aria-label') ?? (label ? label.textContent!.replace(control!.textContent ?? '', '') : control?.textContent)
+  return name?.trim()
 }
 
 /** The text of `root` as assistive technology hears it, skipping `aria-hidden="true"` nodes. */
