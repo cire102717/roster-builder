@@ -209,6 +209,13 @@ if [[ ! -d "$DOWNLOADS" ]]; then
   warn "There's no folder at $DOWNLOADS. Set SAVANT_DOWNLOADS to where your browser saves files."
   exit 1
 fi
+# macOS can block a terminal app from reading Downloads. find would then see no files,
+# as if nothing had been downloaded.
+if ! ls "$DOWNLOADS" >/dev/null 2>&1; then
+  warn "This terminal isn't allowed to read $DOWNLOADS, so it can't see your downloads."
+  note "On a Mac, turn on Downloads Folder for this app in System Settings, Privacy & Security, Files & Folders. Then quit and reopen the app."
+  exit 1
+fi
 mkdir -p "$SAVANT_DIR"
 
 # A file touched as each download starts. A CSV that arrives after it is the new download.
