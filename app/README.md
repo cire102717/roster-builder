@@ -172,6 +172,7 @@ pnpm test
 - `tests/design-tokens.test.ts` checks the contrast of every color in use for every committed club and the fake one, that the source paints with no color that isn't checked, that `styles.css` lists every token, type role, self-hosted `@font-face` rule and tabular numerals on tables, that the font files ship beside `OFL.txt` in `public/fonts/`, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide for the fake club. It renders every committed club too where a club's colors show, in its club tokens, and where they mustn't, in the data palette and percentile scale.
 - `tests/generated-types.test.ts` fails if the committed snapshot, club profile or pool types differ from what their committed schemas generate.
+- `tests/access-gate.test.ts` tests `middleware.ts` directly (ADR-0012): pass-through when `ACCESS_PASSPHRASE` is unset, `/robots.txt` open without credentials and excluded from the matcher, `401` (`Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`) on HTML routes and direct `/assets/*.js` requests with no credentials or a wrong passphrase, `x-access-passphrase` header authentication, signed `rb_access` cookies (valid, tampered, expired, and invalidated after passphrase rotation), `?invite=` cookie setting and `302` redirect stripping `invite` while preserving board parameters (and no cookie on a wrong invite), and `POST /_access` form submission with open-redirect protection.
 
 ## Bundle scan
 
@@ -201,9 +202,9 @@ CI's scan covers what CI builds, but Vercel builds the site again with its own e
 
 `smoke/bundle.spec.ts` visits every page in `PAGES` and collects what the deployment serves: each page, whose inline scripts carry the data the server sends, and every same-origin script and stylesheet the page loads. It fetches them through the deployment fixture, so private previews work, and it fails if it misses the page or anything the page names. The Smoke workflow then runs `scripts/scan-bundle.sh` over the collection, in the gitleaks image CI pins, canary included. Any finding fails the club's smoke check. The test saves each file as the pages load, and the scan runs even if a smoke test failed, so a failure can't keep what was collected from being scanned.
 
-The scan runs without the bypass secret. If the deployment serves a file with the secret in its body or its path, the test leaves that file out of the scan and fails.
+The scan runs without the deployment secrets. If the deployment serves a file with either secret in its body or its path, the test leaves that file out of the scan and fails.
 
-Only what the pages load is collected. Code split off to load later, such as with React's `lazy`, is only scanned if one of the pages loads it, so never give a secret a `VITE_` name in Vercel. To scan a deployment yourself, with Docker running, from this directory (add the bypass secret for a preview, as in [Smoke tests](#smoke-tests)):
+Only what the pages load is collected. Code split off to load later, such as with React's `lazy`, is only scanned if one of the pages loads it, so never give a secret a `VITE_` name in Vercel. To scan a deployment yourself, with Docker running, from this directory (add the bypass secret and access passphrase as in [Smoke tests](#smoke-tests)):
 
 ```
 BASE_URL=https://<deployment-url> pnpm smoke smoke/bundle.spec.ts
@@ -238,9 +239,43 @@ bash scripts/guard-club.sh builds/WSH
 
 ## Deployment
 
-The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Previews are private (they need a Vercel login), and the production domain is public. Each club's site is a Vercel project of its own, and `vercel-projects.json` lists each project with its club. Every project deploys every commit, so a PR gets a preview of each club's site. To connect a club's site, run `scripts/connect-vercel.sh <club>` from the repo root, with the club's abbreviation, such as `WSH`. It refuses a club with no club profile. It walks you through the Vercel dashboard, sets `CLUB` to the club's abbreviation on its project for production and preview, and stores the project's bypass secret for the smoke tests.
+The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Previews require a Vercel login (Deployment Protection), and both previews and production sit behind the access gate (see [Access gate](#access-gate)). Each club's site is a Vercel project of its own, and `vercel-projects.json` lists each project with its club. Every project deploys every commit, so a PR gets a preview of each club's site. To connect a club's site, run `scripts/connect-vercel.sh <club>` from the repo root, with the club's abbreviation, such as `WSH`. It refuses a club with no club profile. It walks you through the Vercel dashboard, sets `CLUB` and `ACCESS_PASSPHRASE` on its project for production and preview, turns on the Vercel Firewall rate-limiting rule, and stores the project's bypass secret and access passphrase for the smoke tests.
 
-Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself.
+Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself. `public/robots.txt` disallows all crawlers (`Disallow: /`).
+
+### Access gate
+
+Each deployment sits behind a light access gate in Vercel Routing Middleware (`middleware.ts`, ADR-0012), covering every path except `/robots.txt` and running before Vercel serves static files (including `/assets/*.js`). It is a barrier against casual visits, spam, and indexing—not confidentiality, because this repository is public. When `ACCESS_PASSPHRASE` is unset (such as in local development and unit tests), the gate passes every request through.
+
+A request passes the gate with any of:
+
+- A signed `rb_access` cookie (`Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`).
+- A one-click invite link (`?invite=<passphrase>`), which sets the signed cookie and returns a `302` redirect stripping `invite` while keeping the board's other query parameters.
+- Submitting the passphrase at the `401` prompt (`POST /_access`).
+- An `x-access-passphrase` request header (used by the smoke tests).
+
+All passphrase and cookie checks use constant-time comparison. Unauthenticated requests receive a minimal `401 Unauthorized` club-framed prompt (whose club name and colors come only from `.tanstack/club-frame.json`, written at build time for `CLUB` alone) with `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`.
+
+**Setting the passphrase** (also walked through by `scripts/connect-vercel.sh <CLUB>`):
+
+1. Generate a 128-bit random URL-safe passphrase:
+   ```
+   openssl rand -base64 16 | tr '+/' '-_' | tr -d '='
+   ```
+2. In the club's Vercel project, open **Settings → Environment Variables** and add `ACCESS_PASSPHRASE` for both **Production** and **Preview**, marked **Sensitive**.
+3. Store the same value as the GitHub Actions repository secret `ACCESS_PASSPHRASE_<CLUB>` (for example, `ACCESS_PASSPHRASE_WSH`), never in git, an issue, a PR, or a log:
+   ```
+   read -rs ACCESS_PASSPHRASE && printf '%s' "$ACCESS_PASSPHRASE" | gh secret set ACCESS_PASSPHRASE_WSH && unset ACCESS_PASSPHRASE
+   ```
+4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge targeting `/_access` (Hobby allows one Fixed Window rule; for example, 20 requests per 60 seconds per IP → Deny 429). Scope it to `/_access` rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
+
+**Changing (rotating) the passphrase:**
+
+1. Generate a new 128-bit random URL-safe passphrase and replace `ACCESS_PASSPHRASE` in the club's Vercel project for both **Production** and **Preview**.
+2. Update `ACCESS_PASSPHRASE_<CLUB>` in GitHub Actions secrets with the new value.
+3. Trigger a new deployment (or redeploy the latest production build in Vercel). Because the `rb_access` cookie's signing key is derived from `ACCESS_PASSPHRASE`, rotating it immediately invalidates every prior cookie and old `?invite=` link on the new deploy, with no session store.
+
+To share a view of the board with someone, append `?invite=<passphrase>` (or `&invite=<passphrase>` if the URL already has query parameters) to any board or comparison link. Never paste a passphrase or invite link into a GitHub issue, PR, commit, or log.
 
 ### Vercel's daily limit
 
@@ -266,7 +301,7 @@ gh api 'repos/{owner}/{repo}/deployments?per_page=100' --jq '[.[] | select(.crea
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers. They check twelve things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers and runs the Routing Middleware access gate. They check thirteen things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page loads Public Sans from the deployment's own origin without requesting a font from another origin, renders the board's title, board cells, player card and comparison in it, sets tabular figures in every numeric column on screen and printed, and ships `OFL.txt` beside the font files (`smoke/fonts.spec.ts`).
@@ -276,6 +311,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - On a 1280×800 laptop, scrolled down to the hitters, a pin by mouse or by keyboard, a sort and a list tab leave the page where it is, with the focused pin still on screen, and Compare the shortlist opens the comparison at the top.
 - On a 360px and a 390px phone, no page in `PAGES` is wider than the screen. On the board, the needs guide scrolls sideways within its own box: its free agents and targets keep a 15rem column, its caption fits the box, and scrolled all the way across, its position column is still at the box's left edge; with All hitters, every filter and the board's title bar fit the screen, and each position button is at least 32px tall. On the methodology page, both the worked example (Salary at least 9rem) and Default assumptions (Source at least 14rem, Why at least 20rem, both left-aligned) scroll within their own boxes with their first column held and captions fitting their boxes; at 390px the worked example's box is a focusable Tab stop that arrow keys scroll, while Default assumptions is not. At 1280×800 and 1440×900, neither methodology table scrolls, the worked example's box isn't a Tab stop, and prose stays left-aligned.
 - Every page serves the security headers.
+- The access gate (`smoke/access-gate.spec.ts`) lets `/robots.txt` open without access (`Disallow: /`, with the security headers), returns `401` (club-framed prompt on HTML, `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`) for `/` and a direct `/assets/*.js` request without credentials, returns `200` for both with `x-access-passphrase`, sets the signed `rb_access` cookie and `302`-redirects stripping `invite` while preserving board parameters on `?invite=`, rejects a wrong invite with `401` and no cookie, and verifies `POST /_access`.
 - What the deployment ships has no credentials in a format gitleaks recognises (see [Credentials in each deployment](#credentials-in-each-deployment)).
 - A preview turns away visitors who don't have a Vercel login.
 - Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page, the Data & Sources page, the design page, and the comparison, empty and with four hitters. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, and moving through the column headers, either way and however far the board is scrolled sideways, never hides the focused one under the pinned Hitter column. Both hold with the page's own text spacing and with the wider spacing WCAG 1.4.12 lets a reader set. A click on a header half under the Hitter column still sorts by it. The board's Skip to hitters link, at the end of the board's title bar, shows only while it has focus, and Enter on it moves focus to the hitter on the player card without changing the board's link. The design page shows every color pair in use, so axe measures each one as the browser renders it.
@@ -285,15 +321,16 @@ In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a de
 
 The workflow's first job, Find the deployment's club, works out which club the deployment is for. It's a job of its own because a job's name can use an earlier job's results but not its own steps'. Vercel names each deployment's URL by the repo, a hash and the account's scope, such as `https://roster-builder-1h6ag2911-cire102717.vercel.app`, whichever project it's from, so the URL only shows the deployment is in the account. The project is in the environment Vercel reports, after an en dash, such as `Preview – roster-builder-det` or `Production – roster-builder`. Vercel adds it only while more than one project deploys the repo, so with a single project the lookup would find no club, and the Nationals' required check would never pass. `scripts/deployment-club.sh` finds the project in `vercel-projects.json`, and the workflow passes its club to the tests as `CLUB`. A deployment from a project the list doesn't have fails its smoke check, named Smoke tests (no club), and the smoke tests don't run. `scripts/deployment-club.test.sh` tests the lookup, and CI's Workflow audit job runs it.
 
-To reach private previews, requests to the deployment carry Vercel's automation bypass secret. Each club's project has its own, stored only as the Actions secret `VERCEL_AUTOMATION_BYPASS_SECRET_<club>`, such as `VERCEL_AUTOMATION_BYPASS_SECRET_WSH`. The smoke step names each club's secret in turn, because picking one with `secrets[...]` would give the runner every secret in the repo, so a new club needs a line there. If the club has no secret, the check fails. The workflow sends the secret only to `vercel.app` URLs. Requests to any other origin go without it, including where a redirect leads. The runner records no traces, videos or reports, so no copy of the secret is kept.
+To reach private previews and pass the access gate, requests to the deployment carry Vercel's automation bypass secret (`x-vercel-protection-bypass`) and the club's access passphrase (`x-access-passphrase`). Each club's project has its own pair, stored only as the Actions secrets `VERCEL_AUTOMATION_BYPASS_SECRET_<club>` and `ACCESS_PASSPHRASE_<club>`, such as `VERCEL_AUTOMATION_BYPASS_SECRET_WSH` and `ACCESS_PASSPHRASE_WSH`. The smoke step names each club's secrets in turn, because picking one with `secrets[...]` would give the runner every secret in the repo, so a new club needs a line for each there. If the club is missing either secret, the check fails. The workflow sends the secrets only to `vercel.app` URLs. Requests to any other origin go without them, including where a redirect leads. The runner records no traces, videos or reports, so no copy of either secret is kept.
 
-The workflow runs the code of the deployed commit, with the secret. Vercel's Git Fork Protection keeps a fork's pull request from deploying until you approve it. Before you approve one, review its workflow, Playwright config and lockfile changes as well as its app code.
+The workflow runs the code of the deployed commit, with the secrets. Vercel's Git Fork Protection keeps a fork's pull request from deploying until you approve it. Before you approve one, review its workflow, Playwright config and lockfile changes as well as its app code.
 
-To run them yourself, install the browser once (`pnpm exec playwright install chromium`). Then read the secret without echoing it, so it stays out of your shell history and off disk, and point the tests at a deployment and the club it's for:
+To run them yourself, install the browser once (`pnpm exec playwright install chromium`). Then read both secrets without echoing them, so they stay out of your shell history and off disk, and point the tests at a deployment and the club it's for:
 
 ```
 read -rs VERCEL_AUTOMATION_BYPASS_SECRET && export VERCEL_AUTOMATION_BYPASS_SECRET
+read -rs ACCESS_PASSPHRASE && export ACCESS_PASSPHRASE
 BASE_URL=https://<deployment-url> CLUB=WSH DEPLOYMENT_ENVIRONMENT=Preview pnpm smoke
 ```
 
-The secret is in the club's project's Deployment Protection settings in Vercel. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT`; the privacy test then skips.
+The bypass secret is in the club's project's Deployment Protection settings in Vercel, and `ACCESS_PASSPHRASE` is in its Environment Variables. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT` (and `VERCEL_AUTOMATION_BYPASS_SECRET`); the preview privacy test then skips.

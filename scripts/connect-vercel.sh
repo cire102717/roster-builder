@@ -186,13 +186,13 @@ finish() {
 # usage: scripts/connect-vercel.sh <club abbreviation>, e.g. WSH
 #
 # Each club has its own Vercel project, listed in app/vercel-projects.json. The
-# wizard sets CLUB on the club's project, and produces one value: the project's
-# Protection Bypass for Automation secret, stored only as the GitHub Actions
-# secret VERCEL_AUTOMATION_BYPASS_SECRET_<abbreviation>, which
-# .github/workflows/smoke.yml reads. Nothing is written to disk.
+# wizard sets CLUB and ACCESS_PASSPHRASE on the club's project, turns on the
+# Vercel Firewall rate-limiting rule, and stores two GitHub Actions secrets:
+# VERCEL_AUTOMATION_BYPASS_SECRET_<abbreviation> and ACCESS_PASSPHRASE_<abbreviation>,
+# which .github/workflows/smoke.yml reads. Nothing is written to disk.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=7
+TOTAL_STAGES=8
 
 # Nothing is saved on this machine, so there are no earlier values to offer.
 ENV_FILE=/dev/null
@@ -220,6 +220,7 @@ if [[ -z "$CLUB_NAME" ]]; then
   exit 1
 fi
 SECRET_NAME="VERCEL_AUTOMATION_BYPASS_SECRET_$CLUB"
+PASSPHRASE_SECRET_NAME="ACCESS_PASSPHRASE_$CLUB"
 # The club's Vercel project, if it has one yet.
 PROJECT=$(jq -r --arg club "$CLUB" '.projects[] | select(.club == $club) | .project' app/vercel-projects.json)
 
@@ -265,8 +266,8 @@ else
   fi
   step "Root Directory: choose Edit, then select app."
   step "Leave the framework and build settings as Vercel set them."
-  note "Nitro writes Vercel's build output itself. The one environment variable the app"
-  note "needs is set in a later stage."
+  note "Nitro writes Vercel's build output itself. The environment variables the app"
+  note "needs (CLUB and ACCESS_PASSPHRASE) are set in later stages."
   step "Choose Deploy."
   warn "This first deploy builds before the club is set, so it may fail. That's expected:"
   warn "the deploys after the club is set are the ones that count."
@@ -293,9 +294,26 @@ pause "Press Enter once CLUB is $CLUB for Production and Preview."
 stage "Keep previews private"
 step "In the project, open Settings, then Deployment Protection."
 step "Under Vercel Authentication, make sure it's enabled with Standard Protection."
-note "Standard Protection puts every preview behind a Vercel login and leaves the"
-note "production domain public."
+note "Standard Protection puts every preview behind a Vercel login, but not the"
+note "production domain, which only the access gate covers."
 pause "Press Enter once Vercel Authentication shows as enabled."
+
+prompt_and_store_secret() {
+  local secret_name="$1" prompt="$2" retry_prompt="$3" empty_msg="$4"
+  local secret_value="" attempts=1
+  ask_secret secret_value "$prompt"
+  while [[ -z "$secret_value" ]]; do
+    if (( attempts >= 3 )); then
+      warn "$empty_msg"
+      exit 1
+    fi
+    warn "Nothing was pasted."
+    ask_secret secret_value "$retry_prompt"
+    attempts=$((attempts + 1))
+  done
+  set_secret "$secret_name" "$secret_value"
+  unset secret_value
+}
 
 stage "Create the bypass secret for the smoke tests"
 say "The smoke tests reach private previews with Vercel's automation bypass secret."
@@ -304,44 +322,69 @@ say "$SECRET_NAME, never in the repo or on disk."
 step "On the same Deployment Protection page, find Protection Bypass for Automation."
 step "If the project has a secret already, copy its value. Otherwise add one (leave"
 step "the optional note empty), then copy its value."
-ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
-attempts=1
-while [[ -z "$bypass_secret" ]]; do
-  if (( attempts >= 3 )); then
-    warn "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
-    exit 1
-  fi
-  warn "Nothing was pasted."
-  ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
-  attempts=$((attempts + 1))
-done
-set_secret "$SECRET_NAME" "$bypass_secret"
-unset bypass_secret
+prompt_and_store_secret \
+  "$SECRET_NAME" \
+  "Paste the bypass secret (input is hidden):" \
+  "Paste the bypass secret (input is hidden):" \
+  "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
 pause "Press Enter to continue."
+
+stage "Set the access passphrase and firewall rate limit"
+say "The access gate (app/middleware.ts, ADR-0012) requires a passphrase or invite link"
+say "to open the site. It is a light barrier against casual visits, spam and indexing,"
+say "not confidentiality, because the repository is public."
+step "Generate a 128-bit random URL-safe passphrase in another terminal:"
+note "  openssl rand -base64 16 | tr '+/' '-_' | tr -d '='"
+note "Never commit a passphrase or invite link, or paste one into an issue, PR or log."
+step "In the project, open Settings, then Environment Variables."
+step "Add ACCESS_PASSPHRASE with that value for Production and Preview, mark it"
+step "Sensitive, and save. (If rotating it later, replace it here, update"
+step "$PASSPHRASE_SECRET_NAME, and redeploy to invalidate prior cookies and invite links.)"
+warn "It applies to the next deploy. A site that's already live stays open until you redeploy it."
+prompt_and_store_secret \
+  "$PASSPHRASE_SECRET_NAME" \
+  "Paste the same passphrase to store as GitHub secret $PASSPHRASE_SECRET_NAME (input is hidden):" \
+  "Paste the access passphrase (input is hidden):" \
+  "Nothing was pasted, so no access passphrase was stored. Run the wizard again when you have it."
+say "Next, turn on a Vercel Firewall rate-limiting rule at the edge to curb brute-force"
+say "attempts against the access prompt (Hobby allows one Fixed Window rule)."
+step "In the project, open Firewall, then Configure, and choose + New Rule."
+step "Create a Rate Limit rule (Fixed Window) targeting Request Path equals /_access"
+step "(or POST /_access) — for example, 20 requests per 60 seconds per IP with action"
+step "Deny (429) — and save."
+note "Scope the rule to /_access rather than all paths: the Playwright smoke suite opens"
+note "fresh uncached browser contexts and sends hundreds of asset requests a minute from"
+note "one runner IP, which would trip a low site-wide limit."
+step "Publish the firewall changes."
+pause "Press Enter once ACCESS_PASSPHRASE is saved and the firewall rule is published."
 
 stage "Check the Git settings"
 say "The smoke tests run when Vercel reports a deployment to GitHub, and they run"
-say "with the bypass secret. Two Git settings make that work, and keep it safe."
+say "with the deployment secrets. Two Git settings make that work, and keep them safe."
 step "In the project, open Settings, then Git."
 step "Make sure the deployment_status Events toggle is on. Without it, Vercel"
 step "doesn't report deployments to GitHub, and the smoke tests never run."
 step "Make sure Git Fork Protection is turned on. It stops a fork's pull request"
-step "from deploying until you approve it, which keeps the secret away from code"
+step "from deploying until you approve it, which keeps the secrets away from code"
 step "you haven't read."
 note "Before you approve a fork's deploy, review its workflow, Playwright config and"
 note "lockfile changes too: the smoke run uses the fork's own copies of them."
 pause "Press Enter once both are on."
 
 finish
-# The smoke tests need the project in the list, and its secret named in smoke.yml.
+# The smoke tests need the project in the list, and its secrets named in smoke.yml.
 SMOKE_NAMES_SECRET=$(grep -cwF "secrets.$SECRET_NAME" .github/workflows/smoke.yml || true)
-if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 ]]; then
+SMOKE_NAMES_PASSPHRASE=$(grep -cwF "secrets.$PASSPHRASE_SECRET_NAME" .github/workflows/smoke.yml || true)
+if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 || "$SMOKE_NAMES_PASSPHRASE" == 0 ]]; then
   say "Next: tell the smoke tests about the $CLUB_NAME site."
   if [[ -z "$PROJECT" ]]; then
     step "Add the project to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\" }."
   fi
   if [[ "$SMOKE_NAMES_SECRET" == 0 ]]; then
     step "In .github/workflows/smoke.yml, give $SECRET_NAME a line in the smoke step."
+  fi
+  if [[ "$SMOKE_NAMES_PASSPHRASE" == 0 ]]; then
+    step "In .github/workflows/smoke.yml, give $PASSPHRASE_SECRET_NAME a line in the smoke step."
   fi
   printf '\n'
 fi
