@@ -85,8 +85,9 @@ test("numbers in the board, player card and comparison tables use tabular figure
 
   const boardCell = page.getByRole('table', { name: /^Hitters, / }).locator('tbody td').nth(2)
   const card = page.getByRole('region', { name: 'Player card' })
-  const cardSeasonHeader = card.getByRole('table', { name: /^Projected WAR/ }).locator('tbody th[scope="row"]').first()
-  const cardCell = card.getByRole('table', { name: /^Projected WAR/ }).locator('tbody td').first()
+  const valueTable = card.getByRole('region', { name: 'Value by season' }).getByRole('table')
+  const cardSeasonHeader = valueTable.locator('tbody th[scope="row"]').first()
+  const cardCell = valueTable.locator('tbody td').first()
 
   for (const media of ['screen', 'print'] as const) {
     await page.emulateMedia({ media })

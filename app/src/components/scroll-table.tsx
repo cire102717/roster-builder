@@ -62,7 +62,7 @@ export function ScrollTable({
       tabIndex={focusableRegion ? 0 : undefined}
       role={focusableRegion ? 'region' : undefined}
       aria-labelledby={focusableRegion ? captionId : undefined}
-      className="@container overflow-x-auto print:overflow-visible"
+      className="relative @container overflow-x-auto print:overflow-visible"
     >
       <table
         ref={tableRef}

@@ -144,82 +144,100 @@ test('rendering the comparison from a copied link reproduces its assumptions', a
   expect(row('Break-even salary (4 years)')).toEqual([NO_MEASURE, 'Up to $21.49M a year'])
 })
 
-test("the player card's lead follows the defaults and updates with assumptions changed in the link", async () => {
-  const leadOf = () => {
-    const card = screen.getByRole('region', { name: 'Player card' })
-    return within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
-  }
+test("the player card's lead follows the defaults and updates with assumptions changed in the link, including payroll room and arbitration shares", async () => {
+  const leadOf = () => screen.getByRole('region', { name: 'Player card' }).firstElementChild as HTMLElement
 
-  // At the defaults:
-  // - Gil Guarantee: $8.81M surplus over 2027–28, $30.0M Sourced 2027 salary.
-  // - Tess Control: $13.48M surplus over 2027–28, $13.48M Estimated 2027 salary.
-  // - Fran Agent: Up to $11.78M a year over 3 years, $11.78M Break-even 2027 salary.
-  // - Low Bid: Below the minimum salary over 3 years, $780,000 Break-even 2027 salary.
+  // At the defaults ($11.23M/WAR, 5% inflation & discount, 40/60/80% arb, $780k min, 3-yr FA, $42.5M payroll room):
+  // - Gil Guarantee (3.0 WAR, $30M/yr 2027–28): MV 2×33.69 = $67.38M, Sal 30 + 30/1.05 = $58.57M, SV $8.81M.
+  //   2027 salary $30.0M Sourced fits $42.5M.
+  // - Tess Control (2.0 WAR, team control through 2028, arb2–3): MV 2×22.46 = $44.92M, Sal 0.6×22.46 + 0.8×22.46 = $31.44M, SV $13.48M.
+  //   2027 salary $13.48M Estimated fits $42.5M.
+  // - Fran Agent (1.0 WAR, free agent): MV 3×11.23 = $33.69M, break-even $11.78M/yr, 2027 At break-even fits $42.5M.
+  // - Low Bid (0.0 WAR, free agent): MV $0, Below the minimum salary, 2027 $780,000 Break-even fits $42.5M.
   // - Nate Nocontract: No contract on file.
   renderRoute('/', SAMPLE)
   let board = await boardTable()
-  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$8.81M', '2027 salary': '$30.0M Sourced' })
+  expect(leadOf().textContent).toContain('Guaranteed contract through 2028')
+  expect(leadOf().textContent).toContain('Surplus value, 2027–28, in 2027 dollars')
+  expect(leadOf().textContent).toContain('Market value$67.38M')
+  expect(leadOf().textContent).toContain('Salary Sourced−$58.57M')
+  expect(leadOf().textContent).toContain('Surplus value$8.81M')
+  expect(leadOf().textContent).toContain('Salary:$30.0M Sourced, Fits $42.5M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Tess Control' }))
-  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$13.48M', '2027 salary': '$13.48M Estimated' })
+  expect(leadOf().textContent).toContain('Team control through 2028')
+  expect(leadOf().textContent).toContain('Market value$44.92M')
+  expect(leadOf().textContent).toContain('Salary Estimated−$31.44M')
+  expect(leadOf().textContent).toContain('Estimated: arbitration years 2 and 3 at 60% and 80% of market value.')
+  expect(leadOf().textContent).toContain('Surplus value$13.48M')
+  expect(leadOf().textContent).toContain('Salary:$13.48M Estimated, Fits $42.5M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
-  expect(termsOf(leadOf())).toEqual({
-    'Break-even salary (3 years)': 'Up to $11.78M a year',
-    '2027 salary': '$11.78M Break-even',
-  })
+  expect(leadOf().textContent).toContain('Break-even salary over 3 years, 2027–29')
+  expect(leadOf().textContent).toContain('Market value, in 2027 dollars$33.69M')
+  expect(leadOf().textContent).toContain('Break-even salaryUp to $11.78M a year')
+  expect(leadOf().textContent).toContain('Salary:At break-even Break-even, Fits $42.5M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Low Bid' }))
-  expect(termsOf(leadOf())).toEqual({
-    'Break-even salary (3 years)': 'Below the minimum salary',
-    '2027 salary': '$780,000 Break-even',
-  })
+  expect(leadOf().textContent).toContain('Break-even salaryBelow the minimum salary')
+  expect(leadOf().textContent).toContain('Salary:$780,000 Break-even, Fits $42.5M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Nate Nocontract' }))
-  expect(leadOf().textContent).toBe('No contract on file')
+  expect(leadOf().textContent).toContain('No contract on file')
+  expect(leadOf().textContent).not.toContain('Salary:')
   cleanup()
 
-  // With perWar=20, contractYears=4, and minSalary=900000 in the link:
-  // - Gil Guarantee: 2027 is $60M − $30M = $30M; 2028 is ($63M − $30M) / 1.05 = $31.43M → $61.43M;
-  //   2027 salary stays $30.0M Sourced.
-  // - Tess Control: 2027 is 40% of $40M = $16M, 2028 is 20% of $42M / 1.05 = $8M → $24.0M;
-  //   2027 salary is 60% of $40M = $24.0M Estimated.
-  // - Fran Agent: 4 × $20M / (1 + 1/1.05 + 1/1.05² + 1/1.05³) = $21.49M a year; 2027 salary $21.49M Break-even.
-  // - Low Bid: still below the minimum salary, so payroll fit counts the $900,000 minimum salary.
-  renderRoute('/?perWar=20&contractYears=4&minSalary=900000', SAMPLE)
+  // With perWar=20, contractYears=4, minSalary=900000, arb2=30, arb3=50, payroll=20 in the link:
+  // - Gil Guarantee: MV 2×60 = $120.0M, Sal $58.57M, SV $61.43M; $30.0M is Over $20.0M payroll room.
+  // - Tess Control: MV 2×40 = $80.0M, Sal (0.3 + 0.5)×40 = $32.0M, SV $48.0M;
+  //   rule line updates to 30% and 50%; 2027 salary $12.0M Fits $20.0M payroll room.
+  // - Fran Agent: MV 4×20 = $80.0M, break-even $21.49M/yr → Over $20.0M payroll room.
+  // - Low Bid: still below minimum salary, so payroll fit counts $900,000, Fits $20.0M payroll room.
+  renderRoute('/?perWar=20&contractYears=4&minSalary=900000&arb2=30&arb3=50&payroll=20', SAMPLE)
   board = await boardTable()
-  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$61.43M', '2027 salary': '$30.0M Sourced' })
+  expect(leadOf().textContent).toContain('Market value$120.0M')
+  expect(leadOf().textContent).toContain('Surplus value$61.43M')
+  expect(leadOf().textContent).toContain('Salary:$30.0M Sourced, Over $20.0M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Tess Control' }))
-  expect(termsOf(leadOf())).toEqual({ 'Surplus value (2027–28)': '$24.0M', '2027 salary': '$24.0M Estimated' })
+  expect(leadOf().textContent).toContain('Market value$80.0M')
+  expect(leadOf().textContent).toContain('Salary Estimated−$32.0M')
+  expect(leadOf().textContent).toContain('Estimated: arbitration years 2 and 3 at 30% and 50% of market value.')
+  expect(leadOf().textContent).toContain('Surplus value$48.0M')
+  expect(leadOf().textContent).toContain('Salary:$12.0M Estimated, Fits $20.0M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
-  expect(termsOf(leadOf())).toEqual({
-    'Break-even salary (4 years)': 'Up to $21.49M a year',
-    '2027 salary': '$21.49M Break-even',
-  })
+  expect(leadOf().textContent).toContain('Break-even salary over 4 years, 2027–30')
+  expect(leadOf().textContent).toContain('Market value, in 2027 dollars$80.0M')
+  expect(leadOf().textContent).toContain('Break-even salaryUp to $21.49M a year')
+  expect(leadOf().textContent).toContain('Salary:At break-even Break-even, Over $20.0M payroll room')
+
   fireEvent.click(within(board).getByRole('button', { name: 'Low Bid' }))
-  expect(termsOf(leadOf())).toEqual({
-    'Break-even salary (4 years)': 'Below the minimum salary',
-    '2027 salary': '$900,000 Break-even',
-  })
+  expect(leadOf().textContent).toContain('Break-even salaryBelow the minimum salary')
+  expect(leadOf().textContent).toContain('Salary:$900,000 Break-even, Fits $20.0M payroll room')
 })
 
-test("the player card's breakdown follows the assumptions, for a hitter under contract and for a free agent", async () => {
+test("the player card's Value by season table follows the assumptions, for a hitter under contract and for a free agent", async () => {
   renderRoute('/?perWar=20&contractYears=4', SAMPLE)
   const board = await boardTable()
   const card = screen.getByRole('region', { name: 'Player card' })
 
-  // Gil, the top-ranked hitter, at $20M a win: $30M of surplus in 2027, then $33M, $31.43M in
-  // 2027's dollars.
+  // Gil, the top-ranked hitter, at $20M a win: $30M of surplus in 2027, then $33M ($31.43M in
+  // 2027's dollars) in 2028; 2029–32 are outside the valuation horizon and marked Not valued.
   const breakdown = within(card).getByRole('table', { name: 'Surplus value by season' })
-  expect(rowsOf(breakdown).map((row) => [row.Season, row['Surplus in 2027\'s dollars']])).toEqual([
-    ['Before the competitive window', 'Before the competitive window'],
-    ['2027', '$30.0M'],
-    ['In the competitive window, 2028–31', 'In the competitive window, 2028–31'],
-    ['2028', '$31.43M $33.0M in 2028\'s dollars'],
-    ['Total', '$61.43M'],
-  ])
+  const rows = rowsOf(breakdown)
+  expect(rows.find((row) => row.Season === '2027')?.["Surplus in 2027's dollars"]).toBe('$30.0M')
+  expect(rows.find((row) => row.Season === '2028')?.["Surplus in 2027's dollars"]).toBe('$31.43M')
+  expect(rows.find((row) => row.Season === 'Total')?.["Surplus in 2027's dollars"]).toBe('$61.43M')
+  expect(breakdown.textContent).toContain("$33.0M in 2028's dollars")
 
+  // Fran Agent over 4 years: 2027–30 valued at $20M grown 5% a year; 2031–32 marked Not valued.
   fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
-
-  expect(within(card).getByText(/^Break-even salary over/).textContent).toBe(
-    'Break-even salary over 4 years: up to $21.49M a year.',
-  )
+  const market = within(card).getByRole('table', { name: 'Market value by season' })
+  const marketRows = rowsOf(market)
+  expect(marketRows.find((row) => row.Season === '2027')?.['Market value']).toBe('$20.0M')
+  expect(marketRows.find((row) => row.Season === '2030')?.['Market value']).toBe('$23.15M')
+  expect(marketRows.find((row) => row.Season === '2031')?.['Market value']).toBe('—Not valued')
 })
 
 test("a link's assumptions that aren't numbers, or are outside what each accepts, fall back to the defaults, with the notice naming them", async () => {

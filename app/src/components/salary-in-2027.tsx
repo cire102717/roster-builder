@@ -30,7 +30,7 @@ export function SalaryIn2027({ reading }: { reading: PayrollFitReading }) {
 
 /** Why a hitter doesn't play 2027 under their contract, from the option rule's `decision`: it
  * declines their option on 2027, or has them take the opt-out after 2026. */
-function leavingText(decision: OptionDecision): string {
+export function leavingText(decision: OptionDecision): string {
   const why =
     decision.kind === 'opt-out' ? `opt-out after ${FIRST_SEASON_VALUED - 1} taken` : `${decision.kind} option declined`
   return `Doesn't play ${FIRST_SEASON_VALUED}: ${why}`

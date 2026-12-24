@@ -105,6 +105,9 @@ const CASES: Case[] = [
         { season: 2031, war: 2, marketValue: 29_282_000, status: 'arbitration year 3',
           salary: arbitrationShare(80, 23_425_600), surplus: 5_856_400, presentValue: 5_856_400 },
       ],
+      // $20M + $22M + $24.2M + $26.62M + $29.282M; $1M + $1.1M + $9.68M + $15.972M + $23.4256M
+      marketValue: 122_102_000,
+      salary: 51_177_600,
       // $19M + $20.9M + $14.52M + $10.648M + $5.8564M
       surplusValue: 70_924_400,
     },
@@ -124,6 +127,8 @@ const CASES: Case[] = [
         { season: 2028, war: 2.5, marketValue: 25_000_000, status: 'arbitration year 3',
           salary: arbitrationShare(80, 20_000_000), surplus: 5_000_000, presentValue: 5_000_000 },
       ],
+      marketValue: 55_000_000,
+      salary: 38_000_000,
       // $12M + $5M
       surplusValue: 17_000_000,
     },
@@ -144,6 +149,8 @@ const CASES: Case[] = [
         { season: 2029, war: 1.5, marketValue: 15_000_000, status: 'guaranteed', salary: sourced(20_000_000),
           surplus: -5_000_000, presentValue: -5_000_000 },
       ],
+      marketValue: 70_000_000,
+      salary: 60_000_000,
       // $10M + $5M − $5M
       surplusValue: 10_000_000,
     },
@@ -167,6 +174,8 @@ const CASES: Case[] = [
           option: { kind: 'club', price: 12_000_000, buyout: 2_000_000, exercised: true },
           surplus: 8_000_000, presentValue: 8_000_000 },
       ],
+      marketValue: 75_000_000,
+      salary: 42_000_000,
       // $15M + $10M + $8M
       surplusValue: 33_000_000,
     },
@@ -193,6 +202,9 @@ const CASES: Case[] = [
           surplus: -2_000_000, presentValue: -2_000_000 },
         // The 2029 option is never reached, though its market value would beat its price.
       ],
+      // 2028 isn't played, so its market value isn't counted, and its $2M buyout counts as salary.
+      marketValue: 30_000_000,
+      salary: 17_000_000,
       // $15M − $2M
       surplusValue: 13_000_000,
     },
@@ -214,6 +226,8 @@ const CASES: Case[] = [
           option: { kind: 'club', price: 8_000_000, buyout: 0, exercised: false },
           surplus: 0, presentValue: 0 },
       ],
+      marketValue: 30_000_000,
+      salary: 15_000_000,
       surplusValue: 15_000_000,
     },
   },
@@ -235,6 +249,8 @@ const CASES: Case[] = [
           option: { kind: 'club', price: 12_000_000, buyout: 2_000_000, exercised: true },
           surplus: -1_000_000, presentValue: -1_000_000 },
       ],
+      marketValue: 41_000_000,
+      salary: 27_000_000,
       // $15M − $1M
       surplusValue: 14_000_000,
     },
@@ -257,6 +273,8 @@ const CASES: Case[] = [
           option: { kind: 'vesting', price: 12_000_000, buyout: 1_000_000, exercised: true },
           surplus: 3_000_000, presentValue: 3_000_000 },
       ],
+      marketValue: 40_000_000,
+      salary: 32_000_000,
       // $5M + $3M
       surplusValue: 8_000_000,
     },
@@ -279,6 +297,8 @@ const CASES: Case[] = [
           option: { kind: 'player', price: 18_000_000, buyout: 0, exercised: true },
           surplus: -6_000_000, presentValue: -6_000_000 },
       ],
+      marketValue: 37_000_000,
+      salary: 38_000_000,
       // $5M − $6M
       surplusValue: -1_000_000,
     },
@@ -304,6 +324,8 @@ const CASES: Case[] = [
           option: { kind: 'player', price: 15_000_000, buyout: 1_000_000, exercised: false },
           surplus: -1_000_000, presentValue: -1_000_000 },
       ],
+      marketValue: 25_000_000,
+      salary: 21_000_000,
       // $5M − $1M
       surplusValue: 4_000_000,
     },
@@ -330,6 +352,8 @@ const CASES: Case[] = [
           option: { kind: 'opt-out', salary: 15_000_000, optedOut: true },
           surplus: 0, presentValue: 0 },
       ],
+      marketValue: 43_000_000,
+      salary: 40_000_000,
       // $5M − $2M + $0
       surplusValue: 3_000_000,
     },
@@ -353,6 +377,9 @@ const CASES: Case[] = [
           option: { kind: 'mutual', price: 10_000_000, buyout: 1_000_000, exercised: false },
           surplus: -1_000_000, presentValue: -1_000_000 },
       ],
+      // Mutual option declined: 2028 counts no market value, and its $1M buyout counts as salary.
+      marketValue: 20_000_000,
+      salary: 16_000_000,
       // $5M − $1M
       surplusValue: 4_000_000,
     },
@@ -381,6 +408,8 @@ const CASES: Case[] = [
         { season: 2032, war: 1, marketValue: 10_000_000, status: 'arbitration year 1', salary: arbitrationShare(40, 4_000_000),
           surplus: 6_000_000, presentValue: 6_000_000 },
       ],
+      marketValue: 60_000_000,
+      salary: 9_000_000,
       // 5 × $9M + $6M
       surplusValue: 51_000_000,
     },
@@ -403,8 +432,33 @@ const CASES: Case[] = [
         { season: 2029, war: 2, marketValue: 20_000_000, status: 'guaranteed', salary: sourced(10_000_000),
           surplus: 10_000_000, presentValue: 8_264_462.81 },
       ],
+      // $20M + $20M ÷ 1.1 + $20M ÷ 1.21; $10M + $10M ÷ 1.1 + $10M ÷ 1.21
+      marketValue: 54_710_743.8,
+      salary: 27_355_371.9,
       // $10M + $9,090,909.0909… + $8,264,462.8099…
       surplusValue: 27_355_371.9,
+    },
+  },
+  {
+    name: 'with salary inflation and discounting at different rates, market value and salary totals in 2027 dollars still subtract to surplus value',
+    war: projected(2, 2, 2, 2, 2, 2),
+    contract: guaranteed([2027, 10_000_000], [2028, 10_000_000]),
+    assumptions: { salaryInflation: 10, discountRate: 5 },
+    expected: {
+      measure: 'surplus value',
+      seasons: [
+        // 2027: $20M − $10M = $10M.
+        { season: 2027, war: 2, marketValue: 20_000_000, status: 'guaranteed', salary: sourced(10_000_000),
+          surplus: 10_000_000, presentValue: 10_000_000 },
+        // 2028: $20M × 1.1 = $22M market value; $22M − $10M = $12M surplus, ÷ 1.05 = $11,428,571.43.
+        { season: 2028, war: 2, marketValue: 22_000_000, status: 'guaranteed', salary: sourced(10_000_000),
+          surplus: 12_000_000, presentValue: 11_428_571.43 },
+      ],
+      // $20M + $22M ÷ 1.05 = $40,952,380.95; $10M + $10M ÷ 1.05 = $19,523,809.52.
+      marketValue: 40_952_380.95,
+      salary: 19_523_809.52,
+      // $10M + $11,428,571.43 = $21,428,571.43.
+      surplusValue: 21_428_571.43,
     },
   },
   {
@@ -421,6 +475,8 @@ const CASES: Case[] = [
         { season: 2028, war: -0.5, marketValue: 0, status: 'guaranteed', salary: sourced(5_000_000),
           surplus: -5_000_000, presentValue: -5_000_000 },
       ],
+      marketValue: 15_000_000,
+      salary: 10_000_000,
       // $10M − $5M
       surplusValue: 5_000_000,
     },
@@ -441,6 +497,8 @@ const CASES: Case[] = [
         { season: 2028, war: -0.3, marketValue: 0, status: 'arbitration year 3', salary: minimum(1_100_000),
           surplus: -1_100_000, presentValue: -1_100_000 },
       ],
+      marketValue: 0,
+      salary: 2_100_000,
       // −$1M − $1.1M
       surplusValue: -2_100_000,
     },
@@ -459,6 +517,8 @@ const CASES: Case[] = [
         { season: 2028, war: 2.5, marketValue: 25_000_000 },
         { season: 2029, war: 2, marketValue: 20_000_000 },
       ],
+      // $30M + $25M ÷ 1.1 + $20M ÷ 1.21 = $69,256,198.35
+      marketValue: 69_256_198.35,
       // The salary S where (30 − S) + (25 − S) ÷ 1.1 + (20 − S) ÷ 1.21 = 0, in millions.
       // Times 1.21: 36.3 + 27.5 + 20 = (1.21 + 1.1 + 1) × S, so S = 83.8 ÷ 3.31 = 25.3172205…
       breakEven: { dollars: 25_317_220.54 },
@@ -477,6 +537,7 @@ const CASES: Case[] = [
         { season: 2028, war: 0.03, marketValue: 300_000 },
         { season: 2029, war: -0.2, marketValue: 0 },
       ],
+      marketValue: 900_000,
       // Undiscounted, S is their average: $900,000 ÷ 3 = $300,000, below the $1M minimum.
       breakEven: 'below the minimum salary',
     },
@@ -497,6 +558,7 @@ const CASES: Case[] = [
         { season: 2031, war: 1, marketValue: 10_000_000 },
         { season: 2032, war: 1, marketValue: 10_000_000 },
       ],
+      marketValue: 90_000_000,
       // Undiscounted, S is their average: $90M ÷ 6 = $15M.
       breakEven: { dollars: 15_000_000 },
     },
@@ -504,7 +566,11 @@ const CASES: Case[] = [
 ]
 
 test.for(CASES)('$name', ({ war, contract, assumptions, expected }) => {
-  expect(toTheCent(valuation(war, contract, { ...ASSUMPTIONS, ...assumptions }))).toEqual(expected)
+  const actual = valuation(war, contract, { ...ASSUMPTIONS, ...assumptions })
+  expect(toTheCent(actual)).toEqual(expected)
+  if (actual.measure === 'surplus value') {
+    expect(actual.marketValue - actual.salary).toBeCloseTo(actual.surplusValue, 6)
+  }
 })
 
 test('the valuation depends on nothing from React, the router or the snapshot, directly or through what it imports', () => {

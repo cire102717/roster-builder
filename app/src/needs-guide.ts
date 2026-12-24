@@ -94,7 +94,7 @@ export function buildNeedsGuide(
         return {
           hitter,
           surplusValue: valued.surplusValue,
-          contractFact: contractFactOf(hitter.contract!.terms),
+          contractFact: contractFactOf(hitter.contract!.terms)!,
           tradeReport: hitter.trade_report!,
         }
       })
@@ -132,8 +132,12 @@ function guideFreeAgentOf(
 }
 
 /** A target's contract fact without its citations: guaranteed contract through its last guaranteed
- * season, or team control through its last season (with whether it's estimated). */
-function contractFactOf(terms: NonNullable<Hitter['contract']>['terms']): ContractFact {
+ * season, or team control through its last season (with whether it's estimated). Returns undefined
+ * for a free agent or a hitter with no contract. */
+export function contractFactOf(
+  terms: NonNullable<Hitter['contract']>['terms'] | null | undefined,
+): ContractFact | undefined {
+  if (!terms) return undefined
   switch (terms.kind) {
     case 'guaranteed contract': {
       const seasons = terms.salaries.map(({ season }) => season)
@@ -147,6 +151,6 @@ function contractFactOf(terms: NonNullable<Hitter['contract']>['terms']): Contra
     case 'estimated team control':
       return { kind: 'team control', lastSeason: terms.last_season, estimated: true }
     case 'free agent':
-      throw new Error('A free agent has break-even salary, not surplus value')
+      return undefined
   }
 }

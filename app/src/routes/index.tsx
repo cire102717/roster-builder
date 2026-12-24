@@ -605,7 +605,7 @@ function Board() {
             className="lg:col-span-2"
           />
         )}
-        <div key="card">
+        <div key="card" className="min-w-0">
           {/* The board's Compare the shortlist again, for the keyboard: a reader pins hitters on
               the board, and the first is back past every column header. This one is two Tabs from
               the hitter on the player card, past their pin. It belongs to the shortlist, not the
@@ -622,6 +622,7 @@ function Board() {
               snapshot={snapshot}
               club={club}
               assumptions={inUse.valuation}
+              payrollRoom={{ dollars: inUse.payrollRoomDollars, text: shownInUse(inUse.assumptions.payrollRoom) }}
               pinned={isPinned(current)}
               onPinClick={pinOnCard(current)}
             />

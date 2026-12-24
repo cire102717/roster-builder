@@ -376,15 +376,15 @@ function Design() {
         </table>
         <h3>Player card lead</h3>
         <p>
-          Opens the player card under the hitter's name and metadata with what they're worth against their contract —
-          surplus value over the valuation horizon, a free agent's break-even salary, or "No contract on file" — paired
-          with their 2027 salary as payroll fit counts it and its basis badge. Holds no links so citations stay with
-          the contract.
+          Opens the player card under the hitter's name, team, age and Pin with their contract line, a ledger of market
+          value minus salary in 2027 dollars (or a free agent's break-even salary, or "No contract on file"), and a
+          2027 block with salary, payroll fit, Projected WAR (approx.) with percentile among regulars, and reliability.
+          Holds no links so citations stay with the contract.
         </p>
         <div className="grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2">
           {DESIGN_CARD_LEADS.map(({ label, lead }) => (
-            <div key={label}>
-              <p className="mb-1 type-label text-muted-foreground">{label}</p>
+            <div key={label} className="rounded-lg border p-4">
+              <p className="mt-0 mb-2 type-label text-muted-foreground">{label}</p>
               <PlayerCardLead lead={lead} />
             </div>
           ))}
@@ -512,38 +512,133 @@ const DESIGN_PERCENTILE_CELLS = [
   { label: 'Highlighted row', percentile: 5, highlighted: true },
 ]
 
-/** Sample player card leads covering all four contract kinds, without naming any real player or club. */
+/** Sample player card leads covering every contract kind and state for /design, without naming
+ * any real player or club. */
 const DESIGN_CARD_LEADS: Array<{ label: string; lead: PlayerCardLeadDisplay }> = [
   {
-    label: 'Guaranteed contract',
+    label: 'Surplus value, estimated salary',
     lead: {
-      kind: 'surplus value',
-      horizon: '2027–28',
-      surplusValue: 18_400_000,
-      salary2027: { cost: { dollars: 20_000_000, basis: 'sourced' } },
+      contractFact: { kind: 'team control', lastSeason: 2028, estimated: false },
+      ledger: {
+        kind: 'surplus value',
+        horizon: '2027–28',
+        marketValue: 113_420_000,
+        salary: 79_510_000,
+        salaryBasis: 'estimated',
+        estimatedRule: 'arbitration years 2 and 3 at 60% and 80% of market value',
+        surplusValue: 33_910_000,
+        rounded: false,
+        salary2027: { cost: { dollars: 33_690_000, basis: 'estimated' } },
+        fitsPayrollRoom: false,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 5.0, percentile: 99 },
+      reliability: 0.81,
     },
   },
   {
-    label: 'Team control',
+    label: 'Surplus value, sourced salary',
     lead: {
-      kind: 'surplus value',
-      horizon: '2027–29',
-      surplusValue: 39_080_000,
-      salary2027: { cost: { dollars: 13_030_000, basis: 'estimated' } },
+      contractFact: { kind: 'guaranteed contract', lastGuaranteedSeason: 2028 },
+      inTradeTalks: true,
+      ledger: {
+        kind: 'surplus value',
+        horizon: '2027–28',
+        marketValue: 57_450_000,
+        salary: 39_050_000,
+        salaryBasis: 'sourced',
+        surplusValue: 18_400_000,
+        rounded: false,
+        salary2027: { cost: { dollars: 20_000_000, basis: 'sourced' } },
+        fitsPayrollRoom: true,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 3.1, percentile: 88 },
+      reliability: 0.86,
+    },
+  },
+  {
+    label: 'Surplus value, with rounding note',
+    lead: {
+      contractFact: { kind: 'guaranteed contract', lastGuaranteedSeason: 2030 },
+      ledger: {
+        kind: 'surplus value',
+        horizon: '2027–30',
+        marketValue: 211_120_000,
+        salary: 181_840_000,
+        salaryBasis: 'sourced',
+        surplusValue: 29_290_000,
+        rounded: true,
+        salary2027: { cost: { dollars: 40_000_000, basis: 'sourced' } },
+        fitsPayrollRoom: true,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 4.7, percentile: 98 },
+      reliability: 0.91,
     },
   },
   {
     label: 'Free agent',
     lead: {
-      kind: 'break-even salary',
-      contractLength: 3,
-      breakEven: { dollars: 25_530_000 },
-      salary2027: { cost: { dollars: 25_530_000, basis: 'break-even' } },
+      ledger: {
+        kind: 'break-even salary',
+        contractLength: 3,
+        horizon: '2027–29',
+        marketValue: 73_000_000,
+        breakEven: { dollars: 25_530_000 },
+        salary2027: { cost: { dollars: 25_530_000, basis: 'break-even' } },
+        fitsPayrollRoom: true,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 2.3, percentile: 72 },
+      reliability: 0.78,
     },
   },
   {
-    label: 'No contract',
-    lead: { kind: 'no contract' },
+    label: 'Free agent, below minimum salary',
+    lead: {
+      ledger: {
+        kind: 'break-even salary',
+        contractLength: 3,
+        horizon: '2027–29',
+        marketValue: 900_000,
+        breakEven: 'below the minimum salary',
+        salary2027: { cost: { dollars: 780_000, basis: 'break-even' } },
+        fitsPayrollRoom: true,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 0.0, percentile: 12 },
+      reliability: 0.45,
+    },
+  },
+  {
+    label: 'No contract on file',
+    lead: {
+      ledger: { kind: 'no contract' },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 1.4, percentile: 50 },
+      reliability: 0.27,
+    },
+  },
+  {
+    label: "Doesn't play 2027",
+    lead: {
+      contractFact: { kind: 'guaranteed contract', lastGuaranteedSeason: undefined },
+      ledger: {
+        kind: 'surplus value',
+        horizon: '2027',
+        marketValue: 0,
+        salary: 3_000_000,
+        salaryBasis: 'sourced',
+        surplusValue: -3_000_000,
+        rounded: false,
+        salary2027: { leaves: { kind: 'club', price: 20_000_000, buyout: 3_000_000, exercised: false } },
+        fitsPayrollRoom: undefined,
+      },
+      payrollRoomText: '$42.5M',
+      projectedWar: { war: 1.0, percentile: 38 },
+      reliability: 0.74,
+    },
   },
 ]
 

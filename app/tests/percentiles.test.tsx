@@ -126,7 +126,6 @@ const PERCENTILES_2026 = 'Percentiles among regulars (250+ PA in 2026)'
 // Counting Eli would make the best (3 + ½) ÷ 4, the 88th; leaving Ben out, (1 + ½) ÷ 2, the 75th.
 const ANA_SPOKEN = [
   'Value',
-  'Projected WAR (approx.), 5.0, 83rd percentile',
   'Batting, 20.0, 83rd percentile',
   'Baserunning, -1.0, 17th percentile',
   'Fielding, 6.0, 75th percentile',
@@ -139,10 +138,12 @@ const ANA_SPOKEN = [
   'ISO, .206, 17th percentile',
 ]
 
-test("the player card ranks the value in a regular's projection among the regulars", async () => {
+test("the player card ranks the value in a regular's projection among the regulars, with Projected WAR (approx.) in the lead", async () => {
   await openBoard(SAMPLE)
 
-  // Ana is the top-ranked hitter.
+  // Ana is the top-ranked hitter: Projected WAR (approx.) and its percentile appear in the lead's
+  // 2027 block, not duplicated in the Profile percentile table.
+  expect(playerCard().textContent).toContain('Projected WAR (approx.):5.0 · 83rd percentile among regulars')
   expect(spokenRows(percentileTable())).toEqual(ANA_SPOKEN)
 })
 
@@ -151,7 +152,6 @@ test('the card shows each percentile as a number, beside its value', async () =>
 
   expect(shownRows(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), 5.0, 83',
     'Batting, 20.0, 83',
     'Baserunning, -1.0, 17',
     'Fielding, 6.0, 75',
@@ -170,7 +170,6 @@ test('every ranked row has a large bar filled to its percentile, and the plain r
 
   expect(filledTo(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), filled to 83%',
     'Batting, filled to 83%',
     'Baserunning, filled to 17%',
     'Fielding, filled to 75%',
@@ -184,18 +183,17 @@ test('every ranked row has a large bar filled to its percentile, and the plain r
   ])
   // The player card reuses the board's PercentileBar at its large size (w-37, 148px track)
   // rather than the compact 40px board track (w-10), keeping its colors in print.
-  const warRow = within(percentileTable())
+  const battingRow = within(percentileTable())
     .getAllByRole('row')
-    .find((row) => row.firstElementChild!.textContent === 'Projected WAR (approx.)')!
-  const warBar = barIn(warRow)!
-  expect(warBar.track.className).toContain('w-37')
-  expect(warBar.track.className).toContain('bg-muted')
-  expect(warBar.track.className).toContain('print:[print-color-adjust:exact]')
+    .find((row) => row.firstElementChild!.textContent === 'Batting')!
+  const battingBar = barIn(battingRow)!
+  expect(battingBar.track.className).toContain('w-37')
+  expect(battingBar.track.className).toContain('bg-muted')
+  expect(battingBar.track.className).toContain('print:[print-color-adjust:exact]')
 
   // A DH's fielding has no percentile, so no bar.
   choose(board, 'Dee Hammer')
-  expect(filledTo(percentileTable()).slice(1, 5)).toEqual([
-    'Projected WAR (approx.), filled to 33%',
+  expect(filledTo(percentileTable()).slice(1, 4)).toEqual([
     'Batting, filled to 17%',
     'Baserunning, filled to 50%',
     'Fielding',
@@ -211,7 +209,6 @@ test('each bar is drawn in the step of the scale its percentile falls in, from b
   choose(board, 'Fay Rookie')
   expect(drawnIn(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), step 1',
     'Batting, step 1',
     'Baserunning, step 9',
     'Fielding, step 9',
@@ -223,15 +220,14 @@ test('each bar is drawn in the step of the scale its percentile falls in, from b
     'BB%, step 3',
     'ISO, step 1',
   ])
-  // The bottom step is data-1's blue, and the top data-2's vermillion: Fay's Projected WAR
-  // (approx.) is at the 0th percentile, and Fay's baserunning the 100th.
-  expect(colorOf('Projected WAR (approx.)')).toBe('#0072B2')
+  // The bottom step is data-1's blue, and the top data-2's vermillion: Fay's Batting is at the
+  // 0th percentile, and Fay's baserunning the 100th.
+  expect(colorOf('Batting')).toBe('#0072B2')
   expect(colorOf('Baserunning')).toBe('#D55E00')
 
   choose(board, 'Dee Hammer')
   expect(drawnIn(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), step 3',
     'Batting, step 2',
     'Baserunning, step 5',
     'Fielding',
@@ -252,9 +248,9 @@ test('hitters with the same value get the same percentile, each tie counting hal
 
   // Ben and Dee are both projected for 2.0, below Ana's 5.0: (0 + ½ + ½) ÷ 3 is 33.3.
   choose(board, 'Ben Bat')
-  expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
+  expect(playerCard().textContent).toContain('Projected WAR (approx.):2.0 · 33rd percentile among regulars')
   choose(board, 'Dee Hammer')
-  expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 2.0, 33rd percentile')
+  expect(playerCard().textContent).toContain('Projected WAR (approx.):2.0 · 33rd percentile among regulars')
 })
 
 test('rates that look the same on the card rank the same', async () => {
@@ -305,7 +301,6 @@ test("a DH's fielding isn't ranked", async () => {
   expect(spokenRows(percentileTable())).toEqual([
     'Value',
     // Dee's 12.0 is above none of the others' batting: ½ ÷ 3. Dee's 0.0 baserunning is above Ana's.
-    'Projected WAR (approx.), 2.0, 33rd percentile',
     'Batting, 12.0, 17th percentile',
     'Baserunning, 0.0, 50th percentile',
     "Fielding, —, Doesn't field",
@@ -344,7 +339,6 @@ test('a hitter with fewer than 250 PA is placed among the regulars, with a note 
   // three, and 1.0 fielding above one of the two fielders.
   expect(spokenRows(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), 0.5, 0th percentile',
     'Batting, 1.0, 0th percentile',
     'Baserunning, 1.0, 67th percentile',
     'Fielding, 1.0, 50th percentile',
@@ -368,7 +362,6 @@ test("a hitter with no line in the latest season isn't a regular", async () => {
   // Above every regular's baserunning and every fielder's fielding.
   expect(spokenRows(percentileTable())).toEqual([
     'Value',
-    'Projected WAR (approx.), 0.9, 0th percentile',
     'Batting, -2.0, 0th percentile',
     'Baserunning, 3.0, 100th percentile',
     'Fielding, 7.0, 100th percentile',
@@ -392,7 +385,7 @@ test('with no peers to rank against, a value is shown but not ranked', async () 
 
   choose(board, 'Eli Bench')
 
-  expect(spokenRow('Projected WAR (approx.)')).toBe('Projected WAR (approx.), 0.5, 0th percentile')
+  expect(playerCard().textContent).toContain('Projected WAR (approx.):0.5 · 0th percentile among regulars')
   expect(spokenRow('Fielding')).toBe('Fielding, 1.0, Not ranked')
 })
 
@@ -551,11 +544,15 @@ test("each hitter's four percentile cells on the board match the player card's",
 
   for (const hitter of SAMPLE.hitters) {
     choose(board, hitter.name)
-    // The card's Value group rows are indices 1..4 of shownRows(percentileTable()):
-    // Projected WAR (approx.), Batting, Baserunning, Fielding.
-    const cardShown = shownRows(percentileTable())
-      .slice(1, 5)
-      .map((row) => row.split(', ')[2])
+    // Projected WAR (approx.)'s percentile is shown in the lead's 2027 block; Batting,
+    // Baserunning and Fielding are indices 1..3 of shownRows(percentileTable()).
+    const warMatch = playerCard().textContent?.match(/Projected WAR \(approx\.\):[\d.-]+ · (\d+)(?:st|nd|rd|th) percentile among regulars/)
+    const cardShown = [
+      warMatch?.[1],
+      ...shownRows(percentileTable())
+        .slice(1, 4)
+        .map((row) => row.split(', ')[2]),
+    ]
     expect(boardRows[hitter.name]).toEqual(cardShown)
   }
 })
