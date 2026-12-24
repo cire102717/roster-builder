@@ -125,6 +125,14 @@ class FreeAgent(StrictModel):
     sources: Citations
 
 
+class SignedOverseas(StrictModel):
+    """A hitter who signed with a club outside MLB for the first projected season, so no club can
+    acquire them. Their row keeps them out of every pool (ADR-0009)."""
+
+    kind: Literal["signed overseas"]
+    sources: Citations
+
+
 class TeamControl(StrictModel):
     """Team control through `last_season`, as a report states it."""
 
@@ -202,24 +210,33 @@ def _listed(seasons: Sequence[int]) -> str:
 
 
 class ContractRow(StrictModel):
-    """A target's contract, as a contract row records it."""
+    """A target's contract, as a contract row records it, or that a hitter signed overseas."""
 
     mlbam_id: int = Field(description="The hitter's MLBAM ID, as the snapshot gives it.")
     name: str = Field(description="The hitter's name as the snapshot gives it, so a reviewer "
                                   "can tell whose row it is.")
     team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
-                                                     "free agent, and only for one.")
-    contract: Annotated[FreeAgent | TeamControl | EstimatedTeamControl | GuaranteedContract,
-                        Field(discriminator="kind")]
+                                                     "free agent or a hitter who signed overseas, "
+                                                     "and only for them.")
+    contract: Annotated[FreeAgent | SignedOverseas | TeamControl | EstimatedTeamControl
+                        | GuaranteedContract, Field(discriminator="kind")]
 
     @model_validator(mode="after")
-    def _only_a_free_agent_has_no_team(self) -> "ContractRow":
-        free_agent = isinstance(self.contract, FreeAgent)
-        if free_agent and self.team is not None:
-            raise ValueError("a free agent has no team as of the lockout, so their team is null")
-        if not free_agent and self.team is None:
-            raise ValueError("only a free agent has no team as of the lockout")
+    def _only_a_free_agent_or_a_hitter_signed_overseas_has_no_team(self) -> "ContractRow":
+        if isinstance(self.contract, FreeAgent | SignedOverseas):
+            if self.team is not None:
+                who = "a hitter who signed overseas" if self.signed_overseas else "a free agent"
+                raise ValueError(f"{who} has no team as of the lockout, so their team is null")
+        elif self.team is None:
+            raise ValueError("only a free agent or a hitter who signed overseas has no team as of "
+                             "the lockout")
         return self
+
+    @property
+    def signed_overseas(self) -> bool:
+        """Whether the row keeps its hitter out of every pool, rather than giving a target's
+        contract."""
+        return isinstance(self.contract, SignedOverseas)
 
     def citations(self) -> list[Citation]:
         """Every report the row cites, for its team and its contract."""
@@ -229,7 +246,8 @@ class ContractRow(StrictModel):
 
 
 class ContractRows(RootModel[list[ContractRow]]):
-    """The contract rows, one for each target, by MLBAM ID (ADR-0002)."""
+    """The contract rows, one for each target and each hitter who signed overseas, by MLBAM ID
+    (ADR-0002)."""
 
 
 class TeamControlEstimate(StrictModel):
@@ -713,7 +731,8 @@ class Pool(StrictModel):
     # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
     positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
     # The MLBAM IDs of the club's targets, in ascending order. A hitter is on the club, and so
-    # not its target, if their 2026 team is the club or their contract row's team is.
+    # not its target, if their 2026 team is the club or their contract row's team is. A hitter
+    # whose contract row says they signed overseas is no club's target.
     targets: list[int] = Field(json_schema_extra=MLBAM)
 
 

@@ -17,8 +17,8 @@ UPGRADE_MARGIN = 1.0
 def club_pool(snapshot: Snapshot, club: ClubProfile, rows: Sequence[ContractRow]) -> Pool:
     """The club's positional needs and its pool, worked out from the snapshot's hitters by the
     rules below, with the snapshot's season as the latest. A hitter whose contract row, among
-    `rows`, puts them on the club as of the lockout isn't in its pool. Fails on a club no hitter
-    in the snapshot plays for."""
+    `rows`, puts them on the club as of the lockout, or says they signed overseas, isn't in its
+    pool. Fails on a club no hitter in the snapshot plays for."""
     if not any(hitter.team == club.abbreviation for hitter in snapshot.hitters):
         # Most likely a mistyped abbreviation, which would quietly give the club a best of 0 at
         # every position.
@@ -31,7 +31,8 @@ def club_pool(snapshot: Snapshot, club: ClubProfile, rows: Sequence[ContractRow]
                       season=snapshot.season,
                       on_club_at_lockout={row.mlbam_id for row in rows if row.team is not None
                                           and row.team.abbreviation == club.abbreviation})
-    return Pool(positional_needs=needs, targets=sorted(in_pool))
+    overseas = {row.mlbam_id for row in rows if row.signed_overseas}
+    return Pool(positional_needs=needs, targets=sorted(in_pool - overseas))
 
 
 def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,
@@ -60,20 +61,23 @@ def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,
 
 def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
             club_abbreviation: str, season: int, on_club_at_lockout: Collection[int]) -> set[int]:
-    """The MLBAM IDs of the hitters in the pool: regulars in `season` who aren't on the club,
-    at one of its `needs`, and project at least UPGRADE_MARGIN above the club's best there for
-    the season after. A hitter is on the club if `season`'s team is the club, or if they're
-    among `on_club_at_lockout`, by MLBAM ID, the hitters whose contract rows put them on it as of
-    the lockout. A hitter Savant lists under no team, with no row putting them on the club,
-    isn't on it."""
+    """The MLBAM IDs of the hitters in the pool: regulars in `season` who aren't on the club
+    and either carry an upside flag, whatever their position, or are at one of its `needs` and
+    project at least UPGRADE_MARGIN above the club's best there for the season after. A
+    hitter is on the club if `season`'s team is the club, or if they're among
+    `on_club_at_lockout`, by MLBAM ID, the hitters whose contract rows put them on it as of the
+    lockout. A hitter Savant lists under no team, with no row putting them on the club, isn't on
+    it."""
     # The snapshot stores Projected WAR (approx.) to one decimal, so the bar is rounded to one
     # too, or adding the margin could leave it a hair off.
     bars = {need.position: round(need.club_best + UPGRADE_MARGIN, 1) for need in needs}
     return {hitter.mlbam_id for hitter in hitters
-            if hitter.position in bars and hitter.team != club_abbreviation
+            if hitter.team != club_abbreviation
             and hitter.mlbam_id not in on_club_at_lockout
             and _is_regular(hitter, season)
-            and hitter.projected_war(season + 1) >= bars[hitter.position]}
+            and (hitter.upside_flags
+                 or (hitter.position in bars
+                     and hitter.projected_war(season + 1) >= bars[hitter.position]))}
 
 
 def _is_regular(hitter: Hitter, season: int) -> bool:

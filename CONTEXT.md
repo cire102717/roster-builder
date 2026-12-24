@@ -61,11 +61,11 @@ A hitter with at least 250 PA in the latest season. A hitter with no line for it
 _Avoid_: everyday player, qualified hitter
 
 **Pool**:
-The hitters who meet the pool rules for a club, about 60–80. Each club has its own, worked out from the snapshot and kept in the club's folder with the positional needs it rests on. Each target either has a contract on file or is a free agent.
+The hitters who meet the pool rules for a club, about 60–85: upgrades at its positional needs, and flagged regulars at any position. Each club has its own, worked out from the snapshot and kept in the club's folder with the positional needs it rests on. Each target either has a contract on file or is a free agent.
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:
-The written criteria for the pool: a regular, not on the club, and either an upgrade at a positional need or carrying an upside flag.
+The written criteria for the pool: a regular, not on the club or signed overseas for 2027, and either an upgrade at a positional need or carrying an upside flag.
 
 **Upgrade**:
 A hitter who projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best at their position in 2027.
@@ -110,7 +110,7 @@ _Avoid_: deal
 How a season's salary is set: pre-arbitration, arbitration year 1–3, guaranteed, or option year.
 
 **Contract row**:
-The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. Claude drafts it, and a person checks it before it merges.
+The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. A hitter who signed overseas for 2027 has one too, which keeps them out of every pool. Claude drafts it, and a person checks it before it merges.
 _Avoid_: contract entry, contract record
 
 **Trade report**:

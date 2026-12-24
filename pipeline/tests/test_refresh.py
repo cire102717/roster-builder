@@ -579,6 +579,49 @@ def test_a_refresh_commits_every_clubs_pool_and_summarizes_each(tmp_path):
     ]
 
 
+def test_a_row_for_a_hitter_who_signed_overseas_agrees_with_the_pools(tmp_path):
+    # They're no club's target, and their row is what says so, so the PR isn't a draft.
+    data_dir = tmp_path / "data"
+    built(one_hitter(tmp_path / "raw-committed"), data_dir)
+    [alex] = [hitter for hitter in json.loads((data_dir / "snapshot.json").read_text())["hitters"]
+              if hitter["name"] == "Alex Tester"]
+    (data_dir / "contracts.json").write_text(json.dumps([
+        {"mlbam_id": alex["mlbam_id"], "name": alex["name"], "team": None,
+         "contract": {"kind": "signed overseas",
+                      "sources": [{"title": "Tester signs in Korea",
+                                   "publisher": "The Daily Example",
+                                   "url": "https://news.example.com/tester-signs-in-korea",
+                                   "published": "2026-12-08"}]}}]))
+    sources = (one_hitter(tmp_path / "raw")
+               .savant_batting("tester01", 2026, G=146, AB=524, H=136, HR=19, BB=58)).write()
+    repo = FakeRepo()
+
+    refresh(sources, data_dir, repo, clubs=[], built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+
+    [pull_request] = repo.pull_requests
+    assert not pull_request.draft
+
+
+def test_a_hitter_who_signed_overseas_and_left_the_snapshot_opens_a_draft_pr(tmp_path):
+    # The contract check fails on a row for a hitter the snapshot doesn't have, so CI would too.
+    data_dir = tmp_path / "data"
+    cal = _team_control_row(600005, "Cal Cobb", "TEX")
+    cal |= {"team": None, "contract": {"kind": "signed overseas",
+                                       "sources": cal["contract"]["sources"]}}
+    built(_shared_targets_sources(tmp_path / "raw-committed", include_cal=True), data_dir,
+          clubs=CLUBS, rows_json=json.dumps([_team_control_row(600003, "Dee Dunn", "SEA"),
+                                             _team_control_row(600004, "Eva East", "SEA"), cal]))
+    repo = FakeRepo()
+
+    refresh(_shared_targets_sources(tmp_path / "raw-refreshed", include_cal=False).write(),
+            data_dir, repo, clubs=CLUBS, built_at=REFRESHED_AT, pipeline_sha=PIPELINE_SHA)
+
+    [pull_request] = repo.pull_requests
+    assert (pull_request.draft, repo.ci_runs) == (True, [])
+    # No club's section lists his row, as he was no club's target, but the summary names him.
+    assert "Cal Cobb" in pull_request.body
+
+
 def test_a_refresh_whose_pools_and_rows_disagree_opens_a_draft_pr_without_running_ci(tmp_path):
     # Ben Baker becomes the first fake club's target, with no row yet. CI fails until the rows
     # agree with the pools, and they're drafted on the refresh's own branch (ADR-0009).

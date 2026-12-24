@@ -143,14 +143,15 @@ def test_the_committed_contract_rows_pass_the_contract_check_against_the_committ
 def test_the_committed_snapshot_carries_the_contract_each_committed_row_gives():
     # The snapshot carries each target's contract, so a row edited without rebuilding the snapshot
     # fails. `uv run build-snapshot` rebuilds it. Estimated team control is worked out from the
-    # debut year the snapshot records with it, which the register gave the build.
+    # debut year the snapshot records with it, which the register gave the build. A hitter who
+    # signed overseas carries none.
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
     carried = {hitter.mlbam_id: hitter.contract for hitter in snapshot.hitters if hitter.contract}
     debuts = {mlbam_id: contract.terms.debut for mlbam_id, contract in carried.items()
               if isinstance(contract.terms, TeamControlEstimate)}
 
     assert carried == {row.mlbam_id: snapshot_contract(row, debuts.get(row.mlbam_id))
-                       for row in committed_rows()}
+                       for row in committed_rows() if not row.signed_overseas}
 
 
 def test_the_committed_contract_rows_are_listed_by_mlbam_id():
