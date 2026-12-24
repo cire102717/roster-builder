@@ -65,7 +65,7 @@ The hitters who meet the pool rules for a club, about 60–85: upgrades at its p
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:
-The written criteria for the pool: a regular, not on the club, and either an upgrade at a positional need or carrying an upside flag.
+The written criteria for the pool: a regular, not on the club or signed overseas for 2027, and either an upgrade at a positional need or carrying an upside flag.
 
 **Upgrade**:
 A hitter who projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best at their position in 2027.

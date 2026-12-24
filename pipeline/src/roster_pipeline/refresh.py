@@ -118,10 +118,12 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
 def _rows_disagree(built: BuiltSnapshot, rows_json: str, trade_reports_json: str) -> bool:
     """Whether the built pools and the contract rows or trade reports disagree: whether some
     club's target has no contract row, or some contract row or trade report is for no club's
-    target (including a hitter who left the snapshot)."""
+    target (including a hitter who left the snapshot). A row for a hitter who signed overseas is
+    for no target, so it disagrees only once they leave the snapshot."""
     targets = {mlbam_id for club_pool in built.pools.values() for mlbam_id in club_pool.targets}
+    in_snapshot = {hitter.mlbam_id for hitter in built.snapshot.hitters}
     contract_rows = {row.mlbam_id for row in well_formed_rows(rows_json)
-                     if not row.signed_overseas}
+                     if not (row.signed_overseas and row.mlbam_id in in_snapshot)}
     trade_report_rows = {row.mlbam_id for row in well_formed_trade_reports(trade_reports_json)}
     return targets != contract_rows or not (trade_report_rows <= targets)
 

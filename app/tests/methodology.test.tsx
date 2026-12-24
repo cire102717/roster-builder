@@ -406,7 +406,8 @@ test('the methodology page explains positional needs, the upgrade margin and the
       'regulars or not. Where it has none, its best is 0, replacement level.',
     "A target is a regular who isn't on the club, at a positional need, and projects at least 1.5 Projected WAR " +
       "(approx.) more than the club's best there in 2027: an upgrade. A regular who isn't on the club and carries an " +
-      'upside flag is a target too, whatever their position or margin. The pool is the targets. The margin and the ' +
+      'upside flag is a target too, whatever their position or margin. A hitter who has signed overseas for ' +
+      '2027 is no target. The pool is the targets. The margin and the ' +
       "flags' thresholds keep it small enough to curate a contract for each target by hand.",
     'A hitter is on the club when Savant lists them under RIV, the Riverton Otters, in 2026, or when their ' +
       'contract row puts them on it as of the lockout. The board starts from the pool, and All hitters widens it.',

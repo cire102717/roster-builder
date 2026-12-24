@@ -731,7 +731,8 @@ class Pool(StrictModel):
     # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
     positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
     # The MLBAM IDs of the club's targets, in ascending order. A hitter is on the club, and so
-    # not its target, if their 2026 team is the club or their contract row's team is.
+    # not its target, if their 2026 team is the club or their contract row's team is. A hitter
+    # whose contract row says they signed overseas is no club's target.
     targets: list[int] = Field(json_schema_extra=MLBAM)
 
 

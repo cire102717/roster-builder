@@ -97,7 +97,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 
 ## Contract rows
 
-`data/contracts.json` holds a contract row for each target, curated by hand (ADR-0002), listed by MLBAM ID. It's shared by every club, so a hitter who's a target for two clubs has one row (ADR-0010). `src/roster_pipeline/models.py` defines a row's shape, and the build writes its JSON Schema to `data/contracts.schema.json`, so an editor can check rows against it as they're written. The build reads them, and each target's contract goes into the snapshot with the hitter, as their row gives it, so every change to the rows needs a rebuild with `uv run build-snapshot`. CI fails when the committed snapshot's contracts aren't what the committed rows give.
+`data/contracts.json` holds a contract row for each target, and for any hitter kept out of the pools because they signed overseas, curated by hand (ADR-0002), listed by MLBAM ID. It's shared by every club, so a hitter who's a target for two clubs has one row (ADR-0010). `src/roster_pipeline/models.py` defines a row's shape, and the build writes its JSON Schema to `data/contracts.schema.json`, so an editor can check rows against it as they're written. The build reads them, and each target's contract goes into the snapshot with the hitter, as their row gives it, so every change to the rows needs a rebuild with `uv run build-snapshot`. CI fails when the committed snapshot's contracts aren't what the committed rows give.
 
 A row holds:
 
@@ -105,7 +105,7 @@ A row holds:
 - **`team`:** their team as of the lockout, by its abbreviation as Savant writes it, such as `PHI`, with the reports that say so. It's `null` for a free agent or a hitter who signed overseas, and only for them.
 - **`contract`:** one of these five `kind`s:
   - **`free agent`:** no contract for 2027, with the reports that say so.
-  - **`signed overseas`:** a hitter who signed with a club outside MLB for 2027, even after the lockout began, with the reports that say so. Unlike the others, this row isn't for a target: it keeps the hitter out of every pool, and the snapshot carries no contract for them. Remove it if they become available again.
+  - **`signed overseas`:** a hitter who signed with a club outside MLB for 2027, even after the lockout began, with the reports that say so. Unlike the others, this row isn't for a target: it keeps the hitter out of every pool, and the snapshot carries no contract for them. Remove it if they become available again or leave the snapshot.
   - **`team control`:** its `last_season`, the last before they can become a free agent, with the reports that state it.
   - **`estimated team control`:** team control that no report states. It has no year and no sources. The build works its last season out as their debut year in the Chadwick register plus six, and stops if the register has no debut year for them. The snapshot records the debut year with it, and the board badges it as estimated, with that rule.
   - **`guaranteed contract`:**
