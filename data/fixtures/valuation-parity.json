@@ -1,0 +1,826 @@
+{
+  "description": "Shared cross-seam valuation parity cases read by both pipeline/tests/test_facts.py and app/tests/valuation-parity.test.ts (ADR-0006, ADR-0007).",
+  "default_assumptions": {
+    "minimumSalary": 780000,
+    "dollarsPerWar": 11230000,
+    "salaryInflation": 5,
+    "arbitrationYear1": 12,
+    "arbitrationYear2": 19,
+    "arbitrationYear3": 32,
+    "discountRate": 5,
+    "freeAgentContractLength": 3
+  },
+  "payroll_room_dollars": 12362500,
+  "cases": [
+    {
+      "name": "guaranteed contract capped at six seasons, exceeds payroll room",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 4
+        },
+        {
+          "season": 2028,
+          "war": 3.8
+        },
+        {
+          "season": 2029,
+          "war": 3.5
+        },
+        {
+          "season": 2030,
+          "war": 3.2
+        },
+        {
+          "season": 2031,
+          "war": 2.9
+        },
+        {
+          "season": 2032,
+          "war": 2.6
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 25000000
+          },
+          {
+            "season": 2028,
+            "dollars": 25000000
+          },
+          {
+            "season": 2029,
+            "dollars": 25000000
+          },
+          {
+            "season": 2030,
+            "dollars": 25000000
+          },
+          {
+            "season": 2031,
+            "dollars": 25000000
+          },
+          {
+            "season": 2032,
+            "dollars": 25000000
+          },
+          {
+            "season": 2033,
+            "dollars": 25000000
+          }
+        ],
+        "options": [],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 224600000,
+        "salary": 133236916.77,
+        "surplus_value": 91363083.23,
+        "cost_2027": 25000000,
+        "fits_payroll_room": false,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 44920000,
+            "salary": 25000000,
+            "surplus": 19920000,
+            "present_value": 19920000
+          },
+          {
+            "season": 2028,
+            "market_value": 44807700,
+            "salary": 25000000,
+            "surplus": 19807700,
+            "present_value": 18864476.19
+          },
+          {
+            "season": 2029,
+            "market_value": 43333762.5,
+            "salary": 25000000,
+            "surplus": 18333762.5,
+            "present_value": 16629263.04
+          },
+          {
+            "season": 2030,
+            "market_value": 41600412,
+            "salary": 25000000,
+            "surplus": 16600412,
+            "present_value": 14340060.04
+          },
+          {
+            "season": 2031,
+            "market_value": 39585392.04,
+            "salary": 25000000,
+            "surplus": 14585392.04,
+            "present_value": 11999438.13
+          },
+          {
+            "season": 2032,
+            "market_value": 37264869.06,
+            "salary": 25000000,
+            "surplus": 12264869.06,
+            "present_value": 9609845.84
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with club option exercised",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 2.5
+        },
+        {
+          "season": 2028,
+          "war": 2.2
+        },
+        {
+          "season": 2029,
+          "war": 2
+        },
+        {
+          "season": 2030,
+          "war": 1.8
+        },
+        {
+          "season": 2031,
+          "war": 1.6
+        },
+        {
+          "season": 2032,
+          "war": 1.4
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 10000000
+          },
+          {
+            "season": 2028,
+            "dollars": 10000000
+          }
+        ],
+        "options": [
+          {
+            "season": 2029,
+            "kind": "club",
+            "price": 15000000,
+            "buyout": 2000000
+          }
+        ],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 75241000,
+        "salary": 33129251.7,
+        "surplus_value": 42111748.3,
+        "cost_2027": 10000000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 28075000,
+            "salary": 10000000,
+            "surplus": 18075000,
+            "present_value": 18075000
+          },
+          {
+            "season": 2028,
+            "market_value": 25941300,
+            "salary": 10000000,
+            "surplus": 15941300,
+            "present_value": 15182190.48
+          },
+          {
+            "season": 2029,
+            "market_value": 24762150,
+            "salary": 15000000,
+            "surplus": 9762150,
+            "present_value": 8854557.82
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with club option declined and buyout owed",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 1.5
+        },
+        {
+          "season": 2028,
+          "war": 0.5
+        },
+        {
+          "season": 2029,
+          "war": 0.4
+        },
+        {
+          "season": 2030,
+          "war": 0.3
+        },
+        {
+          "season": 2031,
+          "war": 0.2
+        },
+        {
+          "season": 2032,
+          "war": 0.1
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 11000000
+          }
+        ],
+        "options": [
+          {
+            "season": 2028,
+            "kind": "club",
+            "price": 18000000,
+            "buyout": 3000000
+          },
+          {
+            "season": 2029,
+            "kind": "club",
+            "price": 18000000,
+            "buyout": 0
+          }
+        ],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 16845000,
+        "salary": 13857142.86,
+        "surplus_value": 2987857.14,
+        "cost_2027": 11000000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 16845000,
+            "salary": 11000000,
+            "surplus": 5845000,
+            "present_value": 5845000
+          },
+          {
+            "season": 2028,
+            "market_value": 5895750,
+            "salary": 3000000,
+            "surplus": -3000000,
+            "present_value": -2857142.86
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with player option exercised",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 1.2
+        },
+        {
+          "season": 2028,
+          "war": 1
+        },
+        {
+          "season": 2029,
+          "war": 0.8
+        },
+        {
+          "season": 2030,
+          "war": 0.6
+        },
+        {
+          "season": 2031,
+          "war": 0.4
+        },
+        {
+          "season": 2032,
+          "war": 0.2
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 12000000
+          }
+        ],
+        "options": [
+          {
+            "season": 2028,
+            "kind": "player",
+            "price": 20000000,
+            "buyout": 0
+          }
+        ],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 24706000,
+        "salary": 31047619.05,
+        "surplus_value": -6341619.05,
+        "cost_2027": 12000000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 13476000,
+            "salary": 12000000,
+            "surplus": 1476000,
+            "present_value": 1476000
+          },
+          {
+            "season": 2028,
+            "market_value": 11791500,
+            "salary": 20000000,
+            "surplus": -8208500,
+            "present_value": -7817619.05
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with player option declined in 2027, leaves before playing",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 3
+        },
+        {
+          "season": 2028,
+          "war": 2.8
+        },
+        {
+          "season": 2029,
+          "war": 2.6
+        },
+        {
+          "season": 2030,
+          "war": 2.4
+        },
+        {
+          "season": 2031,
+          "war": 2.2
+        },
+        {
+          "season": 2032,
+          "war": 2
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2026,
+            "dollars": 10000000
+          }
+        ],
+        "options": [
+          {
+            "season": 2027,
+            "kind": "player",
+            "price": 12000000,
+            "buyout": 1000000
+          }
+        ],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 0,
+        "salary": 1000000,
+        "surplus_value": -1000000,
+        "cost_2027": null,
+        "fits_payroll_room": false,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 33690000,
+            "salary": 1000000,
+            "surplus": -1000000,
+            "present_value": -1000000
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with vesting exercised and mutual option always declined",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 2.4
+        },
+        {
+          "season": 2028,
+          "war": 2.2
+        },
+        {
+          "season": 2029,
+          "war": 2
+        },
+        {
+          "season": 2030,
+          "war": 1.8
+        },
+        {
+          "season": 2031,
+          "war": 1.6
+        },
+        {
+          "season": 2032,
+          "war": 1.4
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 9000000
+          }
+        ],
+        "options": [
+          {
+            "season": 2028,
+            "kind": "vesting",
+            "price": 14000000,
+            "buyout": 1500000
+          },
+          {
+            "season": 2029,
+            "kind": "mutual",
+            "price": 12000000,
+            "buyout": 1000000
+          }
+        ],
+        "opt_outs_after": []
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 51658000,
+        "salary": 23240362.81,
+        "surplus_value": 28417637.19,
+        "cost_2027": 9000000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 26952000,
+            "salary": 9000000,
+            "surplus": 17952000,
+            "present_value": 17952000
+          },
+          {
+            "season": 2028,
+            "market_value": 25941300,
+            "salary": 14000000,
+            "surplus": 11941300,
+            "present_value": 11372666.67
+          },
+          {
+            "season": 2029,
+            "market_value": 24762150,
+            "salary": 1000000,
+            "surplus": -1000000,
+            "present_value": -907029.48
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed contract with opt-out taken after 2027",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 3.2
+        },
+        {
+          "season": 2028,
+          "war": 3
+        },
+        {
+          "season": 2029,
+          "war": 2.8
+        },
+        {
+          "season": 2030,
+          "war": 2.6
+        },
+        {
+          "season": 2031,
+          "war": 2.4
+        },
+        {
+          "season": 2032,
+          "war": 2.2
+        }
+      ],
+      "contract": {
+        "kind": "guaranteed contract",
+        "salaries": [
+          {
+            "season": 2027,
+            "dollars": 12000000
+          },
+          {
+            "season": 2028,
+            "dollars": 18000000
+          },
+          {
+            "season": 2029,
+            "dollars": 18000000
+          }
+        ],
+        "options": [],
+        "opt_outs_after": [
+          2027
+        ]
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 35936000,
+        "salary": 12000000,
+        "surplus_value": 23936000,
+        "cost_2027": 12000000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 35936000,
+            "salary": 12000000,
+            "surplus": 23936000,
+            "present_value": 23936000
+          },
+          {
+            "season": 2028,
+            "market_value": 35374500,
+            "salary": 0,
+            "surplus": 0,
+            "present_value": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "team control across pre-arbitration, arbitration floor and negative WAR",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 2.8
+        },
+        {
+          "season": 2028,
+          "war": 2.5
+        },
+        {
+          "season": 2029,
+          "war": 0.4
+        },
+        {
+          "season": 2030,
+          "war": 2.2
+        },
+        {
+          "season": 2031,
+          "war": -0.3
+        },
+        {
+          "season": 2032,
+          "war": 1.5
+        }
+      ],
+      "contract": {
+        "kind": "team control",
+        "last_season": 2031
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 88717000,
+        "salary": 7814140,
+        "surplus_value": 80902860,
+        "cost_2027": 780000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 31444000,
+            "salary": 780000,
+            "surplus": 30664000,
+            "present_value": 30664000
+          },
+          {
+            "season": 2028,
+            "market_value": 29478750,
+            "salary": 819000,
+            "surplus": 28659750,
+            "present_value": 27295000
+          },
+          {
+            "season": 2029,
+            "market_value": 4952430,
+            "salary": 859950,
+            "surplus": 4092480,
+            "present_value": 3712000
+          },
+          {
+            "season": 2030,
+            "market_value": 28600283.25,
+            "salary": 5434053.82,
+            "surplus": 23166229.43,
+            "present_value": 20011860
+          },
+          {
+            "season": 2031,
+            "market_value": 0,
+            "salary": 948094.88,
+            "surplus": -948094.88,
+            "present_value": -780000
+          }
+        ]
+      }
+    },
+    {
+      "name": "estimated team control in final two arbitration years",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 3.1
+        },
+        {
+          "season": 2028,
+          "war": 2.9
+        },
+        {
+          "season": 2029,
+          "war": 2.6
+        },
+        {
+          "season": 2030,
+          "war": 2.3
+        },
+        {
+          "season": 2031,
+          "war": 2
+        },
+        {
+          "season": 2032,
+          "war": 1.8
+        }
+      ],
+      "contract": {
+        "kind": "estimated team control",
+        "debut": 2022,
+        "last_season": 2028
+      },
+      "expected": {
+        "measure": "surplus value",
+        "market_value": 67380000,
+        "salary": 17035910,
+        "surplus_value": 50344090,
+        "cost_2027": 6614470,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 34813000,
+            "salary": 6614470,
+            "surplus": 28198530,
+            "present_value": 28198530
+          },
+          {
+            "season": 2028,
+            "market_value": 34195350,
+            "salary": 10942512,
+            "surplus": 23252838,
+            "present_value": 22145560
+          }
+        ]
+      }
+    },
+    {
+      "name": "free agent with break-even salary above minimum",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 2.4
+        },
+        {
+          "season": 2028,
+          "war": 2.1
+        },
+        {
+          "season": 2029,
+          "war": 1.8
+        },
+        {
+          "season": 2030,
+          "war": 1.5
+        },
+        {
+          "season": 2031,
+          "war": 1.2
+        },
+        {
+          "season": 2032,
+          "war": 1
+        }
+      ],
+      "contract": {
+        "kind": "free agent"
+      },
+      "expected": {
+        "measure": "break-even salary",
+        "market_value": 70749000,
+        "break_even_dollars": 24742513.08,
+        "cost_2027": 24742513.08,
+        "fits_payroll_room": false,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 26952000
+          },
+          {
+            "season": 2028,
+            "market_value": 24762150
+          },
+          {
+            "season": 2029,
+            "market_value": 22285935
+          }
+        ]
+      }
+    },
+    {
+      "name": "free agent with break-even salary below minimum",
+      "projected": [
+        {
+          "season": 2027,
+          "war": 0.1
+        },
+        {
+          "season": 2028,
+          "war": -0.2
+        },
+        {
+          "season": 2029,
+          "war": 0
+        },
+        {
+          "season": 2030,
+          "war": 0
+        },
+        {
+          "season": 2031,
+          "war": 0
+        },
+        {
+          "season": 2032,
+          "war": 0
+        }
+      ],
+      "contract": {
+        "kind": "free agent"
+      },
+      "expected": {
+        "measure": "break-even salary",
+        "market_value": 1123000,
+        "break_even_dollars": null,
+        "cost_2027": 780000,
+        "fits_payroll_room": true,
+        "seasons": [
+          {
+            "season": 2027,
+            "market_value": 1123000
+          },
+          {
+            "season": 2028,
+            "market_value": 0
+          },
+          {
+            "season": 2029,
+            "market_value": 0
+          }
+        ]
+      }
+    }
+  ]
+}
