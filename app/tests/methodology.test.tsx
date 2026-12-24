@@ -7,12 +7,13 @@ import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts
 import { freeAgent, guaranteedWith, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { FAKE_POOL } from './fake-pool.ts'
-import { renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
+import { NOBODY_FLAGGED, renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
 
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 15,
+  schema_version: 16,
+  ...NOBODY_FLAGGED,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -813,6 +814,8 @@ function hitterWith(
     mlbam_id,
     contract: null,
     trade_report: null,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name: `Hitter ${mlbam_id}`,
     position,

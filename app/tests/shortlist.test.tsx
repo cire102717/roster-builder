@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { labelOf, renderRoute, rowsOf, tab } from './routes.tsx'
+import { NOBODY_FLAGGED, labelOf, renderRoute, rowsOf, tab } from './routes.tsx'
 
 /** A hitter as the pipeline writes one, with only what the shortlist needs picked by hand:
  * their ID, name, position and 2027 Projected WAR (approx.), which ranks the board. The rest
@@ -14,6 +14,8 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
     mlbam_id,
     contract: null,
     trade_report: null,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name,
     position,
@@ -37,7 +39,8 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number)
 
 // Four hitters, ranked as listed: two shortstops, a first baseman and a catcher.
 const SAMPLE: Snapshot = {
-  schema_version: 15,
+  schema_version: 16,
+  ...NOBODY_FLAGGED,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],

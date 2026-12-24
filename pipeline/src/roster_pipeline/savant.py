@@ -4,7 +4,7 @@ checks that each file is the one the wizard asked for."""
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from roster_pipeline.models import Position, SeasonLine
+from roster_pipeline.models import Position, SeasonLine, StatcastSeason
 
 # Each export's columns, exactly as Savant writes them. A file with any other columns
 # isn't the download the wizard asked for.
@@ -79,32 +79,6 @@ Rows = list[dict[str, str]]
 
 
 @dataclass(frozen=True)
-class StatcastLine:
-    """A hitter's Statcast metrics for one season. None is a metric Savant left blank,
-    which isn't zero. Percentages run from 0 to 100, speeds are in mph and the launch
-    angle is in degrees."""
-
-    savant_woba: float | None
-    savant_xwoba: float | None
-    expected_avg: float | None
-    expected_slg: float | None
-    exit_velocity: float | None
-    launch_angle: float | None
-    sweet_spot_pct: float | None
-    barrel_pct: float | None
-    hard_hit_pct: float | None
-    gb_pct: float | None
-    fb_pct: float | None
-    pull_pct: float | None
-    k_pct: float | None
-    bb_pct: float | None
-    whiff_pct: float | None
-    chase_pct: float | None
-    bat_speed: float | None
-    squared_up_pct: float | None
-
-
-@dataclass(frozen=True)
 class SavantExports:
     """Each export's rows, by season."""
 
@@ -161,10 +135,11 @@ class SavantExports:
         return {int(row["player_id"]): row["team_name"]
                 for row in self.baserunning_run_value[season]}
 
-    def statcast_lines(self, season: int) -> dict[int, StatcastLine]:
-        """The season's Statcast metrics, by MLBAM ID."""
+    def statcast_lines(self, season: int) -> dict[int, StatcastSeason]:
+        """The season's Statcast metrics, by MLBAM ID. A metric Savant left blank is None,
+        which isn't zero."""
         return {
-            int(row["player_id"]): StatcastLine(**{
+            int(row["player_id"]): StatcastSeason(season=season, **{
                 metric: float(row[column]) if row[column] else None
                 for metric, column in _COLUMN_BY_METRIC.items()
             })
