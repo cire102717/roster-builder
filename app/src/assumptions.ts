@@ -61,11 +61,20 @@ const COST_OF_A_WIN_2026: Citation = {
   published: '2026-02-24',
 }
 
+// FanGraphs' study of what standard three-year arbitration hitters were paid per win above the
+// minimum salary from 2013 to 2021 ($1.36M, $2.13M and $3.59M in years 1–3).
+const ARBITRATION_COMPENSATION_2022: Citation = {
+  title: 'An Arbitration Compensation Update',
+  publisher: 'FanGraphs',
+  url: 'https://blogs.fangraphs.com/an-arbitration-compensation-update/',
+  published: '2022-02-04',
+}
+
 // Salary inflation, in percent a year, which the discount rate matches.
 const SALARY_INFLATION = 5
 
 // Each arbitration year's salary, in percent of market value.
-const ARBITRATION_SHARES = { 1: 40, 2: 60, 3: 80 } as const
+const ARBITRATION_SHARES = { 1: 12, 2: 19, 3: 32 } as const
 
 // The assumptions the valuation reads (ADR-0006), at their defaults: every one but payroll room,
 // so they're the same for every club.
@@ -348,10 +357,10 @@ function arbitrationYear(year: 1 | 2 | 3): Assumption {
     label: `Arbitration year ${year}`,
     value: ARBITRATION_SHARES[year],
     unit: 'percent of market value',
-    basis: { kind: 'judgment', sources: [] },
+    basis: { kind: 'judgment', sources: [ARBITRATION_COMPENSATION_2022, COST_OF_A_WIN_2026] },
     reason:
-      'A common rule of thumb: arbitration pays a rising share of market value, ' +
-      `${LIST.format(Object.values(ARBITRATION_SHARES).map((share) => `${share}%`))} over the three years, as free ` +
-      'agency nears.',
+      "FanGraphs' 2013–21 study found standard three-year arbitration hitters earned $1.36M, $2.13M and $3.59M per " +
+      `win above the minimum salary in years 1–3: ${LIST.format(Object.values(ARBITRATION_SHARES).map((share) => `${share}%`))} ` +
+      'of the $11.23M cost of a win.',
   }
 }

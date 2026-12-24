@@ -263,8 +263,8 @@ for (const width of [360, 390]) {
       9 * 16,
     )
     if (width === 390) {
-      // WSH ~1,246px, DET ~1,306px on Public Sans (down from 3,426px when Why was squeezed).
-      expect.soft((await assumptions.boundingBox())!.height).toBeLessThanOrEqual(1400)
+      // WSH ~1,486px, DET ~1,546px on Public Sans (down from 3,426px when Why was squeezed).
+      expect.soft((await assumptions.boundingBox())!.height).toBeLessThanOrEqual(1650)
     }
 
     expect.soft(await proseAlignments(assumptions)).toEqual({ source: 'left', why: 'left' })
