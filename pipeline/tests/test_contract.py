@@ -9,8 +9,11 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
+from roster_pipeline.brief_models import BlockedBrief, Briefs, PublishedBrief, briefs_schema
+from roster_pipeline.citation_check import BriefDraft, DraftClaim, DraftFocusArea, check_citations
 from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems, snapshot_contract
+from roster_pipeline.facts import build_fact_sheet
 from roster_pipeline.models import (Backtest, BacktestLeftOut, ContractRow, ContractRows, Pool,
                                     TeamControlEstimate, TradeReportRow, TradeReportRows,
                                     club_profile_schema, contract_rows_schema, pool_schema,
@@ -200,6 +203,47 @@ def test_the_committed_trade_reports_are_listed_by_mlbam_id():
     ids = [row["mlbam_id"] for row in json.loads((DATA / TRADE_REPORTS_FILE).read_text())]
 
     assert ids == sorted(ids)
+
+
+def test_the_committed_briefs_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "briefs.schema.json").read_text())
+
+    assert committed == briefs_schema()
+
+
+def test_the_sample_briefs_fixture_validates_and_includes_published_and_blocked_briefs():
+    raw = (DATA / "fixtures" / "sample-briefs.json").read_text()
+    parsed = json.loads(raw)
+    schema = json.loads((DATA / "briefs.schema.json").read_text())
+
+    errors = [e.message for e in Draft202012Validator(schema).iter_errors(parsed)]
+    assert errors == []
+
+    briefs = Briefs.model_validate_json(raw)
+    published = [b for b in briefs.briefs if isinstance(b, PublishedBrief)]
+    blocked = [b for b in briefs.briefs if isinstance(b, BlockedBrief)]
+    assert len(published) == 1
+    assert len(blocked) == 1
+
+    # Verify the published sample Brief passes the citation check against the committed snapshot.
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    clubs = read_clubs(CLUBS)
+    club = next(c for c in clubs if c.abbreviation == briefs.club)
+    other_names = [c.name for c in clubs if c.abbreviation != briefs.club]
+    pool = read_pool(DATA, club.abbreviation)
+    pub = published[0]
+    sheet = build_fact_sheet(snapshot, club, pool, pub.mlbam_id)
+    draft = BriefDraft(
+        summary=DraftClaim(text=pub.summary.text, fact_ids=pub.summary.fact_ids),
+        case_for=[DraftClaim(text=c.text, fact_ids=c.fact_ids) for c in pub.case_for],
+        case_against=[DraftClaim(text=c.text, fact_ids=c.fact_ids) for c in pub.case_against],
+        development_focus_areas=[
+            DraftFocusArea(area=a.area, text=a.text, fact_ids=a.fact_ids)
+            for a in pub.development_focus_areas
+        ],
+    )
+    result = check_citations(draft, sheet, other_club_names=other_names)
+    assert result.ok, result.messages
 
 
 def test_the_pipelines_code_names_no_committed_club():
