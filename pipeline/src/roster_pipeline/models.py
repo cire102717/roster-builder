@@ -470,13 +470,16 @@ class FlagTrigger(StrictModel):
     threshold: float
 
 
+UpsideFlagRule = Literal["xwoba_ahead_of_woba", "hard_contact_on_the_ground"]
+
+
 class UpsideFlag(StrictModel):
     """A sign that a regular's underlying Statcast metrics run ahead of their results, from
     one season, so © MLBAM."""
 
     model_config = ConfigDict(json_schema_extra=MLBAM)
 
-    rule: Literal["xwoba_ahead_of_woba", "hard_contact_on_the_ground"]
+    rule: UpsideFlagRule
     triggers: list[FlagTrigger]
 
 

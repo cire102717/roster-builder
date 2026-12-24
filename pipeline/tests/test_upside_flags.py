@@ -2,7 +2,7 @@
 
 import pytest
 from roster_pipeline.models import StatcastSeason
-from roster_pipeline.upside_flags import flags, group
+from roster_pipeline.upside_flags import flags, group_result
 
 # Neither flag: xwOBA equals wOBA, and the contact is soft and in the air.
 PLAIN = StatcastSeason(**{**dict.fromkeys(StatcastSeason.model_fields, 0), "season": 2026,
@@ -69,12 +69,12 @@ def test_a_flag_lists_the_facts_that_set_it_off_and_their_thresholds():
 def test_a_group_counts_who_beat_their_projection_and_averages_the_differences():
     # Differences of +.020, 0 and -.005: one of three beat it, since a tie doesn't, and the
     # mean is .015 / 3 = .005.
-    result = group([(0.300, 0.320), (0.310, 0.310), (0.330, 0.325)])
+    result = group_result([(0.300, 0.320), (0.310, 0.310), (0.330, 0.325)])
 
     assert (result.hitters, result.beat_projection, result.mean_difference) == (3, 0.333, 0.005)
 
 
 def test_a_group_with_no_hitters_has_no_results():
-    result = group([])
+    result = group_result([])
 
     assert (result.hitters, result.beat_projection, result.mean_difference) == (0, None, None)

@@ -2,10 +2,12 @@
 metrics run ahead of their results."""
 
 from collections.abc import Mapping, Sequence
+from typing import get_args
 
 from roster_pipeline import backtest, linear_weights
 from roster_pipeline.models import (FlagBacktest, FlagGroup, FlagTrigger, SeasonLine,
-                                    StatcastSeason, UpsideFlag, UpsideFlagThresholds, WobaWeights)
+                                    StatcastSeason, UpsideFlag, UpsideFlagRule,
+                                    UpsideFlagThresholds, WobaWeights)
 from roster_pipeline.pool import REGULAR_MIN_PA
 
 # Set from the 2026 regulars' metrics alone, to flag about 15 to 30 of them: 18 of 317. They
@@ -61,14 +63,14 @@ def flag_backtest(hitters: Sequence[tuple[backtest.Hitter, StatcastSeason]], *, 
                    for hitter, statcast in regulars]
     return FlagBacktest(
         season=season,
-        any_flag=group([wobas for rules, wobas in results if rules]),
-        **{rule: group([wobas for rules, wobas in results if rule in rules])
-           for rule in ("xwoba_ahead_of_woba", "hard_contact_on_the_ground")},
-        unflagged=group([wobas for rules, wobas in results if not rules]),
+        any_flag=group_result([wobas for rules, wobas in results if rules]),
+        **{rule: group_result([wobas for rules, wobas in results if rule in rules])
+           for rule in get_args(UpsideFlagRule)},
+        unflagged=group_result([wobas for rules, wobas in results if not rules]),
     )
 
 
-def group(wobas: Sequence[tuple[float, float]]) -> FlagGroup:
+def group_result(wobas: Sequence[tuple[float, float]]) -> FlagGroup:
     """How hitters did, from each one's projected and actual wOBA. Matching the projection
     doesn't beat it."""
     if not wobas:

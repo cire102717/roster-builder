@@ -18,6 +18,7 @@ from roster_pipeline.models import (
     PositionalNeed,
     ProjectedSeason,
     Snapshot,
+    UpsideFlagRule,
 )
 
 # A longer list of hitters added or removed is folded away, so the rest stays in view.
@@ -89,12 +90,17 @@ def _added_and_removed(before: dict[int, Hitter], after: dict[int, Hitter], noun
 
 
 def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
-    if not hitters:
+    return _list(label, [_hitter(hitter) for hitter in hitters], "hitter")
+
+
+def _list(label: str, items: list[str], noun: str) -> list[str]:
+    """The items as bullets, folded away when there are many. Each is a `noun`."""
+    if not items:
         return []
-    bullets = [f"- {_hitter(hitter)}" for hitter in hitters]
-    if len(hitters) <= LONGEST_UNFOLDED:
+    bullets = [f"- {item}" for item in items]
+    if len(items) <= LONGEST_UNFOLDED:
         return [f"{label}:", *bullets, ""]
-    return [f"<details><summary>{label}: {_counted(len(hitters), 'hitter')}</summary>", "",
+    return [f"<details><summary>{label}: {_counted(len(items), noun)}</summary>", "",
             *bullets, "", "</details>", ""]
 
 
@@ -211,22 +217,21 @@ def _projection_changes(before: dict[int, Hitter], after: dict[int, Hitter],
     ]
 
 
-_RULE_NAMES = {"xwoba_ahead_of_woba": "xwOBA ahead of wOBA",
-               "hard_contact_on_the_ground": "hard contact on the ground"}
+_RULE_NAMES: dict[UpsideFlagRule, str] = {
+    "xwoba_ahead_of_woba": "xwOBA ahead of wOBA",
+    "hard_contact_on_the_ground": "hard contact on the ground",
+}
 
 
 def _upside_flags(before: dict[int, Hitter], after: dict[int, Hitter]) -> list[str]:
     """How many hitters carry an upside flag, and each flag gained and lost."""
-    def carried(hitters: dict[int, Hitter]) -> set[tuple[int, str]]:
+    def carried(hitters: dict[int, Hitter]) -> set[tuple[int, UpsideFlagRule]]:
         return {(mlbam_id, flag.rule) for mlbam_id, hitter in hitters.items()
                 for flag in hitter.upside_flags}
 
-    def listed(label: str, flags: set[tuple[int, str]], hitters: dict[int, Hitter]) -> list[str]:
-        if not flags:
-            return []
-        return [f"{label}:", "",
-                *(f"- {_hitter(hitters[mlbam_id])}: {_RULE_NAMES[rule]}"
-                  for mlbam_id, rule in sorted(flags)), ""]
+    def named(flags: set[tuple[int, UpsideFlagRule]], hitters: dict[int, Hitter]) -> list[str]:
+        return [f"{_hitter(hitters[mlbam_id])}: {_RULE_NAMES[rule]}"
+                for mlbam_id, rule in sorted(flags)]
 
     was, now = carried(before), carried(after)
     hitters_was, hitters_now = (len({mlbam_id for mlbam_id, _ in flags}) for flags in (was, now))
@@ -236,8 +241,8 @@ def _upside_flags(before: dict[int, Hitter], after: dict[int, Hitter]) -> list[s
         f"{_counted(hitters_now, 'flagged hitter')}, {_moved(hitters_was, hitters_now)}: "
         f"{len(now - was) or 'none'} gained and {len(was - now) or 'none'} lost.",
         "",
-        *listed("Gained", now - was, after),
-        *listed("Lost", was - now, before),
+        *_list("Gained", named(now - was, after), "flag"),
+        *_list("Lost", named(was - now, before), "flag"),
     ]
 
 

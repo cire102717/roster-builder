@@ -928,6 +928,23 @@ def test_the_flag_backtest_scores_2025s_flags_against_marcels_2026_projections(t
     }
 
 
+@pytest.mark.parametrize("pa_2025, pa_2026, counted", [
+    (250, 250, 1),
+    (249, 250, 0),
+    (250, 249, 0),
+])
+def test_the_flag_backtest_counts_only_regulars_in_both_seasons(tmp_path, pa_2025, pa_2026,
+                                                                counted):
+    sources = (SourceFiles(tmp_path / "raw")
+               .person("tester01", "Alex", "Tester")
+               .batting("tester01", 2025, AB=pa_2025 - 20, H=60, BB=20)
+               .appearance("tester01", 2025, G_all=80)
+               .savant_batting("tester01", 2026, AB=pa_2026 - 20, H=60, BB=20))
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    assert snapshot["flag_backtest"]["unflagged"]["hitters"] == counted
+
+
 def test_the_snapshot_has_each_hitters_latest_statcast_season_and_the_thresholds(tmp_path):
     sources = (sample_league(tmp_path / "raw")
                .statcast("slugger01", 2025, avg_swing_speed=70.5)

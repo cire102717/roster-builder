@@ -35,7 +35,7 @@ A refresh changes data, not code. If the snapshot's schema changed, the app's ge
 
 The PR's description compares the refreshed snapshot and manifest with the committed ones:
 
-- **Hitters:** how many, and every hitter added or removed, by name and MLBAM ID. A list of more than 10 is folded away.
+- **Hitters:** how many, and every hitter added or removed, by name and MLBAM ID. A list of more than 10 is folded away, here and below.
 - **Biggest projection changes:** the 10 hitters in both snapshots whose 2027 Projected WAR (approx.), the board's default sort, moved most, with their wOBA. A hitter whose Projected WAR (approx.) didn't move but whose wOBA did is listed after those whose Projected WAR (approx.) moved.
 - **Each club's positional needs and pool:** a section for each club, headed by its name. It has each of the club's positional needs, its best against the regulars' median, committed against refreshed, and how many targets it has, with every target added and removed by name and MLBAM ID. Then the contract rows to add, for its targets with none, and the rows to remove, for its committed targets who are no club's target now (including a hitter who left the snapshot, read from the committed snapshot), or a line saying there are none.
 - **Upside flags:** how many hitters carry one, and every flag gained or lost, by hitter.
@@ -411,7 +411,7 @@ The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0]
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
 
-The 2026 lines, and every season's fielding and baserunning run values, come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them on its Data & Sources page, and the project is non-commercial.
+The 2026 lines, every season's fielding and baserunning run values, and the Statcast metrics come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them on its Data & Sources page, and the project is non-commercial.
 
 The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, and its description says what the mark means. A mark on a field, a row or a model covers everything inside it. Anything derived even in part from Savant's files is marked, so these are:
 
@@ -420,7 +420,9 @@ The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, 
 - each hitter's `team`, from Savant's 2026 baserunning file
 - each hitter's `projection`, from Savant's 2026 line and every season's run values, as well as Lahman's lines
 - `runs_per_nine_innings`, `runs_per_win`, `full_season_pa` and `pre_abs_framing_factor` in `war_inputs`
+- each hitter's `statcast` and `upside_flags`, from Savant's 2026 Statcast file
 - the `backtest`, scored against Savant's 2026 lines
+- the `flag_backtest`, from Savant's 2025 Statcast file and scored against its 2026 lines
 
 Names, MLBAM IDs and Lahman IDs come from Lahman and the register, and aren't marked. Nor are the constants in `war_inputs`.
 
