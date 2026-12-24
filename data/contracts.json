@@ -34,6 +34,40 @@
     }
   },
   {
+    "mlbam_id": 521692,
+    "name": "Salvador Perez",
+    "team": {
+      "abbreviation": "KC",
+      "sources": [
+        {
+          "title": "Royals Review Roundtable: Where the Royals stand at the lockout",
+          "publisher": "Royals Review, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/royals-review-roundtable-where-royals-153503772.html",
+          "published": "2026-12-10"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 12500000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Royals Sign Salvador Perez To Two-Year Extension",
+          "publisher": "MLB Trade Rumors",
+          "url": "https://www.mlbtraderumors.com/2025/11/royals-sign-salvador-perez-to-two-year-extension.html",
+          "published": "2025-11-04"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 547180,
     "name": "Bryce Harper",
     "team": {
@@ -356,6 +390,44 @@
     }
   },
   {
+    "mlbam_id": 592663,
+    "name": "J. T. Realmuto",
+    "team": {
+      "abbreviation": "PHI",
+      "sources": [
+        {
+          "title": "MLB Lockout: Projected 2027 Philadelphia Phillies Roster & Lineups",
+          "publisher": "97.3 ESPN",
+          "url": "https://973espn.com/mlb-lockout-phillies-2027-roster-breakdown/",
+          "published": "2026-12-03"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 15000000
+        },
+        {
+          "season": 2028,
+          "dollars": 15000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Catcher J.T. Realmuto and Philadelphia Phillies finalize $45 million, 3-year contract",
+          "publisher": "AP, via 6abc Philadelphia",
+          "url": "https://6abc.com/post/jt-realmuto-philadelphia-phillies-finalize-45-million-3-year-contract/18438079/",
+          "published": "2026-01-20"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 606466,
     "name": "Ketel Marte",
     "team": {
@@ -550,6 +622,56 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/what-mlb-lockout-means-free-agents-left-market/20113341/",
           "published": "2026-12-03"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 608369,
+    "name": "Corey Seager",
+    "team": {
+      "abbreviation": "TEX",
+      "sources": [
+        {
+          "title": "MLB Trade Rumors: Ketel Marte, Logan Webb and Corey Seager Deals Frozen as Lockout Talks Stall Until January",
+          "publisher": "International Business Times Australia",
+          "url": "https://ibtimes.com.au/mlb-lockout-five-potential-trade-targets-1881691",
+          "published": "2026-12-24"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 32500000
+        },
+        {
+          "season": 2028,
+          "dollars": 32500000
+        },
+        {
+          "season": 2029,
+          "dollars": 32500000
+        },
+        {
+          "season": 2030,
+          "dollars": 32500000
+        },
+        {
+          "season": 2031,
+          "dollars": 32500000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Sources: Texas Rangers land SS Corey Seager on $325M, 10-year deal",
+          "publisher": "AP, via FOX 4 Dallas-Fort Worth",
+          "url": "https://www.fox4news.com/sports/ap-source-rangers-land-ss-seager-on-325m-10-year-deal",
+          "published": "2021-11-29"
         }
       ]
     }
@@ -893,6 +1015,40 @@
           "publisher": "ESPN, via ABC7 New York",
           "url": "https://abc7ny.com/post/sources-free-agent-luis-arraez-yankees-agree-3-year-45m-deal/20100553/",
           "published": "2026-11-30"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 650490,
+    "name": "Yandy Diaz",
+    "team": {
+      "abbreviation": "TB",
+      "sources": [
+        {
+          "title": "Rays' potential 2027 26-man roster outlook",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/rays-potential-2027-26-man-roster-outlook",
+          "published": "2026-11-24"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 13000000
+        }
+      ],
+      "options": [],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Rays Finalize Yandy Diaz's Contract",
+          "publisher": "Yardbarker",
+          "url": "https://www.yardbarker.com/mlb/articles/rays_finalize_yandy_diazs_contract/s1_13237_44499827",
+          "published": "2026-10-31"
         }
       ]
     }
@@ -1380,6 +1536,28 @@
     }
   },
   {
+    "mlbam_id": 663837,
+    "name": "Matt Vierling",
+    "team": null,
+    "contract": {
+      "kind": "free agent",
+      "sources": [
+        {
+          "title": "Tigers keep Zach McKinstry, nine others at non-tender deadline",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/tigers-keep-zach-mckinstry-nine-000656580.html",
+          "published": "2026-11-21"
+        },
+        {
+          "title": "Recent Detroit Tigers Outfielder Still a Free Agent After Sudden Release",
+          "publisher": "Heavy",
+          "url": "https://heavy.com/sports/mlb/detroit-tigers/matt-vierling-free-agent-sudden-release/",
+          "published": "2026-12-08"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 664040,
     "name": "Brandon Lowe",
     "team": null,
@@ -1682,6 +1860,33 @@
     }
   },
   {
+    "mlbam_id": 665966,
+    "name": "Carlos Narváez",
+    "team": {
+      "abbreviation": "BAL",
+      "sources": [
+        {
+          "title": "How the Orioles' 40-man roster was constructed",
+          "publisher": "BaltimoreBaseball.com",
+          "url": "https://www.baltimorebaseball.com/sports/orioles-mlb/2026/12/04/orioles-40-man-roster-constructed-richdubroff/",
+          "published": "2026-12-04"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2030,
+      "sources": [
+        {
+          "title": "Will Red Sox Sign J.T. Realmuto? Latest Contract Rumors amid MLB Free Agency 2025",
+          "publisher": "Bleacher Report",
+          "url": "https://bleacherreport.com/articles/25305820-will-red-sox-sign-jt-realmuto-latest-contract-rumors-amid-mlb-free-agency-2025",
+          "published": "2025-11-25"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 666018,
     "name": "Jonathan Aranda",
     "team": {
@@ -1772,6 +1977,22 @@
           "publisher": "Heavy",
           "url": "https://heavy.com/sports/mlb/new-york-mets/bo-bichettes-career-decision-teruaki-sato-tarik-skubal/",
           "published": "2026-11-04"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 666397,
+    "name": "Edouard Julien",
+    "team": null,
+    "contract": {
+      "kind": "free agent",
+      "sources": [
+        {
+          "title": "How Former Twins Star Edouard Julien Can Reclaim Career Overseas",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/former-twins-star-edouard-julien-140006366.html",
+          "published": "2026-12-22"
         }
       ]
     }
@@ -2126,6 +2347,33 @@
     }
   },
   {
+    "mlbam_id": 671218,
+    "name": "Heliot Ramos",
+    "team": {
+      "abbreviation": "NYY",
+      "sources": [
+        {
+          "title": "3 Yankees Most Likely to Be Traded When the Lockout Ends",
+          "publisher": "Sports Illustrated",
+          "url": "https://www.si.com/mlb/yankees/onsi/3-yankees-most-likely-be-traded-when-lockout-ends-01m9xh9trnbd",
+          "published": "2026-12-15"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Giants trade Heliot Ramos to Yankees",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/giants-trade-heliot-ramos-to-yankees",
+          "published": "2026-08-03"
+        }
+      ]
+    }
+  },
+  {
     "mlbam_id": 671739,
     "name": "Michael Harris",
     "team": {
@@ -2180,6 +2428,33 @@
           "publisher": "Associated Press, via News4JAX",
           "url": "https://www.news4jax.com/sports/2022/08/17/braves-sign-rookie-of-harris-to-72-million-8-year-contract/",
           "published": "2022-08-17"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 672275,
+    "name": "Patrick Bailey",
+    "team": {
+      "abbreviation": "CLE",
+      "sources": [
+        {
+          "title": "Guardians stock up on starting pitching to add to 2026 iron man rotation",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/guardians-stock-starting-pitching-add-045900968.html",
+          "published": "2026-12-01"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "team control",
+      "last_season": 2029,
+      "sources": [
+        {
+          "title": "Patrick Bailey traded to Guardians",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/patrick-bailey-traded-to-guardians",
+          "published": "2026-05-09"
         }
       ]
     }
@@ -2518,6 +2793,42 @@
     }
   },
   {
+    "mlbam_id": 676724,
+    "name": "Jared Young",
+    "team": {
+      "abbreviation": "NYM",
+      "sources": [
+        {
+          "title": "Grading Mets Offseason Moves So Far With MLB Lockout Officially Underway",
+          "publisher": "Sports Illustrated",
+          "url": "https://www.si.com/mlb/mets/onsi/grading-mets-offseason-moves-so-far-with-mlb-lockout-officially-underway-01m8pffc23q3",
+          "published": "2026-12-02"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
+    "mlbam_id": 677588,
+    "name": "José Tena",
+    "team": {
+      "abbreviation": "ATL",
+      "sources": [
+        {
+          "title": "Braves claim José Tena off waivers",
+          "publisher": "NBC Sports",
+          "url": "https://www.nbcsports.com/fantasy/baseball/player-news/2026-11-30/braves-claim-jose-tena-off-waivers",
+          "published": "2026-11-30"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "estimated team control"
+    }
+  },
+  {
     "mlbam_id": 677594,
     "name": "Julio Rodriguez",
     "team": {
@@ -2670,6 +2981,101 @@
           "publisher": "MLB.com",
           "url": "https://www.mlb.com/news/grading-orioles-trades-shane-baz-blaze-alexander-taylor-ward",
           "published": "2026-06-23"
+        }
+      ]
+    }
+  },
+  {
+    "mlbam_id": 677951,
+    "name": "Bobby Witt",
+    "team": {
+      "abbreviation": "KC",
+      "sources": [
+        {
+          "title": "Royals Review Roundtable: Where the Royals stand at the lockout",
+          "publisher": "Royals Review, via Yahoo Sports",
+          "url": "https://sports.yahoo.com/mlb/articles/royals-review-roundtable-where-royals-153503772.html",
+          "published": "2026-12-10"
+        }
+      ]
+    },
+    "contract": {
+      "kind": "guaranteed contract",
+      "salaries": [
+        {
+          "season": 2027,
+          "dollars": 21253968
+        },
+        {
+          "season": 2028,
+          "dollars": 21253968
+        },
+        {
+          "season": 2029,
+          "dollars": 21253968
+        },
+        {
+          "season": 2030,
+          "dollars": 21253968
+        }
+      ],
+      "options": [
+        {
+          "season": 2031,
+          "kind": "player",
+          "price": 35000000,
+          "buyout": 0
+        },
+        {
+          "season": 2032,
+          "kind": "player",
+          "price": 35000000,
+          "buyout": 0
+        },
+        {
+          "season": 2033,
+          "kind": "player",
+          "price": 35000000,
+          "buyout": 0
+        },
+        {
+          "season": 2034,
+          "kind": "player",
+          "price": 35000000,
+          "buyout": 0
+        },
+        {
+          "season": 2035,
+          "kind": "club",
+          "price": 33000000,
+          "buyout": 0
+        },
+        {
+          "season": 2036,
+          "kind": "club",
+          "price": 28000000,
+          "buyout": 0
+        },
+        {
+          "season": 2037,
+          "kind": "club",
+          "price": 28000000,
+          "buyout": 0
+        }
+      ],
+      "opt_outs_after": [],
+      "sources": [
+        {
+          "title": "Royals sign Bobby Witt Jr. to extension",
+          "publisher": "MLB.com",
+          "url": "https://www.mlb.com/news/royals-sign-bobby-witt-jr-to-extension",
+          "published": "2024-02-06"
+        },
+        {
+          "title": "Royals make official SS Bobby Witt Jr.'s mammoth 11-year, $288 million-plus contract",
+          "publisher": "AP, via KSL",
+          "url": "https://www.ksl.com/article/50868863/royals-make-official-ss-bobby-witt-jrs-mammoth-11-year-288-million-plus-contract",
+          "published": "2024-02-06"
         }
       ]
     }
