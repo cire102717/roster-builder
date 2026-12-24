@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Response } from '@playwright/test'
-import { bypassSecret, expect, originOf, PAGES, test } from './deployment.ts'
+import { accessPassphrase, bypassSecret, expect, originOf, PAGES, test } from './deployment.ts'
 
 // Vercel builds the site again, with its own environment variables, so CI's Bundle scan
 // can't vouch for what a deployment ships. This test collects what it does ship: each
@@ -20,7 +20,10 @@ test('the deployed pages, and every script and stylesheet they load, are collect
   await rm(bundle, { recursive: true, force: true })
   await mkdir(bundle, { recursive: true })
   const origin = originOf(baseURL)
-  const secret = bypassSecret()
+  const secrets = [
+    { value: bypassSecret(), label: '<the bypass secret>' },
+    { value: accessPassphrase(), label: '<the access passphrase>' },
+  ].filter((entry): entry is { value: string; label: string } => Boolean(entry.value))
   const collected = new Set<string>()
   const withSecret: string[] = []
 
@@ -28,11 +31,13 @@ test('the deployed pages, and every script and stylesheet they load, are collect
     const url = new URL(response.url())
     const body = await response.body()
     collected.add(url.pathname)
-    // Leaving out anything with the bypass secret in it, in its body or its path, keeps
+    // Leaving out anything with a deployment secret in it, in its body or its path, keeps
     // the secret out of the scan and the scan's output.
-    if (secret && (body.includes(secret) || url.pathname.includes(secret))) {
-      withSecret.push(url.pathname.replaceAll(secret, '<the bypass secret>'))
-      return
+    for (const { value, label } of secrets) {
+      if (body.includes(value) || url.pathname.includes(value)) {
+        withSecret.push(url.pathname.replaceAll(value, label))
+        return
+      }
     }
     const target = path.join(bundle, fileFor(url, response.request().resourceType()))
     await mkdir(path.dirname(target), { recursive: true })
@@ -72,7 +77,7 @@ test('the deployed pages, and every script and stylesheet they load, are collect
       .toEqual([])
   }
 
-  expect(withSecret, 'files the deployment served with the bypass secret in them, left out of the scan').toEqual([])
+  expect(withSecret, 'files the deployment served with a deployment secret in them, left out of the scan').toEqual([])
 })
 
 /** Where a collected response is saved: a page as `<path>.html`, the board as `index.html`, anything else at its own path. */
