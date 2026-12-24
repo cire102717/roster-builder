@@ -1,6 +1,6 @@
 {
   "schema_version": 16,
-  "built_at": "2026-12-24T19:19:08Z",
+  "built_at": "2026-12-24T19:23:24Z",
   "season": 2026,
   "league": [
     {
@@ -12414,7 +12414,7 @@
           "abbreviation": "PHI",
           "sources": [
             {
-              "title": "MLB Lockout: Projected 2027 Philadelphia Phillies Roster & Lineups",
+              "title": "What the MLB Lockout Means for the Philadelphia Phillies’ 2027 Roster",
               "publisher": "97.3 ESPN",
               "url": "https://973espn.com/mlb-lockout-phillies-2027-roster-breakdown/",
               "published": "2026-12-02"
@@ -73920,20 +73920,7 @@
           }
         ]
       },
-      "contract": {
-        "team": null,
-        "terms": {
-          "kind": "free agent",
-          "sources": [
-            {
-              "title": "How Former Twins Star Edouard Julien Can Reclaim Career Overseas",
-              "publisher": "Yahoo Sports",
-              "url": "https://sports.yahoo.com/mlb/articles/former-twins-star-edouard-julien-140006366.html",
-              "published": "2026-12-22"
-            }
-          ]
-        }
-      },
+      "contract": null,
       "trade_report": null,
       "statcast": {
         "season": 2026,
