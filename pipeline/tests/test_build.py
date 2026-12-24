@@ -1418,7 +1418,7 @@ def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(t
     register_files = sorted(f"chadwick/{p.name}" for p in (raw / "chadwick").iterdir())
     assert len(register_files) > 1, "the sample should span several register files"
     savant_files = sorted(f"savant/{p.name}" for p in (raw / "savant").iterdir())
-    assert len(savant_files) == 9, "three exports for each of three seasons"
+    assert len(savant_files) == 12, "four exports for each of three seasons"
     out_dir = tmp_path / "out"
 
     build(raw, out_dir, clubs=[], rows_json=NO_ROWS, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
