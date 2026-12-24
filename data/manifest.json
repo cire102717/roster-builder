@@ -1,6 +1,6 @@
 {
-  "built_at": "2026-12-24T19:23:24Z",
-  "pipeline_sha": "36b2d2cea169cace7d1ca00fbfa5cc8cf10a01de",
+  "built_at": "2026-12-24T19:26:07Z",
+  "pipeline_sha": "b24030b17f41037f79646c8e667a4ae862d1d6d8",
   "snapshot_schema_version": 16,
   "source_sha256": {
     "chadwick/people-0.csv": "e8836c40889a5ed598c38768ea89a3bee48cce1ce60f9b65f6e5c3faae8fce96",
