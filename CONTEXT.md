@@ -15,7 +15,7 @@ The site built for one club, which shows nothing of any other club.
 _Avoid_: instance, tenant
 
 **Access gate**:
-The Vercel Routing Middleware barrier in front of a deployment (ADR-0012) that requires a signed cookie, invite link, or passphrase header before serving pages or static assets. It is a light barrier against casual visits, spam, and search-engine indexing, not confidentiality, because the repository is public.
+The barrier in front of a deployment that requires a signed cookie, an invite link, a passphrase header, or entering the passphrase at the prompt before serving pages or assets. It is a light barrier against casual visits, spam, and search-engine indexing, not confidentiality, because the repository is public.
 _Avoid_: login, auth wall, paywall
 
 **Club profile**:
@@ -219,21 +219,21 @@ A deliberately simple projection that Marcel must beat in the backtest.
 ### Development
 
 **Upside flag**:
-One of two rule-based markers that a regular's underlying Statcast metrics run ahead of their results—xwOBA ahead of wOBA, or hard contact on the ground—shown with the facts that triggered it. Thresholds live in configuration and are calibrated on the latest season's regulars rather than backtest outcomes (ADR-0004).
+One of two rule-based markers that a regular's underlying metrics run ahead of their results—xwOBA ahead of wOBA, or hard contact on the ground—shown with the facts that triggered it. Thresholds live in configuration and are calibrated on the latest season's regulars rather than backtest outcomes.
 _Avoid_: upside signal, upside score, breakout, sleeper
 
 **Flag backtest**:
-Checking whether regulars flagged on the prior season's Statcast data beat their Marcel projection for the latest season more often than unflagged regulars. Its hit rate is published openly on the methodology page whatever it turns out to be (ADR-0004).
+Checking whether regulars flagged on the prior season's data beat their Marcel projection for the latest season more often than unflagged regulars. Its hit rate is published openly on the methodology page whatever it turns out to be.
 _Avoid_: flag validation, signal test
 
 **Development focus area**:
-One of two or three specific, cited parts of a target's game—grounded in snapshot and Statcast facts—that the club's player development staff could improve.
+One of two or three specific, cited parts of a target's game—grounded in snapshot facts—that the club's player development staff could improve.
 _Avoid_: weakness, development plan
 
 ### The Brief
 
 **Brief**:
-The Acquisition & Development Brief: a printable one-page summary of one target for one club, written ahead of time offline by an LLM on Amazon Bedrock and committed in a reviewed `data:` PR (ADR-0007). Tailored to the club's positional needs, competitive window, and default payroll room at the default assumptions, with every number citing a fact.
+The Acquisition & Development Brief: a printable one-page summary of one target for one club, written ahead of time offline by an LLM and reviewed before it ships. Tailored to the club's positional needs, competitive window, and default payroll room at the default assumptions, with every number citing a fact.
 _Avoid_: report, one-pager, summary, scouting report
 
 **Fact**:
@@ -244,11 +244,11 @@ _Avoid_: data point, stat
 A statement in a Brief, together with the facts it cites.
 
 **Citation check**:
-The deterministic check that every number in a Brief matches a fact it cites, every cited fact ID exists, and no raw markup or other club's name appears (ADR-0007).
+The deterministic check that every number in a Brief matches a fact it cites, every cited fact ID exists, and no raw markup or other club's name appears.
 _Avoid_: validation, guardrail
 
 **Blocked Brief**:
-A Brief that failed the citation check after one retry. It is committed with no prose (`status: "blocked"`), never shown (replaced by a plain notice), and counted on the methodology page.
+A Brief that failed the citation check after one retry. It is recorded with no prose, never shown (replaced by a plain notice), and counted on the methodology page.
 
 ### Data
 

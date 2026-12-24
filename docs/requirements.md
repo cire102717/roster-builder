@@ -41,8 +41,8 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 - **Licensing.** We use only openly licensed data and files the publisher offers for download. MLB's terms forbid automated collection, so a person downloads the Savant files by hand. Every source is credited on a Data & Sources page.
 - **Contract data.** No clean public source exists, so contracts are curated by hand for the pool only, and every row is cited and reviewed. Free agents have no contract during the lockout, so the board shows what each one is worth per year rather than guessing what they'll sign for.
 - **Lockout uncertainty.** Every number that depends on the next CBA is an adjustable assumption, defaulting to 2026 values. Changing one recalculates the board instantly, and a shared link carries the assumptions with it.
-- **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and passes the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
-- **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar caps inside a dedicated AWS account capped at roughly $20 a month.
+- **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and is put through the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
+- **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated AWS account with a budget of about $20 a month.
 - **Selective sharing.** Live deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public.
 
 ## Risks

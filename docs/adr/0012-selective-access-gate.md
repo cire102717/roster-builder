@@ -23,7 +23,7 @@ All passphrase and cookie checks use constant-time comparison (`timingSafeEqual`
 
 ## Consequences
 
-- Rotating `ACCESS_PASSPHRASE` in a club's Vercel environment variables immediately invalidates all prior cookies and old invite links on the next deploy, with no database or session store.
+- The cookie's signing key is derived from `ACCESS_PASSPHRASE`, so rotating `ACCESS_PASSPHRASE` in a club's Vercel environment variables invalidates all prior cookies and old invite links on the next deploy, with no database or session store.
 - Each club's smoke workflow passes `ACCESS_PASSPHRASE_<CLUB>` via `x-access-passphrase` and verifies that unauthenticated requests to both `/` and `/assets/*.js` return `401`, `/robots.txt` returns `Disallow: /`, and authenticated requests succeed.
 - Before building the full gate, the implementation ticket (#196) verifies on a preview deployment that `app/middleware.ts` runs alongside the Nitro build and blocks direct `/assets/*.js` requests.
-- Because the gate is not confidentiality, no private club data or secrets ever belong in the repo, the snapshot, or Briefs (ADR-0001, ADR-0005).
+- Because the gate is not confidentiality, no private club data or secrets ever belong in the repo, the snapshot, or Briefs ([`docs/requirements.md`](../requirements.md#scope), under "Out of scope").
