@@ -12,6 +12,7 @@ test.each([
   ['/?all=true', 'Listing all hitters, with no filters.'],
   ['/?position=C', 'Listing the pool, filtered to: C.'],
   ['/?need=true', 'Listing the pool, filtered to: at a positional need.'],
+  ['/?flagged=1', 'Listing the pool, filtered to: upside flag.'],
   ['/?minAge=25&maxAge=30', 'Listing the pool, filtered to: ages 25 to 30 in 2027.'],
   ['/?minAge=25', 'Listing the pool, filtered to: age 25 or older in 2027.'],
   ['/?maxAge=30', 'Listing the pool, filtered to: age 30 or younger in 2027.'],
@@ -29,8 +30,8 @@ test.each([
   ['/?q=soto', 'Listing the pool, filtered to: names matching "soto".'],
   // Every filter at once, each in its place.
   [
-    '/?all=true&q=soto&position=C&need=true&minAge=25&maxAge=30&minPa=300&contract=free-agent&market=true&fits=true&shortlistOnly=true',
-    'Listing the shortlist, filtered to: C; at a positional need; ages 25 to 30 in 2027; at least 300 PA in 2026; ' +
+    '/?all=true&q=soto&position=C&need=true&flagged=1&minAge=25&maxAge=30&minPa=300&contract=free-agent&market=true&fits=true&shortlistOnly=true',
+    'Listing the shortlist, filtered to: C; at a positional need; upside flag; ages 25 to 30 in 2027; at least 300 PA in 2026; ' +
       'free agents; free agents & in trade talks; fits payroll room ($42.5M); names matching "soto".',
   ],
 ])('printed, the board at %s names the filters it lists by, which its controls showed on screen', async (path, listing) => {

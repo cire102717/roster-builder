@@ -68,7 +68,9 @@ function Sources() {
           for their baserunning. Their Fielding Run Value and baserunning run value for {spanOf(runValueSeasons)}, which
           Projected WAR (approx.) adds. {savantSeason}'s league context and run environment. Savant's {spanOf(overlapSeasons)}{' '}
           batting lines are only compared with Lahman's, to prove the two agree, and
-          give the backtest its {savantSeason - 1} league context.
+          give the backtest its {savantSeason - 1} league context. Their Statcast metrics for {savantSeason}, which
+          the upside flags are raised from and the player card shows, and for {savantSeason - 1}, which the flag
+          backtest flags hitters on.
         </Entry>
         <Entry label="License">
           {/* MLBAM's terms, as its copyright notice words them. */}
@@ -144,8 +146,8 @@ function Sources() {
           {LAHMAN.name}, which is share-alike. Fields derived even in part from MLBAM data are excluded from that
           license, because they're {SAVANT.copyright}: {savantSeason}'s lines, league context and run environment,
           each hitter's position and {savantSeason} team, every projection and its Projected WAR (approx.), the
-          club's positional needs and which hitters are targets, and the backtest. The snapshot's schema marks each of
-          them © MLBAM.
+          club's positional needs and which hitters are targets, each hitter's Statcast metrics and
+          upside flags, and both backtests. The snapshot's schema marks each of them © MLBAM.
         </p>
         <p>The code is licensed MIT.</p>
       </Section>

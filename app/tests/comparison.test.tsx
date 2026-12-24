@@ -141,6 +141,7 @@ test('checking two hitters from the shortlist shows their projections side by si
     ['BB', '60', '70'],
     ['SO', '120', '150'],
     ['wOBA', '.360', '.350'],
+    ['Upside flags', 'None', 'None'],
   ])
   expect(url()).toBe('/compare?shortlist=2,1,3&compare=1,2')
 })

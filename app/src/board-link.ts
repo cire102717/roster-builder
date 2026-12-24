@@ -66,6 +66,8 @@ export interface BoardSearch {
   minPa?: number
   /** Only hitters at one of the club's positional needs. */
   need?: true
+  /** Only hitters who carry an upside flag. */
+  flagged?: 1
   /** Only hitters whose 2027 salary, or a free agent's break-even salary, fits within payroll room. */
   fits?: true
   /** Every hitter, rather than only the pool's: the club's targets. */
@@ -100,6 +102,7 @@ export const FILTERS = [
   'maxAge',
   'minPa',
   'need',
+  'flagged',
   'fits',
   'contract',
   'market',
@@ -119,6 +122,8 @@ const PARAMS: {
   maxAge: (value) => wholeNumber(value) ?? INVALID,
   minPa: (value) => wholeNumber(value) ?? INVALID,
   need: (value) => on(value) ?? INVALID,
+  // Written as "1", and read as the other filters are too.
+  flagged: (value) => (value === 1 || value === '1' || on(value) ? 1 : INVALID),
   fits: (value) => on(value) ?? INVALID,
   all: (value) => on(value) ?? INVALID,
   contract: (value) => CONTRACT_FILTERS.find((filter) => filter === value) ?? INVALID,
