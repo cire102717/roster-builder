@@ -60,9 +60,9 @@ def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,
 
 def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
             club_abbreviation: str, season: int, on_club_at_lockout: Collection[int]) -> set[int]:
-    """The MLBAM IDs of the hitters in the pool: regulars in `season` who aren't on the club,
-    at one of its `needs`, and project at least UPGRADE_MARGIN above the club's best there for
-    the season after. A hitter is on the club if `season`'s team is the club, or if they're
+    """The MLBAM IDs of the hitters in the pool: regulars in `season` who aren't on the club
+    and either carry an upside flag, whatever their position, or are at one of its `needs` and
+    project at least UPGRADE_MARGIN above the club's best there for the season after. A hitter is on the club if `season`'s team is the club, or if they're
     among `on_club_at_lockout`, by MLBAM ID, the hitters whose contract rows put them on it as of
     the lockout. A hitter Savant lists under no team, with no row putting them on the club,
     isn't on it."""
@@ -70,10 +70,12 @@ def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
     # too, or adding the margin could leave it a hair off.
     bars = {need.position: round(need.club_best + UPGRADE_MARGIN, 1) for need in needs}
     return {hitter.mlbam_id for hitter in hitters
-            if hitter.position in bars and hitter.team != club_abbreviation
+            if hitter.team != club_abbreviation
             and hitter.mlbam_id not in on_club_at_lockout
             and _is_regular(hitter, season)
-            and hitter.projected_war(season + 1) >= bars[hitter.position]}
+            and (hitter.upside_flags
+                 or (hitter.position in bars
+                     and hitter.projected_war(season + 1) >= bars[hitter.position]))}
 
 
 def _is_regular(hitter: Hitter, season: int) -> bool:

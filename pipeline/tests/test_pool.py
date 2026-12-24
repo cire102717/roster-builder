@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from roster_pipeline.build import build, build_pools
-from roster_pipeline.models import ClubProfile, Hitter, PositionalNeed
+from roster_pipeline.models import ClubProfile, Hitter, PositionalNeed, UpsideFlagRule
 from roster_pipeline.pool import UPGRADE_MARGIN, positional_needs, targets
 
 from fake_club import FAKE_CLUB, SECOND_CLUB
@@ -21,13 +21,15 @@ SEASON = 2026
 
 
 def hitter(mlbam_id: int, position: str, war: float, *, pa: int = 600,
-           team: str | None = "BOS") -> Hitter:
+           team: str | None = "BOS", flag: UpsideFlagRule | None = None) -> Hitter:
     """A hitter with only what the pool rules read picked: their position and team, their PA
-    in 2026 and their 2027 Projected WAR (approx.). The rest is filler, the same for all."""
+    in 2026, their 2027 Projected WAR (approx.) and any upside flag. The rest is filler, the
+    same for all."""
     counts = dict(ab=round(pa * 0.9), r=70, h=140, doubles=28, triples=3, hr=20, rbi=70, sb=10,
                   cs=3, bb=50, so=120, ibb=3, hbp=6, sh=1, sf=4, gidp=10)
     return Hitter.model_validate({
-        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None, "upside_flags": [],
+        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None,
+        "upside_flags": [] if flag is None else [{"rule": flag, "triggers": []}],
         "name": f"Hitter {mlbam_id}",
         "position": position, "team": team,
         "seasons": [{"season": SEASON, "source": "savant", "g": 140, "pa": pa, "woba": 0.32,
@@ -90,6 +92,28 @@ def test_a_target_is_a_regular_not_on_the_club_who_projects_at_least_the_upgrade
     assert UPGRADE_MARGIN == 1.0
     assert targets(hitters, needs, club_abbreviation=CLUB, season=SEASON,
                    on_club_at_lockout=set()) == {1, 3, 5, 6, 9}
+
+
+def test_a_flagged_regular_not_on_the_club_is_a_target_whatever_their_position_or_margin():
+    needs = [PositionalNeed(position="C", club_best=0.8, regulars_median=2.0)]
+    hitters = [
+        # Shortstop isn't a need. Either flag is enough.
+        hitter(1, "SS", 4.0, flag="xwoba_ahead_of_woba"),
+        hitter(2, "SS", -0.6, flag="hard_contact_on_the_ground"),
+        hitter(3, "SS", 4.0),
+        # Catcher is, with a bar of 1.8.
+        hitter(4, "C", 0.5, flag="xwoba_ahead_of_woba"),
+        hitter(5, "C", 1.7),
+        # Exactly a regular, and one PA short of one.
+        hitter(6, "SS", 4.0, pa=250, flag="xwoba_ahead_of_woba"),
+        hitter(7, "SS", 4.0, pa=249, flag="xwoba_ahead_of_woba"),
+        # On the club, by Savant's team and by their contract row.
+        hitter(8, "SS", 4.0, team=CLUB, flag="xwoba_ahead_of_woba"),
+        hitter(9, "SS", 4.0, flag="xwoba_ahead_of_woba"),
+    ]
+
+    assert targets(hitters, needs, club_abbreviation=CLUB, season=SEASON,
+                   on_club_at_lockout={9}) == {1, 2, 4, 6}
 
 
 def two_clubs_sources(root: Path) -> SourceFiles:

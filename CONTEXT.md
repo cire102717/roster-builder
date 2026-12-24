@@ -61,7 +61,7 @@ A hitter with at least 250 PA in the latest season. A hitter with no line for it
 _Avoid_: everyday player, qualified hitter
 
 **Pool**:
-The hitters who meet the pool rules for a club, about 60–80. Each club has its own, worked out from the snapshot and kept in the club's folder with the positional needs it rests on. Each target either has a contract on file or is a free agent.
+The hitters who meet the pool rules for a club, about 60–85: upgrades at its positional needs, and flagged regulars at any position. Each club has its own, worked out from the snapshot and kept in the club's folder with the positional needs it rests on. Each target either has a contract on file or is a free agent.
 _Avoid_: target pool, universe, candidates
 
 **Pool rules**:

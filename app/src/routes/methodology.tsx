@@ -386,9 +386,10 @@ function NeedsAndPool({ snapshot, club, pool }: { snapshot: Snapshot; club: Club
       </p>
       <p>
         A target is a regular who isn't on the club, at a positional need, and projects at least {margin.toFixed(1)}{' '}
-        Projected WAR (approx.) more than the club's best there in {projectedSeason}: an upgrade. The pool is the
-        targets. The margin keeps it small enough to curate a contract for each target by hand. A hitter is on the
-        club when Savant lists them under {club.abbreviation}, the {club.name}, in {season}, or when their contract
+        Projected WAR (approx.) more than the club's best there in {projectedSeason}: an upgrade. A regular who
+        isn't on the club and carries an upside flag is a target too, whatever their position or margin. The pool is
+        the targets. The margin and the flags' thresholds keep it small enough to curate a contract for each target by
+        hand. A hitter is on the club when Savant lists them under {club.abbreviation}, the {club.name}, in {season}, or when their contract
         row puts them on it as of the lockout. The board starts from the pool, and All hitters widens it.
       </p>
       <p>
