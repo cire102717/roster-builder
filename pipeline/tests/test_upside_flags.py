@@ -1,17 +1,20 @@
 """The upside flags' rules, at the edges of their thresholds."""
 
-from dataclasses import fields, replace
-
 import pytest
-from roster_pipeline.savant import StatcastLine
-from roster_pipeline.upside_flags import flags
+from roster_pipeline.models import StatcastSeason
+from roster_pipeline.upside_flags import flags, group
 
 # Neither flag: xwOBA equals wOBA, and the contact is soft and in the air.
-PLAIN = replace(StatcastLine(**{field.name: 0 for field in fields(StatcastLine)}),
-                savant_woba=0.320, savant_xwoba=0.320, hard_hit_pct=40, gb_pct=40)
+PLAIN = StatcastSeason(**{**dict.fromkeys(StatcastSeason.model_fields, 0), "season": 2026,
+                          "savant_woba": 0.320, "savant_xwoba": 0.320, "hard_hit_pct": 40,
+                          "gb_pct": 40})
 
 
-def rules(line: StatcastLine, pa: int = 250) -> list[str]:
+def replace(line: StatcastSeason, **metrics: float | None) -> StatcastSeason:
+    return line.model_copy(update=metrics)
+
+
+def rules(line: StatcastSeason, pa: int = 250) -> list[str]:
     return [flag.rule for flag in flags(line, pa)]
 
 
@@ -61,3 +64,17 @@ def test_a_flag_lists_the_facts_that_set_it_off_and_their_thresholds():
         [("xwoba_lead", 0.040, 0.030)],
         [("hard_hit_pct", 50, 45), ("gb_pct", 55, 48)],
     ]
+
+
+def test_a_group_counts_who_beat_their_projection_and_averages_the_differences():
+    # Differences of +.020, 0 and -.005: one of three beat it, since a tie doesn't, and the
+    # mean is .015 / 3 = .005.
+    result = group([(0.300, 0.320), (0.310, 0.310), (0.330, 0.325)])
+
+    assert (result.hitters, result.beat_projection, result.mean_difference) == (3, 0.333, 0.005)
+
+
+def test_a_group_with_no_hitters_has_no_results():
+    result = group([])
+
+    assert (result.hitters, result.beat_projection, result.mean_difference) == (0, None, None)

@@ -13,7 +13,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from roster_pipeline import build
 
-from source_files import SourceFiles, rewrite_csv
+from source_files import STATCAST_COLUMNS, SourceFiles, rewrite_csv
 
 
 # The clock and the pipeline's git commit are system edges, so tests fix them.
@@ -85,9 +85,8 @@ def test_a_hitter_has_their_2025_line_from_lahman_and_their_2026_line_from_savan
     snapshot = build_snapshot(sources, tmp_path / "out")
 
     assert snapshot["season"] == 2026
-    # The position, team, projection, contract, trade_report and wOBA have tests of their own.
-    assert [{**without(without(without(without(without(h, "position"), "team"), "projection"),
-                               "contract"), "trade_report"),
+    # The rest of the hitter's fields and wOBA have tests of their own.
+    assert [{**{key: h[key] for key in ("mlbam_id", "lahman_id", "name")},
              "seasons": [without(s, "woba") for s in h["seasons"]]}
             for h in snapshot["hitters"]] == [
         {
@@ -904,6 +903,46 @@ def test_the_backtest_projects_2026_with_marcel_from_the_seasons_before_it(tmp_p
     assert snapshot["backtest"]["marcel"] == 0.012
 
 
+def test_the_flag_backtest_scores_2025s_flags_against_marcels_2026_projections(tmp_path):
+    # Sam Slugger's xwOBA led his wOBA in 2025. Pat Slapper's did only in 2026, which is too
+    # late to count.
+    sources = (sample_league(tmp_path / "raw")
+               .statcast("slugger01", 2025, woba=0.350, xwoba=0.380)
+               .statcast("slapper01", 2026, woba=0.290, xwoba=0.330))
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    # From the backtest above, projected against actual: Sam Slugger's .350 against .339, and
+    # Pat Slapper's .307 against .294.
+    slugger = {"hitters": 1, "beat_projection": 0, "mean_difference": -0.011}
+    assert snapshot["flag_backtest"] == {
+        "season": 2026,
+        "any_flag": slugger,
+        "xwoba_ahead_of_woba": slugger,
+        "hard_contact_on_the_ground": {"hitters": 0, "beat_projection": None,
+                                       "mean_difference": None},
+        "unflagged": {"hitters": 1, "beat_projection": 0, "mean_difference": -0.013},
+    }
+    assert {h["name"]: [flag["rule"] for flag in h["upside_flags"]]
+            for h in snapshot["hitters"]} == {
+        "Sam Slugger": [], "Pat Slapper": ["xwoba_ahead_of_woba"],
+    }
+
+
+def test_the_snapshot_has_each_hitters_latest_statcast_season_and_the_thresholds(tmp_path):
+    sources = (sample_league(tmp_path / "raw")
+               .statcast("slugger01", 2025, avg_swing_speed=70.5)
+               .statcast("slugger01", 2026, avg_swing_speed=74.5, oz_swing_percent=None))
+    snapshot = build_snapshot(sources, tmp_path / "out")
+
+    [slugger] = [h for h in snapshot["hitters"] if h["name"] == "Sam Slugger"]
+    assert {key: slugger["statcast"][key] for key in ("season", "bat_speed", "chase_pct")} == {
+        "season": 2026, "bat_speed": 74.5, "chase_pct": None,
+    }
+    assert snapshot["upside_flag_thresholds"] == {
+        "min_pa": 250, "xwoba_lead": 0.03, "hard_hit_pct": 45, "gb_pct": 48,
+    }
+
+
 def test_the_backtests_marcel_takes_2025s_league_from_savant_as_the_boards_takes_2026s(
         tmp_path):
     # The board's projections take 2026's league from everyone in Savant's batting file,
@@ -1381,7 +1420,7 @@ def test_source_files_that_start_with_a_byte_order_mark_are_read_correctly(tmp_p
 def test_the_snapshot_records_its_schema_version(one_hitter_build):
     snapshot, _ = one_hitter_build
 
-    assert snapshot["schema_version"] == 15
+    assert snapshot["schema_version"] == 16
 
 
 def test_the_snapshot_records_when_it_was_built(tmp_path):
@@ -1444,7 +1483,7 @@ def test_the_manifest_records_the_pipeline_commit_schema_version_and_build_time(
     assert {key: manifest[key] for key in ["pipeline_sha", "snapshot_schema_version",
                                            "built_at"]} == {
         "pipeline_sha": "fedcba9876543210fedcba9876543210fedcba98",
-        "snapshot_schema_version": 15,
+        "snapshot_schema_version": 16,
         "built_at": "2026-11-30T08:15:00Z",
     }
 
@@ -1567,7 +1606,7 @@ def change_savant_files(raw: Path) -> None:
     the fielding files gets a tenth more outs at catcher, 200 more at second base and a run
     more Fielding Run Value, and every catcher Savant gives framing to a run more of it.
     Everyone in the baserunning files gets a run more baserunning run value, and is listed
-    under another team."""
+    under another team. Every Statcast metric rises, enough to raise both upside flags."""
 
     def more(row: dict, column: str, by: float) -> None:
         row[column] = str(float(row[column] or 0) + by).removesuffix(".0")
@@ -1597,7 +1636,15 @@ def change_savant_files(raw: Path) -> None:
             row["team_name"] = "SEA" if row["team_name"] != "SEA" else "TEX"
         return header, rows
 
+    def statcast(header, rows):
+        for row in rows:
+            for column in STATCAST_COLUMNS[3:]:
+                more(row, column, 50 if column.endswith("_percent") else 0.1)
+            more(row, "xwoba", 0.1)
+        return header, rows
+
     for season in (2024, 2025, 2026):
+        rewrite_csv(raw / "savant" / f"statcast-{season}.csv", statcast)
         rewrite_csv(raw / "savant" / f"batting-{season}.csv", batting)
         rewrite_csv(raw / "savant" / f"fielding-run-value-{season}.csv", fielding)
         rewrite_csv(raw / "savant" / f"baserunning-run-value-{season}.csv", baserunning)
@@ -1615,7 +1662,8 @@ def test_every_value_savants_files_change_is_marked_mlbam_in_the_schema(tmp_path
     # The changes reach every part of the snapshot Savant's files feed.
     assert {part(path) for path in changed} == {
         "league", "war_inputs", "hitters[].position", "hitters[].team", "hitters[].seasons",
-        "hitters[].projection", "backtest",
+        "hitters[].projection", "hitters[].statcast", "hitters[].upside_flags", "backtest",
+        "flag_backtest",
     }
     assert sorted({where(path) for path in changed - mlbam_marked(schema, after)}) == []
 

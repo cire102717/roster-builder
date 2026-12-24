@@ -48,7 +48,8 @@ class BuiltSnapshot:
 def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     """The refresh PR's diff summary, in Markdown: hitters added and removed, the biggest
     projection changes, each club's positional needs and the targets added to and removed from
-    its pool, unmatched players, the backtest and the manifest's highlights."""
+    its pool, the upside flags gained and lost, unmatched players, the backtest and the manifest's
+    highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
     rows = _Rows(with_rows={hitter.mlbam_id
                             for snapshot in (committed.snapshot, refreshed.snapshot)
@@ -61,6 +62,7 @@ def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
         *(line for name, pool in refreshed.pools.items()
           for line in _pool(name, committed.pools[name], pool, before, after,
                             refreshed.snapshot.season, rows)),
+        *_upside_flags(before, after),
         *_unmatched(len(committed.manifest.unmatched), len(refreshed.manifest.unmatched)),
         *_backtest(committed.snapshot.backtest, refreshed.snapshot.backtest),
         *_manifest_highlights(committed.manifest, refreshed.manifest),
@@ -206,6 +208,36 @@ def _projection_changes(before: dict[int, Hitter], after: dict[int, Hitter],
           f"| {_signed(change.war)} | {_woba(change.was.woba)} → {_woba(change.now.woba)} |"
           for change in moved[:MOST_CHANGES_LISTED]),
         "",
+    ]
+
+
+_RULE_NAMES = {"xwoba_ahead_of_woba": "xwOBA ahead of wOBA",
+               "hard_contact_on_the_ground": "hard contact on the ground"}
+
+
+def _upside_flags(before: dict[int, Hitter], after: dict[int, Hitter]) -> list[str]:
+    """How many hitters carry an upside flag, and each flag gained and lost."""
+    def carried(hitters: dict[int, Hitter]) -> set[tuple[int, str]]:
+        return {(mlbam_id, flag.rule) for mlbam_id, hitter in hitters.items()
+                for flag in hitter.upside_flags}
+
+    def listed(label: str, flags: set[tuple[int, str]], hitters: dict[int, Hitter]) -> list[str]:
+        if not flags:
+            return []
+        return [f"{label}:", "",
+                *(f"- {_hitter(hitters[mlbam_id])}: {_RULE_NAMES[rule]}"
+                  for mlbam_id, rule in sorted(flags)), ""]
+
+    was, now = carried(before), carried(after)
+    hitters_was, hitters_now = (len({mlbam_id for mlbam_id, _ in flags}) for flags in (was, now))
+    return [
+        "### Upside flags",
+        "",
+        f"{_counted(hitters_now, 'flagged hitter')}, {_moved(hitters_was, hitters_now)}: "
+        f"{len(now - was) or 'none'} gained and {len(was - now) or 'none'} lost.",
+        "",
+        *listed("Gained", now - was, after),
+        *listed("Lost", was - now, before),
     ]
 
 

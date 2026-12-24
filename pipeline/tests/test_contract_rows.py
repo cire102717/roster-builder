@@ -21,7 +21,8 @@ def hitter(mlbam_id: int, name: str, *, team: str | None = "BOS") -> Hitter:
                  "batting_runs": 0.0, "baserunning_runs": 0.0, "fielding_runs": 0.0,
                  "positional_runs": 0.0, "replacement_runs": 19.0, "war": 2.0}
     return Hitter.model_validate({
-        "mlbam_id": mlbam_id, "lahman_id": None, "name": name, "position": "DH", "team": team,
+        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None, "upside_flags": [],
+        "name": name, "position": "DH", "team": team,
         "seasons": [{"season": SEASON, "source": "savant", "g": 140, "pa": 600, "woba": 0.32,
                      **counts}],
         "projection": {

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from roster_pipeline import savant
+from roster_pipeline.models import StatcastSeason
 
 from source_files import SAVANT_SEASONS, SourceFiles
 
@@ -40,7 +41,8 @@ def test_a_hitters_statcast_metrics_are_read_by_mlbam_id(tmp_path):
         squared_up_swing=26.3,
     ).write()
 
-    assert load(root).statcast_lines(2026) == {ALEX: savant.StatcastLine(
+    assert load(root).statcast_lines(2026) == {ALEX: StatcastSeason(
+        season=2026,
         savant_woba=0.312, savant_xwoba=0.351, expected_avg=0.262, expected_slg=0.471,
         exit_velocity=91.4, launch_angle=-2.5, sweet_spot_pct=33.1, barrel_pct=11.2,
         hard_hit_pct=48.7, gb_pct=51.3, fb_pct=22.4, pull_pct=39.9, k_pct=21.5,

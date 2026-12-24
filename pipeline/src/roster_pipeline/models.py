@@ -432,6 +432,36 @@ class Projection(StrictModel):
     seasons: list[ProjectedSeason]
 
 
+class StatcastSeason(StrictModel):
+    """A hitter's Statcast metrics for one season, so © MLBAM. None is a metric Savant left
+    blank. Percentages run from 0 to 100, speeds are in mph and the launch angle is in
+    degrees."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    season: int
+    # wOBA and xwOBA as Savant works them out, by its own weights. A season's `woba` is by
+    # the snapshot's, so only these two compare with each other.
+    savant_woba: float | None
+    savant_xwoba: float | None
+    expected_avg: float | None
+    expected_slg: float | None
+    exit_velocity: float | None
+    launch_angle: float | None
+    sweet_spot_pct: float | None
+    barrel_pct: float | None
+    hard_hit_pct: float | None
+    gb_pct: float | None
+    fb_pct: float | None
+    pull_pct: float | None
+    k_pct: float | None
+    bb_pct: float | None
+    whiff_pct: float | None
+    chase_pct: float | None
+    bat_speed: float | None
+    squared_up_pct: float | None
+
+
 class FlagTrigger(StrictModel):
     """A fact that set off an upside flag, with the threshold it reached."""
 
@@ -483,6 +513,10 @@ class Hitter(StrictModel):
     # Current-offseason public reporting that their team is open to trading them (ADR-0011).
     # None when no trade report is on file.
     trade_report: TradeReport | None = None
+    # Their Statcast metrics in the latest season. None for a hitter Savant's file lacks.
+    statcast: StatcastSeason | None
+    # The upside flags they carry, from the latest season. Only a regular can carry one.
+    upside_flags: list[UpsideFlag]
 
     def pa_in(self, season: int) -> int:
         """Their PA in `season`. A hitter with no line for it had none."""
@@ -578,6 +612,27 @@ class Backtest(StrictModel):
     three_season_average: float
 
 
+class FlagGroup(StrictModel):
+    """How a group of hitters did against Marcel's projections of their wOBA."""
+
+    hitters: int
+    # The share whose wOBA beat its projection, from 0 to 1, and the mean of wOBA minus its
+    # projection. None for a group with no hitters.
+    beat_projection: float | None
+    mean_difference: float | None
+
+
+class FlagBacktest(StrictModel):
+    """Whether the upside flags have worked: regulars flagged on the season before `season`,
+    against Marcel's projections of `season`. Every hitter was a regular in both seasons."""
+
+    season: int
+    any_flag: FlagGroup
+    xwoba_ahead_of_woba: FlagGroup
+    hard_contact_on_the_ground: FlagGroup
+    unflagged: FlagGroup
+
+
 class PositionalAdjustment(StrictModel):
     """The standard positional adjustment for a position: the runs a full season there is
     worth against the average position."""
@@ -627,7 +682,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[15] = 15
+    schema_version: Literal[16] = 16
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
@@ -641,6 +696,8 @@ class Snapshot(StrictModel):
     # None when no hitter could be scored, which fails CI's backtest gate. Its actuals and
     # the league of the season before come from Savant's files.
     backtest: Backtest | None = Field(json_schema_extra=MLBAM)
+    upside_flag_thresholds: UpsideFlagThresholds
+    flag_backtest: FlagBacktest = Field(json_schema_extra=MLBAM)
 
 
 class Pool(StrictModel):

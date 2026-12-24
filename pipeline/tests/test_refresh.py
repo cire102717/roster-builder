@@ -478,11 +478,31 @@ def test_the_manifest_highlights_compare_the_schema_version_and_the_overlap_chec
     assert highlights[2:] == [
         "| | Committed | Refreshed |",
         "| --- | --- | --- |",
-        "| Schema version | 15 | 15 |",
+        "| Schema version | 16 | 16 |",
         "| Overlap check, 2024: players compared | 1 | 1 |",
         "| Overlap check, 2024: differences within the tolerance of 1 | 0 | 0 |",
         "| Overlap check, 2025: players compared | 2 | 2 |",
         "| Overlap check, 2025: differences within the tolerance of 1 | 0 | 1 |",
+    ]
+
+
+def test_the_summary_lists_the_upside_flags_gained_and_lost(tmp_path):
+    def regulars(root: Path) -> SourceFiles:
+        return hitters(root, ["Ann Abel", "Ben Baker"])
+
+    committed = built(regulars(tmp_path / "raw-committed")
+                      .statcast("abel01", 2026, woba=0.300, xwoba=0.340),
+                      tmp_path / "committed")
+    refreshed = built(regulars(tmp_path / "raw-refreshed")
+                      .statcast("baker01", 2026, hard_hit_percent=50, groundballs_percent=50),
+                      tmp_path / "refreshed", built_at=REFRESHED_AT)
+
+    assert section(diff_summary(committed, refreshed), "Upside flags") == [
+        "1 flagged hitter, as before: 1 gained and 1 lost.",
+        "Gained:",
+        "- Ben Baker (MLBAM 600002): hard contact on the ground",
+        "Lost:",
+        "- Ann Abel (MLBAM 600001): xwOBA ahead of wOBA",
     ]
 
 

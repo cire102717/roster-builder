@@ -27,7 +27,8 @@ def hitter(mlbam_id: int, position: str, war: float, *, pa: int = 600,
     counts = dict(ab=round(pa * 0.9), r=70, h=140, doubles=28, triples=3, hr=20, rbi=70, sb=10,
                   cs=3, bb=50, so=120, ibb=3, hbp=6, sh=1, sf=4, gidp=10)
     return Hitter.model_validate({
-        "mlbam_id": mlbam_id, "lahman_id": None, "name": f"Hitter {mlbam_id}",
+        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None, "upside_flags": [],
+        "name": f"Hitter {mlbam_id}",
         "position": position, "team": team,
         "seasons": [{"season": SEASON, "source": "savant", "g": 140, "pa": pa, "woba": 0.32,
                      **counts}],
