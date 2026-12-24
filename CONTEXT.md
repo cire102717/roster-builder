@@ -14,6 +14,10 @@ _Avoid_: client, org, franchise
 The site built for one club, which shows nothing of any other club.
 _Avoid_: instance, tenant
 
+**Access gate**:
+The Vercel Routing Middleware barrier in front of a deployment (ADR-0012) that requires a signed cookie, invite link, or passphrase header before serving pages or static assets. It is a light barrier against casual visits, spam, and search-engine indexing, not confidentiality, because the repository is public.
+_Avoid_: login, auth wall, paywall
+
 **Club profile**:
 A club's name, abbreviation and colors, and the facts about its situation that shape the board: a cited default for its payroll room with how it's read from the reports, and its competitive window. Each club has its own, and it's the only place that club is defined.
 _Avoid_: config, settings
@@ -215,32 +219,36 @@ A deliberately simple projection that Marcel must beat in the backtest.
 ### Development
 
 **Upside flag**:
-A rule-based marker that a hitter's underlying metrics run ahead of their results, shown with the facts that triggered it.
+One of two rule-based markers that a regular's underlying Statcast metrics run ahead of their results—xwOBA ahead of wOBA, or hard contact on the ground—shown with the facts that triggered it. Thresholds live in configuration and are calibrated on the latest season's regulars rather than backtest outcomes (ADR-0004).
 _Avoid_: upside signal, upside score, breakout, sleeper
 
+**Flag backtest**:
+Checking whether regulars flagged on the prior season's Statcast data beat their Marcel projection for the latest season more often than unflagged regulars. Its hit rate is published openly on the methodology page whatever it turns out to be (ADR-0004).
+_Avoid_: flag validation, signal test
+
 **Development focus area**:
-One of two or three specific, cited parts of a target's game that the club's player development staff could improve.
+One of two or three specific, cited parts of a target's game—grounded in snapshot and Statcast facts—that the club's player development staff could improve.
 _Avoid_: weakness, development plan
 
 ### The Brief
 
 **Brief**:
-The Acquisition & Development Brief: a one-page summary of one target, written by an LLM, in which every number cites a fact.
+The Acquisition & Development Brief: a printable one-page summary of one target for one club, written ahead of time offline by an LLM on Amazon Bedrock and committed in a reviewed `data:` PR (ADR-0007). Tailored to the club's positional needs, competitive window, and default payroll room at the default assumptions, with every number citing a fact.
 _Avoid_: report, one-pager, summary, scouting report
 
 **Fact**:
-A single value from the snapshot, with an ID, that a Brief may cite.
+A single value from the snapshot, default valuation, or club profile, with a deterministic ID, that a Brief may cite.
 _Avoid_: data point, stat
 
 **Claim**:
 A statement in a Brief, together with the facts it cites.
 
 **Citation check**:
-The check that every number in a Brief matches a fact it cites.
+The deterministic check that every number in a Brief matches a fact it cites, every cited fact ID exists, and no raw markup or other club's name appears (ADR-0007).
 _Avoid_: validation, guardrail
 
 **Blocked Brief**:
-A Brief that failed the citation check after one retry. It is never shown.
+A Brief that failed the citation check after one retry. It is committed with no prose (`status: "blocked"`), never shown (replaced by a plain notice), and counted on the methodology page.
 
 ### Data
 

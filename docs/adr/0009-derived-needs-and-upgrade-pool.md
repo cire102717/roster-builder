@@ -13,4 +13,4 @@ The pool decides which hitters get a hand-curated contract row (ADR-0002), so it
 - The club's own moves since the 2026 season aren't in the snapshot, so the needs reflect its 2026 roster. The methodology page says so.
 - A refresh can move a hitter across the margin. The pool check runs both ways, across every club (ADR-0010): a contract row for a hitter who isn't any club's target fails the build, and so does any club's target with no row. The refresh's diff summary lists each club's rows to add and remove.
 - Each club gets its own needs and pool from the same rules and the same snapshot (ADR-0010). A hitter can be one club's target and not another's.
-- In v3, a regular who isn't on the club and carries an upside flag joins the pool whatever their position or margin.
+- In v3, a regular who isn't on the club and carries an upside flag joins the pool whatever their position or margin. Flag thresholds are calibrated on 2026 regulars to flag roughly 15–30 hitters league-wide (never on backtest outcomes), keeping hand-curated contract rows bounded without falling back to flagging only at a positional need (ADR-0004).
