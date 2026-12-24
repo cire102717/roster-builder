@@ -197,6 +197,106 @@
       "title": "ContractOption",
       "type": "object"
     },
+    "FlagBacktest": {
+      "additionalProperties": false,
+      "description": "Whether the upside flags have worked: regulars flagged on the season before `season`,\nagainst Marcel's projections of `season`. Every hitter was a regular in both seasons.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "any_flag": {
+          "$ref": "#/$defs/FlagGroup"
+        },
+        "xwoba_ahead_of_woba": {
+          "$ref": "#/$defs/FlagGroup"
+        },
+        "hard_contact_on_the_ground": {
+          "$ref": "#/$defs/FlagGroup"
+        },
+        "unflagged": {
+          "$ref": "#/$defs/FlagGroup"
+        }
+      },
+      "required": [
+        "season",
+        "any_flag",
+        "xwoba_ahead_of_woba",
+        "hard_contact_on_the_ground",
+        "unflagged"
+      ],
+      "title": "FlagBacktest",
+      "type": "object"
+    },
+    "FlagGroup": {
+      "additionalProperties": false,
+      "description": "How a group of hitters did against Marcel's projections of their wOBA.",
+      "properties": {
+        "hitters": {
+          "title": "Hitters",
+          "type": "integer"
+        },
+        "beat_projection": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Beat Projection"
+        },
+        "mean_difference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Difference"
+        }
+      },
+      "required": [
+        "hitters",
+        "beat_projection",
+        "mean_difference"
+      ],
+      "title": "FlagGroup",
+      "type": "object"
+    },
+    "FlagTrigger": {
+      "additionalProperties": false,
+      "description": "A fact that set off an upside flag, with the threshold it reached.",
+      "properties": {
+        "metric": {
+          "enum": [
+            "xwoba_lead",
+            "hard_hit_pct",
+            "gb_pct"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "value",
+        "threshold"
+      ],
+      "title": "FlagTrigger",
+      "type": "object"
+    },
     "FreeAgent": {
       "additionalProperties": false,
       "description": "A hitter with no contract for the first projected season.",
@@ -395,6 +495,23 @@
             }
           ],
           "default": null
+        },
+        "statcast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StatcastSeason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upside_flags": {
+          "items": {
+            "$ref": "#/$defs/UpsideFlag"
+          },
+          "title": "Upside Flags",
+          "type": "array"
         }
       },
       "required": [
@@ -406,7 +523,9 @@
         "seasons",
         "projection",
         "contract",
-        "trade_report"
+        "trade_report",
+        "statcast",
+        "upside_flags"
       ],
       "title": "Hitter",
       "type": "object"
@@ -929,6 +1048,238 @@
       "type": "object",
       "x-copyright": "\u00a9 MLBAM"
     },
+    "StatcastSeason": {
+      "additionalProperties": false,
+      "description": "A hitter's Statcast metrics for one season, so \u00a9 MLBAM. None is a metric Savant left\nblank. Percentages run from 0 to 100, speeds are in mph and the launch angle is in\ndegrees.",
+      "properties": {
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "savant_woba": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Savant Woba"
+        },
+        "savant_xwoba": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Savant Xwoba"
+        },
+        "expected_avg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Avg"
+        },
+        "expected_slg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expected Slg"
+        },
+        "exit_velocity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exit Velocity"
+        },
+        "launch_angle": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Launch Angle"
+        },
+        "sweet_spot_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sweet Spot Pct"
+        },
+        "barrel_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Barrel Pct"
+        },
+        "hard_hit_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hard Hit Pct"
+        },
+        "gb_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gb Pct"
+        },
+        "fb_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fb Pct"
+        },
+        "pull_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pull Pct"
+        },
+        "k_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "K Pct"
+        },
+        "bb_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bb Pct"
+        },
+        "whiff_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Whiff Pct"
+        },
+        "chase_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Chase Pct"
+        },
+        "bat_speed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bat Speed"
+        },
+        "squared_up_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Squared Up Pct"
+        }
+      },
+      "required": [
+        "season",
+        "savant_woba",
+        "savant_xwoba",
+        "expected_avg",
+        "expected_slg",
+        "exit_velocity",
+        "launch_angle",
+        "sweet_spot_pct",
+        "barrel_pct",
+        "hard_hit_pct",
+        "gb_pct",
+        "fb_pct",
+        "pull_pct",
+        "k_pct",
+        "bb_pct",
+        "whiff_pct",
+        "chase_pct",
+        "bat_speed",
+        "squared_up_pct"
+      ],
+      "title": "StatcastSeason",
+      "type": "object",
+      "x-copyright": "\u00a9 MLBAM"
+    },
     "TeamAsOfLockout": {
       "additionalProperties": false,
       "description": "The team a hitter was on when the lockout began, and the reports that say so.",
@@ -1041,6 +1392,64 @@
       "title": "TradeReport",
       "type": "object"
     },
+    "UpsideFlag": {
+      "additionalProperties": false,
+      "description": "A sign that a regular's underlying Statcast metrics run ahead of their results, from\none season, so \u00a9 MLBAM.",
+      "properties": {
+        "rule": {
+          "enum": [
+            "xwoba_ahead_of_woba",
+            "hard_contact_on_the_ground"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "triggers": {
+          "items": {
+            "$ref": "#/$defs/FlagTrigger"
+          },
+          "title": "Triggers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule",
+        "triggers"
+      ],
+      "title": "UpsideFlag",
+      "type": "object",
+      "x-copyright": "\u00a9 MLBAM"
+    },
+    "UpsideFlagThresholds": {
+      "additionalProperties": false,
+      "description": "The least a regular needs for each upside flag. Hard contact on the ground needs both\nof its rates.",
+      "properties": {
+        "min_pa": {
+          "title": "Min Pa",
+          "type": "integer"
+        },
+        "xwoba_lead": {
+          "title": "Xwoba Lead",
+          "type": "number"
+        },
+        "hard_hit_pct": {
+          "title": "Hard Hit Pct",
+          "type": "number"
+        },
+        "gb_pct": {
+          "title": "Gb Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "min_pa",
+        "xwoba_lead",
+        "hard_hit_pct",
+        "gb_pct"
+      ],
+      "title": "UpsideFlagThresholds",
+      "type": "object"
+    },
     "WarInputs": {
       "additionalProperties": false,
       "description": "What every hitter's Projected WAR (approx.) is worked out with: the latest season's\nrun environment, how fielding and baserunning are regressed, the framing factor, the\nreplacement level and the standard positional adjustments.",
@@ -1148,8 +1557,8 @@
   "description": "The derived data the board serves, built from the sources at one point in time.\nIt's licensed CC BY-SA 3.0, as an adaptation of the Lahman Baseball Database. Fields\nand rows marked \"x-copyright\": \"\u00a9 MLBAM\" are derived, even in part, from MLB Advanced\nMedia's data in Baseball Savant's files, and that license excludes them (ADR-0005).",
   "properties": {
     "schema_version": {
-      "const": 15,
-      "default": 15,
+      "const": 16,
+      "default": 16,
       "title": "Schema Version",
       "type": "integer"
     },
@@ -1207,6 +1616,13 @@
         }
       ],
       "x-copyright": "\u00a9 MLBAM"
+    },
+    "upside_flag_thresholds": {
+      "$ref": "#/$defs/UpsideFlagThresholds"
+    },
+    "flag_backtest": {
+      "$ref": "#/$defs/FlagBacktest",
+      "x-copyright": "\u00a9 MLBAM"
     }
   },
   "required": [
@@ -1217,7 +1633,9 @@
     "war_inputs",
     "upgrade_margin",
     "hitters",
-    "backtest"
+    "backtest",
+    "upside_flag_thresholds",
+    "flag_backtest"
   ],
   "title": "Snapshot",
   "type": "object"

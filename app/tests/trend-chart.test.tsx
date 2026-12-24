@@ -56,6 +56,8 @@ function hitter(name: string, wobas: Record<number, number>, projected: number):
     mlbam_id: 1,
     contract: null,
     trade_report: null,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name,
     position: 'DH',

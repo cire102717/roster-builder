@@ -47,6 +47,8 @@ function hitter(
     mlbam_id,
     contract,
     trade_report,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name,
     position,

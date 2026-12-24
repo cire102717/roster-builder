@@ -9,10 +9,25 @@ import { TAB_STOPS } from '../smoke/tab-stops.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 
+const NO_HITTERS = { hitters: 0, beat_projection: null, mean_difference: null }
+
+/** A sample snapshot's upside flag results, with nobody flagged. */
+export const NOBODY_FLAGGED: Pick<Snapshot, 'upside_flag_thresholds' | 'flag_backtest'> = {
+  upside_flag_thresholds: { min_pa: 250, xwoba_lead: 0.03, hard_hit_pct: 45, gb_pct: 48 },
+  flag_backtest: {
+    season: 2026,
+    any_flag: NO_HITTERS,
+    xwoba_ahead_of_woba: NO_HITTERS,
+    hard_contact_on_the_ground: NO_HITTERS,
+    unflagged: NO_HITTERS,
+  },
+}
+
 /** A snapshot with no hitters, league or backtest, for pages that show none of them: the
  * frame every page shares, and the /design style guide. */
 export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
-  schema_version: 15,
+  schema_version: 16,
+  ...NOBODY_FLAGGED,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [],
