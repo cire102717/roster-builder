@@ -20,7 +20,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 - **The five-minute test.** The AGM goes from all hitters to a shortlist of 20 to a side-by-side comparison in under five minutes. We time it in every round of feedback.
 - **No uncited numbers.** Every salary is marked sourced (with a link) or estimated (with the rule). Every number in a Brief cites the fact it came from, and a Brief that fails that check isn't shown. We publish how many Briefs were blocked.
-- **Projections earn their place.** Marcel is backtested against simple baselines every time the data changes, and it has to beat them. The upside flags are backtested too, and their hit rate is published even if it's modest.
+- **Projections earn their place.** Marcel is backtested against simple baselines every time the data changes, and it has to beat them. The upside flags run through a flag backtest too, and their hit rate is published even if it's modest.
 
 ## Scope
 
@@ -28,7 +28,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and project at least a win better than the club's best at a position it needs.
 
-**v3: development.** Upside flags on the board, with flagged hitters added to the pool in a reviewed data refresh. Development focus areas, and the Acquisition & Development Brief: one printable page per target that also states what it can't tell you.
+**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline via Amazon Bedrock and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. Selective sharing via an access gate in Vercel Routing Middleware.
 
 **Out of scope:**
 - Pitchers.
@@ -41,8 +41,9 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 - **Licensing.** We use only openly licensed data and files the publisher offers for download. MLB's terms forbid automated collection, so a person downloads the Savant files by hand. Every source is credited on a Data & Sources page.
 - **Contract data.** No clean public source exists, so contracts are curated by hand for the pool only, and every row is cited and reviewed. Free agents have no contract during the lockout, so the board shows what each one is worth per year rather than guessing what they'll sign for.
 - **Lockout uncertainty.** Every number that depends on the next CBA is an adjustable assumption, defaulting to 2026 values. Changing one recalculates the board instantly, and a shared link carries the assumptions with it.
-- **Keeping the AI honest.** The Brief can only state numbers it can cite, and it's checked before anyone sees it. If it fails twice, it's blocked rather than shown.
-- **Cost.** The Brief is the only part that costs money to run. Its total cost has a fixed ceiling and a hard monthly cap.
+- **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and is put through the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
+- **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated AWS account with a budget of about $20 a month.
+- **Selective sharing.** Live deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public.
 
 ## Risks
 
@@ -51,9 +52,9 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 | The new CBA lands far from the 2026 defaults | The assumptions panel absorbs it. We update the defaults and log the change. |
 | A contract figure is wrong | Every row links to its source and is reviewed before release. Estimated figures are labeled as estimates. |
 | Marcel is weaker than commercial projection systems | It's a transparent floor and is backtested in the open. Any change to the method is logged with before-and-after results. |
-| The upside flags turn out not to predict much | We publish the hit rate either way and tune the thresholds in the open. |
+| The upside flags turn out not to predict much | We publish the flag backtest hit rate either way; thresholds are calibrated on 2026 regulars rather than backtest outcomes. |
 | 2026 stats change when Lahman publishes them | Each refresh compares the two sources. The switch to Lahman goes through review with a comparison report. |
-| The free hosting tier pauses the site | The Brief's daily cap keeps usage within limits. Feedback rounds run on production releases. |
+| The free hosting tier pauses the site | Pre-generated Briefs trigger zero runtime model calls; the access gate, `robots.txt` / `noindex`, and Vercel Firewall rate limiting curb bot traffic and bandwidth. Feedback rounds run on production releases. |
 
 ## Iteration log
 
