@@ -34,14 +34,14 @@ function hitter(mlbam_id: number, name: string, position: Position, war: number,
 }
 
 // Five hitters, one of each kind the board values, worked out by hand at the defaults: $11.23M
-// per Projected WAR (approx.), 5% salary inflation and discount rate, arbitration at 40/60/80% of
+// per Projected WAR (approx.), 5% salary inflation and discount rate, arbitration at 12/19/32% of
 // market value, a $780,000 minimum salary and a three-year free-agent contract.
 // - Gil Guarantee is owed $30M in 2027 and 2028. Market value is 3.0 × $11.23M = $33.69M in 2027
 //   and $35.37M in 2028, so his surplus is $3.69M, then $5.37M, $5.12M in 2027's dollars:
 //   $8.81M in all.
 // - Tess Control is under team control through 2028, so 2027 is her second arbitration year and
-//   2028 her third. Her market value is $22.46M, then $23.58M, and she's paid 60% of it, $13.48M,
-//   then 80%, $18.87M: surplus of $8.98M and $4.72M, $4.49M in 2027's dollars, $13.48M in all.
+//   2028 her third. Her market value is $22.46M, then $23.58M, and she's paid 19% of it, $4.27M,
+//   then 32%, $7.55M: surplus of $18.19M and $16.04M, $15.27M in 2027's dollars, $33.47M in all.
 // - Fran Agent is a free agent worth $11.23M a season once discounted, so over three years her
 //   break-even salary is 3 × $11.23M over the three seasons' discounts, 1 + 1/1.05 + 1/1.05²:
 //   $11.78M a year.
@@ -68,7 +68,7 @@ const CONTRACT_LENGTH = 'Free-agent contract length, in years'
 // Every hitter on the board at the default assumptions, ranked by 2027 Projected WAR (approx.).
 const BOARD_AT_DEFAULTS = [
   ['Gil Guarantee', '$8.81M', NO_MEASURE],
-  ['Tess Control', '$13.48M', NO_MEASURE],
+  ['Tess Control', '$33.47M', NO_MEASURE],
   ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
   ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
   ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -93,7 +93,7 @@ test('changing an assumption values every hitter again at once, and the board re
   const { url } = renderRoute('/?sort=surplus-value', SAMPLE)
   const board = await boardTable()
   expect(values(board)).toEqual([
-    ['Tess Control', '$13.48M', NO_MEASURE],
+    ['Tess Control', '$33.47M', NO_MEASURE],
     ['Gil Guarantee', '$8.81M', NO_MEASURE],
     ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
     ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
@@ -101,13 +101,13 @@ test('changing an assumption values every hitter again at once, and the board re
   ])
 
   // At $20M a win, Gil's 3.0 is worth $60M in 2027 and $63M in 2028 against his $30M: $61.43M in
-  // 2027's dollars. Tess's 2.0 is worth $40M and $42M, of which she's paid 60%, then 80%: $24.0M.
+  // 2027's dollars. Tess's 2.0 is worth $40M and $42M, of which she's paid 19%, then 32%: $59.6M.
   // Fran's break-even salary is 3 × $20M over the same discounts: $20.98M.
   fireEvent.change(screen.getByRole('spinbutton', { name: PER_WAR }), { target: { value: '20' } })
 
   expect(values(board)).toEqual([
     ['Gil Guarantee', '$61.43M', NO_MEASURE],
-    ['Tess Control', '$24.0M', NO_MEASURE],
+    ['Tess Control', '$59.6M', NO_MEASURE],
     ['Fran Agent', NO_MEASURE, 'Up to $20.98M a year'],
     ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -123,7 +123,7 @@ test('rendering the board from a copied link reproduces its assumptions, in the 
 
   expect(rowsOf(board).map((row) => [row.Hitter, row[SURPLUS_VALUE], row['Break-even salary (4 years)']])).toEqual([
     ['Gil Guarantee', '$61.43M', NO_MEASURE],
-    ['Tess Control', '$24.0M', NO_MEASURE],
+    ['Tess Control', '$59.6M', NO_MEASURE],
     ['Fran Agent', NO_MEASURE, 'Up to $21.49M a year'],
     ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -147,11 +147,11 @@ test('rendering the comparison from a copied link reproduces its assumptions', a
 test("the player card's lead follows the defaults and updates with assumptions changed in the link, including payroll room and arbitration shares", async () => {
   const leadOf = () => screen.getByRole('region', { name: 'Player card' }).firstElementChild as HTMLElement
 
-  // At the defaults ($11.23M/WAR, 5% inflation & discount, 40/60/80% arb, $780k min, 3-yr FA, $42.5M payroll room):
+  // At the defaults ($11.23M/WAR, 5% inflation & discount, 12/19/32% arb, $780k min, 3-yr FA, $42.5M payroll room):
   // - Gil Guarantee (3.0 WAR, $30M/yr 2027–28): MV 2×33.69 = $67.38M, Sal 30 + 30/1.05 = $58.57M, SV $8.81M.
   //   2027 salary $30.0M Sourced fits $42.5M.
-  // - Tess Control (2.0 WAR, team control through 2028, arb2–3): MV 2×22.46 = $44.92M, Sal 0.6×22.46 + 0.8×22.46 = $31.44M, SV $13.48M.
-  //   2027 salary $13.48M Estimated fits $42.5M.
+  // - Tess Control (2.0 WAR, team control through 2028, arb2–3): MV 2×22.46 = $44.92M, Sal 0.19×22.46 + 0.32×22.46 = $11.45M, SV $33.47M.
+  //   2027 salary $4.27M Estimated fits $42.5M.
   // - Fran Agent (1.0 WAR, free agent): MV 3×11.23 = $33.69M, break-even $11.78M/yr, 2027 At break-even fits $42.5M.
   // - Low Bid (0.0 WAR, free agent): MV $0, Below the minimum salary, 2027 $780,000 Break-even fits $42.5M.
   // - Nate Nocontract: No contract on file.
@@ -167,10 +167,10 @@ test("the player card's lead follows the defaults and updates with assumptions c
   fireEvent.click(within(board).getByRole('button', { name: 'Tess Control' }))
   expect(leadOf().textContent).toContain('Team control through 2028')
   expect(leadOf().textContent).toContain('Market value$44.92M')
-  expect(leadOf().textContent).toContain('Salary Estimated−$31.44M')
-  expect(leadOf().textContent).toContain('Estimated: arbitration years 2 and 3 at 60% and 80% of market value.')
-  expect(leadOf().textContent).toContain('Surplus value$13.48M')
-  expect(leadOf().textContent).toContain('Salary:$13.48M Estimated, Fits $42.5M payroll room')
+  expect(leadOf().textContent).toContain('Salary Estimated−$11.45M')
+  expect(leadOf().textContent).toContain('Estimated: arbitration years 2 and 3 at 19% and 32% of market value.')
+  expect(leadOf().textContent).toContain('Surplus value$33.47M')
+  expect(leadOf().textContent).toContain('Salary:$4.27M Estimated, Fits $42.5M payroll room')
 
   fireEvent.click(within(board).getByRole('button', { name: 'Fran Agent' }))
   expect(leadOf().textContent).toContain('Break-even salary over 3 years, 2027–29')
@@ -281,7 +281,7 @@ test('the board lists each assumption that differs from its default, and Reset a
 
   expect(within(changed).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
     'Dollars per Projected WAR (approx.): $20.0M, default $11.23M',
-    'Arbitration year 1: 35% of market value, default 40% of market value',
+    'Arbitration year 1: 35% of market value, default 12% of market value',
     'Payroll room for 2027: $60.0M, default $42.5M',
   ])
 
@@ -290,7 +290,7 @@ test('the board lists each assumption that differs from its default, and Reset a
   // The filters, the sort, the shortlist and the comparison's choice stay as they were.
   expect(paramsOf(url())).toEqual({ all: 'true', sort: 'surplus-value', shortlist: '1,2', compare: '1,2' })
   expect(values(board)).toEqual([
-    ['Tess Control', '$13.48M', NO_MEASURE],
+    ['Tess Control', '$33.47M', NO_MEASURE],
     ['Gil Guarantee', '$8.81M', NO_MEASURE],
     ['Fran Agent', NO_MEASURE, 'Up to $11.78M a year'],
     ['Nate Nocontract', NO_CONTRACT, NO_CONTRACT],
@@ -341,7 +341,7 @@ test("the assumptions and the comparison's choice go with the AGM from the compa
   expect(paramsOf(url())).toEqual({ shortlist: '1,2,3', shortlistOnly: 'true', compare: '1,3,2', perWar: '20' })
   expect(values(board)).toEqual([
     ['Gil Guarantee', '$61.43M', NO_MEASURE],
-    ['Tess Control', '$24.0M', NO_MEASURE],
+    ['Tess Control', '$59.6M', NO_MEASURE],
     ['Fran Agent', NO_MEASURE, 'Up to $20.98M a year'],
   ])
 
@@ -356,7 +356,7 @@ test("the assumptions and the comparison's choice go with the AGM from the compa
     'Tess Control',
   ])
   const surplus = within(within(table).getByRole('rowheader', { name: SURPLUS_VALUE }).closest('tr')!)
-  expect(surplus.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$61.43M', NO_MEASURE, '$24.0M'])
+  expect(surplus.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$61.43M', NO_MEASURE, '$59.6M'])
 })
 
 test("the comparison's links to the board carry the assumptions when too few hitters are pinned to compare", async () => {
@@ -415,7 +415,7 @@ test("the payroll-fit filter keeps the hitters whose 2027 salary, or break-even 
 
   fireEvent.click(screen.getByRole('checkbox', { name: 'Fits payroll room ($42.5M)' }))
 
-  // At $42.5M, everyone with a contract fits: Gil's $30M, Tess's estimated $13.48M, Fran's
+  // At $42.5M, everyone with a contract fits: Gil's $30M, Tess's estimated $4.27M, Fran's
   // break-even salary of $11.78M, and Low Bid, who would cost the $780,000 minimum salary at least.
   // Nate has no contract, so no salary that could fit.
   expect(names(board)).toEqual(['Gil Guarantee', 'Tess Control', 'Fran Agent', 'Low Bid'])
@@ -426,8 +426,11 @@ test("the payroll-fit filter keeps the hitters whose 2027 salary, or break-even 
   expect(names(board)).toEqual(['Tess Control', 'Fran Agent', 'Low Bid'])
   expect(screen.getByRole('checkbox', { name: 'Fits payroll room ($20.0M)' })).toBeTruthy()
 
-  fireEvent.change(payrollRoom, { target: { value: '12' } })
-  expect(names(board)).toEqual(['Fran Agent', 'Low Bid'])
+  fireEvent.change(payrollRoom, { target: { value: '10' } })
+  expect(names(board)).toEqual(['Tess Control', 'Low Bid'])
+
+  fireEvent.change(payrollRoom, { target: { value: '4' } })
+  expect(names(board)).toEqual(['Low Bid'])
 
   // Less than the minimum salary: no one fits.
   fireEvent.change(payrollRoom, { target: { value: '0.5' } })
@@ -435,12 +438,12 @@ test("the payroll-fit filter keeps the hitters whose 2027 salary, or break-even 
 })
 
 test('the payroll-fit filter follows the valuation: at a higher price for a win, an estimated salary and a break-even salary can outgrow payroll room', async () => {
-  renderRoute('/?fits=true&payroll=20', SAMPLE)
+  renderRoute('/?fits=true&payroll=15', SAMPLE)
   const board = await boardTable()
   expect(names(board)).toEqual(['Tess Control', 'Fran Agent', 'Low Bid'])
 
-  // At $20M a win, Tess's 2027 salary is 60% of $40M, $24M, and Fran's break-even salary $20.98M.
-  fireEvent.change(screen.getByRole('spinbutton', { name: PER_WAR }), { target: { value: '20' } })
+  // At $40M a win, Tess's 2027 salary is 19% of $80M, $15.2M, and Fran's break-even salary $41.97M.
+  fireEvent.change(screen.getByRole('spinbutton', { name: PER_WAR }), { target: { value: '40' } })
 
   expect(names(board)).toEqual(['Low Bid'])
 })
@@ -492,9 +495,9 @@ test('each box in the panel is labelled with its unit, and gives its default', a
     ['Minimum salary, in dollars', '780000', 'Default: $780,000'],
     [PER_WAR, '20', 'Default: $11.23M'],
     ['Salary inflation, in percent a year', '5', 'Default: 5% a year'],
-    ['Arbitration year 1, in percent of market value', '40', 'Default: 40% of market value'],
-    ['Arbitration year 2, in percent of market value', '60', 'Default: 60% of market value'],
-    ['Arbitration year 3, in percent of market value', '80', 'Default: 80% of market value'],
+    ['Arbitration year 1, in percent of market value', '12', 'Default: 12% of market value'],
+    ['Arbitration year 2, in percent of market value', '19', 'Default: 19% of market value'],
+    ['Arbitration year 3, in percent of market value', '32', 'Default: 32% of market value'],
     ['Discount rate, in percent a year', '5', 'Default: 5% a year'],
     [CONTRACT_LENGTH, '3', 'Default: 3 years'],
     [PAYROLL_ROOM, '42.5', 'Default: $42.5M'],

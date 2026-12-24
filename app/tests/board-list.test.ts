@@ -261,7 +261,7 @@ const VALUED = snapshotOf(
   // Surplus value about −$30.67M: $40M for 2027, then the buyout of a declined club option.
   projectedThrough2032(hitter(SIGNED, { projected: { war: 1 }, contract: guaranteed('NYY', [2027], 40_000_000) })),
   projectedThrough2032(hitter(BELOW, { projected: { war: 0 }, contract: freeAgent() })),
-  // Surplus value about $40.43M: three arbitration years at 3.0.
+  // Surplus value about $79.85M: three arbitration years at 3.0.
   projectedThrough2032(hitter(CONTROLLED, { projected: { war: 3 }, contract: teamControl('SEA', 2029) })),
   projectedThrough2032(hitter(RICH, { projected: { war: 4 }, contract: freeAgent() })),
 )

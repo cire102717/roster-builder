@@ -537,17 +537,41 @@ test('the methodology page lists every assumption with a default, a source or a 
     'Free-agent contract length',
     'Payroll room for 2027',
   ])
-  // A default that's neither the expired CBA's figure nor a cited estimate is a judgment.
+  // Arbitration defaults are judgments derived from FanGraphs' 2022 arbitration study and 2026 cost-of-a-win study.
+  const arbitrationSources =
+    'Judgment, from An Arbitration Compensation Update (FanGraphs, February 4, 2022); ' +
+    'What Are Teams Paying For A Win In Free Agency? 2026 Edition (FanGraphs, February 24, 2026)'
   const why = expect.stringMatching(/\w/)
   expect(rows).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ Assumption: 'Arbitration year 1', Default: '40% of market value', Source: 'Judgment', Why: why }),
-      expect.objectContaining({ Assumption: 'Arbitration year 2', Default: '60% of market value', Source: 'Judgment', Why: why }),
-      expect.objectContaining({ Assumption: 'Arbitration year 3', Default: '80% of market value', Source: 'Judgment', Why: why }),
+      expect.objectContaining({
+        Assumption: 'Arbitration year 1',
+        Default: '12% of market value',
+        Source: arbitrationSources,
+        Why: why,
+      }),
+      expect.objectContaining({
+        Assumption: 'Arbitration year 2',
+        Default: '19% of market value',
+        Source: arbitrationSources,
+        Why: why,
+      }),
+      expect.objectContaining({
+        Assumption: 'Arbitration year 3',
+        Default: '32% of market value',
+        Source: arbitrationSources,
+        Why: why,
+      }),
       expect.objectContaining({ Assumption: 'Discount rate', Default: '5% a year', Source: 'Judgment', Why: why }),
       expect.objectContaining({ Assumption: 'Free-agent contract length', Default: '3 years', Source: 'Judgment', Why: why }),
     ]),
   )
+  const defaults = screen.getByRole('table', { name: 'Default assumptions' })
+  const arbitrationLinks = within(defaults).getAllByRole('link', { name: 'An Arbitration Compensation Update' })
+  expect(arbitrationLinks).toHaveLength(3)
+  for (const link of arbitrationLinks) {
+    expect(link.getAttribute('href')).toBe('https://blogs.fangraphs.com/an-arbitration-compensation-update/')
+  }
   for (const row of rows) {
     expect(row).toEqual({ Assumption: expect.any(String), Default: why, Source: why, Why: why, 'Accepted range': why })
   }
@@ -571,7 +595,7 @@ test('the methodology page explains how a hitter is valued: market value, team c
     "The minimum salary and dollars per Projected WAR (approx.) are both read as 2027's: 2027 uses them as they are, " +
       'and each later season grows them by salary inflation.',
   )
-  expect(terms['Team control and estimated salaries']).toContain('40%, 60%, and 80% of market value')
+  expect(terms['Team control and estimated salaries']).toContain('12%, 19%, and 32% of market value')
   expect(terms['The option rule']).toContain('A mutual option is always declined')
   expect(terms.Discounting).toContain('5% a year')
   expect(terms['The valuation horizon']).toContain('at most six')
@@ -585,7 +609,7 @@ test('the methodology page works an example through the valuation at the default
 
   // Worked out by hand, at $11.23M per Projected WAR (approx.), 5% salary inflation, a 5% discount
   // rate and a $780,000 minimum salary. 2028's market value is 2.8 × $11.23M × 1.05, and its
-  // minimum salary $780,000 × 1.05. 2029–31 are arbitration years 1–3, paid 40, 60 and 80% of
+  // minimum salary $780,000 × 1.05. 2029–31 are arbitration years 1–3, paid 12, 19 and 32% of
   // market value. Inflation and discounting cancel, so each season in 2027's dollars is its
   // Projected WAR (approx.) × $11.23M, less its share or the 2027 minimum salary.
   const PROJECTED = 'Projected WAR (approx.)'
@@ -596,14 +620,14 @@ test('the methodology page works an example through the valuation at the default
     { Season: '2028', [PROJECTED]: '2.8', Status: 'Pre-arbitration', 'Market value': '$33.02M',
       Salary: '$819,000, the minimum salary', Surplus: '$32.2M', [IN_2027]: '$30.66M' },
     { Season: '2029', [PROJECTED]: '2.9', Status: 'Arbitration year 1', 'Market value': '$35.91M',
-      Salary: '$14.36M, 40% of market value', Surplus: '$21.54M', [IN_2027]: '$19.54M' },
+      Salary: '$4.31M, 12% of market value', Surplus: '$31.6M', [IN_2027]: '$28.66M' },
     { Season: '2030', [PROJECTED]: '3.0', Status: 'Arbitration year 2', 'Market value': '$39.0M',
-      Salary: '$23.4M, 60% of market value', Surplus: '$15.6M', [IN_2027]: '$13.48M' },
+      Salary: '$7.41M, 19% of market value', Surplus: '$31.59M', [IN_2027]: '$27.29M' },
     { Season: '2031', [PROJECTED]: '3.0', Status: 'Arbitration year 3', 'Market value': '$40.95M',
-      Salary: '$32.76M, 80% of market value', Surplus: '$8.19M', [IN_2027]: '$6.74M' },
+      Salary: '$13.1M, 32% of market value', Surplus: '$27.85M', [IN_2027]: '$22.91M' },
   ])
-  // $28.418M + $30.664M + $19.5402M + $13.476M + $6.738M.
-  valuation.getByText('Summed, their surplus value is $98.84M.')
+  // $28.418M + $30.664M + $28.65896M + $27.2889M + $22.9092M.
+  valuation.getByText('Summed, their surplus value is $137.94M.')
   // Three seasons at 2.6, 2.8 and 2.9, each × $11.23M in 2027's dollars, are $93.209M, over the
   // seasons' discount factors, 1 + 1/1.05 + 1/1.05² = 2.8594.
   valuation.getByText(

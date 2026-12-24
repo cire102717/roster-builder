@@ -66,25 +66,25 @@ function hitter(
 
 // Default assumptions: $11.23M per Projected WAR (approx.), 5% salary inflation and 5% discount
 // rate (so inflation and discounting cancel: each season's discounted market value is war ×
-// $11.23M), arbitration at 40/60/80% of market value, $780,000 minimum salary, 3-year free-agent
+// $11.23M), arbitration at 12/19/32% of market value, $780,000 minimum salary, 3-year free-agent
 // contract length (discount sum 1 + 1/1.05 + 1/1.05² = 2.85941043), and FAKE_CLUB's $42.5M
 // payroll room for 2027.
 //
 // Worked out by hand at the defaults:
 // At 3B (gap 1.9 - 0.0 = 1.9; 5 targets, 4 fit $42.5M; 4 have trade reports → top 3 + "+1 more"):
+// - Toby Control (2.0 WAR, team control through 2030: pre-arb 2027, arb1–3 2028–30; trade report
+//   citing Example Gazette and Example Sports in 2026):
+//   2027: 22.46 - 0.78 = $21.68M; 2028–30: 22.46 × (0.88 + 0.81 + 0.68) = $53.2302M.
+//   Total surplus: $74.91M. 2027 salary $780,000 fits.
+// - Eva Estimated (2.5 WAR, estimated team control, debut 2023 → through 2029, arb1–3 2027–29;
+//   trade report citing Example Tribune in 2026):
+//   2.5 × 11.23 × (0.88 + 0.81 + 0.68) = $66.54M. 2027 salary 0.12 × 28.075 = $3.37M fits.
 // - Gina Guaranteed (3.0 WAR, $20M/yr 2027–29 + $25M club option 2030 with $2M buyout; trade report
 //   citing Example Gazette twice in 2026 → deduplicated to "Example Gazette, 2026"):
 //   2027: 33.69 - 20 = $13.69M; 2028: (35.3745 - 20)/1.05 = $14.6424M;
 //   2029: (37.1432 - 20)/1.05² = $15.5494M; 2030 option ($39.0004M > $23M, exercised):
 //   (39.0004 - 25)/1.05³ = $12.0941M. Total surplus: $55.98M. 2027 salary $20M fits.
 //   Last guaranteed season is 2029 (the 2030 option is not guaranteed).
-// - Toby Control (2.0 WAR, team control through 2030: pre-arb 2027, arb1–3 2028–30; trade report
-//   citing Example Gazette and Example Sports in 2026):
-//   2027: 22.46 - 0.78 = $21.68M; 2028–30: 22.46 × (0.6 + 0.4 + 0.2) = $26.952M.
-//   Total surplus: $48.63M. 2027 salary $780,000 fits.
-// - Eva Estimated (2.5 WAR, estimated team control, debut 2023 → through 2029, arb1–3 2027–29;
-//   trade report citing Example Tribune in 2026):
-//   2.5 × 11.23 × (0.6 + 0.4 + 0.2) = $33.69M. 2027 salary 0.4 × 28.075 = $11.23M fits.
 // - Fourth Surplus (1.5 WAR, $25M for 2027; trade report citing Example Gazette in 2026):
 //   16.845 - 25 = −$8.16M. 2027 salary $25M fits. Beyond top 3 → "+1 more in trade talks".
 // - Expensive Vet (1.0 WAR, $50M for 2027; NO trade report): 11.23 - 50 = −$38.77M. 2027 salary
@@ -97,7 +97,7 @@ function hitter(
 // - Quiet Catcher (3.5 WAR, team control through 2029, arb1–3; NO trade report): higher surplus than
 //   Carl Catcher and fits $42.5M, excluded from the targets column while still counted in Fit.
 // - Carl Catcher (2.0 WAR, team control through 2028, arb2–3; trade report citing Example Gazette):
-//   22.46 × (0.4 + 0.2) = $13.48M. 2027 salary 0.6 × 22.46 = $13.48M fits.
+//   22.46 × (0.81 + 0.68) = $33.47M. 2027 salary 0.19 × 22.46 = $4.27M fits.
 // - Faye Lower (1.0 WAR, free agent, listed before Freddie in input to test sorting):
 //   3 × 11.23 / 2.85941043 = $11.78M/yr. Fits $42.5M.
 // - Freddie Free (2.5 WAR, free agent): 3 × 28.075 / 2.85941043 = $29.46M/yr. Fits $42.5M.
@@ -110,9 +110,9 @@ function hitter(
 //
 // At 1B (gap 1.4 - 1.1 = 0.3; 2 targets, 2 fit; NO free agents and NO trade reports → "None reported"):
 // - One First (1.5 WAR, team control through 2028, arb2–3; no trade report):
-//   2027 salary 0.6 × 16.845 = $10.11M fits.
+//   2027 salary 0.19 × 16.845 = $3.2M fits.
 // - Two First (1.2 WAR, team control through 2027, arb3; no trade report):
-//   2027 salary 0.8 × 13.476 = $10.78M fits.
+//   2027 salary 0.32 × 13.476 = $4.31M fits.
 const SAMPLE: Snapshot = {
   ...SNAPSHOT_WITHOUT_DATA,
   hitters: [
@@ -262,9 +262,9 @@ test('each row names up to three targets with a trade report ranked by surplus v
   // in trade talks" for the fourth.
   const thirdBase = guideRow(guide, '3B')
   expect(within(thirdBase).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Toby Control $74.91M Team control through 2030 In trade talks · Example Gazette, 2026; Example Sports, 2026',
+    'Eva Estimated $66.54M Team control through 2029 Estimated In trade talks · Example Tribune, 2026',
     'Gina Guaranteed $55.98M Guaranteed contract through 2029 In trade talks · Example Gazette, 2026',
-    'Toby Control $48.63M Team control through 2030 In trade talks · Example Gazette, 2026; Example Sports, 2026',
-    'Eva Estimated $33.69M Team control through 2029 Estimated In trade talks · Example Tribune, 2026',
   ])
   expect(within(thirdBase).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
   expect(thirdBase.textContent).toContain('+1 more in trade talks')
@@ -276,7 +276,7 @@ test('each row names up to three targets with a trade report ranked by surplus v
   // Carl Catcher shows in the trade-talks list.
   const catcher = guideRow(guide, 'C')
   expect(within(catcher).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'Carl Catcher $13.48M Team control through 2028 In trade talks · Example Gazette, 2026',
+    'Carl Catcher $33.47M Team control through 2028 In trade talks · Example Gazette, 2026',
   ])
   expect(catcher.textContent).not.toContain('Quiet Catcher')
   expect(catcher.textContent).not.toContain('more in trade talks')
@@ -338,24 +338,24 @@ test('a free agent whose break-even salary is below the minimum salary is stated
 })
 
 test('changing assumptions in the link re-ranks trade-talk targets by dollars per WAR and recounts fit by payroll room, with the board notice covering it', async () => {
-  // At $8M per WAR (worked out by hand):
-  // - Toby Control (2.0 WAR, team control through 2030): 2027: 16 - 0.78 = $15.22M;
-  //   2028–30: 16 × 1.2 = $19.2M → $34.42M.
-  // - Eva Estimated (2.5 WAR, est. team control through 2029): 20 × 1.2 = $24.0M.
-  // - Gina Guaranteed (3.0 WAR, $20M/yr 2027–29 + $25M option 2030): 2027: 24 - 20 = $4.0M;
-  //   2028: (25.2 - 20)/1.05 = $4.9524M; 2029: (26.46 - 20)/1.05² = $5.8594M;
-  //   2030 ($27.783M > $23M, exercised): (27.783 - 25)/1.05³ = $2.4041M → $17.22M.
-  // Gina drops from 1st to 3rd.
-  // At $50M payroll room, both 2B targets ($45M and $47.13M at defaults, or $33.57M at $8M/WAR) fit.
+  // At $16M per WAR (worked out by hand):
+  // - Gina Guaranteed (3.0 WAR, $20M/yr 2027–29 + $25M option 2030): 2027: 48 - 20 = $28.0M;
+  //   2028: (50.4 - 20)/1.05 = $28.9524M; 2029: (52.92 - 20)/1.05² = $29.8594M;
+  //   2030 ($55.566M > $23M, exercised): (55.566 - 25)/1.05³ = $26.4041M → $113.22M.
+  // - Toby Control (2.0 WAR, team control through 2030): 2027: 32 - 0.78 = $31.22M;
+  //   2028–30: 32 × 2.37 = $75.84M → $107.06M.
+  // - Eva Estimated (2.5 WAR, est. team control through 2029): 40 × 2.37 = $94.8M.
+  // Gina rises from 3rd to 1st.
+  // At $70M payroll room, both 2B targets ($45M and $67.15M at $16M/WAR) fit.
   // At $20M payroll room and default $11.23M/WAR, Freddie Free ($29.46M) exceeds payroll room while
-  // Quiet Catcher ($15.72M), Carl Catcher ($13.48M), and Faye Lower ($11.78M) fit, so C drops from
+  // Quiet Catcher ($4.72M), Carl Catcher ($4.27M), and Faye Lower ($11.78M) fit, so C drops from
   // 4 of 4 to 3 of 4 and names Freddie's overage without flagging Faye.
-  const { guide } = await openGuide('/?perWar=8&payroll=50')
+  const { guide } = await openGuide('/?perWar=16&payroll=70')
 
   expect(within(guideRow(guide, '3B')).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'Toby Control $34.42M Team control through 2030 In trade talks · Example Gazette, 2026; Example Sports, 2026',
-    'Eva Estimated $24.0M Team control through 2029 Estimated In trade talks · Example Tribune, 2026',
-    'Gina Guaranteed $17.22M Guaranteed contract through 2029 In trade talks · Example Gazette, 2026',
+    'Gina Guaranteed $113.22M Guaranteed contract through 2029 In trade talks · Example Gazette, 2026',
+    'Toby Control $107.06M Team control through 2030 In trade talks · Example Gazette, 2026; Example Sports, 2026',
+    'Eva Estimated $94.8M Team control through 2029 Estimated In trade talks · Example Tribune, 2026',
   ])
   expect(rowsOf(guide).find((row) => row.Position === '2B')?.['Fit payroll room']).toBe('2 of 2')
   expect(guideRow(guide, '2B').textContent).not.toContain('over ')
@@ -433,7 +433,7 @@ test('a screen reader hears the guide caption and row headers, and Tab visits th
   )
   expect(spoken[1]).toContain('3B, 0.0, 1.9, 1.9, 4 of 5, ')
   expect(spoken[1]).toContain(
-    'Gina Guaranteed $55.98M Guaranteed contract through 2029 In trade talks · Example Gazette, 2026',
+    'Toby Control $74.91M Team control through 2030 In trade talks · Example Gazette, 2026; Example Sports, 2026',
   )
   expect(spoken[4]).toBe('1B, 1.1, 1.4, 0.3, 2 of 2, None reported')
 

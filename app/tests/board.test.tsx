@@ -519,8 +519,8 @@ test('the player card shows a Trade talks entry with summary and clickable dated
 // $780,000 minimum salary. Inflation and discounting cancel, so a season's market value,
 // discounted to 2027, is its Projected WAR (approx.) × $11.23M. Worked out by hand:
 // - Abreu, under team control through 2029 at 2.9 a season: 2027–29 are arbitration years 1–3,
-//   paid 40, 60 and 80% of market value, so his surplus value is 2.9 × $11.23M × (0.6 + 0.4 +
-//   0.2) = $39.08M.
+//   paid 12, 19 and 32% of market value, so his surplus value is 2.9 × $11.23M × (0.88 + 0.81 +
+//   0.68) = $77.18M.
 // - Paid Hitter, $40M for 2027 at 1.0: 2027 is $11.23M − $40M. The club declines the $22M option
 //   for 2028, worth $11.79M, and pays the $2M buyout, $1.90M in 2027's dollars. −$30.67M.
 // - Durán, a free agent at 0.8: three seasons of 0.8 × $11.23M, discounted, are $26.952M, and
@@ -550,7 +550,7 @@ test("the board values each hitter: surplus value under contract, a free agent's
 
   expect(rowsOf(board).map((row) => [row.Hitter, row[SURPLUS_VALUE], row[BREAK_EVEN]])).toEqual([
     ['CJ Abrams', NO_CONTRACT, NO_CONTRACT],
-    ['Wilyer Abreu', '$39.08M', NO_MEASURE],
+    ['Wilyer Abreu', '$77.18M', NO_MEASURE],
     ['Paid Hitter', '−$30.67M', NO_MEASURE],
     ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -562,7 +562,7 @@ test("the board values each hitter: surplus value under contract, a free agent's
   const season = screen.getByRole('table', { name: 'Hitters, 2026 season' })
   expect(rowsOf(season).map((row) => [row.Hitter, row[SURPLUS_VALUE], row[BREAK_EVEN]])).toEqual([
     ['CJ Abrams', NO_CONTRACT, NO_CONTRACT],
-    ['Wilyer Abreu', '$39.08M', NO_MEASURE],
+    ['Wilyer Abreu', '$77.18M', NO_MEASURE],
     ['Paid Hitter', '−$30.67M', NO_MEASURE],
     ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -576,7 +576,7 @@ test("a hitter with a contract outside the club's pool, another club's target, i
 
   expect(rowsOf(board).map((row) => [row.Hitter, row[SURPLUS_VALUE], row[BREAK_EVEN]])).toEqual([
     ['CJ Abrams', NO_CONTRACT, NO_CONTRACT],
-    ['Wilyer Abreu', '$39.08M', NO_MEASURE],
+    ['Wilyer Abreu', '$77.18M', NO_MEASURE],
     ['Paid Hitter', '−$30.67M', NO_MEASURE],
     ['Rodolfo Durán', NO_MEASURE, 'Up to $9.43M a year'],
     ['Low Bid', NO_MEASURE, 'Below the minimum salary'],
@@ -895,17 +895,17 @@ test("the player card leads with name, subtitle, Pin, contract line, ledger and 
       contract: teamControl('SEA', 2029),
       subtitle: 'SS · SEA · age 27 in 2027',
       contractLine: 'Team control through 2029',
-      // 2027–29 are arb 1–3 (40/60/80%): MV 3 × 3.3 × $11.23M = $111.177M → $111.18M;
-      // Sal 1.8 × 3.3 × $11.23M = $66.7062M → $66.71M; SV 1.2 × 3.3 × $11.23M = $44.4708M → $44.47M.
-      // 2027 salary is 40% of $37.059M = $14.82M.
+      // 2027–29 are arb 1–3 (12/19/32%): MV 3 × 3.3 × $11.23M = $111.177M → $111.18M;
+      // Sal 0.63 × 3.3 × $11.23M = $23.34717M → $23.35M; SV 2.37 × 3.3 × $11.23M = $87.82983M → $87.83M.
+      // 2027 salary is 12% of $37.059M = $4.45M.
       ledgerMilestones: [
         'Surplus value, 2027–29, in 2027 dollars',
         'Market value$111.18M',
-        'Salary Estimated−$66.71M',
-        'Estimated: arbitration years 1–3 at 40, 60 and 80% of market value.',
-        'Surplus value$44.47M',
+        'Salary Estimated−$23.35M',
+        'Estimated: arbitration years 1–3 at 12, 19 and 32% of market value.',
+        'Surplus value$87.83M',
       ],
-      salary2027: 'Salary:$14.82M Estimated, Fits $42.5M payroll room',
+      salary2027: 'Salary:$4.45M Estimated, Fits $42.5M payroll room',
       valueTableName: 'Surplus value by season',
     },
     {
@@ -1235,10 +1235,10 @@ test('Value by season merges Projected WAR (approx.) with estimated team control
   // 2027, then arbitration years 1–3. He falls from 3.3 to nothing by 2030; 2031–32 are outside
   // the valuation horizon. At the default assumptions ($11.23M/WAR, 5% inflation & discount, $780k min):
   // - 2027: 3.3 × $11.23M = $37.059M, paid $780,000 min → $36.279M.
-  // - 2028: 2.9 × $11.23M × 1.05 = $34.19535M, paid 40% = $13.67814M → $20.51721M ($19.5402M in 2027$).
-  // - 2029: 2.0 × $11.23M × 1.05² = $24.76215M, paid 60% = $14.85729M → $9.90486M ($8.984M in 2027$).
+  // - 2028: 2.9 × $11.23M × 1.05 = $34.19535M, paid 12% = $4.103442M → $30.091908M ($28.65896M in 2027$).
+  // - 2029: 2.0 × $11.23M × 1.05² = $24.76215M, paid 19% = $4.7048085M → $20.0573415M ($18.1926M in 2027$).
   // - 2030: 0.0 WAR → $0, floored at 2030 min $902,947.50 → −$902,947.50 (−$780,000 in 2027$).
-  // Total: $64.0232M → $64.02M.
+  // Total: $82.35056M → $82.35M.
   await openBoard(abramsUnder(estimatedTeamControl('TEX', 2024), [3.3, 2.9, 2.0, 0.0]))
   const valueSection = cardValueBySeason()
 
@@ -1253,20 +1253,20 @@ test('Value by season merges Projected WAR (approx.) with estimated team control
     Season: '2027', [WAR_BY_SEASON]: '3.3', 'Market value': '$37.06M', Salary: '$780,000', [SURPLUS]: '$36.28M',
   })
   expect(rows.find((row) => row.Season === '2028')).toEqual({
-    Season: '2028', [WAR_BY_SEASON]: '2.9', 'Market value': '$34.2M', Salary: '$13.68M', [SURPLUS]: '$19.54M',
+    Season: '2028', [WAR_BY_SEASON]: '2.9', 'Market value': '$34.2M', Salary: '$4.1M', [SURPLUS]: '$28.66M',
   })
   expect(rows.find((row) => row.Season === '2029')).toEqual({
-    Season: '2029', [WAR_BY_SEASON]: '2.0', 'Market value': '$24.76M', Salary: '$14.86M', [SURPLUS]: '$8.98M',
+    Season: '2029', [WAR_BY_SEASON]: '2.0', 'Market value': '$24.76M', Salary: '$4.7M', [SURPLUS]: '$18.19M',
   })
   expect(rows.find((row) => row.Season === '2030')).toEqual({
     Season: '2030', [WAR_BY_SEASON]: '0.0', 'Market value': '$0', Salary: '$902,948', [SURPLUS]: '−$780,000',
   })
-  expect(rows.find((row) => row.Season === 'Total')?.[SURPLUS]).toBe('$64.02M')
+  expect(rows.find((row) => row.Season === 'Total')?.[SURPLUS]).toBe('$82.35M')
 
   // Second lines carry the basis badge, rule, and nominal surplus for post-2027 seasons.
   expect(table.textContent).toContain('Estimated Pre-arbitration: the minimum salary')
-  expect(table.textContent).toContain("Estimated Arbitration year 1: 40% of market value · $20.52M in 2028's dollars")
-  expect(table.textContent).toContain("Estimated Arbitration year 2: 60% of market value · $9.9M in 2029's dollars")
+  expect(table.textContent).toContain("Estimated Arbitration year 1: 12% of market value · $30.09M in 2028's dollars")
+  expect(table.textContent).toContain("Estimated Arbitration year 2: 19% of market value · $20.06M in 2029's dollars")
   expect(table.textContent).toContain("Estimated Arbitration year 3: the minimum salary · −$902,948 in 2030's dollars")
 
   // Seasons outside the valuation horizon (2031–32) show a dash and read "Not valued".

@@ -133,7 +133,7 @@ A salary taken from a cited public report. For a guaranteed contract, its averag
 _Avoid_: actual salary
 
 **Estimated salary**:
-A salary derived by rule: the minimum salary for pre-arbitration seasons, and 40, 60 or 80% of market value for arbitration years 1, 2 and 3, never below the minimum salary.
+A salary derived by rule: the minimum salary for pre-arbitration seasons, and 12, 19 or 32% of market value for arbitration years 1, 2 and 3, never below the minimum salary.
 _Avoid_: projected salary
 
 **Option rule**:

@@ -88,8 +88,8 @@ const SAMPLE: Snapshot = {
 }
 
 // SAMPLE, with two hitters valued at the default assumptions, worked out by hand. Ana Ace and Cy Mask are under team
-// control through 2029, so 2027–29 are arbitration years 1–3, paid 40, 60 and 80% of market value: Ana's surplus value
-// is 5.2 × $11.23M × (0.6 + 0.4 + 0.2) = $70.08M, and Cy's is 2.4 × $11.23M × 1.2 = $32.34M. The rest have no contract,
+// control through 2029, so 2027–29 are arbitration years 1–3, paid 12, 19 and 32% of market value: Ana's surplus value
+// is 5.2 × $11.23M × (0.88 + 0.81 + 0.68) = $138.4M, and Cy's is 2.4 × $11.23M × 2.37 = $63.88M. The rest have no contract,
 // so no surplus value.
 const VALUED: Snapshot = {
   ...SAMPLE,
@@ -210,8 +210,8 @@ test("the comparison's contract section shows a hitter's Trade talks summary and
 test("the comparison shows each hitter's value as the board does, surplus value or a free agent's break-even salary, then the 2027 salary payroll fit counts, and no contract on file otherwise", async () => {
   // At the default assumptions, worked out by hand:
   // - Ana Ace, under team control through 2029 at 5.2 a season: 2027–29 are arbitration years
-  //   1–3, paid 40, 60 and 80% of market value, so her surplus value is 5.2 × $11.23M × (0.6 +
-  //   0.4 + 0.2) = $70.08M. Her 2027 salary is estimated at 40% of 5.2 × $11.23M: $23.36M.
+  //   1–3, paid 12, 19 and 32% of market value, so her surplus value is 5.2 × $11.23M × (0.88 +
+  //   0.81 + 0.68) = $138.4M. Her 2027 salary is estimated at 12% of 5.2 × $11.23M: $7.01M.
   // - Ben Bat, a free agent at 3.1: three seasons of 3.1 × $11.23M, discounted, are $104.439M,
   //   over the discount factors' sum, 1 + 1/1.05 + 1/1.05², 2.85941: $36.52M a year, which payroll
   //   fit counts as his 2027 salary.
@@ -231,9 +231,9 @@ test("the comparison shows each hitter's value as the board does, surplus value 
   // and third have none of his.
   expect(gridOf(table).slice(3, 7)).toEqual([
     ['Projected WAR (approx.)', '5.2', '3.1', '2.4', '0.0'],
-    ['Surplus value', '$70.08M', '—None', 'No contract on file', '—None'],
+    ['Surplus value', '$138.4M', '—None', 'No contract on file', '—None'],
     ['Break-even salary (3 years)', '—None', 'Up to $36.52M a year', 'Below the minimum salary'],
-    ['2027 salary', '$23.36M Estimated', '$36.52M Break-even', '$780,000 Break-even'],
+    ['2027 salary', '$7.01M Estimated', '$36.52M Break-even', '$780,000 Break-even'],
   ])
   const noContract = within(table).getByRole('cell', { name: 'No contract on file' }) as HTMLTableCellElement
   expect(noContract.rowSpan).toBe(3)
@@ -279,9 +279,9 @@ test("under its table, the comparison totals its hitters' 2027 salaries against 
   // At the default assumptions, against the club's $42.5M of payroll room:
   // - Ana Ace is owed $20M in 2027 on a guaranteed contract: sourced.
   // - Ben Bat is under team control through 2032, so is paid the $780,000 minimum in 2027: estimated.
-  // - Cy Mask is under team control through 2029, so 2027 is his first arbitration year, paid 40% of
-  //   2.4 × $11.23M: $10.78M, estimated.
-  // That's $31.56M, $11.56M of it estimated, and $10.94M under $42.5M.
+  // - Cy Mask is under team control through 2029, so 2027 is his first arbitration year, paid 12% of
+  //   2.4 × $11.23M: $3.23M, estimated.
+  // That's $24.01M, $4.01M of it estimated, and $18.49M under $42.5M.
   const snapshot = withContracts({
     1: guaranteed('NYY', [2027]),
     2: teamControl('TEX', 2032),
@@ -291,8 +291,8 @@ test("under its table, the comparison totals its hitters' 2027 salaries against 
   const table = await screen.findByRole('table', { name: '2027 projection' })
 
   expect(table.nextElementSibling?.textContent).toBe(
-    'If the club acquired all three, their 2027 salaries would come to $31.56M ($20.0M sourced, $11.56M ' +
-      'estimated), $10.94M under its payroll room of $42.5M.',
+    'If the club acquired all three, their 2027 salaries would come to $24.01M ($20.0M sourced, $4.01M ' +
+      'estimated), $18.49M under its payroll room of $42.5M.',
   )
 })
 
