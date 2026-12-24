@@ -1,8 +1,9 @@
 /** Seam 6: access gate in Vercel Routing Middleware (ADR-0012). */
 
-import type { APIResponse } from '@playwright/test'
+import type { APIRequestContext, APIResponse } from '@playwright/test'
 import {
   accessPassphrase,
+  deployedClub,
   expect,
   originOf,
   previewBypassHeaders,
@@ -32,16 +33,19 @@ function assertAccessCookie(cookieHeader: string): string {
   return parts[0]!
 }
 
-function firstAssetScript(html: string): string {
-  const match = /(?:src|href)=["'](\/assets\/[^"']+\.js(?:\?[^"']*)?)["']/.exec(html)
+async function discoverAssetScript(request: APIRequestContext): Promise<string> {
+  const authedHome = await request.get('/')
+  expect(authedHome.status()).toBe(200)
+  const match = /(?:src|href)=["'](\/assets\/[^"']+\.js(?:\?[^"']*)?)["']/.exec(await authedHome.text())
   expect(match?.[1], 'expected at least one /assets/*.js reference on /').toBeTruthy()
   return match![1]!
 }
 
-test('/robots.txt opens without the access passphrase and serves the security headers', async ({
-  playwright,
-  baseURL,
-}) => {
+async function withUnauthenticatedVisitor<T>(
+  playwright: { request: { newContext: (options: object) => Promise<APIRequestContext> } },
+  baseURL: string | undefined,
+  run: (visitor: APIRequestContext) => Promise<T>,
+): Promise<T> {
   // Reaches a private preview past Vercel Deployment Protection, without any access gate credential.
   const visitor = await playwright.request.newContext({
     baseURL: originOf(baseURL),
@@ -49,6 +53,17 @@ test('/robots.txt opens without the access passphrase and serves the security he
     maxRedirects: 0,
   })
   try {
+    return await run(visitor)
+  } finally {
+    await visitor.dispose()
+  }
+}
+
+test('/robots.txt opens without the access passphrase and serves the security headers', async ({
+  playwright,
+  baseURL,
+}) => {
+  await withUnauthenticatedVisitor(playwright, baseURL, async (visitor) => {
     const response = await visitor.get('/robots.txt')
     expect(response.status()).toBe(200)
     const body = await response.text()
@@ -59,9 +74,7 @@ test('/robots.txt opens without the access passphrase and serves the security he
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
       expect(headers[name], name).toBe(value)
     }
-  } finally {
-    await visitor.dispose()
-  }
+  })
 })
 
 test('/ and a direct /assets/*.js request return 401 without access and 200 with it', async ({
@@ -71,29 +84,24 @@ test('/ and a direct /assets/*.js request return 401 without access and 200 with
 }) => {
   const passphrase = accessPassphrase()
   expect(passphrase, 'Set ACCESS_PASSPHRASE to run the access gate smoke test.').toBeTruthy()
-
-  // Discover an actual client JS asset from the authenticated home page.
-  const authedHome = await request.get('/')
-  expect(authedHome.status()).toBe(200)
-  const assetPath = firstAssetScript(await authedHome.text())
+  const club = deployedClub()
+  const assetPath = await discoverAssetScript(request)
 
   // With x-access-passphrase, the JS asset opens.
   const authedAsset = await request.get(assetPath)
   expect(authedAsset.status()).toBe(200)
 
-  // Without x-access-passphrase or rb_access cookie (only preview bypass to reach the middleware).
-  const visitor = await playwright.request.newContext({
-    baseURL: originOf(baseURL),
-    extraHTTPHeaders: previewBypassHeaders(),
-    maxRedirects: 0,
-  })
-  try {
+  await withUnauthenticatedVisitor(playwright, baseURL, async (visitor) => {
     const gatedHome = await visitor.get('/')
     expect(gatedHome.status()).toBe(401)
     expect(gatedHome.headers()['cache-control']).toBe('no-store')
     expect(gatedHome.headers()['x-robots-tag']).toBe('noindex, nofollow')
     expect(accessCookies(gatedHome)).toEqual([])
     const promptHtml = await gatedHome.text()
+    expect(promptHtml).toContain(`<header><p>${club.name}</p></header>`)
+    expect(promptHtml).toContain(`background: ${club.colors.primary};`)
+    expect(promptHtml).toContain(`color: ${club.colors.on_primary};`)
+    expect(promptHtml).toContain(`border-bottom: 4px solid ${club.colors.accent};`)
     expect(promptHtml).toContain('action="/_access"')
     expect(promptHtml).not.toContain('/assets/')
 
@@ -103,9 +111,7 @@ test('/ and a direct /assets/*.js request return 401 without access and 200 with
     expect(gatedAsset.headers()['x-robots-tag']).toBe('noindex, nofollow')
     expect(accessCookies(gatedAsset)).toEqual([])
     expect(await gatedAsset.text()).toBe('Unauthorized')
-  } finally {
-    await visitor.dispose()
-  }
+  })
 })
 
 test('?invite= sets the signed cookie and redirects without invite, while a wrong invite sets no cookie', async ({
@@ -115,17 +121,9 @@ test('?invite= sets the signed cookie and redirects without invite, while a wron
 }) => {
   const passphrase = accessPassphrase()
   expect(passphrase, 'Set ACCESS_PASSPHRASE to run the access gate smoke test.').toBeTruthy()
+  const assetPath = await discoverAssetScript(request)
 
-  const authedHome = await request.get('/')
-  expect(authedHome.status()).toBe(200)
-  const assetPath = firstAssetScript(await authedHome.text())
-
-  const visitor = await playwright.request.newContext({
-    baseURL: originOf(baseURL),
-    extraHTTPHeaders: previewBypassHeaders(),
-    maxRedirects: 0,
-  })
-  try {
+  await withUnauthenticatedVisitor(playwright, baseURL, async (visitor) => {
     // Wrong invite: 401 and no rb_access cookie.
     const wrongInvite = await visitor.get('/?invite=not-the-right-passphrase&position=SS')
     expect(wrongInvite.status()).toBe(401)
@@ -157,9 +155,7 @@ test('?invite= sets the signed cookie and redirects without invite, while a wron
 
     const assetWithCookie = await visitor.get(assetPath, { headers: { cookie: cookieHeader } })
     expect(assetWithCookie.status()).toBe(200)
-  } finally {
-    await visitor.dispose()
-  }
+  })
 })
 
 test('POST /_access rejects a wrong passphrase and accepts the valid passphrase with a signed cookie', async ({
@@ -169,17 +165,9 @@ test('POST /_access rejects a wrong passphrase and accepts the valid passphrase 
 }) => {
   const passphrase = accessPassphrase()
   expect(passphrase, 'Set ACCESS_PASSPHRASE to run the access gate smoke test.').toBeTruthy()
+  const assetPath = await discoverAssetScript(request)
 
-  const authedHome = await request.get('/')
-  expect(authedHome.status()).toBe(200)
-  const assetPath = firstAssetScript(await authedHome.text())
-
-  const visitor = await playwright.request.newContext({
-    baseURL: originOf(baseURL),
-    extraHTTPHeaders: previewBypassHeaders(),
-    maxRedirects: 0,
-  })
-  try {
+  await withUnauthenticatedVisitor(playwright, baseURL, async (visitor) => {
     const wrongRes = await visitor.post('/_access', {
       form: { passphrase: 'not-the-right-passphrase', next: '/methodology' },
     })
@@ -204,7 +192,5 @@ test('POST /_access rejects a wrong passphrase and accepts the valid passphrase 
 
     const assetWithCookie = await visitor.get(assetPath, { headers: { cookie: cookieHeader } })
     expect(assetWithCookie.status()).toBe(200)
-  } finally {
-    await visitor.dispose()
-  }
+  })
 })

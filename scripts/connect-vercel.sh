@@ -298,6 +298,23 @@ note "Standard Protection puts every preview behind a Vercel login and leaves th
 note "production domain public."
 pause "Press Enter once Vercel Authentication shows as enabled."
 
+prompt_and_store_secret() {
+  local secret_name="$1" prompt="$2" retry_prompt="$3" empty_msg="$4"
+  local secret_value="" attempts=1
+  ask_secret secret_value "$prompt"
+  while [[ -z "$secret_value" ]]; do
+    if (( attempts >= 3 )); then
+      warn "$empty_msg"
+      exit 1
+    fi
+    warn "Nothing was pasted."
+    ask_secret secret_value "$retry_prompt"
+    attempts=$((attempts + 1))
+  done
+  set_secret "$secret_name" "$secret_value"
+  unset secret_value
+}
+
 stage "Create the bypass secret for the smoke tests"
 say "The smoke tests reach private previews with Vercel's automation bypass secret."
 say "Each club's project has its own. It's stored only as the GitHub Actions secret"
@@ -305,19 +322,11 @@ say "$SECRET_NAME, never in the repo or on disk."
 step "On the same Deployment Protection page, find Protection Bypass for Automation."
 step "If the project has a secret already, copy its value. Otherwise add one (leave"
 step "the optional note empty), then copy its value."
-ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
-attempts=1
-while [[ -z "$bypass_secret" ]]; do
-  if (( attempts >= 3 )); then
-    warn "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
-    exit 1
-  fi
-  warn "Nothing was pasted."
-  ask_secret bypass_secret "Paste the bypass secret (input is hidden):"
-  attempts=$((attempts + 1))
-done
-set_secret "$SECRET_NAME" "$bypass_secret"
-unset bypass_secret
+prompt_and_store_secret \
+  "$SECRET_NAME" \
+  "Paste the bypass secret (input is hidden):" \
+  "Paste the bypass secret (input is hidden):" \
+  "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
 pause "Press Enter to continue."
 
 stage "Set the access passphrase and firewall rate limit"
@@ -331,19 +340,11 @@ step "In the project, open Settings, then Environment Variables."
 step "Add ACCESS_PASSPHRASE with that value for Production and Preview, mark it"
 step "Sensitive, and save. (If rotating it later, replace it here, update"
 step "$PASSPHRASE_SECRET_NAME, and redeploy to invalidate prior cookies and invite links.)"
-ask_secret access_passphrase "Paste the same passphrase to store as GitHub secret $PASSPHRASE_SECRET_NAME (input is hidden):"
-attempts=1
-while [[ -z "$access_passphrase" ]]; do
-  if (( attempts >= 3 )); then
-    warn "Nothing was pasted, so no access passphrase was stored. Run the wizard again when you have it."
-    exit 1
-  fi
-  warn "Nothing was pasted."
-  ask_secret access_passphrase "Paste the access passphrase (input is hidden):"
-  attempts=$((attempts + 1))
-done
-set_secret "$PASSPHRASE_SECRET_NAME" "$access_passphrase"
-unset access_passphrase
+prompt_and_store_secret \
+  "$PASSPHRASE_SECRET_NAME" \
+  "Paste the same passphrase to store as GitHub secret $PASSPHRASE_SECRET_NAME (input is hidden):" \
+  "Paste the access passphrase (input is hidden):" \
+  "Nothing was pasted, so no access passphrase was stored. Run the wizard again when you have it."
 say "Next, turn on a Vercel Firewall rate-limiting rule at the edge to curb brute-force"
 say "attempts against the access prompt (Hobby allows one Fixed Window rule)."
 step "In the project, open Firewall, then Configure, and choose + New Rule."

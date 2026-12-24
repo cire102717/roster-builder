@@ -1,11 +1,11 @@
 // @vitest-environment node
 /** The club choice: which club a build or the dev server serves, from CLUB and the club folders. */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
-import { chooseClub } from '../scripts/club-choice.ts'
+import { chooseClub, writeClubFrame } from '../scripts/club-choice.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 
 const made: string[] = []
@@ -59,4 +59,16 @@ test("a club whose profile gives another abbreviation than its folder's name fai
   expect(() => chooseClub('BAY', dir)).toThrow(
     "The club profile in BAY's folder gives its abbreviation as BYS. A club's folder is named by its abbreviation. The clubs are BAY and RIV.",
   )
+})
+
+test('writeClubFrame writes only the chosen club name and colors', () => {
+  const dir = clubsDir('RIV', 'BAY')
+  const target = join(dir, 'out', 'club-frame.json')
+
+  writeClubFrame(join(dir, 'BAY'), target)
+
+  expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual({
+    name: FAKE_CLUB.name,
+    colors: FAKE_CLUB.colors,
+  })
 })

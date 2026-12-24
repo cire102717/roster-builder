@@ -1,8 +1,8 @@
 /** Which club a build or the dev server serves, and the module that gives the app that club's
  * profile and pool. vite.config.ts chooses the club from CLUB and adds the module. */
 
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
 import type { ClubProfile } from '../src/club.gen.ts'
 import type { Pool } from '../src/pool.gen.ts'
@@ -25,6 +25,23 @@ export function clubFolders(clubsDir: string): string[] {
 /** The club profile in a club's folder. */
 export function readClubProfile(folder: string): ClubProfile {
   return JSON.parse(readFileSync(join(folder, PROFILE_FILE), 'utf8')) as ClubProfile
+}
+
+/** Writes only the chosen club's name and colors for the access gate's 401 prompt (ADR-0010, ADR-0012). */
+export function writeClubFrame(folder: string, targetFile: string): void {
+  const { name, colors } = readClubProfile(folder)
+  mkdirSync(dirname(targetFile), { recursive: true })
+  writeFileSync(
+    targetFile,
+    JSON.stringify({
+      name,
+      colors: {
+        primary: colors.primary,
+        on_primary: colors.on_primary,
+        accent: colors.accent,
+      },
+    }),
+  )
 }
 
 /** The club's pool in its folder. */

@@ -21,7 +21,6 @@ export const SECURITY_HEADERS = {
   'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-  'x-robots-tag': 'noindex, nofollow',
 } as const
 
 /** The pages the smoke tests visit. Add each new route here. */

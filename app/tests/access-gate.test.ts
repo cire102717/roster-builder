@@ -1,6 +1,10 @@
 // @vitest-environment node
 /** Seam 4: access gate in Vercel Routing Middleware (ADR-0012). */
 
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import middleware, {
   ACCESS_COOKIE_MAX_AGE,
@@ -8,6 +12,7 @@ import middleware, {
   config,
   handleAccessRequest,
   PASSPHRASE_HEADER,
+  readClubFrame,
   signAccessToken,
 } from '../middleware.ts'
 import { FAKE_CLUB } from './fake-club.ts'
@@ -15,11 +20,14 @@ import { FAKE_CLUB } from './fake-club.ts'
 const PASSPHRASE = 'test-passphrase-not-a-real-secret-128bit'
 const FIXED_NOW = Date.UTC(2026, 11, 24, 12, 0, 0)
 
+const VERCEL_CONFIG = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../vercel.json', import.meta.url)), 'utf8'),
+) as { headers: Array<{ headers: Array<{ key: string; value: string }> }> }
+
 const EXPECTED_SECURITY_HEADERS: Record<string, string> = {
-  'x-content-type-options': 'nosniff',
-  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  ...Object.fromEntries(
+    VERCEL_CONFIG.headers[0]!.headers.map(({ key, value }) => [key.toLowerCase(), value]),
+  ),
   'x-robots-tag': 'noindex, nofollow',
 }
 
@@ -52,6 +60,7 @@ function assertCookieAttributes(setCookie: string | null) {
 
 describe('access gate configuration', () => {
   test('matcher covers HTML pages and static assets while excluding /robots.txt', () => {
+    expect(config.runtime).toBe('nodejs')
     const [pattern] = config.matcher
     expect(pattern).toBeTruthy()
     const regex = new RegExp(`^${pattern}$`)
@@ -60,6 +69,27 @@ describe('access gate configuration', () => {
     expect(regex.test('/assets/index-abc123.js')).toBe(true)
     expect(regex.test('/_access')).toBe(true)
     expect(regex.test('/robots.txt')).toBe(false)
+  })
+
+  test('readClubFrame loads a valid frame and ignores missing or malformed files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'club-frame-'))
+    try {
+      expect(readClubFrame(join(dir, 'missing.json'))).toBeUndefined()
+
+      const validFile = join(dir, 'valid.json')
+      writeFileSync(validFile, JSON.stringify({ name: FAKE_CLUB.name, colors: FAKE_CLUB.colors }))
+      expect(readClubFrame(validFile)).toEqual({ name: FAKE_CLUB.name, colors: FAKE_CLUB.colors })
+
+      const badJson = join(dir, 'bad.json')
+      writeFileSync(badJson, '{not json')
+      expect(readClubFrame(badJson)).toBeUndefined()
+
+      const incomplete = join(dir, 'incomplete.json')
+      writeFileSync(incomplete, JSON.stringify({ name: FAKE_CLUB.name }))
+      expect(readClubFrame(incomplete)).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 

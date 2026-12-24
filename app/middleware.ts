@@ -9,7 +9,12 @@
  * When ACCESS_PASSPHRASE is unset (local dev, unit tests), every request passes through.
  */
 
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { neutralColors } from './src/design/tokens.ts'
+
 export const config = {
+  runtime: 'nodejs',
   matcher: ['/((?!robots\\.txt$).*)'],
 }
 
@@ -22,6 +27,8 @@ const COOKIE_VERSION = 'v1'
 const PASSPHRASE_COMPARE_PURPOSE = 'roster-builder:passphrase-compare:v1'
 const COOKIE_SIGNING_PURPOSE = 'roster-builder:rb_access:v1'
 const HMAC_BYTE_LENGTH = 32
+
+const NEUTRAL = neutralColors()
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -44,13 +51,48 @@ export interface ClubFrame {
 const DEFAULT_FRAME: ClubFrame = {
   name: 'Acquisition board',
   colors: {
-    primary: '#1A1A1A',
-    on_primary: '#FFFFFF',
-    accent: '#52525B',
+    primary: NEUTRAL.foreground,
+    on_primary: NEUTRAL.background,
+    accent: NEUTRAL['muted-foreground'],
   },
 }
 
 const encoder = new TextEncoder()
+
+let cachedClubFrame: ClubFrame | undefined | null = null
+
+export function readClubFrame(filePath: string): ClubFrame | undefined {
+  if (!existsSync(filePath)) return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<ClubFrame>
+    if (
+      typeof parsed.name === 'string' &&
+      parsed.name.length > 0 &&
+      parsed.colors &&
+      typeof parsed.colors.primary === 'string' &&
+      typeof parsed.colors.on_primary === 'string' &&
+      typeof parsed.colors.accent === 'string'
+    ) {
+      return {
+        name: parsed.name,
+        colors: {
+          primary: parsed.colors.primary,
+          on_primary: parsed.colors.on_primary,
+          accent: parsed.colors.accent,
+        },
+      }
+    }
+  } catch {
+    return undefined
+  }
+  return undefined
+}
+
+function readDeploymentClubFrame(): ClubFrame | undefined {
+  if (cachedClubFrame !== null) return cachedClubFrame
+  cachedClubFrame = readClubFrame(fileURLToPath(new URL('./.tanstack/club-frame.json', import.meta.url)))
+  return cachedClubFrame
+}
 
 export interface AccessGateOptions {
   passphrase: string | undefined
@@ -61,6 +103,7 @@ export interface AccessGateOptions {
 export default async function middleware(request: Request): Promise<Response> {
   return handleAccessRequest(request, {
     passphrase: process.env.ACCESS_PASSPHRASE,
+    club: readDeploymentClubFrame(),
   })
 }
 
@@ -270,8 +313,8 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
-  color: #1A1A1A;
-  background: #FFFFFF;
+  color: ${NEUTRAL.foreground};
+  background: ${NEUTRAL.background};
 }
 header {
   background: ${primary};
@@ -290,8 +333,8 @@ main {
   padding: 0 1.25rem;
 }
 .card {
-  background: #F4F4F5;
-  border: 1px solid #D4D4D8;
+  background: ${NEUTRAL.muted};
+  border: 1px solid ${NEUTRAL.border};
   border-radius: 0.375rem;
   padding: 1.5rem;
 }
@@ -303,15 +346,15 @@ h1 {
 }
 .lead {
   margin: 0 0 1.25rem;
-  color: #52525B;
+  color: ${NEUTRAL['muted-foreground']};
   font-size: 0.9375rem;
 }
 .alert {
   margin: 0 0 1rem;
   padding: 0.625rem 0.75rem;
-  background: #FEF3C7;
-  color: #78350F;
-  border: 1px solid #78350F;
+  background: ${NEUTRAL.caution};
+  color: ${NEUTRAL['caution-foreground']};
+  border: 1px solid ${NEUTRAL['caution-foreground']};
   border-radius: 0.25rem;
   font-size: 0.875rem;
 }
@@ -327,9 +370,9 @@ input[type="password"] {
   padding: 0.5rem 0.75rem;
   margin-bottom: 1rem;
   font: inherit;
-  color: #1A1A1A;
-  background: #FFFFFF;
-  border: 1px solid #71717A;
+  color: ${NEUTRAL.foreground};
+  background: ${NEUTRAL.background};
+  border: 1px solid ${NEUTRAL.input};
   border-radius: 0.25rem;
 }
 button {

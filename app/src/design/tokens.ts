@@ -32,6 +32,13 @@ const NEUTRAL = [
   },
 ] as const
 
+/** The neutral colors, keyed by token name, for callers outside Tailwind such as middleware.ts. */
+export type NeutralTokenName = (typeof NEUTRAL)[number]['name']
+
+export function neutralColors(): Record<NeutralTokenName, string> {
+  return Object.fromEntries(NEUTRAL.map(({ name, value }) => [name, value])) as Record<NeutralTokenName, string>
+}
+
 /** The tokens the club's colors fill, and which of the club profile's colors each takes. */
 const CLUB = [
   { name: 'club', from: 'primary', use: "The club's color: the header and footer" },
