@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
 import { Citation, Citations } from '../components/citation.tsx'
+import { ScrollTable } from '../components/scroll-table.tsx'
 import { baseballDecimal, dollars, LIST, seasonSpan } from '../format.ts'
 import { lastSeasonOwed } from '../hitter-valuation.ts'
 import { paIn } from '../lines.ts'
@@ -274,15 +275,17 @@ function ValuationMethod({ club }: { club: ClubProfile }) {
         for {EXAMPLE_WAR[0]!.war.toFixed(1)} Projected WAR (approx.) in 2027. The board works it out the same way it
         values every target.
       </p>
-      <table>
-        <caption>Worked example: a hitter under team control through 2031</caption>
+      <ScrollTable caption="Worked example: a hitter under team control through 2031">
         <thead>
           <tr>
             <th scope="col">Season</th>
             <th scope="col">Projected WAR (approx.)</th>
             <th scope="col">Status</th>
             <th scope="col">Market value</th>
-            <th scope="col">Salary</th>
+            {/* Without a width of its own, a phone squeezes Salary to a word a line. */}
+            <th scope="col" className="min-w-36 print:min-w-0">
+              Salary
+            </th>
             <th scope="col">Surplus</th>
             <th scope="col">In 2027's dollars</th>
           </tr>
@@ -300,7 +303,7 @@ function ValuationMethod({ club }: { club: ClubProfile }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </ScrollTable>
       <p>Summed, their surplus value is {dollars(example.surplusValue)}.</p>
       <p>
         {asFreeAgent.breakEven === 'below the minimum salary'
@@ -321,14 +324,18 @@ function salaryText(salary: Salary): string {
 /** Each assumption's default, with where it comes from and why, and the values it accepts. */
 function AssumptionsTable({ club }: { club: ClubProfile }) {
   return (
-    <table>
-      <caption>Default assumptions</caption>
+    <ScrollTable caption="Default assumptions">
       <thead>
         <tr>
           <th scope="col">Assumption</th>
           <th scope="col">Default</th>
-          <th scope="col">Source</th>
-          <th scope="col">Why</th>
+          {/* Prose columns keep room to read on a phone rather than squeezing to a word a line. */}
+          <th scope="col" className="min-w-56 text-left print:min-w-0">
+            Source
+          </th>
+          <th scope="col" className="min-w-80 text-left print:min-w-0">
+            Why
+          </th>
           <th scope="col">Accepted range</th>
         </tr>
       </thead>
@@ -337,16 +344,16 @@ function AssumptionsTable({ club }: { club: ClubProfile }) {
           <tr key={assumption.label}>
             <th scope="row">{assumption.label}</th>
             <td>{shownValue(assumption)}</td>
-            <td>
+            <td className="text-left">
               <BasisOf basis={assumption.basis} />
             </td>
-            <td>{assumption.reason}</td>
+            <td className="text-left">{assumption.reason}</td>
             {/* What the board's panel and a link take. */}
             <td className="whitespace-nowrap">{shownRange(assumption)}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   )
 }
 

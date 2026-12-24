@@ -165,6 +165,17 @@ const FOUR_HITTERS = '665742,592450,660271,677951'
 // The comparison of the four, chosen from a shortlist of them.
 const FOUR_COMPARED = `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`
 
+test('printed upright, the methodology tables print in full without cutting anything off', async ({ page }) => {
+  await page.goto('/methodology')
+  await page.waitForLoadState('networkidle')
+
+  await printOn(page, PAPER.upright)
+
+  await expect(page.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Default assumptions' })).toBeVisible()
+  expect(await cutOff(page)).toEqual([])
+})
+
 test('printed upright, the comparison leaves out its controls, fits the page, and splits no hitter across pages', async ({
   page,
 }) => {
