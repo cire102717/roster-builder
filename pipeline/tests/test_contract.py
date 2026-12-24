@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
 from roster_pipeline.brief_models import BlockedBrief, Briefs, PublishedBrief, briefs_schema
-from roster_pipeline.brief_validator import BriefDraft, DraftClaim, DraftFocusArea, validate_brief
+from roster_pipeline.citation_check import BriefDraft, DraftClaim, DraftFocusArea, check_citations
 from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems, snapshot_contract
 from roster_pipeline.facts import build_fact_sheet
@@ -242,7 +242,7 @@ def test_the_sample_briefs_fixture_validates_and_includes_published_and_blocked_
             for a in pub.development_focus_areas
         ],
     )
-    result = validate_brief(draft, sheet, other_club_names=other_names)
+    result = check_citations(draft, sheet, other_club_names=other_names)
     assert result.ok, result.messages
 
 

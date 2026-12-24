@@ -15,11 +15,17 @@ from roster_pipeline.brief_models import (
     BlockedBrief,
     PublishedBrief,
 )
-from roster_pipeline.brief_validator import BriefDraft, validate_brief, validated_sections
+from roster_pipeline.citation_check import (
+    BriefDraft,
+    CitationCheckResult,
+    check_citations,
+    checked_sections,
+)
 from roster_pipeline.facts import FactSheet
 
 # Current prompt version; bump whenever prompt wording or instructions change.
 PROMPT_VERSION = "v1"
+MAX_ATTEMPTS = 2
 
 
 @dataclass(frozen=True)
@@ -134,70 +140,49 @@ def produce_brief(
     client: BriefModelClient,
     *,
     other_club_names: Sequence[str],
-    prompt_version: str = PROMPT_VERSION,
-    schema_version: int = BRIEF_SCHEMA_VERSION,
 ) -> PublishedBrief | BlockedBrief:
     """Runs generation + citation check with at most one retry (ADR-0007).
 
     Returns a `PublishedBrief` on first-try or retry pass, or a `BlockedBrief` with no prose
     after a second failure."""
     input_hash = fact_sheet.canonical_hash(
-        prompt_version=prompt_version,
-        schema_version=schema_version,
+        prompt_version=PROMPT_VERSION,
+        schema_version=BRIEF_SCHEMA_VERSION,
         model_id=client.model_id,
     )
-    total_input_tokens = 0
-    total_output_tokens = 0
+    input_tokens = 0
+    output_tokens = 0
+    result: CitationCheckResult | None = None
 
-    # Attempt 1
-    first = client.generate(fact_sheet, retry_feedback=None)
-    total_input_tokens += first.input_tokens
-    total_output_tokens += first.output_tokens
-    result = validate_brief(first.draft, fact_sheet, other_club_names=other_club_names)
-    if result.ok and first.draft is not None:
-        summary, case_for, case_against, focus_areas = validated_sections(first.draft)
-        return PublishedBrief(
-            mlbam_id=fact_sheet.mlbam_id,
-            name=fact_sheet.player_name,
-            input_hash=input_hash,
-            attempts=1,
-            input_tokens=total_input_tokens,
-            output_tokens=total_output_tokens,
-            summary=summary,
-            case_for=case_for,
-            case_against=case_against,
-            development_focus_areas=focus_areas,
-            facts=list(result.cited_facts),
-        )
-
-    # Attempt 2 (one retry with concrete validation feedback)
-    second = client.generate(fact_sheet, retry_feedback=result.messages)
-    total_input_tokens += second.input_tokens
-    total_output_tokens += second.output_tokens
-    retry_result = validate_brief(second.draft, fact_sheet, other_club_names=other_club_names)
-    if retry_result.ok and second.draft is not None:
-        summary, case_for, case_against, focus_areas = validated_sections(second.draft)
-        return PublishedBrief(
-            mlbam_id=fact_sheet.mlbam_id,
-            name=fact_sheet.player_name,
-            input_hash=input_hash,
-            attempts=2,
-            input_tokens=total_input_tokens,
-            output_tokens=total_output_tokens,
-            summary=summary,
-            case_for=case_for,
-            case_against=case_against,
-            development_focus_areas=focus_areas,
-            facts=list(retry_result.cited_facts),
-        )
+    for attempt in (1, MAX_ATTEMPTS):
+        # The retry is told what failed the citation check.
+        response = client.generate(fact_sheet, retry_feedback=result.messages if result else None)
+        input_tokens += response.input_tokens
+        output_tokens += response.output_tokens
+        result = check_citations(response.draft, fact_sheet, other_club_names=other_club_names)
+        if result.ok and response.draft is not None:
+            summary, case_for, case_against, focus_areas = checked_sections(response.draft)
+            return PublishedBrief(
+                mlbam_id=fact_sheet.mlbam_id,
+                name=fact_sheet.player_name,
+                input_hash=input_hash,
+                attempts=attempt,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                summary=summary,
+                case_for=case_for,
+                case_against=case_against,
+                development_focus_areas=focus_areas,
+                facts=list(result.cited_facts),
+            )
 
     # Second failure -> Blocked Brief with zero prose recorded.
     return BlockedBrief(
         mlbam_id=fact_sheet.mlbam_id,
         name=fact_sheet.player_name,
         input_hash=input_hash,
-        attempts=2,
-        input_tokens=total_input_tokens,
-        output_tokens=total_output_tokens,
-        failure_reasons=retry_result.codes,
+        attempts=MAX_ATTEMPTS,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        failure_reasons=result.codes,
     )

@@ -1,4 +1,4 @@
-"""Seam 1: deterministic citation check (`brief_validator.py`) and retry/block flow
+"""Seam 1: deterministic citation check (`citation_check.py`) and retry/block flow
 (`brief_client.py`) with `RecordedModelClient`."""
 
 from datetime import UTC, datetime
@@ -11,15 +11,17 @@ from roster_pipeline.brief_models import (
     Fact,
     PublishedBrief,
 )
-from roster_pipeline.brief_validator import (
+from roster_pipeline.citation_check import (
     BriefDraft,
     DraftClaim,
     DraftFocusArea,
     extract_numeric_tokens,
+    names_of_other_clubs,
     token_matches_fact,
-    validate_brief,
+    check_citations,
 )
 from roster_pipeline.facts import FactSheet
+from roster_pipeline.models import ClubProfile
 
 
 def _sample_fact_sheet() -> FactSheet:
@@ -300,7 +302,7 @@ def _valid_draft() -> BriefDraft:
 
 def test_valid_brief_passes_citation_check():
     sheet = _sample_fact_sheet()
-    result = validate_brief(_valid_draft(), sheet, other_club_names=["Rival Club"])
+    result = check_citations(_valid_draft(), sheet, other_club_names=["Rival Club"])
 
     assert result.ok, result.messages
     assert result.failures == ()
@@ -314,7 +316,7 @@ def test_made_up_number_and_uncited_fact_number_are_rejected():
     # 5.5 WAR is invented; 540 PA is real in the sheet, but NOT cited in case_for[1]!
     draft.case_for[0].text = "Marcel projects 5.5 WAR in 540 PA for 2027 at 0.86 reliability."
 
-    result = validate_brief(draft, sheet, other_club_names=["Rival Club"])
+    result = check_citations(draft, sheet, other_club_names=["Rival Club"])
     assert not result.ok
     assert "ungrounded_number" in result.codes
     assert any("5.5" in msg for msg in result.messages)
@@ -322,7 +324,7 @@ def test_made_up_number_and_uncited_fact_number_are_rejected():
     # Number exists in the fact sheet (age=33) but is NOT cited by this claim.
     draft2 = _valid_draft()
     draft2.case_for[0].text = "At age 33, Marcel projects 4.1 WAR in 540 PA for 2027 at 0.86 reliability."
-    result2 = validate_brief(draft2, sheet, other_club_names=["Rival Club"])
+    result2 = check_citations(draft2, sheet, other_club_names=["Rival Club"])
     assert not result2.ok
     assert "ungrounded_number" in result2.codes
     assert any("33" in msg for msg in result2.messages)
@@ -332,13 +334,13 @@ def test_unknown_fact_id_and_missing_citations_are_rejected():
     sheet = _sample_fact_sheet()
     draft = _valid_draft()
     draft.case_for[0].fact_ids.append("606466:nonexistent_metric:2027")
-    result = validate_brief(draft, sheet, other_club_names=["Rival Club"])
+    result = check_citations(draft, sheet, other_club_names=["Rival Club"])
     assert not result.ok
     assert "unknown_fact_id" in result.codes
 
     draft2 = _valid_draft()
     draft2.case_against[0].fact_ids = []
-    result2 = validate_brief(draft2, sheet, other_club_names=["Rival Club"])
+    result2 = check_citations(draft2, sheet, other_club_names=["Rival Club"])
     assert not result2.ok
     assert "missing_citations" in result2.codes
 
@@ -462,7 +464,7 @@ def test_markup_is_rejected(bad_text):
     draft = _valid_draft()
     draft.case_for[0] = DraftClaim(text=bad_text, fact_ids=["606466:projected_war:2027"])
 
-    result = validate_brief(draft, sheet, other_club_names=["Rival Club"])
+    result = check_citations(draft, sheet, other_club_names=["Rival Club"])
     assert not result.ok
     assert "markup_detected" in result.codes
 
@@ -472,7 +474,7 @@ def test_another_clubs_name_is_rejected_case_insensitively():
     draft = _valid_draft()
     draft.case_for[0].text = "Better fit here than for the rival club with 4.1 WAR in 540 PA at 0.86 reliability."
 
-    result = validate_brief(draft, sheet, other_club_names=["Rival Club"])
+    result = check_citations(draft, sheet, other_club_names=["Rival Club"])
     assert not result.ok
     assert "other_club_name" in result.codes
 
@@ -482,19 +484,19 @@ def test_missing_or_oversized_sections_are_rejected():
 
     no_summary = _valid_draft()
     no_summary.summary = None
-    assert "missing_section" in validate_brief(no_summary, sheet, other_club_names=[]).codes
+    assert "missing_section" in check_citations(no_summary, sheet, other_club_names=[]).codes
 
     one_case_for = _valid_draft()
     one_case_for.case_for = one_case_for.case_for[:1]
-    assert "missing_section" in validate_brief(one_case_for, sheet, other_club_names=[]).codes
+    assert "missing_section" in check_citations(one_case_for, sheet, other_club_names=[]).codes
 
     four_focus = _valid_draft()
     four_focus.development_focus_areas.extend(four_focus.development_focus_areas)
-    assert "missing_section" in validate_brief(four_focus, sheet, other_club_names=[]).codes
+    assert "missing_section" in check_citations(four_focus, sheet, other_club_names=[]).codes
 
     blank_area = _valid_draft()
     blank_area.development_focus_areas[0].area = "   "
-    assert "missing_section" in validate_brief(blank_area, sheet, other_club_names=[]).codes
+    assert "missing_section" in check_citations(blank_area, sheet, other_club_names=[]).codes
 
 
 def test_overlong_claim_title_and_total_prose_are_rejected():
@@ -507,12 +509,12 @@ def test_overlong_claim_title_and_total_prose_are_rejected():
         + ("very compelling " * 12)
     )
     assert len(long_claim.summary.text) > CLAIM_MAX_CHARS
-    assert "overlong_brief" in validate_brief(long_claim, sheet, other_club_names=[]).codes
+    assert "overlong_brief" in check_citations(long_claim, sheet, other_club_names=[]).codes
 
     # Focus area title over 60 chars
     long_title = _valid_draft()
     long_title.development_focus_areas[0].area = "A" * 61
-    assert "overlong_brief" in validate_brief(long_title, sheet, other_club_names=[]).codes
+    assert "overlong_brief" in check_citations(long_title, sheet, other_club_names=[]).codes
 
     # Every individual claim within limit (<= 200 chars), but 3+3+3+1 claims exceed 1800 total chars
     padded = "x" * 195
@@ -533,7 +535,7 @@ def test_overlong_claim_title_and_total_prose_are_rejected():
             for _ in range(3)
         ],
     )
-    assert "overlong_brief" in validate_brief(over_total, sheet, other_club_names=[]).codes
+    assert "overlong_brief" in check_citations(over_total, sheet, other_club_names=[]).codes
 
     # Too many distinct cited facts (> MAX_CITED_FACTS)
     many_facts = tuple(
@@ -559,7 +561,7 @@ def test_overlong_claim_title_and_total_prose_are_rejected():
     )
     too_many_citations = _valid_draft()
     too_many_citations.summary.fact_ids.extend(f"606466:extra_{i}:2027" for i in range(1, 6))
-    assert "overlong_brief" in validate_brief(too_many_citations, big_sheet, other_club_names=[]).codes
+    assert "overlong_brief" in check_citations(too_many_citations, big_sheet, other_club_names=[]).codes
 
 
 def test_produce_brief_passes_on_first_try_with_recorded_client():
@@ -586,7 +588,7 @@ def test_produce_brief_passes_on_first_try_with_recorded_client():
     assert client.calls[0].retry_feedback is None
 
 
-def test_produce_brief_passes_on_retry_with_validation_feedback():
+def test_produce_brief_passes_on_retry_with_citation_check_feedback():
     sheet = _sample_fact_sheet()
     bad_first = _valid_draft()
     bad_first.case_for[0].text = "Marcel projects 9.9 WAR in 540 PA for 2027 at 0.86 reliability."
@@ -653,3 +655,127 @@ def test_produce_brief_blocks_when_model_returns_malformed_none_twice():
     assert isinstance(brief, BlockedBrief)
     assert brief.failure_reasons == ["malformed_response"]
     assert brief.attempts == 2
+
+
+def _codes_for(text: str, fact_ids: list[str], other_club_names=()) -> list[str]:
+    draft = _valid_draft()
+    draft.case_for[0].text = text
+    draft.case_for[0].fact_ids = fact_ids
+    return check_citations(draft, _sample_fact_sheet(), other_club_names=other_club_names).codes
+
+
+WAR = "606466:projected_war:2027"
+SURPLUS = "606466:negative_surplus:valuation"
+ROOM = "EXM:606466:payroll_room"
+HORIZON = "606466:horizon_seasons:valuation"
+
+
+@pytest.mark.parametrize("text", [
+    "Worth two hundred million dollars.",
+    "He hit forty homers.",
+    "He hit twenty-five homers.",
+    "He hit a dozen homers.",
+    "Adds one win.",
+    "Worth 3B dollars.",
+    "Worth 3B over the deal.",
+    "Worth 3 billion dollars.",
+    "²² homers.",
+    "½ of his hits.",
+    "Runs for four seasons.",
+])
+def test_numbers_in_any_form_must_match_a_cited_fact(text):
+    assert "ungrounded_number" in _codes_for(text, [HORIZON])
+
+
+@pytest.mark.parametrize("text", [
+    "Valued over three seasons.",
+    "A three-season horizon.",
+    "Valued over 3 seasons.",
+    "One of the better fits, and no one else is close.",
+    "Fills the need at 3B or second base.",
+])
+def test_number_words_that_match_or_count_nothing_pass(text):
+    assert _codes_for(text, [HORIZON]) == []
+
+
+def test_a_number_word_in_a_focus_area_heading_is_checked():
+    draft = _valid_draft()
+    draft.development_focus_areas[0].area = "Add forty homers"
+    assert "ungrounded_number" in check_citations(
+        draft, _sample_fact_sheet(), other_club_names=[]).codes
+
+
+@pytest.mark.parametrize(("text", "fact_id", "passes"), [
+    ("Carries negative surplus of $30.67M.", SURPLUS, True),
+    ("Carries negative surplus value of about $30.7M.", SURPLUS, True),
+    ("Carries negative surplus of -$30.67M.", SURPLUS, True),
+    ("Overpaid by $30.67M.", SURPLUS, True),
+    ("Worth minus $30.67M.", SURPLUS, True),
+    ("A $30.67M overpay.", SURPLUS, True),
+    ("Carries surplus of $30.67M.", SURPLUS, False),
+    ("Carries negative room of $12.36M.", ROOM, False),
+    ("He loses the club $12.36M.", ROOM, False),
+    ("A $12.36M deficit.", ROOM, False),
+    ("Projects for negative 4.1 WAR.", WAR, False),
+    ("Negative surplus despite 4.1 WAR.", WAR, True),
+])
+def test_a_sign_in_words_counts_as_a_sign(text, fact_id, passes):
+    assert ("ungrounded_number" not in _codes_for(text, [fact_id])) is passes
+
+
+@pytest.mark.parametrize(("text", "passes"), [
+    ("He projects for 2027 homers.", False),
+    ("Adds 2027 runs.", False),
+    ("His 2027 WAR leads the pool.", True),
+    ("2027 WAR of 4.1 leads the pool.", True),
+    ("Projects well in 2027.", True),
+    ("A lost 2027 season would hurt.", True),
+])
+def test_a_season_cannot_pass_as_a_statistic(text, passes):
+    assert ("ungrounded_number" not in _codes_for(text, [WAR])) is passes
+
+
+@pytest.mark.parametrize("text", [
+    "A **bold** fit.", "An _italic_ fit.", "An *italic* fit.", "- A list item.",
+    "1. A list item.", "> A quote.", "| A | table |", "See [this][ref].",
+    "See https://example.com now.", "See www.example.com now.", "A&nbsp;fit.",
+    "A fit <script src=x", "A ~~struck~~ fit.",
+])
+def test_every_markup_form_is_rejected(text):
+    assert "markup_detected" in _codes_for(text, [WAR])
+
+
+@pytest.mark.parametrize("text", [
+    "Reliability is < 0.70 here.", "A fit - a strong one - at 2B/3B.", "Fits R&D plans.",
+])
+def test_plain_punctuation_is_not_markup(text):
+    assert "markup_detected" not in _codes_for(text, [WAR])
+
+
+def _club(name: str, abbreviation: str) -> ClubProfile:
+    return ClubProfile.model_construct(name=name, abbreviation=abbreviation)
+
+
+TIGERS = _club("Detroit Tigers", "DET")
+NATIONALS = _club("Washington Nationals", "WSH")
+
+
+@pytest.mark.parametrize("text", [
+    "The Tigers want him.", "The TIGERS want him.", "Detroit wants him.", "DET wants him.",
+    "The Detroit  Tigers want him.", "The Detroit\nTigers want him.", "The Tigers' need is real.",
+])
+def test_another_club_is_rejected_by_any_of_its_names(text):
+    names = names_of_other_clubs(NATIONALS, [NATIONALS, TIGERS])
+    assert "other_club_name" in _codes_for(text, [WAR], names)
+
+
+def test_the_clubs_own_names_pass():
+    names = names_of_other_clubs(NATIONALS, [NATIONALS, TIGERS])
+    assert _codes_for("Washington and the Nationals fit him.", [WAR], names) == []
+
+
+def test_club_names_keep_two_word_nicknames_and_a_shared_city():
+    mets, yankees = _club("New York Mets", "NYM"), _club("New York Yankees", "NYY")
+    assert names_of_other_clubs(mets, [mets, yankees]) == ["New York Yankees", "Yankees", "NYY"]
+    assert names_of_other_clubs(TIGERS, [_club("Boston Red Sox", "BOS")]) == [
+        "Boston Red Sox", "Red Sox", "Boston", "BOS"]

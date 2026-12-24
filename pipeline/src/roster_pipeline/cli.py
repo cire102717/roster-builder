@@ -14,6 +14,7 @@ from roster_pipeline.brief_client import RecordedModelClient
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
+from roster_pipeline.citation_check import names_of_other_clubs
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.git_repo import GitRepo
@@ -132,7 +133,7 @@ def eval_briefs() -> None:
     if not recorded_path.exists():
         sys.exit(f"Recorded responses file not found: {recorded_path}")
     client = RecordedModelClient.from_file(recorded_path)
-    other_club_names = [c.name for c in clubs if c.abbreviation != club.abbreviation]
+    other_club_names = names_of_other_clubs(club, clubs)
     report = run_eval(snapshot, club, pool, client, other_club_names=other_club_names,
                       targets=targets)
     print(format_eval_report(report))

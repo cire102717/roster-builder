@@ -24,9 +24,9 @@ A refresh rebuilds the snapshot from updated sources and opens it as a `data:` P
 
 The refresh stops at the first step that fails, and opens a PR only if every step passes. Whatever stops it, Ctrl-C included, it ends on `main` with the committed files and deletes any branch it pushed. If GitHub can't be reached to delete it, it says how to:
 
-1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json`, `data/club.schema.json`, `data/pool.schema.json`, `data/contracts.schema.json` and `data/trade-reports.schema.json` at the repo root, and the pool of every club in `data/clubs/`, each in the club's folder as `pool.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check), a club no hitter in the snapshot plays for, and every other check the build makes, but one: unlike `build-snapshot`, it doesn't stop when the refreshed pools and the contract rows (or trade reports) disagree — including a row whose hitter left the snapshot — since the rows a changed pool needs can only be added or removed once it's built. The committed files stay as they were.
+1. **Build.** It builds `data/snapshot.json`, `data/snapshot.schema.json`, `data/manifest.json`, `data/club.schema.json`, `data/pool.schema.json`, `data/contracts.schema.json`, `data/trade-reports.schema.json` and `data/briefs.schema.json` at the repo root, and the pool of every club in `data/clubs/`, each in the club's folder as `pool.json`. A Savant file that isn't the download the wizard asked for stops it, and so do [the overlap check](#the-overlap-check), a club no hitter in the snapshot plays for, and every other check the build makes, but one: unlike `build-snapshot`, it doesn't stop when the refreshed pools and the contract rows (or trade reports) disagree — including a row whose hitter left the snapshot — since the rows a changed pool needs can only be added or removed once it's built. The committed files stay as they were.
 2. **Compare.** If the snapshot and the manifest are the same as the committed ones, apart from when and by which pipeline commit they were built, there's nothing to refresh, and the committed files are put back. The pools aren't compared: CI checks that each committed pool is what the pool rules give from the committed snapshot, so they change only when it does. A manifest that changed alone still makes a PR, such as when a source file changes but the snapshot doesn't, so the committed manifest always traces the snapshot to the files it was last built from.
-3. **CI.** It commits the six files and every club's pool to a new `data/refresh-<date>-<time>` branch and pushes it. If the refreshed pools and the contract rows agree, it runs `ci.yml` on the branch through its manual trigger, so the checks are CI's own, not a copy. If any of them fails, it deletes the branch from GitHub and keeps it locally to look at. If they disagree, CI can't pass until the rows are drafted, so it skips this step. The ruleset's two other required checks, Smoke tests and Vercel – roster-builder, need the Nationals' deployment, so they run on the PR, and it can't merge until they pass.
+3. **CI.** It commits the eight files and every club's pool to a new `data/refresh-<date>-<time>` branch and pushes it. If the refreshed pools and the contract rows agree, it runs `ci.yml` on the branch through its manual trigger, so the checks are CI's own, not a copy. If any of them fails, it deletes the branch from GitHub and keeps it locally to look at. If they disagree, CI can't pass until the rows are drafted, so it skips this step. The ruleset's two other required checks, Smoke tests and Vercel – roster-builder, need the Nationals' deployment, so they run on the PR, and it can't merge until they pass.
 4. **PR.** It opens a PR into `main`, titled `data: refresh the snapshot, built <date>`, with a link to the CI run and the diff summary, then goes back to `main`. When the pools and the rows disagree, the PR is a draft with no CI run. Its description says to add and remove the rows each club's section of the diff summary lists, on its branch, then rebuild with `uv run build-snapshot`.
 
 A refresh changes data, not code. If the snapshot's schema changed, the app's generated types no longer match it and CI fails. A schema change comes through a pipeline PR first.
@@ -45,7 +45,7 @@ The PR's description compares the refreshed snapshot and manifest with the commi
 
 ### Building without a PR
 
-`uv run build-snapshot` writes the same six files and every club's pool without a branch or a PR. It's for pipeline changes, whose PR carries the snapshot they rebuild. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it. It also reports how many players are unmatched and what the overlap check found. It stops if the contract check finds a problem, a target with no row among them. The snapshot carries each target's contract, so any change to the rows needs a rebuild with it.
+`uv run build-snapshot` writes the same eight files and every club's pool without a branch or a PR. It's for pipeline changes, whose PR carries the snapshot they rebuild. Commit any changes under `pipeline/` first. The manifest records the pipeline's git commit, and CI rejects a snapshot built from uncommitted code, because nothing could trace it. It also reports how many players are unmatched and what the overlap check found. It stops if the contract check finds a problem, a target with no row among them. The snapshot carries each target's contract, so any change to the rows needs a rebuild with it.
 
 If the schema changed, regenerate the app's types from `app/` with `pnpm gen:types`. The app's tests fail until you do.
 
@@ -246,6 +246,28 @@ Every build also tests the flags on the season before. It flags regulars on thei
 
 A hitter with both flags is in both rows. The groups are small and cover one season, so the results are a first look, not proof.
 
+## Briefs
+
+An Acquisition & Development Brief is checked before it's published ([ADR-0007](../docs/adr/0007-grounded-briefs.md)). `facts.py` builds the target's fact sheet and `citation_check.py` runs the citation check. A Brief that fails gets one retry, told what failed, and a second failure makes it a Blocked Brief. The check rejects:
+
+- **A number that matches none of its claim's cited facts**, under each unit's rounding rule. Numbers in words count, and so do signs in words, such as "negative surplus of $12.5M". Prose has to use digits for hundreds and up, and a dollar sign for money.
+- **Another club's name:** the full name, nickname, city or abbreviation of any other club in `data/clubs/`. A club with no folder there isn't caught, and neither is a short form its name doesn't contain, such as "Nats".
+- **Markup**, a missing section, a claim with no citation or an unknown fact ID, and a Brief too long for one page.
+
+It can't tell whether a correct number is described correctly, such as a strikeout rate called a walk rate. Whoever reviews the Briefs has to.
+
+### The evaluation set
+
+Run this before every prompt change:
+
+```
+uv run eval-briefs --club WSH
+```
+
+It runs about 15 of the club's targets, picked to cover each kind of contract and upside flag, through recorded responses in `data/fixtures/eval-recorded-wsh.json`, and reports how many passed, retried and were blocked. It calls no model. `--list` prints the hitters and why each was picked, and `--recorded` reads another file. Only the Nationals have recorded responses.
+
+`data/fixtures/valuation-parity.json` holds the valuation cases that both this suite and the app's read, so `facts.py` and the app's `valuation.ts` can't drift.
+
 ## Linear weights and wOBA
 
 Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2022–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
@@ -396,6 +418,7 @@ uv run pytest
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season, 2022–26, also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test. The seasons the snapshot covers are checked on a hitter with lines for 2021–26 and one who missed 2023, and a 2022 line far worse than the seasons since is shown to change neither the projection nor the backtest.
 - `tests/test_savant.py` checks the Statcast loader on the same sample files: every metric by its column, a blank one, and a file that's missing or from another season.
 - `tests/test_upside_flags.py` checks each upside flag just under, at and just over its thresholds, at 249 and 250 PA, and with a blank metric, and how a group's results are worked out. `tests/test_build.py` works the flag backtest out by hand on the two-hitter league.
+- `tests/test_citation_check.py` checks the citation check on a made-up fact sheet: each rounding rule, numbers and signs in words, markup and other clubs' names, then the retry and the Blocked Brief.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule, and a hitter's team: one listed under one team in 2025 and another in 2026, and one missing from 2026's baserunning file. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons. The framing factor is checked on leagues of catchers made up for each test, each season with a shortstop who didn't catch: the factor from their framing, and with no spread before ABS; a catcher's framing scaled before ABS and counted in full since; the factor scaling as the snapshot stores it; and a fielder who didn't catch, left as he was.
 - The license marks are checked on a shortstop who also caught a little, whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).

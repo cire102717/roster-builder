@@ -22,7 +22,7 @@ Dependencies are pinned to exact versions, and `pnpm add` pins new ones the same
 
 ## Generated types
 
-`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types, `src/club.gen.ts` the club profile's, and `src/pool.gen.ts` the pool's. They're generated from `data/snapshot.schema.json`, `data/club.schema.json` and `data/pool.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes a schema, regenerate them:
+`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types, `src/club.gen.ts` the club profile's, `src/pool.gen.ts` the pool's, and `src/briefs.gen.ts` the Briefs'. They're generated from `data/snapshot.schema.json`, `data/club.schema.json`, `data/pool.schema.json` and `data/briefs.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes a schema, regenerate them:
 
 ```
 pnpm gen:types
@@ -168,7 +168,7 @@ pnpm test
 - `tests/trend-chart.test.tsx` renders the trend chart on its own, as the comparison draws several: two hitters' charts drawn on one set of scales from `trendScales` show the same wOBA axis, and a wOBA they share sits at the same height in both. `tests/charts.ts` reads a chart's axis labels and points for both test files. This one also reads the line's pieces and the dashed join by the seasons they run through: a missed season breaks the line, and a projection after a missed latest season stands alone. The player card's chart, its text alternative and the colors it's painted in are checked in `tests/board.test.tsx`, which also checks that the committed snapshot covers the seasons the card shows. `tests/sources.test.tsx` checks the seasons the Data & Sources page credits Savant for against the files the committed manifest says the build read.
 - `tests/design-tokens.test.ts` checks the contrast of every color in use for every committed club and the fake one, that the source paints with no color that isn't checked, that `styles.css` lists every token, type role, self-hosted `@font-face` rule and tabular numerals on tables, that the font files ship beside `OFL.txt` in `public/fonts/`, and that the data palette, and the percentile scale's bottom, middle and top, stay distinct with each kind of color blindness. `tests/color-vision.ts` simulates color blindness (Machado et al., 2009) and measures color difference (CIEDE2000). Both helpers are checked against published values first.
 - `tests/design-page.test.tsx` renders the /design style guide for the fake club. It renders every committed club too where a club's colors show, in its club tokens, and where they mustn't, in the data palette and percentile scale.
-- `tests/generated-types.test.ts` fails if the committed snapshot, club profile or pool types differ from what their committed schemas generate.
+- `tests/generated-types.test.ts` fails if the committed snapshot, club profile, pool or Brief types differ from what their committed schemas generate.
 
 ## Bundle scan
 

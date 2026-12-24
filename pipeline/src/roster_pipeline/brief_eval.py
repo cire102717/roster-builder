@@ -10,7 +10,6 @@ from datetime import UTC, datetime
 
 from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION, produce_brief
 from roster_pipeline.brief_models import (
-    BRIEF_SCHEMA_VERSION,
     BlockedBrief,
     BriefRunStats,
     Briefs,
@@ -171,6 +170,7 @@ def select_eval_targets(
                 h.contract is not None
                 and isinstance(h.contract.terms, FreeAgent)
                 and bool(h.upside_flags)
+                and h.position not in needs
             ),
             lambda h: (h.mlbam_id,),
         ),
@@ -335,8 +335,6 @@ def run_eval(
     *,
     other_club_names: Sequence[str],
     targets: Sequence[EvalTarget] | None = None,
-    prompt_version: str = PROMPT_VERSION,
-    schema_version: int = BRIEF_SCHEMA_VERSION,
 ) -> EvalReport:
     """Runs the selected eval targets through `client` and `produce_brief`, returning per-target
     outcomes and aggregate pass/retry/block/token statistics."""
@@ -348,8 +346,6 @@ def run_eval(
             sheet,
             client,
             other_club_names=other_club_names,
-            prompt_version=prompt_version,
-            schema_version=schema_version,
         )
         outcomes.append(EvalOutcome(target=target, brief=brief))
 
@@ -371,7 +367,7 @@ def run_eval(
     return EvalReport(
         club=club.abbreviation,
         model_id=client.model_id,
-        prompt_version=prompt_version,
+        prompt_version=PROMPT_VERSION,
         outcomes=tuple(outcomes),
         stats=stats,
     )
