@@ -73,7 +73,7 @@ jobs:
     steps:
       # A failed deployment, or one whose club wasn't found, fails this check instead of
       # skipping it. The club job checked the URL and environment too, but this job sends
-      # the secret to them, so it checks them itself.
+      # the deployment secrets to them, so it checks them itself.
       - name: Check the deployment
         working-directory: .
         run: |
@@ -85,9 +85,9 @@ jobs:
             echo "::error::The deployment's club wasn't found. The Find the deployment's club job's annotation says why."
             exit 1
           fi
-          # The bypass secret only ever goes to a Vercel deployment URL.
+          # The deployment secrets only ever go to a Vercel deployment URL.
           if [[ ! "$BASE_URL" =~ ^https://[a-z0-9-]+\.vercel\.app/?$ ]]; then
-            echo "::error::The deployment URL isn't a vercel.app URL, so it won't get the bypass secret."
+            echo "::error::The deployment URL isn't a vercel.app URL, so it won't get the deployment secrets."
             exit 1
           fi
           # The privacy test runs only on previews, so an unrecognized environment
@@ -117,19 +117,27 @@ jobs:
             echo "::error::There's no bypass secret for $CLUB. Run scripts/connect-vercel.sh $CLUB, and check this step passes VERCEL_AUTOMATION_BYPASS_SECRET_$CLUB."
             exit 1
           fi
+          if [[ -z "$ACCESS_PASSPHRASE" ]]; then
+            echo "::error::There's no access passphrase for $CLUB. Run scripts/connect-vercel.sh $CLUB, and check this step passes ACCESS_PASSPHRASE_$CLUB."
+            exit 1
+          fi
           pnpm smoke
         env:
-          # Each club's project has its own secret, named here one club at a time: picking
-          # it with secrets[...] would hand every secret in the repo to the runner. Add a
+          # Each club's project has its own secrets, named here one club at a time: picking
+          # them with secrets[...] would hand every secret in the repo to the runner. Add a
           # line for each new club.
           VERCEL_AUTOMATION_BYPASS_SECRET: >-
             ${{ needs.club.outputs.club == 'WSH' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_WSH
             || needs.club.outputs.club == 'DET' && secrets.VERCEL_AUTOMATION_BYPASS_SECRET_DET
             || '' }}
+          ACCESS_PASSPHRASE: >-
+            ${{ needs.club.outputs.club == 'WSH' && secrets.ACCESS_PASSPHRASE_WSH
+            || needs.club.outputs.club == 'DET' && secrets.ACCESS_PASSPHRASE_DET
+            || '' }}
       # The smoke tests collect what the deployment ships into test-results/deployed-bundle
       # (smoke/bundle.spec.ts). The scan runs whenever they did, even if one failed, so a
       # failing page can't hide a key. Like CI's Bundle scan, it runs in the gitleaks image,
-      # from the repo root, and the bypass secret isn't passed to it. Renovate's GitHub
+      # from the repo root, and the deployment secrets aren't passed to it. Renovate's GitHub
       # Actions PR moves this digest along with ci.yml's. app/README.md#bundle-scan
       # explains the scan.
       - name: Scan the deployed client bundle for credentials

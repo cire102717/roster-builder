@@ -7,10 +7,11 @@ import { baseballDecimal, dollars, LIST, seasonSpan } from '../format.ts'
 import { lastSeasonOwed } from '../hitter-valuation.ts'
 import { paIn } from '../lines.ts'
 import { firstProjectedSeason, LOW_RELIABILITY, MARCEL_WEIGHTS } from '../marcel.ts'
-import { peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
+import { isRegular, peerCounts, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { LeagueContext } from '../snapshot/rows.ts'
-import type { Backtest, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
+import type { Backtest, FlagGroup, Snapshot, WarInputs } from '../snapshot/snapshot.gen.ts'
 import { boardTeam, FREE_AGENT, OURS, UNKNOWN_TEAM } from '../teams.ts'
+import { FLAG_NAMES } from '../upside-flags.ts'
 import { LAST_SEASON_VALUED, type Salary, valuation } from '../valuation.ts'
 import { salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 
@@ -102,6 +103,11 @@ function Methodology() {
       <section aria-labelledby="pool">
         <h2 id="pool">Positional needs and the pool</h2>
         <NeedsAndPool snapshot={snapshot} club={club} pool={pool} />
+      </section>
+
+      <section aria-labelledby="upside-flags">
+        <h2 id="upside-flags">Upside flags</h2>
+        <UpsideFlagsMethod snapshot={snapshot} />
       </section>
 
       <section aria-labelledby="trade-reports">
@@ -406,6 +412,78 @@ function NeedsAndPool({ snapshot, club, pool }: { snapshot: Snapshot; club: Club
         The needs rest on the club's {season} roster. Its moves since the {season} season aren't in the snapshot, so a
         need it has filled since still shows, and one it has opened since doesn't.
       </p>
+    </>
+  )
+}
+
+/** What each upside flag means (ADR-0004), at the snapshot's thresholds, with how many regulars carry one and
+ * whether the flags have worked: the flag backtest, whatever it found. */
+function UpsideFlagsMethod({ snapshot }: { snapshot: Snapshot }) {
+  const { season, upside_flag_thresholds: thresholds, flag_backtest: backtest } = snapshot
+  const regulars = snapshot.hitters.filter((hitter) => isRegular(hitter, season))
+  const flagged = regulars.filter((hitter) => hitter.upside_flags.length > 0)
+  const flaggedOn = backtest.season - 1
+  const groups: Array<[string, FlagGroup]> = [
+    ['Any flag', backtest.any_flag],
+    [FLAG_NAMES.xwoba_ahead_of_woba, backtest.xwoba_ahead_of_woba],
+    [FLAG_NAMES.hard_contact_on_the_ground, backtest.hard_contact_on_the_ground],
+    ['No flag', backtest.unflagged],
+  ]
+  return (
+    <>
+      <p>
+        An upside flag marks a hitter whose Statcast metrics ran ahead of their results. It's a rule anyone can
+        check, not a projection: it changes no number on the board. Only a hitter with at least {thresholds.min_pa}{' '}
+        PA in {season} can carry one. There are two:
+      </p>
+      <dl>
+        <dt>{FLAG_NAMES.xwoba_ahead_of_woba}</dt>
+        <dd>
+          Their xwOBA, what Savant expects from how hard and at what angle they hit the ball, with their strikeouts
+          and walks, was at least {baseballDecimal(thresholds.xwoba_lead, 3)} above their wOBA. Both are Savant's
+          own.
+        </dd>
+        <dt>{FLAG_NAMES.hard_contact_on_the_ground}</dt>
+        <dd>
+          Their hard-hit rate, the share of their batted balls hit at 95 mph or more, was at least{' '}
+          {thresholds.hard_hit_pct}%, and their ground-ball rate at least {thresholds.gb_pct}%. The same contact in
+          the air would do more damage.
+        </dd>
+      </dl>
+      <p>
+        In this snapshot, {flagged.length} of the {regulars.length} regulars{' '}
+        {flagged.length === 1 ? 'carries' : 'carry'} at least one. The thresholds were set from the 2026 regulars'
+        metrics alone, before the flag backtest was first run, and its result is no reason to change them. A metric
+        Savant leaves blank raises no flag.
+      </p>
+      <p>
+        The flag backtest asks whether the flags have worked. It flags hitters on {flaggedOn}, by the same rules, and
+        checks their {backtest.season} wOBA against the one Marcel projected for them. It counts only hitters with at
+        least {thresholds.min_pa} PA in both seasons. A hitter with both flags counts in each flag's row, and once in
+        Any flag. One season and groups this small can't settle it.
+      </p>
+      <ScrollTable
+        caption={`Flag backtest: flagged on ${flaggedOn}, scored on ${backtest.season}`}
+      >
+        <thead>
+          <tr>
+            <th scope="col">Regulars</th>
+            <th scope="col">Hitters</th>
+            <th scope="col">Beat their projection</th>
+            <th scope="col">Mean difference in wOBA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map(([name, group]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td>{group.hitters}</td>
+              <td>{group.beat_projection === null ? 'No hitters' : `${(group.beat_projection * 100).toFixed(1)}%`}</td>
+              <td>{group.mean_difference === null ? 'No hitters' : signedWoba(group.mean_difference)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </ScrollTable>
     </>
   )
 }
@@ -825,6 +903,12 @@ function AsPublishedComparison({ backtest }: { backtest: Backtest }) {
       {asPublishedError} rather than {boardError}
     </>
   )
+}
+
+/** A difference in wOBA with its sign, to four decimals: +.0137, −.0038. */
+function signedWoba(difference: number): string {
+  const sign = difference > 0 ? '+' : difference < 0 ? '−' : ''
+  return `${sign}${baseballDecimal(Math.abs(difference), 4)}`
 }
 
 /** An error in wOBA, to four decimals and written as wOBA is: .0296. */

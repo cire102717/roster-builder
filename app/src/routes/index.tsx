@@ -47,6 +47,7 @@ import { PlayerCard } from '../components/player-card.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { Badge } from '../components/ui/badge.tsx'
 import { Button } from '../components/ui/button.tsx'
+import { UpsideBadge } from '../components/upside-flags.tsx'
 import { baseballDecimal, seasonSpan, whole } from '../format.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { buildNeedsGuide, type NeedsGuideRow } from '../needs-guide.ts'
@@ -80,7 +81,7 @@ function Board() {
   const comparisonReading = readComparisonLink(link, snapshot, sharedReading.search.shortlist ?? [])
   const search: BoardLink = { ...boardReading.search, ...sharedReading.search, ...comparisonReading.search }
   const ignored = [...boardReading.ignored, ...sharedReading.ignored, ...comparisonReading.ignored]
-  const { q = '', position, minAge, maxAge, minPa, need, fits, all, shortlistOnly, view = 'projection' } =
+  const { q = '', position, minAge, maxAge, minPa, need, flagged, fits, all, shortlistOnly, view = 'projection' } =
     search
   const { shortlist = [], compare = [] } = search
   const inUse = assumptionsInUse(club, search)
@@ -139,14 +140,14 @@ function Board() {
   const listSize = listSizes[list]
   const listChoices = LISTS.map((key) => ({ key, label: LIST_LABELS[key], count: listSizes[key] }))
   // Position offers the positions with hitters in the list, and the one a link chose. At a need
-  // is offered only with All hitters, or when a link chose it, though a flagged target can be away
-  // from a need (ADR-0009): offering it on Targets comes with the Flagged filter. Each
+  // is offered with All hitters and Targets, since a flagged target can be away from a need
+  // (ADR-0009), or when a link chose it. Each
   // choice counts what choosing it would list, and the chosen one what the board lists: they
   // differ only for a link with both a position and a positional need.
   const chosenPosition: string = position ?? (need ? 'need' : 'all')
   const positionChoices = [
     { key: 'all', label: 'All', count: anyPosition },
-    ...((list === 'all' && clubPool.positional_needs.length > 0) || need
+    ...((list !== 'shortlist' && clubPool.positional_needs.length > 0) || need
       ? [{ key: 'need', label: 'At a need', count: atNeed }]
       : []),
     ...POSITIONS.filter((at) => counts[at] > 0 || at === position).map((at) => ({ key: at, label: at, count: counts[at] })),
@@ -300,8 +301,8 @@ function Board() {
           summaryRef={assumptionsSummary}
         />
       </ClubSituation>
-      {/* The six filters, in two groups that wrap as a whole: which hitters, by name, position
-          and status, and limits, by payroll fit, age and PA. The list they filter is on the board's
+      {/* The seven filters, in two groups that wrap as a whole: which hitters, by name, position,
+          status and upside flags, and limits, by payroll fit, age and PA. The list they filter is on the board's
           title bar. */}
       <div
         role="group"
@@ -346,6 +347,14 @@ function Board() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="type-small max-sm:w-full">
+            <input
+              type="checkbox"
+              checked={flagged !== undefined}
+              onChange={(event) => changeFilters({ flagged: event.target.checked ? 1 : undefined })}
+            />{' '}
+            Flagged
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 max-sm:w-full">
@@ -514,8 +523,9 @@ function Board() {
                     <th scope="col" className="bg-muted px-0.5 print:hidden">
                       <span className="sr-only">Shortlist</span>
                     </th>
-                    {header(positionColumn, 'bg-muted')}
-                    {header(team, 'bg-muted')}
+                    {/* Short text, so less padding: it makes room for the Upside badge beside a name. */}
+                    {header(positionColumn, 'bg-muted px-2')}
+                    {header(team, 'bg-muted px-2')}
                     {beforePercentiles.map((column) =>
                       // Wide enough that Projected WAR (approx.) and Break-even salary take two
                       // lines even in a pool with no free agents.
@@ -564,6 +574,14 @@ function Board() {
                         >
                           {hitter.name}
                         </button>
+                        {/* Beside the name, so the row stays one line tall: under it, fewer hitters show
+                            on the first screen. */}
+                        {hitter.upside_flags.length > 0 && (
+                          <>
+                            {' '}
+                            <UpsideBadge flags={hitter.upside_flags} />
+                          </>
+                        )}
                       </th>
                       <td className="px-0.5 print:hidden">
                         {/* Like the names, one pin is a Tab stop: the hitter on the player card's,
@@ -577,8 +595,8 @@ function Board() {
                           ref={keptIn(pins.current, hitter)}
                         />
                       </td>
-                      <td>{hitter.position}</td>
-                      <td>
+                      <td className="px-2">{hitter.position}</td>
+                      <td className="px-2">
                         {shownTeam(hitter, club.abbreviation)}
                         {hitter.trade_report !== null && (
                           <>
@@ -891,6 +909,7 @@ const LISTED_FILTERS: Record<
 > = {
   position: ({ position }) => position,
   need: ({ need }) => (need ? 'at a positional need' : undefined),
+  flagged: ({ flagged }) => (flagged ? 'upside flag' : undefined),
   minAge: ({ minAge, maxAge }, { projectedSeason }) => {
     if (minAge === undefined) return undefined
     return maxAge === undefined ? `age ${minAge} or older in ${projectedSeason}` : `ages ${minAge} to ${maxAge} in ${projectedSeason}`

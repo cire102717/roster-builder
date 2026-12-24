@@ -3,9 +3,10 @@
  * every request they make reaches the deployment the way Vercel expects automation to.
  * It also says what the deployment is: its pages, whether it's a preview, and its club.
  *
- * Previews are private. Requests to the deployment carry Vercel's automation bypass
- * secret, and only those requests: anything the page fetches from another origin,
- * including where a redirect leads, goes out without it.
+ * Previews are private, and every deployment sits behind the access gate. Requests to the
+ * deployment carry Vercel's automation bypass secret and the club's access passphrase, and
+ * only those requests: anything the page fetches from another origin, including where a
+ * redirect leads, goes out without them.
  */
 
 import { fileURLToPath } from 'node:url'
@@ -14,6 +15,14 @@ import { chooseClub, readClubProfile } from '../scripts/club-choice.ts'
 import type { ClubProfile } from '../src/club.ts'
 
 export { expect }
+
+/** The security headers app/vercel.json sets on every path. */
+export const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+} as const
 
 /** The pages the smoke tests visit. Add each new route here. */
 export const PAGES = [
@@ -46,12 +55,26 @@ export function bypassSecret(): string | undefined {
   return process.env.VERCEL_AUTOMATION_BYPASS_SECRET || undefined
 }
 
-function deploymentHeaders(): Record<string, string> {
+/** The deployment's access gate passphrase (ADR-0012). Never log it or save it. */
+export function accessPassphrase(): string | undefined {
+  return process.env.ACCESS_PASSPHRASE || undefined
+}
+
+/** Headers that reach a preview past Vercel Deployment Protection, without the access gate passphrase. */
+export function previewBypassHeaders(): Record<string, string> {
   const secret = bypassSecret()
   return {
     // Keeps the Vercel Toolbar off previews, so the page under test is only the app.
     'x-vercel-skip-toolbar': '1',
     ...(secret ? { 'x-vercel-protection-bypass': secret } : {}),
+  }
+}
+
+function deploymentHeaders(): Record<string, string> {
+  const passphrase = accessPassphrase()
+  return {
+    ...previewBypassHeaders(),
+    ...(passphrase ? { 'x-access-passphrase': passphrase } : {}),
   }
 }
 
@@ -83,7 +106,7 @@ export const test = base.extend({
   },
 
   request: async ({ playwright, baseURL }, use) => {
-    // No redirects, so the secret only ever goes to the URL a test names.
+    // No redirects, so the secrets only ever go to the URL a test names.
     const request = await playwright.request.newContext({
       baseURL: originOf(baseURL),
       extraHTTPHeaders: deploymentHeaders(),

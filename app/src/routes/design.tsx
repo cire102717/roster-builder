@@ -6,7 +6,9 @@ import { BoardPercentileCell, PlayerCardPercentileBar } from '../components/perc
 import { Badge } from '../components/ui/badge.tsx'
 import { PinButton } from '../components/pin-button.tsx'
 import { PlayerCardLead, type PlayerCardLeadDisplay } from '../components/player-card-lead.tsx'
+import { ContactAndSwing } from '../components/contact-and-swing.tsx'
 import { Button } from '../components/ui/button.tsx'
+import { UpsideBadge, UpsideFlagList } from '../components/upside-flags.tsx'
 import {
   AA_MINIMUM,
   type ColorToken,
@@ -17,6 +19,7 @@ import {
 } from '../design/tokens.ts'
 import { TYPE_SCALE, TYPEFACE } from '../design/type-scale.ts'
 import { BOARD_PERCENTILE_METRICS } from '../percentiles.ts'
+import type { StatcastSeason, UpsideFlag } from '../snapshot/snapshot.gen.ts'
 
 export const Route = createFileRoute('/design')({
   head: () => ({ meta: [{ title: 'Design system · roster-builder' }] }),
@@ -267,6 +270,33 @@ function Design() {
             </tr>
           </tbody>
         </table>
+        <p>
+          The Upside badge is a neutral badge beside a flagged hitter's name on the board, and beside their flags on the
+          comparison. A screen reader hears "Upside flag":
+        </p>
+        <table>
+          <caption>Upside badge on board rows</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hitter</th>
+              <th scope="col">Row</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              { row: 'Normal', className: 'bg-background' },
+              { row: 'Highlighted', className: 'bg-primary text-primary-foreground' },
+            ].map(({ row, className }) => (
+              <tr key={row} className={className}>
+                <th scope="row">
+                  A flagged hitter{' '}
+                  <UpsideBadge flags={[DESIGN_FLAGS[0]!]} />
+                </th>
+                <td>{row}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <h3>Tables</h3>
         <table>
           <caption>A table, as the board sets one</caption>
@@ -388,6 +418,16 @@ function Design() {
               <PlayerCardLead lead={lead} />
             </div>
           ))}
+        </div>
+        <h3>Upside flags and Statcast facts</h3>
+        <p>
+          On the player card, each upside flag is listed under the lead with the facts that set it off and their
+          thresholds. A regular's Statcast season is a compact list after their percentiles, where a metric Savant
+          left blank reads "Not measured".
+        </p>
+        <div className="max-w-sm rounded-lg border p-4">
+          <UpsideFlagList flags={DESIGN_FLAGS} season={2026} />
+          <ContactAndSwing statcast={DESIGN_STATCAST} />
         </div>
         <h3>Large percentile bars</h3>
         <p>
@@ -511,6 +551,24 @@ const DESIGN_PERCENTILE_CELLS = [
   { label: 'Step 9 (high)', percentile: 95, highlighted: false },
   { label: 'Highlighted row', percentile: 5, highlighted: true },
 ]
+
+/** A made-up hitter's upside flags and Statcast season, with the swing metrics left blank. */
+const DESIGN_FLAGS: UpsideFlag[] = [
+  { rule: 'xwoba_ahead_of_woba', triggers: [{ metric: 'xwoba_lead', value: 0.034, threshold: 0.03 }] },
+  {
+    rule: 'hard_contact_on_the_ground',
+    triggers: [
+      { metric: 'hard_hit_pct', value: 47.2, threshold: 45 },
+      { metric: 'gb_pct', value: 50.1, threshold: 48 },
+    ],
+  },
+]
+
+const DESIGN_STATCAST: StatcastSeason = {
+  season: 2026, savant_woba: 0.31, savant_xwoba: 0.344, expected_avg: 0.262, expected_slg: 0.451, exit_velocity: 90.8,
+  launch_angle: 7.4, sweet_spot_pct: 31.5, barrel_pct: 9.8, hard_hit_pct: 47.2, gb_pct: 50.1, fb_pct: 21.4,
+  pull_pct: 38.6, k_pct: 21.3, bb_pct: 8.7, whiff_pct: 24.9, chase_pct: 28.1, bat_speed: null, squared_up_pct: null,
+}
 
 /** Sample player card leads covering every contract kind and state for /design, without naming
  * any real player or club. */

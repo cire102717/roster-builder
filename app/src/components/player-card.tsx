@@ -7,18 +7,21 @@ import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGU
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 import type { ValuationAssumptions } from '../valuation.ts'
+import { ContactAndSwing } from './contact-and-swing.tsx'
 import { ContractDetails } from './contract-details.tsx'
 import { PlayerCardPercentileBar } from './percentile-bar.tsx'
 import { PinButton } from './pin-button.tsx'
 import { PlayerCardLead, playerCardLeadOf } from './player-card-lead.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
+import { UpsideFlagList } from './upside-flags.tsx'
 import { ValueBySeason } from './value-by-season.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
  * screen. Opens with the hitter's name, team, age, Pin, contract line, surplus-value ledger (or
- * free-agent break-even salary, or "No contract on file") and 2027 block, then Profile
- * (percentiles), Value by season (merged surplus breakdown and Projected WAR by season), Contract
+ * free-agent break-even salary, or "No contract on file") and 2027 block, then a flagged hitter's
+ * Upside flags, Profile (percentiles), a regular's Contact & swing (Statcast), Value by season
+ * (merged surplus breakdown and Projected WAR by season), Contract
  * and its citations, and History (wOBA trend chart, then seasons table).
  */
 export function PlayerCard({
@@ -43,6 +46,7 @@ export function PlayerCard({
   /** Pins the hitter, or unpins them. */
   onPinClick: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
+  const flagsHeadingId = useId()
   const profileHeadingId = useId()
   const historyHeadingId = useId()
   const latestSeason = snapshot.season
@@ -76,6 +80,13 @@ export function PlayerCard({
         <PlayerCardLead lead={lead} />
       </div>
 
+      {hitter.upside_flags.length > 0 && (
+        <section aria-labelledby={flagsHeadingId} className="print:break-inside-avoid">
+          <h3 id={flagsHeadingId}>Upside flags</h3>
+          <UpsideFlagList flags={hitter.upside_flags} season={latestSeason} />
+        </section>
+      )}
+
       {projected && profilePercentiles && (
         <section aria-labelledby={profileHeadingId} className="print:break-inside-avoid">
           <h3 id={profileHeadingId}>Profile</h3>
@@ -88,6 +99,8 @@ export function PlayerCard({
           )}
         </section>
       )}
+
+      {hitter.statcast && isRegular(hitter, latestSeason) && <ContactAndSwing statcast={hitter.statcast} />}
 
       <ValueBySeason hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
 

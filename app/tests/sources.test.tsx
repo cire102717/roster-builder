@@ -65,7 +65,8 @@ test("the Data & Sources page credits MLBAM for Baseball Savant, with what it's 
       'position in 2026. Their 2026 team, the one Savant lists them under for their baserunning. Their Fielding ' +
       'Run Value and baserunning run value for 2024–26, which Projected WAR (approx.) adds. 2026\'s league ' +
       "context and run environment. Savant's 2024–25 batting lines are only compared with Lahman's, to prove the " +
-      'two agree, and give the backtest its 2025 league context.',
+      'two agree, and give the backtest its 2025 league context. Their Statcast metrics for 2026, which the upside ' +
+      'flags are raised from and the player card shows, and for 2025, which the flag backtest flags hitters on.',
   )
   // MLBAM's terms, as its copyright notice words them.
   expect(savant.textContent).toContain(
@@ -182,7 +183,8 @@ test("the Data & Sources page states the snapshot's license, the MLBAM exception
       'Baseball Database, which is share-alike. Fields derived even in part from MLBAM data are excluded from ' +
       "that license, because they're © MLB Advanced Media, L.P.: 2026's lines, league context and run " +
       "environment, each hitter's position and 2026 team, every projection and its Projected WAR (approx.), the " +
-      "club's positional needs and which hitters are targets, and the backtest. " +
+      "club's positional needs and which hitters are targets, each hitter's Statcast metrics and upside flags, and " +
+      'both backtests. ' +
       "The snapshot's schema marks each of them © MLBAM.",
   )
   expect(licenses.textContent).toContain('The code is licensed MIT.')

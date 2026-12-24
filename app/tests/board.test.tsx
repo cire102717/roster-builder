@@ -1641,13 +1641,13 @@ test('of the hitters, only the one on the player card is in the Tab order', asyn
 
 // The column headers come before the hitters, each a Tab stop of its own, so Skip to hitters, at
 // the end of the board's title bar, takes the keyboard past them.
-test("Tab moves from the top of the page through the figures, the assumptions summary, the six filters, the board's title bar and Skip to hitters", async () => {
+test("Tab moves from the top of the page through the figures, the assumptions summary, the seven filters, the board's title bar and Skip to hitters", async () => {
   await openBoard(SAMPLE)
   const boardNav = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Board' })
   boardNav.focus()
 
   const visited = [focusedControl()]
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 18; i++) {
     tab()
     visited.push(focusedControl())
   }
@@ -1664,6 +1664,7 @@ test("Tab moves from the top of the page through the figures, the assumptions su
     'Search by name',
     'All (3)',
     'Status',
+    'Flagged',
     'Fits payroll room ($42.5M)',
     'Minimum age in 2027',
     'Maximum age in 2027',

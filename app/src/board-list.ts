@@ -214,7 +214,7 @@ export function listHitters(
   sort: Column
   direction: Direction
 } {
-  const { q = '', position, minAge, maxAge, minPa, need, fits, all, contract, market, shortlistOnly, shortlist = [] } = search
+  const { q = '', position, minAge, maxAge, minPa, need, flagged, fits, all, contract, market, shortlistOnly, shortlist = [] } = search
   const needs = new Set(clubPool.positional_needs.map((positionalNeed) => positionalNeed.position))
   const targets = new Set(clubPool.targets)
   const pinnedIds = new Set(shortlist)
@@ -231,6 +231,7 @@ export function listHitters(
       matchesName(hitter.name, q) &&
       inRange(projectedLine(hitter, projectedSeason)?.age, minAge, maxAge) &&
       inRange(paIn(hitter, snapshot.season), minPa, undefined) &&
+      (flagged === undefined || hitter.upside_flags.length > 0) &&
       (fits === undefined || fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars)) &&
       // The shortlist is a list of its own, like the pool and all hitters: every pinned hitter.
       (all === true || shortlistOnly === true || targets.has(hitter.mlbam_id)) &&

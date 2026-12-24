@@ -17,6 +17,7 @@ import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { SALARY_BASES, SalaryIn2027 } from '../components/salary-in-2027.tsx'
+import { UpsideBadge, UpsideFlagList } from '../components/upside-flags.tsx'
 import { TrendChart, trendScales } from '../components/trend-chart.tsx'
 import { baseballDecimal, dollars, LIST, roundedAsWritten, whole } from '../format.ts'
 import { type CostIn2027, type PayrollFitReading, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
@@ -56,7 +57,7 @@ function Comparison() {
   const pinned = shortlist.map(hitterWith)
   const compared = compare.map(hitterWith)
   const projectedSeason = firstProjectedSeason(snapshot.season)
-  const projectionRows = projectionRowsFor(projectedSeason)
+  const projectionRows = projectionRowsFor(snapshot.season)
   // The salary row and the total both read these.
   const readings = payrollFitReadings(compared, inUse.valuation)
   // What every link from here carries: the shortlist, the choice from it and the assumptions, so the
@@ -311,7 +312,8 @@ type ProjectionRow = readonly [string, (hitter: Hitter, line: ProjectedSeason | 
 
 /** The comparison's rows: what each hitter's projection of `projectedSeason` says, with the counts the player card
  * shows, in two parts: those before each hitter's value, and those after it. */
-function projectionRowsFor(projectedSeason: number): { beforeValue: ProjectionRow[]; afterValue: ProjectionRow[] } {
+function projectionRowsFor(latestSeason: number): { beforeValue: ProjectionRow[]; afterValue: ProjectionRow[] } {
+  const projectedSeason = firstProjectedSeason(latestSeason)
   return {
     beforeValue: [
       ['Position', (hitter) => hitter.position],
@@ -322,8 +324,20 @@ function projectionRowsFor(projectedSeason: number): { beforeValue: ProjectionRo
       ['Reliability', (hitter) => <Reliability value={hitter.projection.reliability} />],
       ...COUNTS_SHOWN.map(([label, field]): ProjectionRow => [label, (_, line) => whole(line?.[field])]),
       ['wOBA', (_, line) => line && baseballDecimal(line.woba, 3)],
+      ['Upside flags', (hitter) => <UpsideFlagsCell hitter={hitter} latestSeason={latestSeason} />],
     ],
   }
+}
+
+/** The upside flags `hitter` carries, with the facts that set each off, or that they have none. */
+function UpsideFlagsCell({ hitter, latestSeason }: { hitter: Hitter; latestSeason: number }) {
+  if (hitter.upside_flags.length === 0) return 'None'
+  return (
+    <>
+      <UpsideBadge flags={hitter.upside_flags} />
+      <UpsideFlagList flags={hitter.upside_flags} season={latestSeason} />
+    </>
+  )
 }
 
 /** The comparison's `row` for each of `hitters`, from their projection of `projectedSeason`. */
