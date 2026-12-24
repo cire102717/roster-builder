@@ -4,7 +4,7 @@
 
 ## Context
 
-The 2022–26 CBA has expired, and the league is in a lockout. Signings and trades are frozen, and the rules for 2027 (minimum salary, arbitration, possibly a payroll limit) won't be known until a new agreement is reached. When the lockout lifts, clubs will move fast. The Nationals should have their list of hitter targets built, valued and argued before then.
+The 2022–26 CBA has expired, and the league is in a lockout. Signings and trades are frozen, and the rules for 2027 (minimum salary, arbitration, possibly a payroll limit) won't be known until a new agreement is reached. When the lockout lifts, clubs will move fast. A club should have its list of hitter targets built, valued and argued before then.
 
 The question this board answers: **which hitters can we acquire at a fair cost who our player development staff can make better?**
 
@@ -61,4 +61,4 @@ Every round of feedback, and what changed because of it, is recorded in [`CHANGE
 
 ---
 
-*Non-commercial; not affiliated with MLB or the Washington Nationals.*
+*Non-commercial; not affiliated with MLB or any MLB club.*
