@@ -3,9 +3,10 @@
  * every request they make reaches the deployment the way Vercel expects automation to.
  * It also says what the deployment is: its pages, whether it's a preview, and its club.
  *
- * Previews are private. Requests to the deployment carry Vercel's automation bypass
- * secret, and only those requests: anything the page fetches from another origin,
- * including where a redirect leads, goes out without it.
+ * Previews are private, and every deployment sits behind the access gate. Requests to the
+ * deployment carry Vercel's automation bypass secret and the club's access passphrase, and
+ * only those requests: anything the page fetches from another origin, including where a
+ * redirect leads, goes out without them.
  */
 
 import { fileURLToPath } from 'node:url'
@@ -105,7 +106,7 @@ export const test = base.extend({
   },
 
   request: async ({ playwright, baseURL }, use) => {
-    // No redirects, so the secret only ever goes to the URL a test names.
+    // No redirects, so the secrets only ever go to the URL a test names.
     const request = await playwright.request.newContext({
       baseURL: originOf(baseURL),
       extraHTTPHeaders: deploymentHeaders(),

@@ -373,6 +373,19 @@ describe('?invite= links', () => {
       expect(html).toContain('value="/?position=SS"')
     }
   })
+
+  test('a wrong invite does not turn away a visitor whose cookie is still valid', async () => {
+    const token = await signAccessToken(PASSPHRASE, FIXED_NOW)
+    const res = await handleAccessRequest(
+      makeRequest('/?invite=wrong-secret&position=SS', { headers: { cookie: `${ACCESS_COOKIE_NAME}=${token}` } }),
+      { passphrase: PASSPHRASE, now: FIXED_NOW + 1000 },
+    )
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/?position=SS')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(res.headers.get('set-cookie')).toBeNull()
+    assertSecurityHeaders(res)
+  })
 })
 
 describe('POST /_access form submission', () => {
@@ -468,6 +481,10 @@ describe('POST /_access form submission', () => {
       'https://evil.example/',
       '//evil.example/path',
       '/\\evil.example',
+      // Dot segments the URL parser removes, leaving a path that starts with two slashes.
+      '/.//evil.example/path',
+      '/%2e//evil.example/path',
+      '/x/..//evil.example/path',
       '/_access',
       '/_access#foo',
       '/\u0000bad',

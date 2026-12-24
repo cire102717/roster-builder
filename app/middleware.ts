@@ -138,6 +138,8 @@ export async function handleAccessRequest(
       const token = await signAccessToken(passphrase, now)
       return redirectWithCookie(cleanTarget, token, 302)
     }
+    // An old invite link still opens for a visitor who already has access.
+    if (await hasValidCookie(request, passphrase, now)) return redirect(cleanTarget)
     return unauthorizedResponse(cleanTarget, {
       plainText: false,
       headOnly,
@@ -159,13 +161,8 @@ export async function handleAccessRequest(
     })
   }
 
-  // 4. Signed rb_access cookie (accept if any rb_access cookie in the header verifies)
-  const cookieValues = readCookies(request.headers.get('cookie'), ACCESS_COOKIE_NAME)
-  for (const cookieValue of cookieValues) {
-    if (await verifyAccessToken(cookieValue, passphrase, now)) {
-      return authenticatedResponse(url)
-    }
-  }
+  // 4. Signed rb_access cookie
+  if (await hasValidCookie(request, passphrase, now)) return authenticatedResponse(url)
 
   return unauthorizedResponse(safeNextPath(url.pathname + url.search), {
     plainText: isStaticAssetPath(url.pathname),
@@ -174,18 +171,28 @@ export async function handleAccessRequest(
   })
 }
 
-function authenticatedResponse(url: URL): Response {
-  if (url.pathname === ACCESS_PATH) {
-    return new Response(null, {
-      status: 302,
-      headers: {
-        ...SECURITY_HEADERS,
-        Location: '/',
-        'Cache-Control': 'no-store',
-      },
-    })
+/** Whether any rb_access cookie the request carries verifies. */
+async function hasValidCookie(request: Request, passphrase: string, now: number): Promise<boolean> {
+  for (const value of readCookies(request.headers.get('cookie'), ACCESS_COOKIE_NAME)) {
+    if (await verifyAccessToken(value, passphrase, now)) return true
   }
-  return passThrough()
+  return false
+}
+
+function authenticatedResponse(url: URL): Response {
+  return url.pathname === ACCESS_PATH ? redirect('/') : passThrough()
+}
+
+/** A redirect that sets no cookie, for a visitor who already has access. */
+function redirect(location: string): Response {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      ...SECURITY_HEADERS,
+      Location: location,
+      'Cache-Control': 'no-store',
+    },
+  })
 }
 
 async function handleAccessPost(
@@ -438,7 +445,7 @@ export async function signAccessToken(passphrase: string, now = Date.now()): Pro
   return `${payload}.${base64UrlEncode(new Uint8Array(signature))}`
 }
 
-export async function verifyAccessToken(
+async function verifyAccessToken(
   token: string,
   passphrase: string,
   now = Date.now(),
@@ -498,7 +505,13 @@ function safeNextPath(raw: string): string {
   }
   try {
     const parsed = new URL(raw, 'https://example.invalid')
-    if (parsed.origin !== 'https://example.invalid' || parsed.pathname === ACCESS_PATH) {
+    // Parsing removes dot segments, so /.//evil.example comes out as //evil.example, which a
+    // browser reads as another site.
+    if (
+      parsed.origin !== 'https://example.invalid' ||
+      parsed.pathname.startsWith('//') ||
+      parsed.pathname === ACCESS_PATH
+    ) {
       return '/'
     }
     return `${parsed.pathname}${parsed.search}`
