@@ -432,6 +432,36 @@ class Projection(StrictModel):
     seasons: list[ProjectedSeason]
 
 
+class FlagTrigger(StrictModel):
+    """A fact that set off an upside flag, with the threshold it reached."""
+
+    metric: Literal["xwoba_lead", "hard_hit_pct", "gb_pct"]
+    value: float
+    threshold: float
+
+
+class UpsideFlag(StrictModel):
+    """A sign that a regular's underlying Statcast metrics run ahead of their results, from
+    one season, so © MLBAM."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    rule: Literal["xwoba_ahead_of_woba", "hard_contact_on_the_ground"]
+    triggers: list[FlagTrigger]
+
+
+class UpsideFlagThresholds(StrictModel):
+    """The least a regular needs for each upside flag. Hard contact on the ground needs both
+    of its rates."""
+
+    min_pa: int
+    # xwOBA minus wOBA, both as Savant works them out.
+    xwoba_lead: float
+    # Percentages, from 0 to 100.
+    hard_hit_pct: float
+    gb_pct: float
+
+
 class Hitter(StrictModel):
     mlbam_id: int
     # None for a hitter Lahman hasn't published a season for yet.
