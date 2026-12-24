@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { deployedClub, expect, PAGES, test } from './deployment.ts'
+import { TAB_STOPS } from './tab-stops.ts'
 
 for (const { path, heading } of PAGES) {
   test(`${path} loads without errors`, async ({ page }) => {
@@ -228,22 +229,150 @@ for (const width of [360, 390]) {
       .evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height))
     expect.soft(Math.min(...heights)).toBeGreaterThanOrEqual(32)
   })
+
+  for (const { path } of PAGES) {
+    test(`on a ${width}px phone, ${path} isn't wider than the screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test(`on a ${width}px phone, both methodology tables scroll within their own box with their first column held and prose left-aligned`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/methodology')
+    await page.waitForLoadState('networkidle')
+
+    const assumptions = page.getByRole('table', { name: 'Default assumptions' })
+    const worked = page.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })
+
+    expect.soft(await sidewaysScroll(assumptions)).toEqual({ captionFits: true, scrolls: true, positionHeld: true })
+    expect.soft(await sidewaysScroll(worked)).toEqual({ captionFits: true, scrolls: true, positionHeld: true })
+
+    expect.soft((await assumptions.getByRole('columnheader', { name: 'Source' }).boundingBox())!.width).toBeGreaterThanOrEqual(
+      14 * 16,
+    )
+    expect.soft((await assumptions.getByRole('columnheader', { name: 'Why' }).boundingBox())!.width).toBeGreaterThanOrEqual(
+      20 * 16,
+    )
+    expect.soft((await worked.getByRole('columnheader', { name: 'Salary' }).boundingBox())!.width).toBeGreaterThanOrEqual(
+      9 * 16,
+    )
+    if (width === 390) {
+      // WSH ~1,246px, DET ~1,306px on Public Sans (down from 3,426px when Why was squeezed).
+      expect.soft((await assumptions.boundingBox())!.height).toBeLessThanOrEqual(1400)
+    }
+
+    expect.soft(await proseAlignments(assumptions)).toEqual({ source: 'left', why: 'left' })
+  })
 }
 
-/** Whether the needs guide's caption fits in the box that scrolls the guide, whether the guide
- * scrolls sideways in it, and whether, scrolled all the way across, the Position column is still
- * at the box's left edge. The box is the table's parent. */
-function sidewaysScroll(guide: Locator) {
-  return guide.evaluate((table: HTMLTableElement) => {
-    const box = table.parentElement!
+test('on a 390px phone, the worked example scroll box is a focusable Tab stop that arrow keys scroll, and Default assumptions is not', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/methodology')
+  await page.waitForLoadState('networkidle')
+
+  const worked = page.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })
+  const workedBox = page.getByRole('region', { name: 'Worked example: a hitter under team control through 2031' })
+  await expect(workedBox).toBeVisible()
+  await expect(workedBox).toHaveAttribute('tabindex', '0')
+
+  // Default assumptions holds citation links, so its scroll box stays out of Tab order and adds no region.
+  const assumptions = page.getByRole('table', { name: 'Default assumptions' })
+  expect(
+    await assumptions.evaluate((table) => ({
+      tabIndex: table.parentElement!.getAttribute('tabindex'),
+      role: table.parentElement!.getAttribute('role'),
+    })),
+  ).toEqual({ tabIndex: null, role: null })
+
+  // Tab visits the worked example's box with a visible focus ring, and ArrowRight scrolls it.
+  const stops = page.locator(TAB_STOPS)
+  const workedStopIndex = await stops.evaluateAll((elements) =>
+    elements.findIndex((el) => el.getAttribute('role') === 'region'),
+  )
+  expect(workedStopIndex).toBeGreaterThanOrEqual(0)
+
+  for (let i = 0; i <= workedStopIndex; i++) await page.keyboard.press('Tab')
+
+  const focusState = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null
+    if (!el) return null
+    const style = getComputedStyle(el)
+    return {
+      role: el.getAttribute('role'),
+      focusVisible: el.matches(':focus-visible') && style.outlineStyle !== 'none' && style.outlineWidth !== '0px',
+    }
+  })
+  expect(focusState).toEqual({ role: 'region', focusVisible: true })
+
+  await page.keyboard.press('ArrowRight')
+  await expect
+    .poll(() => worked.evaluate((table) => table.parentElement!.scrollLeft))
+    .toBeGreaterThan(0)
+})
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+]) {
+  test(`at ${viewport.width}×${viewport.height}, neither methodology table scrolls, the worked example box isn't a Tab stop, and prose is left-aligned`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await page.goto('/methodology')
+    await page.waitForLoadState('networkidle')
+
+    const assumptions = page.getByRole('table', { name: 'Default assumptions' })
+    const worked = page.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })
+
+    for (const table of [assumptions, worked]) {
+      expect(
+        await table.evaluate((el) => {
+          const box = el.parentElement!
+          return {
+            overflows: box.scrollWidth > box.clientWidth + 1,
+            tabIndex: box.getAttribute('tabindex'),
+            role: box.getAttribute('role'),
+          }
+        }),
+      ).toEqual({ overflows: false, tabIndex: null, role: null })
+    }
+    expect(await proseAlignments(assumptions)).toEqual({ source: 'left', why: 'left' })
+  })
+}
+
+/** Computed text-align of every Source and Why cell in the Default assumptions table. */
+function proseAlignments(assumptions: Locator) {
+  return assumptions.evaluate((table: HTMLTableElement) => {
+    const rows = [...table.tBodies[0]!.rows]
+    const unique = (index: number) => [...new Set(rows.map((row) => getComputedStyle(row.querySelectorAll('td')[index]!).textAlign))]
+    const source = unique(1)
+    const why = unique(2)
+    return { source: source.length === 1 ? source[0] : source.join(','), why: why.length === 1 ? why[0] : why.join(',') }
+  })
+}
+
+/** Whether `table`'s caption fits in its scroll box, whether it scrolls sideways in it, and
+ * whether, scrolled all the way across, its first column is still at the box's left edge. The box
+ * is the table's parent. */
+function sidewaysScroll(table: Locator) {
+  return table.evaluate((el: HTMLTableElement) => {
+    const box = el.parentElement!
     const boxLeft = box.getBoundingClientRect().left + box.clientLeft
     const boxRight = boxLeft + box.clientWidth
-    const caption = table.caption!.getBoundingClientRect()
+    const caption = el.caption!.getBoundingClientRect()
     // Each within a pixel, for rounding.
     const captionFits = caption.left >= boxLeft - 1 && caption.right <= boxRight + 1
     box.scrollLeft = box.scrollWidth
-    const position = table.querySelector('thead th')!.getBoundingClientRect()
-    return { captionFits, scrolls: box.scrollLeft > 0, positionHeld: Math.abs(position.left - boxLeft) <= 1 }
+    const firstColumn = el.querySelector('thead th')!.getBoundingClientRect()
+    return { captionFits, scrolls: box.scrollLeft > 0, positionHeld: Math.abs(firstColumn.left - boxLeft) <= 1 }
   })
 }
 

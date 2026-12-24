@@ -1,6 +1,6 @@
 /** Seam 4: the methodology page, rendered whole from a sample snapshot. */
 
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Pool } from '../src/club.ts'
 import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts'
@@ -697,6 +697,84 @@ test('the site navigation leads from the board to the methodology page and back'
   fireEvent.click(within(navigation).getByRole('link', { name: 'Board' }))
 
   await screen.findByRole('heading', { level: 1, name: 'Acquisition board' })
+})
+
+test('the methodology page left-aligns the Source and Why prose cells in Default assumptions', async () => {
+  await openMethodology(SAMPLE)
+  const defaults = screen.getByRole('table', { name: 'Default assumptions' })
+  const rows = [...(defaults as HTMLTableElement).tBodies[0]!.rows]
+
+  // Columns: Assumption (th), Default (td[0]), Source (td[1]), Why (td[2]), Accepted range (td[3]).
+  expect(rows.length).toBeGreaterThan(0)
+  for (const row of rows) {
+    const cells = [...row.querySelectorAll('td')]
+    expect(cells[1]!.className).toContain('text-left')
+    expect(cells[2]!.className).toContain('text-left')
+  }
+})
+
+test("the worked example's scroll box is a focusable region only while it overflows, and Default assumptions never is", async () => {
+  const callbacks: Array<() => void> = []
+  const OriginalResizeObserver = window.ResizeObserver
+  window.ResizeObserver = class {
+    #callback: () => void
+    constructor(callback: ResizeObserverCallback) {
+      this.#callback = () => callback([], this as unknown as ResizeObserver)
+      callbacks.push(this.#callback)
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+
+  try {
+    await openMethodology(SAMPLE)
+    const worked = screen.getByRole('table', { name: 'Worked example: a hitter under team control through 2031' })
+    const workedBox = worked.parentElement!
+    const assumptions = screen.getByRole('table', { name: 'Default assumptions' })
+    const assumptionsBox = assumptions.parentElement!
+
+    // Without overflow (as on desktop), neither box is a Tab stop or a region.
+    expect(workedBox.getAttribute('tabindex')).toBeNull()
+    expect(workedBox.getAttribute('role')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Worked example: a hitter under team control through 2031' })).toBeNull()
+    expect(assumptionsBox.getAttribute('tabindex')).toBeNull()
+    expect(assumptionsBox.getAttribute('role')).toBeNull()
+    expect(screen.getAllByRole('region', { name: 'Default assumptions' })).toHaveLength(1)
+
+    // With both tables wider than their scroll boxes (as on a phone): the worked example's box
+    // holds no links, so it takes tabIndex=0 and role="region" named by its caption; Default
+    // assumptions holds citation links, so its box stays out of Tab order and never duplicates
+    // the section's region.
+    const setSizes = (box: HTMLElement, clientWidth: number, scrollWidth: number) => {
+      Object.defineProperty(box, 'clientWidth', { configurable: true, value: clientWidth })
+      Object.defineProperty(box, 'scrollWidth', { configurable: true, value: scrollWidth })
+    }
+    setSizes(workedBox, 358, 624)
+    setSizes(assumptionsBox, 358, 930)
+    act(() => {
+      for (const notify of callbacks) notify()
+    })
+
+    expect(screen.getByRole('region', { name: 'Worked example: a hitter under team control through 2031' })).toBe(
+      workedBox,
+    )
+    expect(workedBox.getAttribute('tabindex')).toBe('0')
+    expect(assumptionsBox.getAttribute('tabindex')).toBeNull()
+    expect(assumptionsBox.getAttribute('role')).toBeNull()
+    expect(screen.getAllByRole('region', { name: 'Default assumptions' })).toHaveLength(1)
+
+    // Widening back so the worked example fits removes the Tab stop and role again.
+    setSizes(workedBox, 1200, 750)
+    act(() => {
+      for (const notify of callbacks) notify()
+    })
+    expect(workedBox.getAttribute('tabindex')).toBeNull()
+    expect(workedBox.getAttribute('role')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Worked example: a hitter under team control through 2031' })).toBeNull()
+  } finally {
+    window.ResizeObserver = OriginalResizeObserver
+  }
 })
 
 /** A hitter at `position` with `pa` in 2026, or no 2026 line for null, listed under `team`,

@@ -4,6 +4,7 @@ import type { ContractFact, GuideFreeAgent, NeedsGuideRow } from '../needs-guide
 import type { Position } from '../positions.ts'
 import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 import { sourceYearSummary } from './citation.tsx'
+import { ScrollTable } from './scroll-table.tsx'
 import { Badge } from './ui/badge.tsx'
 
 /** A single row of the needs guide table, as rendered on the board and in the /design specimen. */
@@ -104,92 +105,93 @@ export function NeedsGuideTable({
   positionLink: (position: Position) => ReactNode
 }) {
   return (
-    <div className="@container overflow-x-auto print:overflow-visible">
-      <table className="w-full [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1 print:type-print-table print:[&_td]:px-1 print:[&_th]:static print:[&_th]:px-1">
-        <caption className="max-w-[100cqw] py-0.5">{caption}</caption>
-        <thead>
-          <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom [&_th]:leading-tight">
-            <th scope="col" className="sticky left-0 z-10 w-px bg-muted pl-2 text-left print:static">
-              Position
+    <ScrollTable
+      caption={caption}
+      captionClassName="py-0.5"
+      className="w-full [&_td]:px-1.5 [&_td]:py-1 [&_th]:px-1.5 [&_th]:py-1 print:type-print-table print:[&_td]:px-1 print:[&_th]:px-1"
+    >
+      <thead>
+        <tr className="[&_th]:border-b-2 [&_th]:border-b-foreground [&_th]:align-bottom [&_th]:leading-tight">
+          <th scope="col" className="w-px pl-2 text-left">
+            Position
+          </th>
+          <th scope="col" className="w-14 text-right">
+            Club's best
+          </th>
+          <th scope="col" className="w-16 text-right">
+            Regulars' median
+          </th>
+          <th scope="col" className="w-14 text-right">
+            Short by
+          </th>
+          <th scope="col" className="w-20 text-left">
+            Fit payroll room
+          </th>
+          {/* Without a width of its own, a phone squeezes it beside the figures to a word a line. */}
+          <th scope="col" className="min-w-60 text-left print:min-w-0">
+            Free agents &amp; in trade talks
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.position}>
+            <th scope="row" className="pl-2 align-top whitespace-nowrap">
+              {positionLink(row.position)}
             </th>
-            <th scope="col" className="w-14 text-right">
-              Club's best
-            </th>
-            <th scope="col" className="w-16 text-right">
-              Regulars' median
-            </th>
-            <th scope="col" className="w-14 text-right">
-              Short by
-            </th>
-            <th scope="col" className="w-20 text-left">
-              Fit payroll room
-            </th>
-            {/* Without a width of its own, a phone squeezes it beside the figures to a word a line. */}
-            <th scope="col" className="min-w-60 text-left print:min-w-0">
-              Free agents &amp; in trade talks
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.position}>
-              <th scope="row" className="sticky left-0 bg-background pl-2 align-top whitespace-nowrap print:static">
-                {positionLink(row.position)}
-              </th>
-              <td className="align-top whitespace-nowrap">{row.clubBest.toFixed(1)}</td>
-              <td className="align-top whitespace-nowrap">{medianOfTenths(row.regularsMedian)}</td>
-              <td className="align-top font-semibold whitespace-nowrap">{row.shortBy}</td>
-              <td className="text-left align-top leading-snug">{fitText(row, payrollRoomText)}</td>
-              <td className="text-left align-top">
-                {row.freeAgents.map((freeAgent, i) => (
-                  <p
-                    key={freeAgent.id}
-                    className={`${i > 0 ? 'mt-0.5' : 'mt-0'} mb-0 leading-tight text-foreground`}
+            <td className="align-top whitespace-nowrap">{row.clubBest.toFixed(1)}</td>
+            <td className="align-top whitespace-nowrap">{medianOfTenths(row.regularsMedian)}</td>
+            <td className="align-top font-semibold whitespace-nowrap">{row.shortBy}</td>
+            <td className="text-left align-top leading-snug">{fitText(row, payrollRoomText)}</td>
+            <td className="text-left align-top">
+              {row.freeAgents.map((freeAgent, i) => (
+                <p
+                  key={freeAgent.id}
+                  className={`${i > 0 ? 'mt-0.5' : 'mt-0'} mb-0 leading-tight text-foreground`}
+                >
+                  {i > 0 && ' '}
+                  <span className="font-semibold">Free agent:</span> {freeAgentDetail(freeAgent, payrollRoomText)}
+                </p>
+              ))}
+              {row.tradeTalks.length > 0 && (
+                <>
+                  {row.freeAgents.length > 0 && ' '}
+                  <ol
+                    className={`grid list-none grid-cols-1 gap-x-2.5 gap-y-0.5 pl-0 ${tradeTalksGridColumns(row.tradeTalks.length)} [&>li]:mt-0 ${
+                      row.freeAgents.length > 0 ? 'mt-0.5' : 'mt-0'
+                    }`}
                   >
-                    {i > 0 && ' '}
-                    <span className="font-semibold">Free agent:</span> {freeAgentDetail(freeAgent, payrollRoomText)}
+                    {row.tradeTalks.map(({ id, name, surplusValue, contractFact, sourceCue }) => (
+                      <li key={id} className="min-w-0 leading-tight">
+                        <span className="font-semibold">{name}</span>{' '}
+                        <span className="whitespace-nowrap">{dollars(surplusValue)}</span>{' '}
+                        <span className="type-label font-normal leading-tight text-muted-foreground print:type-print-table">
+                          <ContractFactText fact={contractFact} />
+                        </span>{' '}
+                        <span className="block type-label font-normal leading-tight text-muted-foreground print:type-print-table">
+                          In trade talks · {sourceCue}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+              {row.moreInTradeTalks > 0 && (
+                <>
+                  {' '}
+                  <p className="mt-0.5 mb-0 type-label leading-tight text-muted-foreground print:type-print-table">
+                    +{row.moreInTradeTalks} more in trade talks
                   </p>
-                ))}
-                {row.tradeTalks.length > 0 && (
-                  <>
-                    {row.freeAgents.length > 0 && ' '}
-                    <ol
-                      className={`grid list-none grid-cols-1 gap-x-2.5 gap-y-0.5 pl-0 ${tradeTalksGridColumns(row.tradeTalks.length)} [&>li]:mt-0 ${
-                        row.freeAgents.length > 0 ? 'mt-0.5' : 'mt-0'
-                      }`}
-                    >
-                      {row.tradeTalks.map(({ id, name, surplusValue, contractFact, sourceCue }) => (
-                        <li key={id} className="min-w-0 leading-tight">
-                          <span className="font-semibold">{name}</span>{' '}
-                          <span className="whitespace-nowrap">{dollars(surplusValue)}</span>{' '}
-                          <span className="type-label font-normal leading-tight text-muted-foreground print:type-print-table">
-                            <ContractFactText fact={contractFact} />
-                          </span>{' '}
-                          <span className="block type-label font-normal leading-tight text-muted-foreground print:type-print-table">
-                            In trade talks · {sourceCue}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  </>
-                )}
-                {row.moreInTradeTalks > 0 && (
-                  <>
-                    {' '}
-                    <p className="mt-0.5 mb-0 type-label leading-tight text-muted-foreground print:type-print-table">
-                      +{row.moreInTradeTalks} more in trade talks
-                    </p>
-                  </>
-                )}
-                {row.freeAgents.length === 0 && row.tradeTalks.length === 0 && (
-                  <span className="text-muted-foreground">None reported</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                </>
+              )}
+              {row.freeAgents.length === 0 && row.tradeTalks.length === 0 && (
+                <span className="text-muted-foreground">None reported</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </ScrollTable>
   )
 }
 
