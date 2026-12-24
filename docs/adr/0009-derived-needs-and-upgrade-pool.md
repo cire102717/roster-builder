@@ -1,4 +1,4 @@
-# Positional needs are derived from the snapshot, and the pool takes only upgrades
+# Positional needs are derived from the snapshot, and the pool takes only upgrades and flagged regulars
 
 The pool decides which hitters get a hand-curated contract row (ADR-0002), so it has to follow a written rule rather than a list of names. A position is a positional need when the club's best 2027 Projected WAR (approx.) there is below the median of regulars at that position. A hitter fills that need only as an upgrade: one who projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best there in 2027. Deriving the needs keeps the club profile free of judgments the data can make. It works unchanged for the fake club in tests, and it lets the board show the two figures behind each need. The upgrade margin keeps the pool small enough to curate by hand. At the December 2026 snapshot, the five needs (C, 1B, 2B, 3B and DH) hold about 175 regulars, and the margin cuts them to 68.
 

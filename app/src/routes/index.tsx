@@ -138,9 +138,9 @@ function Board() {
   }
   const listSize = listSizes[list]
   const listChoices = LISTS.map((key) => ({ key, label: LIST_LABELS[key], count: listSizes[key] }))
-  // Position offers the positions with hitters in the list, and the one a link chose. Every target
-  // is at a positional need (ADR-0009), so At a need is offered only with All hitters, or when a
-  // link chose it. Each choice counts what choosing it would list, and the chosen one what the board
+  // Position offers the positions with hitters in the list, and the one a link chose. At a need
+  // is offered only with All hitters, or when a link chose it, though a flagged target can be away
+  // from a need (ADR-0009): offering it on Targets comes with the Flagged filter (#195). Each choice counts what choosing it would list, and the chosen one what the board
   // lists: they differ only for a link with both a position and a positional need.
   const chosenPosition: string = position ?? (need ? 'need' : 'all')
   const positionChoices = [
