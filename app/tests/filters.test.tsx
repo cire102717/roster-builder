@@ -1,5 +1,5 @@
 /** Seam 4: the board's filters (#181), in the board route rendered whole from a sample snapshot: the
- * list tabs on the board's title bar, the six filters above it, and the status line that says what
+ * list tabs on the board's title bar, the seven filters above it, and the status line that says what
  * they're set to. */
 
 import { fireEvent, screen, within } from '@testing-library/react'
@@ -99,11 +99,15 @@ test('a link written before the tabs opens on the list it named: Shortlist only,
   expect(hitters()).toEqual(['Dee Catcher', 'Ann Free'])
 })
 
-test('Position offers only the positions with hitters in the list, and At a need only with All hitters', async () => {
+test('Position offers only the positions with hitters in the list, and At a need with the targets and all hitters', async () => {
   const { url } = renderRoute('/?shortlist=4,1', SAMPLE, undefined, POOL)
-  // The targets: two at 3B and one at CF. At a need is offered only with All
-  // hitters.
-  expect(await positionChoices()).toEqual([['All (3)', true], ['3B (2)', false], ['CF (1)', false]])
+  // The targets: two at 3B and one at CF, both needs.
+  expect(await positionChoices()).toEqual([
+    ['All (3)', true],
+    ['At a need (3)', false],
+    ['3B (2)', false],
+    ['CF (1)', false],
+  ])
 
   // All hitters: Dee at C and Eve at CF too. At a need, 3B and CF, lists four.
   fireEvent.click(screen.getByRole('radio', { name: 'All hitters (5)' }))
@@ -123,14 +127,20 @@ test('Position offers only the positions with hitters in the list, and At a need
   fireEvent.click(screen.getByRole('radio', { name: 'All (5)' }))
   expect(linkParams(url())).toEqual({ shortlist: '4,1', all: 'true' })
 
-  // The shortlist: Dee at C and Ann at 3B. The ticket offers At a need with All hitters alone.
+  // The shortlist: Dee at C and Ann at 3B. At a need isn't offered.
   fireEvent.click(screen.getByRole('radio', { name: 'Shortlist (2)' }))
   expect(await positionChoices()).toEqual([['All (2)', true], ['C (1)', false], ['3B (1)', false]])
 })
 
 test('a position or At a need a link chose shows, even where the list has no one there', async () => {
   renderRoute('/?position=SS', SAMPLE, undefined, POOL)
-  expect(await positionChoices()).toEqual([['All (3)', false], ['3B (2)', false], ['SS (0)', true], ['CF (1)', false]])
+  expect(await positionChoices()).toEqual([
+    ['All (3)', false],
+    ['At a need (3)', false],
+    ['3B (2)', false],
+    ['SS (0)', true],
+    ['CF (1)', false],
+  ])
   expect(screen.getByText('No hitters match these filters.')).toBeTruthy()
 })
 
@@ -218,10 +228,11 @@ test('Tab goes through the filters, then the title bar, then past the column hea
   const names = order.map(nameOf)
   const from = names.indexOf('Search by name')
 
-  expect(names.slice(from, from + 13)).toEqual([
+  expect(names.slice(from, from + 14)).toEqual([
     'Search by name',
     'All (3)',
     'Status',
+    'Flagged',
     'Fits payroll room ($42.5M)',
     'Minimum age in 2027',
     'Maximum age in 2027',
