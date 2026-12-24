@@ -136,7 +136,14 @@ test('?invite= sets the signed cookie and redirects without invite, while a wron
       `/?position=SS&invite=${encodeURIComponent(passphrase!)}&shortlist=682928,677800`,
     )
     expect(inviteRes.status()).toBe(302)
-    expect(inviteRes.headers()['location']).toBe('/?position=SS&shortlist=682928,677800')
+    const location = inviteRes.headers()['location']
+    expect(location).toBeTruthy()
+    expect(location!.startsWith('/') && !location!.startsWith('//')).toBe(true)
+    const redirectUrl = new URL(location!, originOf(baseURL))
+    expect(redirectUrl.pathname).toBe('/')
+    expect(redirectUrl.searchParams.has('invite')).toBe(false)
+    expect(redirectUrl.searchParams.get('position')).toBe('SS')
+    expect(redirectUrl.searchParams.get('shortlist')).toBe('682928,677800')
     expect(inviteRes.headers()['cache-control']).toBe('no-store')
     expect(inviteRes.headers()['x-robots-tag']).toBe('noindex, nofollow')
 

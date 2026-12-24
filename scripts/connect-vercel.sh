@@ -344,11 +344,15 @@ while [[ -z "$access_passphrase" ]]; do
 done
 set_secret "$PASSPHRASE_SECRET_NAME" "$access_passphrase"
 unset access_passphrase
-say "Next, turn on a Vercel Firewall rate-limiting rule at the edge to curb bot traffic"
-say "and brute-force attempts against Hobby quotas (Hobby allows one Fixed Window rule)."
+say "Next, turn on a Vercel Firewall rate-limiting rule at the edge to curb brute-force"
+say "attempts against the access prompt (Hobby allows one Fixed Window rule)."
 step "In the project, open Firewall, then Configure, and choose + New Rule."
-step "Create a Rate Limit rule (Fixed Window) per IP address across the site — for"
-step "example, 120 requests per 60 seconds per IP with action Deny (429) — and save."
+step "Create a Rate Limit rule (Fixed Window) targeting Request Path equals /_access"
+step "(or POST /_access) — for example, 20 requests per 60 seconds per IP with action"
+step "Deny (429) — and save."
+note "Scope the rule to /_access rather than all paths: the Playwright smoke suite opens"
+note "fresh uncached browser contexts and sends hundreds of asset requests a minute from"
+note "one runner IP, which would trip a low site-wide limit."
 step "Publish the firewall changes."
 pause "Press Enter once ACCESS_PASSPHRASE is saved and the firewall rule is published."
 

@@ -264,7 +264,7 @@ All passphrase and cookie checks use constant-time comparison. Unauthenticated r
    ```
    read -rs ACCESS_PASSPHRASE && printf '%s' "$ACCESS_PASSPHRASE" | gh secret set ACCESS_PASSPHRASE_WSH && unset ACCESS_PASSPHRASE
    ```
-4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge (Hobby allows one Fixed Window rule; for example, 120 requests per 60 seconds per IP across the site to curb both brute-force attempts and bot floods against Hobby quotas).
+4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge targeting `/_access` (Hobby allows one Fixed Window rule; for example, 20 requests per 60 seconds per IP → Deny 429). Scope it to `/_access` rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
 
 **Changing (rotating) the passphrase:**
 
