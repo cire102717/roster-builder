@@ -6,7 +6,6 @@ import { firstSeasonShown } from '../lines.ts'
 import { firstProjectedSeason, isLowReliability } from '../marcel.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { type Trend, type TrendPoint, trendOf } from '../trend.ts'
-import { Reliability } from './reliability.tsx'
 
 /** A trend chart's plot, in the SVG's own units, one to a pixel at the player card's width, less the wOBA axis's
  * labels beside it. Its margins keep the top and bottom points whole. */
@@ -81,8 +80,7 @@ export function TrendChart({
     // Named for its caption outright, as not every screen reader names a figure for one.
     <figure aria-labelledby={captionId}>
       <figcaption id={captionId} className="type-small text-muted-foreground">
-        wOBA by season, then the {firstProjectedSeason(latestSeason)} projection at reliability{' '}
-        <Reliability value={reliability} />
+        wOBA by season, then the {firstProjectedSeason(latestSeason)} projection
       </figcaption>
       {/* The axes' labels are text beside and under the plot, not in it, so they're seen against the page and their
           contrast can be measured: axe can't tell what's behind text in an SVG. The image says every value, so a

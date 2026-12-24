@@ -107,7 +107,11 @@ export type Valuation =
   | {
       measure: 'surplus value'
       seasons: ValuedSeason[]
-      /** The seasons' present values, summed. */
+      /** Each played season's market value, discounted to 2027 and summed. */
+      marketValue: number
+      /** Each season's salary (or buyout), discounted to 2027 and summed. */
+      salary: number
+      /** The seasons' present values, summed. Equals marketValue minus salary before rounding. */
       surplusValue: number
       /** For a hitter under team control: its last season, and whether it's estimated. */
       teamControl?: { lastSeason: number; estimated: boolean }
@@ -117,6 +121,8 @@ export type Valuation =
       /** The assumed contract length, at most six seasons. */
       contractLength: number
       seasons: MarketSeason[]
+      /** Each season's market value over the assumed contract length, discounted to 2027 and summed. */
+      marketValue: number
       breakEven: { dollars: number } | 'below the minimum salary'
     }
 
@@ -144,10 +150,13 @@ export function valuation(
       return {
         measure: 'surplus value',
         teamControl: { lastSeason: contract.lastSeason, estimated: contract.estimated },
-        ...withSurplusValue(underTeamControl(projected, contract, assumptions)),
+        ...withSurplusValue(underTeamControl(projected, contract, assumptions), assumptions),
       }
     case 'guaranteed contract':
-      return { measure: 'surplus value', ...withSurplusValue(underContract(projected, contract, assumptions)) }
+      return {
+        measure: 'surplus value',
+        ...withSurplusValue(underContract(projected, contract, assumptions), assumptions),
+      }
   }
 }
 
@@ -165,11 +174,13 @@ function breakEvenSalary(projected: readonly ProjectedWar[], assumptions: Valuat
   // The salary S where each season's market value less S, discounted, sums to zero:
   // S = Σ market value × discount ÷ Σ discount.
   const discounts = seasons.map(({ season }) => discount(season, assumptions))
-  const dollars = sum(seasons.map(({ marketValue }, index) => marketValue * discounts[index]!)) / sum(discounts)
+  const marketValue = sum(seasons.map(({ marketValue }, index) => marketValue * discounts[index]!))
+  const dollars = marketValue / sum(discounts)
   return {
     measure: 'break-even salary',
     contractLength,
     seasons,
+    marketValue,
     breakEven: dollars < assumptions.minimumSalary ? 'below the minimum salary' : { dollars },
   }
 }
@@ -308,9 +319,15 @@ function valued(market: MarketSeason, terms: Terms, assumptions: ValuationAssump
   return { ...market, ...terms, surplus, presentValue: surplus * discount(market.season, assumptions) }
 }
 
-/** `seasons`, and their present values summed into surplus value. */
-function withSurplusValue(seasons: ValuedSeason[]) {
-  return { seasons, surplusValue: sum(seasons.map(({ presentValue }) => presentValue)) }
+/** `seasons`, with their market value, salary and surplus totals in 2027 dollars. A season the
+ * hitter doesn't play counts no market value, and its buyout, if any, as salary. */
+function withSurplusValue(seasons: ValuedSeason[], assumptions: ValuationAssumptions) {
+  return {
+    seasons,
+    marketValue: sum(seasons.map((season) => (leaves(season.option) ? 0 : season.marketValue) * discount(season.season, assumptions))),
+    salary: sum(seasons.map((season) => season.salary.dollars * discount(season.season, assumptions))),
+    surplusValue: sum(seasons.map(({ presentValue }) => presentValue)),
+  }
 }
 
 /** The last season `contract` owes the hitter anything, options included: the end of team control, or

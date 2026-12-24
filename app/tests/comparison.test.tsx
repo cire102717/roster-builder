@@ -461,6 +461,10 @@ test('every trend chart in a comparison is drawn on one set of scales, so the sa
     'Dee Glove',
   ])
   const [ana, ben, cy, dee] = within(trends).getAllByRole('figure')
+  // Each chart's caption omits reliability, which the comparison already shows in its own row.
+  for (const chart of [ana, ben, cy, dee]) {
+    expect(chart!.querySelector('figcaption')?.textContent).toBe('wOBA by season, then the 2027 projection')
+  }
   // From Dee's lowest, .290 in 2025, to Ben's highest, .380 in 2022, rounded out to ticks .020 apart.
   expect(labelsOf(ana!)).toEqual(
     ['.280', '.300', '.320', '.340', '.360', '.380', '2022', '2023', '2024', '2025', '2026', '2027'],

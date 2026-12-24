@@ -1,87 +1,103 @@
-import type { MouseEvent } from 'react'
+import { type MouseEvent, useId } from 'react'
+import type { ClubProfile } from '../club.ts'
 import { baseballDecimal, seasonSpan, whole } from '../format.ts'
 import { COUNTS_SHOWN, firstSeasonShown, lastSeasons, projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { isRegular, type MetricGroup, type MetricPercentile, percentilesOf, REGULAR_MIN_PA } from '../percentiles.ts'
-import type { ClubProfile } from '../club.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../snapshot/snapshot.gen.ts'
+import { shownTeam } from '../teams.ts'
 import type { ValuationAssumptions } from '../valuation.ts'
 import { ContractDetails } from './contract-details.tsx'
 import { PlayerCardPercentileBar } from './percentile-bar.tsx'
 import { PinButton } from './pin-button.tsx'
 import { PlayerCardLead, playerCardLeadOf } from './player-card-lead.tsx'
-import { Reliability } from './reliability.tsx'
-import { SurplusBreakdown } from './surplus-breakdown.tsx'
 import { TrendChart, trendScales } from './trend-chart.tsx'
+import { ValueBySeason } from './value-by-season.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen. Opens with what the hitter is worth against their contract (surplus value or break-even
- * salary, and 2027 salary with its basis badge), then their pin, then their percentiles as large
- * bars, then their contract and citations, surplus breakdown, last five seasons, trend, and
- * projected WAR by season.
+ * screen. Opens with the hitter's name, team, age, Pin, contract line, surplus-value ledger (or
+ * free-agent break-even salary, or "No contract on file") and 2027 block, then Profile
+ * (percentiles), Value by season (merged surplus breakdown and Projected WAR by season), Contract
+ * and its citations, and History (wOBA trend chart, then seasons table).
  */
 export function PlayerCard({
   hitter,
   snapshot,
   club,
   assumptions,
+  payrollRoom,
   pinned,
   onPinClick,
 }: {
   hitter: Hitter
   snapshot: Snapshot
-  /** The club the board is prepared for, whose competitive window the surplus breakdown marks. */
+  /** The club the board is prepared for, whose team marker and competitive window shape the card. */
   club: ClubProfile
-  /** The assumptions the lead and surplus breakdown value the hitter at. */
+  /** The assumptions the lead and value table value the hitter at. */
   assumptions: ValuationAssumptions
+  /** The payroll room in use, as dollars for checking payroll fit and formatted as the board shows it. */
+  payrollRoom: { dollars: number; text: string }
   /** Whether the hitter is pinned to the shortlist. */
   pinned: boolean
   /** Pins the hitter, or unpins them. */
   onPinClick: (event: MouseEvent<HTMLButtonElement>) => void
 }) {
+  const profileHeadingId = useId()
+  const historyHeadingId = useId()
   const latestSeason = snapshot.season
   const projectedSeason = firstProjectedSeason(latestSeason)
   const projected = projectedLine(hitter, projectedSeason)
   const percentiles = percentilesOf(snapshot, hitter)
-  const lead = playerCardLeadOf(hitter, assumptions)
-  // The longest bar is the hitter's best season, or one win if none reaches it.
-  const scale = Math.max(1, ...hitter.projection.seasons.map(({ war }) => war))
+  const warPercentile = percentiles?.find(({ metric }) => metric.label === 'Projected WAR (approx.)')
+  const profilePercentiles = percentiles?.filter(({ metric }) => metric.label !== 'Projected WAR (approx.)')
+  const lead = playerCardLeadOf(hitter, assumptions, payrollRoom, projected, warPercentile)
+
   return (
     // Printed, it has no box around it, which a page would cut through.
     <section
       aria-label="Player card"
-      className="print-card rounded-lg border p-4 print:border-0 print:p-0 [&_td]:px-1 [&_th]:px-1 sm:[&_td]:px-2 sm:[&_th]:px-2"
+      className="print-card rounded-lg border p-4 print:border-0 print:p-0 [&_td]:px-1 [&_th]:px-1"
     >
-      <h2 className="mt-0">{hitter.name}</h2>
-      <p className="type-small text-muted-foreground">
-        {hitter.position} · age {projected?.age} in {projectedSeason} · reliability{' '}
-        <Reliability value={hitter.projection.reliability} />
-      </p>
-      <PlayerCardLead lead={lead} />
-      <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
-      {projected && (
-        <div className="print:break-inside-avoid">
-          <p className="mt-4 mb-1 type-title">
-            {projected.war.toFixed(1)}{' '}
-            <span className="type-small font-normal">{projectedSeason} Projected WAR (approx.)</span>
+      {/* The lead — name, contract line, ledger and 2027 block — never splits across printed pages. */}
+      <div className="print:break-inside-avoid">
+        {/* CSS Grid places Pin at the right of the name's row while keeping DOM and screen-reader
+            order as name, line under it, Pin. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+          <h2 className="my-0">{hitter.name}</h2>
+          <p className="col-start-1 mt-0.5 mb-0 type-small text-muted-foreground">
+            {hitter.position} · {shownTeam(hitter, club.abbreviation)}
+            {projected ? ` · age ${projected.age} in ${projectedSeason}` : ''}
           </p>
-          {percentiles && (
-            <PercentileTable percentiles={percentiles} line={projected} latestSeason={latestSeason} />
-          )}
+          <div className="col-start-2 row-start-1 justify-self-end">
+            <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
+          </div>
+        </div>
+        <PlayerCardLead lead={lead} />
+      </div>
+
+      {projected && profilePercentiles && (
+        <section aria-labelledby={profileHeadingId} className="print:break-inside-avoid">
+          <h3 id={profileHeadingId}>Profile</h3>
+          <PercentileTable percentiles={profilePercentiles} line={projected} latestSeason={latestSeason} />
           {!isRegular(hitter, latestSeason) && (
             <p className="type-small text-muted-foreground">
               Not a regular: fewer than {REGULAR_MIN_PA} PA in {latestSeason}. This projection is placed among the
               regulars' projections.
             </p>
           )}
-        </div>
+        </section>
       )}
+
+      <ValueBySeason hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
+
       <ContractDetails hitter={hitter} label="Contract" />
-      <SurplusBreakdown hitter={hitter} assumptions={assumptions} competitiveWindow={club.competitive_window} />
+
       {projected && (
-        <>
-          <table className="print:break-inside-avoid">
+        <section aria-labelledby={historyHeadingId} className="print:break-inside-avoid">
+          <h3 id={historyHeadingId}>History</h3>
+          <TrendChart hitter={hitter} latestSeason={latestSeason} scales={trendScales([hitter], latestSeason)} />
+          <table className="mt-4 w-full">
             <caption>
               Seasons {seasonSpan(firstSeasonShown(latestSeason), latestSeason)} and {projectedSeason} projection
             </caption>
@@ -110,39 +126,8 @@ export function PlayerCard({
               ))}
             </tbody>
           </table>
-          <TrendChart hitter={hitter} latestSeason={latestSeason} scales={trendScales([hitter], latestSeason)} />
-        </>
+        </section>
       )}
-      <table className="print:break-inside-avoid">
-        <caption>Projected WAR (approx.) by season</caption>
-        <thead>
-          <tr>
-            <th scope="col">Season</th>
-            <th scope="col">Projected WAR (approx.)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {hitter.projection.seasons.map(({ season: year, war }) => (
-            <tr key={year}>
-              <th scope="row">{year}</th>
-              <td>
-                {/* The number is what's read; the bar only draws it, as a chart mark on the page
-                    (data-1 on background, 3:1). A season below zero has none. */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 1 1"
-                  preserveAspectRatio="none"
-                  className="mr-2 inline-block h-2 align-middle"
-                  style={{ width: `${(Math.max(0, war) / scale) * 6}rem` }}
-                >
-                  <rect width="1" height="1" className="fill-data-1" />
-                </svg>
-                {war.toFixed(1)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   )
 }
@@ -157,7 +142,7 @@ const UNRANKED: Partial<Record<MetricGroup, ReadonlyArray<readonly [string, (lin
 }
 
 /** The hitter's projection ranked among the regulars', a group of rows at a time, each group in
- * the order its first metric comes. */
+ * the order its first metric comes. Projected WAR (approx.) is shown in the lead instead. */
 function PercentileTable({
   percentiles,
   line,

@@ -12,7 +12,7 @@ import { estimatedTeamControl, freeAgent, guaranteed, guaranteedPaying, guarante
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
-import { hex, labelOf, renderRoute, rowsOf, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
+import { hex, labelOf, renderRoute, rowsOf, shownRows, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -860,77 +860,117 @@ test('the board sorts by projected wOBA, highest first', async () => {
   ])
 })
 
-test("the player card leads with value, then Pin, then percentiles, then contract, breakdown, seasons, trend, and Projected WAR (approx.) by season, as a screen reader hears them", async () => {
-  // Check the full reading order for all four contract kinds: guaranteed contract, team control,
-  // free agent, and no contract on file.
+test("the player card leads with name, subtitle, Pin, contract line, ledger and 2027 block, then Profile, Value by season, Contract and History, as a screen reader hears them", async () => {
+  // Check the full reading order for all four contract kinds: guaranteed contract (with a trade
+  // report), team control, free agent, and no contract on file.
   const cases: Array<{
     kind: string
     contract: Contract | null
-    lead: string
-    hasBreakdown: string | null
+    tradeReport?: TradeReport | null
+    subtitle: string
+    contractLine: string | null
+    ledgerMilestones: string[]
+    salary2027: string | null
+    valueTableName: string
   }> = [
     {
       kind: 'guaranteed contract',
       contract: guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 30_000_000 }),
-      // 2027: 3.3 × $11.23M − $30M = $7.059M; 2028: (3.3 × $11.23M × 1.05 − $30M) / 1.05 = $8.4876M → $15.55M.
-      lead: 'Surplus value (2027–28)$15.55M2027 salary$30.0M Sourced',
-      hasBreakdown: 'Surplus breakdown',
+      tradeReport: ABREU_TRADE_REPORT,
+      subtitle: 'SS · NYY · age 27 in 2027',
+      contractLine: 'Guaranteed contract through 2028 In trade talks',
+      // 2027: MV 3.3 × $11.23M = $37.059M, Sal $30M; 2028: MV $37.059M (in 2027$), Sal $30M/1.05 = $28.5714M.
+      // Totals: MV $74.12M, Sal $58.57M, SV $15.55M.
+      ledgerMilestones: [
+        'Surplus value, 2027–28, in 2027 dollars',
+        'Market value$74.12M',
+        'Salary Sourced−$58.57M',
+        'Surplus value$15.55M',
+      ],
+      salary2027: 'Salary:$30.0M Sourced, Fits $42.5M payroll room',
+      valueTableName: 'Surplus value by season',
     },
     {
       kind: 'team control',
       contract: teamControl('SEA', 2029),
-      // 2027–29 are arb 1–3 (40/60/80%): 3.3 × $11.23M × (0.6 + 0.4 + 0.2) = $44.47M;
-      // 2027 salary is 40% of 3.3 × $11.23M = $14.82M.
-      lead: 'Surplus value (2027–29)$44.47M2027 salary$14.82M Estimated',
-      hasBreakdown: 'Surplus breakdown',
+      subtitle: 'SS · SEA · age 27 in 2027',
+      contractLine: 'Team control through 2029',
+      // 2027–29 are arb 1–3 (40/60/80%): MV 3 × 3.3 × $11.23M = $111.177M → $111.18M;
+      // Sal 1.8 × 3.3 × $11.23M = $66.7062M → $66.71M; SV 1.2 × 3.3 × $11.23M = $44.4708M → $44.47M.
+      // 2027 salary is 40% of $37.059M = $14.82M.
+      ledgerMilestones: [
+        'Surplus value, 2027–29, in 2027 dollars',
+        'Market value$111.18M',
+        'Salary Estimated−$66.71M',
+        'Estimated: arbitration years 1–3 at 40, 60 and 80% of market value.',
+        'Surplus value$44.47M',
+      ],
+      salary2027: 'Salary:$14.82M Estimated, Fits $42.5M payroll room',
+      valueTableName: 'Surplus value by season',
     },
     {
       kind: 'free agent',
       contract: freeAgent(),
-      // 3 × 3.3 × $11.23M / (1 + 1/1.05 + 1/1.05²) = $38.88M a year.
-      lead: 'Break-even salary (3 years)Up to $38.88M a year2027 salary$38.88M Break-even',
-      hasBreakdown: 'Break-even salary',
+      subtitle: 'SS · Free agent · age 27 in 2027',
+      contractLine: null,
+      // MV 3 × 3.3 × $11.23M = $111.18M; break-even $111.177M / (1 + 1/1.05 + 1/1.05²) = $38.88M a year.
+      ledgerMilestones: [
+        'Break-even salary over 3 years, 2027–29',
+        'Market value, in 2027 dollars$111.18M',
+        'Break-even salaryUp to $38.88M a year',
+        'The highest yearly salary at which their surplus value is zero over 3 years.',
+      ],
+      salary2027: 'Salary:At break-even Break-even, Fits $42.5M payroll room',
+      valueTableName: 'Market value by season',
     },
     {
       kind: 'no contract',
       contract: null,
-      lead: 'No contract on file',
-      hasBreakdown: null,
+      subtitle: 'SS · WSH · age 27 in 2027',
+      contractLine: null,
+      ledgerMilestones: ['No contract on file'],
+      salary2027: null,
+      valueTableName: 'Projected WAR (approx.) by season',
     },
   ]
 
-  for (const { kind, contract, lead, hasBreakdown } of cases) {
-    await openBoard(abramsUnder(contract))
+  for (const { kind, contract, tradeReport, subtitle, contractLine, ledgerMilestones, salary2027, valueTableName } of cases) {
+    const base = abramsUnder(contract)
+    const snapshot: Snapshot = tradeReport
+      ? {
+          ...base,
+          hitters: base.hitters.map((hitter) => (hitter.mlbam_id === 682928 ? { ...hitter, trade_report: tradeReport } : hitter)),
+        }
+      : base
+    await openBoard(snapshot)
     const card = screen.getByRole('region', { name: 'Player card' })
+    const leadBox = card.firstElementChild as HTMLElement
 
     const heading = within(card).getByRole('heading', { level: 2, name: 'CJ Abrams' })
     const pin = within(card).getByRole('button', { name: 'Pin CJ Abrams' })
-    const percentiles = within(card).getByRole('table', { name: 'Percentiles among regulars (250+ PA in 2026)' })
+    const profileSection = within(card).getByRole('region', { name: 'Profile' })
+    const valueSection = within(card).getByRole('region', { name: 'Value by season' })
     const contractSection = within(card).getByRole('region', { name: 'Contract' })
-    const breakdownSection = hasBreakdown ? within(card).getByRole('region', { name: hasBreakdown }) : null
-    const seasons = within(card).getByRole('table', { name: 'Seasons 2022–26 and 2027 projection' })
-    const trend = within(card).getByRole('figure', { name: /^wOBA by season/ })
-    const warBySeason = within(card).getByRole('table', { name: 'Projected WAR (approx.) by season' })
+    const historySection = within(card).getByRole('region', { name: 'History' })
+    const trend = within(historySection).getByRole('figure', { name: 'wOBA by season, then the 2027 projection' })
+    const seasons = within(historySection).getByRole('table', { name: 'Seasons 2022–26 and 2027 projection' })
 
-    // The lead sits between the subtitle line and Pin, and holds no links.
-    const subtitle = heading.nextElementSibling!
-    const leadEl = subtitle.nextElementSibling!
-    expect(leadEl.textContent, kind).toBe(lead)
-    expect(within(leadEl as HTMLElement).queryAllByRole('link'), kind).toEqual([])
-    expect(leadEl.nextElementSibling, kind).toBe(pin)
+    // The lead holds no links, and Value by season holds the merged table.
+    expect(within(leadBox).queryAllByRole('link'), kind).toEqual([])
+    expect(within(valueSection).getByRole('table', { name: valueTableName }), kind).toBeTruthy()
 
-    // Strict DOM / screen-reader reading order across every section in the card.
+    // Strict DOM / screen-reader reading order across every section in the card:
+    // name → subtitle → Pin → Profile → Value by season → Contract → History (chart then seasons).
     const ordered = [
       heading,
-      subtitle,
-      leadEl,
+      heading.nextElementSibling!,
       pin,
-      percentiles,
+      profileSection,
+      valueSection,
       contractSection,
-      ...(breakdownSection ? [breakdownSection] : []),
-      seasons,
+      historySection,
       trend,
-      warBySeason,
+      seasons,
     ]
     for (let i = 1; i < ordered.length; i++) {
       expect(
@@ -943,16 +983,21 @@ test("the player card leads with value, then Pin, then percentiles, then contrac
     const spoken = spokenText(card)
     const milestones = [
       'CJ Abrams',
-      'SS · age 27 in 2027 · reliability 0.86',
-      lead,
+      subtitle,
       'Pin',
+      ...(contractLine ? [contractLine] : []),
+      ...ledgerMilestones,
+      '2027',
+      ...(salary2027 ? [salary2027] : []),
+      'Projected WAR (approx.):3.3 · 75th percentile among regulars',
+      'Reliability:0.86',
+      'Profile',
       'Percentiles among regulars (250+ PA in 2026)',
-      'Projected WAR (approx.)3.375th percentile',
+      'Value by season',
       'Contract',
-      ...(hasBreakdown ? [hasBreakdown] : []),
+      'History',
+      'wOBA by season, then the 2027 projection',
       'Seasons 2022–26 and 2027 projection',
-      'wOBA by season',
-      'Projected WAR (approx.) by season',
     ]
     let cursor = -1
     for (const phrase of milestones) {
@@ -960,21 +1005,48 @@ test("the player card leads with value, then Pin, then percentiles, then contrac
       expect(at, `${kind}: "${phrase}" after index ${cursor}`).toBeGreaterThan(cursor)
       cursor = at
     }
+    if (salary2027 === null) {
+      expect(leadBox.textContent).not.toContain('Salary:')
+    }
     cleanup()
   }
 })
 
-test("the player card's lead handles one-season horizons, free agents below minimum salary, and hitters who don't play 2027 under their contract", async () => {
-  // One-season guaranteed contract (2027 only, $20M, 3.3 WAR → $37.059M − $20M = $17.06M):
-  // horizon reads "2027" rather than "2027–27".
-  await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027], dollars: 20_000_000 })))
+test("the player card's lead handles one-season horizons, negative surplus, rounding notes, club's own hitters, free agents below minimum salary, and hitters who don't play 2027", async () => {
+  // One-season guaranteed contract (2027 only, $20M, 3.3 WAR → MV $37.06M, Sal $20.0M, SV $17.06M):
+  // horizon reads "2027", no rounding note since $37.06M − $20.0M = $17.06M, and RIV (ours) shows in subtitle.
+  await openBoard(abramsUnder(guaranteedWith('RIV', { seasons: [2027], dollars: 20_000_000 })))
   let card = screen.getByRole('region', { name: 'Player card' })
-  let lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
-  expect(termsOf(lead)).toEqual({
-    'Surplus value (2027)': '$17.06M',
-    '2027 salary': '$20.0M Sourced',
-  })
-  expect(within(lead).getByText('Sourced').getAttribute('data-variant')).toBe('neutral')
+  let lead = card.firstElementChild as HTMLElement
+  expect(lead.textContent).toContain('SS · RIV (ours) · age 27 in 2027')
+  expect(lead.textContent).toContain('Guaranteed contract through 2027')
+  expect(lead.textContent).toContain('Surplus value, 2027, in 2027 dollars')
+  expect(lead.textContent).toContain('Market value$37.06M')
+  expect(lead.textContent).toContain('Salary Sourced−$20.0M')
+  expect(lead.textContent).toContain('Surplus value$17.06M')
+  expect(lead.textContent).not.toContain('The figures are rounded')
+  expect(lead.textContent).toContain('Salary:$20.0M Sourced, Fits $42.5M payroll room')
+  expect(within(lead).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual([
+    'neutral',
+    'neutral',
+  ])
+  cleanup()
+
+  // Rounding note: 3.3 WAR for 2027–28 on $25M/yr guaranteed.
+  // MV: 2 × 3.3 × $11.23M = $74.118M → $74.12M.
+  // Sal: $25M + $25M / 1.05 = $48.809524M → $48.81M.
+  // SV: $74.118M − $48.809524M = $25.308476M → $25.31M ($74.12M − $48.81M = $25.31M, exact).
+  // Try $26M/yr for 2027–29:
+  // MV: 3 × 3.3 × $11.23M = $111.177M → $111.18M.
+  // Sal: $26M × (1 + 1/1.05 + 1/1.05²) = $74.344671M → $74.34M.
+  // SV: $111.177M − $74.344671M = $36.832329M → $36.83M, whereas $111.18M − $74.34M = $36.84M!
+  await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027, 2028, 2029], dollars: 26_000_000 })))
+  card = screen.getByRole('region', { name: 'Player card' })
+  lead = card.firstElementChild as HTMLElement
+  expect(lead.textContent).toContain('Market value$111.18M')
+  expect(lead.textContent).toContain('Salary Sourced−$74.34M')
+  expect(lead.textContent).toContain('Surplus value$36.83M')
+  expect(lead.textContent).toContain('The figures are rounded, so they may not add up exactly.')
   cleanup()
 
   // Free agent worth 0.0 WAR: break-even salary is below the minimum salary, and payroll fit
@@ -982,16 +1054,16 @@ test("the player card's lead handles one-season horizons, free agents below mini
   await openBoard(abramsUnder(freeAgent(), [0.0]))
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
   card = screen.getByRole('region', { name: 'Player card' })
-  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
-  expect(termsOf(lead)).toEqual({
-    'Break-even salary (3 years)': 'Below the minimum salary',
-    '2027 salary': '$780,000 Break-even',
-  })
+  lead = card.firstElementChild as HTMLElement
+  expect(lead.textContent).toContain('Break-even salary over 3 years, 2027–29')
+  expect(lead.textContent).toContain('Market value, in 2027 dollars$0')
+  expect(lead.textContent).toContain('Break-even salaryBelow the minimum salary')
+  expect(lead.textContent).toContain('Salary:$780,000 Break-even, Fits $42.5M payroll room')
   expect(within(lead).getByText('Break-even').getAttribute('data-variant')).toBe('caution')
   cleanup()
 
   // Declined 2027 club option ($20M price, $3M buyout; 1.0 WAR worth $11.23M < $17M):
-  // surplus is −$3.0M and 2027 salary says why they don't play 2027.
+  // MV $0, Sal $3.0M, negative surplus −$3.0M, and 2027 salary says why they don't play 2027 with no fit.
   await openBoard(
     abramsUnder(
       guaranteedWith('NYY', {
@@ -1004,11 +1076,12 @@ test("the player card's lead handles one-season horizons, free agents below mini
   )
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
   card = screen.getByRole('region', { name: 'Player card' })
-  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
-  expect(termsOf(lead)).toEqual({
-    'Surplus value (2027)': '−$3.0M',
-    '2027 salary': "Doesn't play 2027: club option declined",
-  })
+  lead = card.firstElementChild as HTMLElement
+  expect(lead.textContent).toContain('Market value$0')
+  expect(lead.textContent).toContain('Salary Sourced−$3.0M')
+  expect(lead.textContent).toContain('Surplus value−$3.0M')
+  expect(lead.textContent).toContain("Salary:Doesn't play 2027: club option declined")
+  expect(lead.textContent).not.toContain('payroll room')
   cleanup()
 
   // Opt-out after 2026 taken ($5M/yr, 3.3 WAR worth $37.06M > $5M): $0 surplus, doesn't play 2027.
@@ -1016,28 +1089,26 @@ test("the player card's lead handles one-season horizons, free agents below mini
     abramsUnder(guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2026] })),
   )
   card = screen.getByRole('region', { name: 'Player card' })
-  lead = within(card).getByRole('heading', { level: 2 }).nextElementSibling!.nextElementSibling as HTMLElement
-  expect(termsOf(lead)).toEqual({
-    'Surplus value (2027)': '$0',
-    '2027 salary': "Doesn't play 2027: opt-out after 2026 taken",
-  })
+  lead = card.firstElementChild as HTMLElement
+  expect(lead.textContent).toContain('Surplus value$0')
+  expect(lead.textContent).toContain("Salary:Doesn't play 2027: opt-out after 2026 taken")
+  expect(lead.textContent).not.toContain('payroll room')
 })
 
-test("the player card shows the top-ranked hitter, with their Projected WAR (approx.), the runs behind it and their hitting, ranked among the regulars", async () => {
+test("the player card shows the top-ranked hitter, with their 2027 Projected WAR (approx.) in the lead and the runs behind it and their hitting in Profile", async () => {
   await openBoard(SAMPLE)
 
   const card = screen.getByRole('region', { name: 'Player card' })
   expect(within(card).getByRole('heading', { level: 2 }).textContent).toBe('CJ Abrams')
-  expect(card.textContent).toContain('SS · age 27 in 2027 · reliability 0.86')
-  expect(card.textContent).toContain('3.3 2027 Projected WAR (approx.)')
+  expect(card.textContent).toContain('SS · WSH · age 27 in 2027')
+  expect(card.textContent).toContain('Projected WAR (approx.):3.3 · 75th percentile among regulars')
+  expect(card.textContent).toContain('Reliability:0.86')
   // The pipeline's runs for Abrams: 32.2 in all, which at 9.82 runs per win is 3.3 wins. Each
   // is ranked against the two regulars, Abreu and Abrams himself. Durán had 91 PA in 2026.
-  // Abrams' K% is 127.7 ÷ 590.5, below Abreu's 22.8%, and his BB% 46.15 ÷ 590.5, below Abreu's
-  // 10.1%. His ISO, (28.28 + 2 × 4.26 + 3 × 22.82) ÷ 527, is .1997, above Abreu's .1989.
+  // Projected WAR (approx.) sits in the lead, not duplicated in the percentile table.
   const percentiles = within(card).getByRole('table', { name: 'Percentiles among regulars (250+ PA in 2026)' })
   expect(spokenRows(percentiles)).toEqual([
     'Value',
-    'Projected WAR (approx.), 3.3, 75th percentile',
     'Batting, 11.7, 75th percentile',
     'Baserunning, 3.9, 75th percentile',
     'Fielding, -9.5, 25th percentile',
@@ -1067,9 +1138,9 @@ function cardContract() {
   return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Contract' })
 }
 
-/** The surplus breakdown on the player card. */
-function cardBreakdown() {
-  return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Surplus breakdown' })
+/** The Value by season section on the player card. */
+function cardValueBySeason() {
+  return within(screen.getByRole('region', { name: 'Player card' })).getByRole('region', { name: 'Value by season' })
 }
 
 // How a citation of one of tests/contracts.ts's reports reads.
@@ -1146,93 +1217,88 @@ test("the player card shows a free agent, and says when a hitter has no contract
   await openBoard(abramsUnder(null))
 
   expect(cardContract().textContent).toBe("ContractNo contract on file: they aren't any club's target.")
-  // Nor does the card break down a value they don't have.
-  const card = screen.getByRole('region', { name: 'Player card' })
-  expect(within(card).queryByRole('region', { name: 'Surplus breakdown' })).toBeNull()
-  expect(within(card).queryByRole('region', { name: 'Break-even salary' })).toBeNull()
+  // With no contract, Value by season shows only Projected WAR (approx.) by season, with no money columns.
+  const valueSection = cardValueBySeason()
+  expect(within(valueSection).queryByRole('table', { name: 'Surplus value by season' })).toBeNull()
+  expect(within(valueSection).queryByRole('table', { name: 'Market value by season' })).toBeNull()
+  expect(within(valueSection).getByRole('table', { name: 'Projected WAR (approx.) by season' })).toBeTruthy()
 })
 
-// The breakdown's surplus column, which adds up to its Total row, whose label spans the rest.
+// The Value by season table's surplus column, which adds up to its Total row, whose label spans the rest.
 const SURPLUS = "Surplus in 2027's dollars"
-const totalRow = (surplusValue: string) => ({
-  Season: 'Total', 'Market value': 'Total', Salary: 'Total', [SURPLUS]: surplusValue,
-})
-// A heading over a group of the breakdown's seasons, which spans every column.
-const groupRow = (heading: string) => ({ Season: heading, 'Market value': heading, Salary: heading, [SURPLUS]: heading })
-// The headings over the breakdown's groups of seasons, as they head their groups of rows.
+// The headings over the table's groups of seasons, as they head their groups of rows.
 const groupHeadings = (table: HTMLElement) =>
   [...table.querySelectorAll('th[scope="rowgroup"]')].map((heading) => heading.textContent)
-// The fake club's competitive window is 2028–31.
-const BEFORE_WINDOW = groupRow('Before the competitive window')
-const IN_WINDOW = groupRow('In the competitive window, 2028–31')
 
-test('the player card breaks down estimated team control season by season: market value and the Projected WAR (approx.) behind it, each salary estimated by the rule it states, the surplus, and the total', async () => {
+test('Value by season merges Projected WAR (approx.) with estimated team control, shows second-line details, marks unvalued seasons as Not valued, and ends with Total', async () => {
   // Abrams under team control through 2030, his debut year, 2024, plus six: pre-arbitration in
-  // 2027, then arbitration years 1–3. He falls from 3.3 to nothing by 2030. At the default
-  // assumptions ($11.23M per Projected WAR (approx.), salary inflation and the discount rate both
-  // 5%, a $780,000 minimum salary), worked out by hand:
-  // - 2027: 3.3 × $11.23M = $37.059M, paid the minimum salary, $780,000: $36.279M.
-  // - 2028: 2.9 × $11.23M × 1.05 = $34.19535M, paid 40% of it, $13.67814M: $20.51721M, or
-  //   $19.5402M in 2027's dollars.
-  // - 2029: 2.0 × $11.23M × 1.05² = $24.76215M, paid 60% of it, $14.85729M: $9.90486M, or
-  //   $8.984M in 2027's dollars.
-  // - 2030: worth nothing, so 80% of it is below that season's minimum salary, $780,000 × 1.05³
-  //   = $902,947.50, which he's paid instead: −$902,947.50, or −$780,000 in 2027's dollars.
-  // In all, $36.279M + $19.5402M + $8.984M − $0.78M = $64.0232M.
+  // 2027, then arbitration years 1–3. He falls from 3.3 to nothing by 2030; 2031–32 are outside
+  // the valuation horizon. At the default assumptions ($11.23M/WAR, 5% inflation & discount, $780k min):
+  // - 2027: 3.3 × $11.23M = $37.059M, paid $780,000 min → $36.279M.
+  // - 2028: 2.9 × $11.23M × 1.05 = $34.19535M, paid 40% = $13.67814M → $20.51721M ($19.5402M in 2027$).
+  // - 2029: 2.0 × $11.23M × 1.05² = $24.76215M, paid 60% = $14.85729M → $9.90486M ($8.984M in 2027$).
+  // - 2030: 0.0 WAR → $0, floored at 2030 min $902,947.50 → −$902,947.50 (−$780,000 in 2027$).
+  // Total: $64.0232M → $64.02M.
   await openBoard(abramsUnder(estimatedTeamControl('TEX', 2024), [3.3, 2.9, 2.0, 0.0]))
-  const breakdown = cardBreakdown()
+  const valueSection = cardValueBySeason()
 
-  expect(within(breakdown).getByRole('heading', { level: 3 }).textContent).toBe('Surplus breakdown')
-  const horizon = within(breakdown).getByText(/^Valued /)
+  expect(within(valueSection).getByRole('heading', { level: 3 }).textContent).toBe('Value by season')
+  const horizon = within(valueSection).getByText(/^Valued /)
   expect(horizon.textContent).toBe('Valued 2027–30, through the end of team control Estimated')
   expect(within(horizon).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
-  // Each season's market value shows the Projected WAR (approx.) it's worth, and its surplus is
-  // in 2027's dollars, so the column adds up, then in its own season's dollars.
-  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' }))).toEqual([
-    BEFORE_WINDOW,
-    { Season: '2027', 'Market value': '$37.06M 3.3 Projected WAR (approx.)',
-      Salary: '$780,000 Estimated Pre-arbitration: the minimum salary', [SURPLUS]: '$36.28M' },
-    IN_WINDOW,
-    { Season: '2028', 'Market value': '$34.2M 2.9 Projected WAR (approx.)',
-      Salary: '$13.68M Estimated Arbitration year 1: 40% of market value', [SURPLUS]: "$19.54M $20.52M in 2028's dollars" },
-    { Season: '2029', 'Market value': '$24.76M 2.0 Projected WAR (approx.)',
-      Salary: '$14.86M Estimated Arbitration year 2: 60% of market value', [SURPLUS]: "$8.98M $9.9M in 2029's dollars" },
-    { Season: '2030', 'Market value': '$0 0.0 Projected WAR (approx.)',
-      Salary: '$902,948 Estimated Arbitration year 3: the minimum salary',
-      [SURPLUS]: "−$780,000 −$902,948 in 2030's dollars" },
-    totalRow('$64.02M'),
-  ])
+
+  const table = within(valueSection).getByRole('table', { name: 'Surplus value by season' })
+  const rows = rowsOf(table)
+  expect(rows.find((row) => row.Season === '2027')).toEqual({
+    Season: '2027', [WAR_BY_SEASON]: '3.3', 'Market value': '$37.06M', Salary: '$780,000', [SURPLUS]: '$36.28M',
+  })
+  expect(rows.find((row) => row.Season === '2028')).toEqual({
+    Season: '2028', [WAR_BY_SEASON]: '2.9', 'Market value': '$34.2M', Salary: '$13.68M', [SURPLUS]: '$19.54M',
+  })
+  expect(rows.find((row) => row.Season === '2029')).toEqual({
+    Season: '2029', [WAR_BY_SEASON]: '2.0', 'Market value': '$24.76M', Salary: '$14.86M', [SURPLUS]: '$8.98M',
+  })
+  expect(rows.find((row) => row.Season === '2030')).toEqual({
+    Season: '2030', [WAR_BY_SEASON]: '0.0', 'Market value': '$0', Salary: '$902,948', [SURPLUS]: '−$780,000',
+  })
+  expect(rows.find((row) => row.Season === 'Total')?.[SURPLUS]).toBe('$64.02M')
+
+  // Second lines carry the basis badge, rule, and nominal surplus for post-2027 seasons.
+  expect(table.textContent).toContain('Estimated Pre-arbitration: the minimum salary')
+  expect(table.textContent).toContain("Estimated Arbitration year 1: 40% of market value · $20.52M in 2028's dollars")
+  expect(table.textContent).toContain("Estimated Arbitration year 2: 60% of market value · $9.9M in 2029's dollars")
+  expect(table.textContent).toContain("Estimated Arbitration year 3: the minimum salary · −$902,948 in 2030's dollars")
+
+  // Seasons outside the valuation horizon (2031–32) show a dash and read "Not valued".
+  expect(shownRows(table)).toContain('2031, 0.0, —, —, —')
+  expect(spokenRows(table)).toContain('2031, 0.0, Not valued, Not valued, Not valued')
+  expect(shownRows(table)).toContain('2032, 0.0, —, —, —')
+  expect(spokenRows(table)).toContain('2032, 0.0, Not valued, Not valued, Not valued')
+
+  // Bar lengths scale proportionally to the hitter's best season (3.3 WAR → full 1.5rem; 0.0 → 0rem).
+  const bars = [...table.querySelectorAll<SVGElement>('tbody svg')].map((svg) => svg.style.width)
+  expect(bars[0]).toBe('1.5rem')
+  expect(parseFloat(bars[1]!)).toBeCloseTo((2.9 / 3.3) * 1.5, 3)
+  expect(bars[3]).toBe('0rem')
 })
 
-test("the surplus breakdown heads the seasons in the club's competitive window, and those before and after it, in words rather than color", async () => {
-  // Team control through 2032 fills the horizon's six seasons, which reach past the window.
+test("Value by season heads the seasons in the club's competitive window, and those before and after it, in words rather than color", async () => {
   await openBoard(abramsUnder(teamControl('SEA', 2032)))
-  const table = within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' })
+  const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
-  expect(rowsOf(table).map((row) => row.Season)).toEqual([
-    'Before the competitive window',
-    '2027',
-    'In the competitive window, 2028–31',
-    '2028',
-    '2029',
-    '2030',
-    '2031',
-    'After the competitive window',
-    '2032',
-    'Total',
-  ])
-  // Each heads its group of rows for assistive technology.
   expect(groupHeadings(table)).toEqual([
     'Before the competitive window',
     'In the competitive window, 2028–31',
     'After the competitive window',
   ])
+  expect(rowsOf(table).filter((row) => /^\d{4}$/.test(row.Season ?? '')).map((row) => row.Season)).toEqual([
+    '2027', '2028', '2029', '2030', '2031', '2032',
+  ])
 })
 
-test('the surplus breakdown heads a competitive window of one season with that season alone, rather than a span of it', async () => {
-  // Team control through 2032 puts 2027 before the one-season window, and 2029–32 after it.
+test('Value by season heads a competitive window of one season with that season alone, rather than a span of it', async () => {
   await openBoardFor(ONE_SEASON_WINDOW, abramsUnder(teamControl('SEA', 2032)))
-  const table = within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' })
+  const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
   expect(groupHeadings(table)).toEqual([
     'Before the competitive window',
@@ -1241,129 +1307,110 @@ test('the surplus breakdown heads a competitive window of one season with that s
   ])
 })
 
-test("the surplus breakdown of a guaranteed contract badges each sourced salary, links the contract's reports, and gives a declined club option's decision and why", async () => {
+test("Value by season of a guaranteed contract badges each sourced salary and puts a declined club option's buyout and decision on its second line", async () => {
   // Abrams at 1.0 Projected WAR (approx.) a season on $40M for 2027, with a $22M club option for
-  // 2028 and a $2M buyout. Worked out by hand at the default assumptions:
-  // - 2027: worth $11.23M, paid $40M: −$28.77M.
-  // - 2028: worth 1.0 × $11.23M × 1.05 = $11.7915M, below the $22M price less the $2M buyout,
-  //   so the club declines it. He doesn't play the season, so its market value isn't counted,
-  //   but the buyout is: −$2M, or −$1.905M in 2027's dollars.
-  // In all, −$30.675M.
+  // 2028 and a $2M buyout: 2027 surplus −$28.77M, 2028 buyout −$1.905M in 2027$ → −$30.67M.
   await openBoard(abramsUnder(guaranteed('NYY', [2027], 40_000_000), [1.0]))
-  // At 1.0, he's no longer the top-ranked hitter.
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
-  const breakdown = cardBreakdown()
+  const valueSection = cardValueBySeason()
 
-  expect(within(breakdown).getByText(/^Valued /).textContent).toBe('Valued 2027–28, through the end of the contract')
-  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' }))).toEqual([
-    BEFORE_WINDOW,
-    { Season: '2027', 'Market value': '$11.23M 1.0 Projected WAR (approx.)', Salary: '$40.0M Sourced',
-      [SURPLUS]: '−$28.77M' },
-    IN_WINDOW,
-    { Season: '2028', 'Market value': '$11.79M, not counted 1.0 Projected WAR (approx.)',
-      Salary: '$2.0M Sourced Buyout', [SURPLUS]: "−$1.9M −$2.0M in 2028's dollars" },
-    totalRow('−$30.67M'),
-  ])
-  expect(within(breakdown).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual([
+  expect(within(valueSection).getByText(/^Valued /).textContent).toBe('Valued 2027–28, through the end of the contract')
+  const table = within(valueSection).getByRole('table', { name: 'Surplus value by season' })
+  const rows = rowsOf(table)
+  expect(rows.find((row) => row.Season === '2027')).toEqual({
+    Season: '2027', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.23M', Salary: '$40.0M', [SURPLUS]: '−$28.77M',
+  })
+  expect(rows.find((row) => row.Season === '2028')).toEqual({
+    Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', Salary: '$2.0M', [SURPLUS]: '−$1.9M',
+  })
+  expect(rows.find((row) => row.Season === 'Total')?.[SURPLUS]).toBe('−$30.67M')
+  expect(within(table).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual([
     'neutral',
     'neutral',
   ])
-  const options = within(breakdown).getByRole('list', { name: 'Options' })
-  expect(within(options).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    '2028: Club option declined: market value is below the price minus the buyout. The $2.0M buyout counts.',
-  ])
-  expect(within(breakdown).getByText(/^Sourced figures are from /).textContent).toBe(
-    `Sourced figures are from ${cited('signs-extension')}.`,
+  expect(table.textContent).toContain(
+    "Sourced Buyout · Market value not counted · Club option declined: market value is below the price minus the buyout. The $2.0M buyout counts. · −$2.0M in 2028's dollars",
   )
-  expect(within(breakdown).getByRole('link', { name: 'Report: signs-extension' }).getAttribute('href')).toBe(
-    'https://news.example.com/signs-extension',
-  )
+  // Seasons after the declined option (2029–32) still show as projected, marked Not valued.
+  expect(spokenRows(table)).toContain('2029, 1.0, Not valued, Not valued, Not valued')
 })
 
-test('a contract longer than the valuation horizon says the breakdown stops at six seasons, and when the contract ends', async () => {
-  // Guaranteed through 2034, then a club option for 2035, which is past the horizon: it isn't
-  // valued, so no decision is made on it.
+test('a contract longer than the valuation horizon says Value by season stops at six seasons, and when the contract ends', async () => {
   await openBoard(abramsUnder(guaranteed('NYY', [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034])))
-  const breakdown = cardBreakdown()
+  const valueSection = cardValueBySeason()
 
-  expect(within(breakdown).getByText(/^Valued /).textContent).toBe(
+  expect(within(valueSection).getByText(/^Valued /).textContent).toBe(
     'Valued 2027–32, the most the valuation covers; the contract runs through 2035',
   )
-  expect(rowsOf(within(breakdown).getByRole('table', { name: 'Surplus value by season' })).at(-2)?.Season).toBe('2032')
-  expect(within(breakdown).queryByRole('list', { name: 'Options' })).toBeNull()
+  const table = within(valueSection).getByRole('table', { name: 'Surplus value by season' })
+  expect(rowsOf(table).filter((row) => /^\d{4}$/.test(row.Season ?? '')).at(-1)?.Season).toBe('2032')
 })
 
-test('the surplus breakdown names a valuation horizon of one season as that season alone, rather than a span of it', async () => {
-  // Guaranteed for 2027 only, with no options, so the contract ends with the horizon's first season.
+test('Value by season names a valuation horizon of one season as that season alone, rather than a span of it', async () => {
   await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027], dollars: 20_000_000 })))
 
-  expect(within(cardBreakdown()).getByText(/^Valued /).textContent).toBe('Valued 2027, through the end of the contract')
+  expect(within(cardValueBySeason()).getByText(/^Valued /).textContent).toBe('Valued 2027, through the end of the contract')
 })
 
-test("under the seasons it covers, the surplus breakdown says the hitter's team would want about their surplus value back in a trade, which a free agent's break-even salary doesn't", async () => {
+test("under the seasons it covers, Value by season says the hitter's team would want about their surplus value back in a trade, which a free agent doesn't", async () => {
   await openBoard(abramsUnder(teamControl('WSH', 2030)))
   const sentence =
     'Surplus value is what a hitter is worth over their salary to any team, their own included, so their team ' +
     'would want about as much back in a trade.'
 
-  expect(within(cardBreakdown()).getByText(/^Valued /).nextElementSibling?.textContent).toBe(sentence)
+  expect(within(cardValueBySeason()).getByText(/^Valued /).nextElementSibling?.textContent).toBe(sentence)
   cleanup()
 
   await openBoard(abramsUnder(freeAgent()))
   expect(within(screen.getByRole('region', { name: 'Player card' })).queryByText(sentence)).toBeNull()
 })
 
-test("the surplus breakdown gives every option rule decision, and why: club, player, mutual and vesting options, and opt-outs", async () => {
-  // Abrams at 1.0 Projected WAR (approx.) a season, so 2028 is worth 1.0 × $11.23M × 1.05 =
-  // $11.79M, on $10M for 2027, then each option on 2028.
+test("Value by season gives every option rule decision, and why, on that season's second line: club, player, mutual and vesting options, and opt-outs", async () => {
   const on2028 = (option: Omit<ContractOption, 'season'>) =>
     guaranteedWith('NYY', { seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, ...option }] })
   const cases: Array<[Contract, string]> = [
-    // $11.79M is above the $8M price less the $1M buyout.
     [on2028({ kind: 'club', price: 8_000_000, buyout: 1_000_000 }),
-      '2028: Club option exercised: market value is above the price minus the buyout.'],
+      'Club option exercised: market value is above the price minus the buyout.'],
     [on2028({ kind: 'club', price: 15_000_000, buyout: 0 }),
-      '2028: Club option declined: market value is below the price.'],
+      'Club option declined: market value is below the price.'],
     [on2028({ kind: 'player', price: 15_000_000, buyout: 0 }),
-      '2028: Player option exercised: the price is above market value.'],
+      'Player option exercised: the price is above market value.'],
     [on2028({ kind: 'player', price: 10_000_000, buyout: 0 }),
-      '2028: Player option declined: market value is above the price.'],
+      'Player option declined: market value is above the price.'],
     [on2028({ kind: 'mutual', price: 10_000_000, buyout: 500_000 }),
-      '2028: Mutual option declined: a mutual option is always declined, since both sides would have to want it. ' +
+      'Mutual option declined: a mutual option is always declined, since both sides would have to want it. ' +
         'The $500,000 buyout counts.'],
-    // $11.79M is below the $15M price less the $1M buyout.
     [on2028({ kind: 'vesting', price: 15_000_000, buyout: 1_000_000 }),
-      '2028: Vesting option, counted as a club option, declined: market value is below the price minus the buyout. ' +
+      'Vesting option, counted as a club option, declined: market value is below the price minus the buyout. ' +
         'The $1.0M buyout counts.'],
     [guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2027] }),
-      '2028: Opt-out after 2027 taken: market value is above the 2028 salary. Nothing is owed.'],
+      'Opt-out after 2027 taken: market value is above the 2028 salary. Nothing is owed.'],
     [guaranteedWith('NYY', { seasons: [2027, 2028], dollars: 20_000_000, optOutsAfter: [2027] }),
-      '2028: Opt-out after 2027 not taken: the 2028 salary is above market value.'],
+      'Opt-out after 2027 not taken: the 2028 salary is above market value.'],
   ]
 
   for (const [contract, decision] of cases) {
     await openBoard(abramsUnder(contract, [1.0]))
     fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
-    const options = within(cardBreakdown()).getByRole('list', { name: 'Options' })
+    const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
-    expect(within(options).getAllByRole('listitem').map((item) => item.textContent)).toEqual([decision])
+    expect(table.textContent).toContain(decision)
     cleanup()
   }
 })
 
-test("an exercised option's salary says it's the option's price, as a declined one's says it's the buyout", async () => {
-  // At 1.0 a season, 2028 is worth $11.79M, above the $8M price less the $1M buyout.
+test("an exercised option's second line says Option price, as a declined one's says Buyout", async () => {
   await openBoard(abramsUnder(guaranteedWith('NYY', {
     seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, kind: 'club', price: 8_000_000, buyout: 1_000_000 }],
   }), [1.0]))
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
-  const rows = rowsOf(within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' }))
+  const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
-  expect(rows.find((row) => row.Season === '2028')?.Salary).toBe('$8.0M Sourced Option price')
+  expect(rowsOf(table).find((row) => row.Season === '2028')?.Salary).toBe('$8.0M')
+  expect(table.textContent).toContain('Sourced Option price')
 })
 
-test('a season he leaves with nothing owed, by a declined option without a buyout or an opt-out, says so', async () => {
-  // As above: 2028 is worth $11.79M, more than the $5M salary he gives up, so he opts out.
+test('a season he leaves with nothing owed, by a declined option without a buyout or an opt-out, says so on its second line', async () => {
   const contracts = [
     guaranteedWith('NYY', {
       seasons: [2027], dollars: 10_000_000, options: [{ season: 2028, kind: 'club', price: 15_000_000, buyout: 0 }],
@@ -1374,47 +1421,41 @@ test('a season he leaves with nothing owed, by a declined option without a buyou
   for (const contract of contracts) {
     await openBoard(abramsUnder(contract, [1.0]))
     fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
-    const rows = rowsOf(within(cardBreakdown()).getByRole('table', { name: 'Surplus value by season' }))
+    const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
-    expect(rows.find((row) => row.Season === '2028')).toEqual({
-      Season: '2028', 'Market value': '$11.79M, not counted 1.0 Projected WAR (approx.)', Salary: 'Nothing owed',
-      [SURPLUS]: "$0 $0 in 2028's dollars",
+    expect(rowsOf(table).find((row) => row.Season === '2028')).toEqual({
+      Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', Salary: '$0', [SURPLUS]: '$0',
     })
+    expect(table.textContent).toContain("Nothing owed · Market value not counted")
     cleanup()
   }
 })
 
-test("a free agent's card shows each season's market value over the assumed contract length, then their break-even salary, plainly when it's below the minimum salary", async () => {
-  // Abrams a free agent at 3.3 Projected WAR (approx.) a season, valued over the default three
-  // years. Worked out by hand: 3.3 × $11.23M = $37.059M in 2027, × 1.05 = $38.912M in 2028 and
-  // × 1.05² = $40.858M in 2029. Discounted, each is $37.059M, so $111.177M in all, over the
-  // discount factors' sum, 1 + 1/1.05 + 1/1.05² = 2.85941: $38.88M a year.
+test("a free agent's Value by season table shows three columns with unvalued seasons past the contract length, without restating break-even salary", async () => {
   await openBoard(abramsUnder(freeAgent(), [3.3]))
-  const card = screen.getByRole('region', { name: 'Player card' })
-  const breakEven = within(card).getByRole('region', { name: 'Break-even salary' })
-  const group = (heading: string) => ({ Season: heading, 'Projected WAR (approx.)': heading, 'Market value': heading })
+  const valueSection = cardValueBySeason()
+  const table = within(valueSection).getByRole('table', { name: 'Market value by season' })
 
-  expect(within(card).queryByRole('region', { name: 'Surplus breakdown' })).toBeNull()
-  expect(within(breakEven).getByRole('heading', { level: 3 }).textContent).toBe('Break-even salary')
-  expect(rowsOf(within(breakEven).getByRole('table', { name: 'Market value by season' }))).toEqual([
-    group('Before the competitive window'),
-    { Season: '2027', 'Projected WAR (approx.)': '3.3', 'Market value': '$37.06M' },
-    group('In the competitive window, 2028–31'),
-    { Season: '2028', 'Projected WAR (approx.)': '3.3', 'Market value': '$38.91M' },
-    { Season: '2029', 'Projected WAR (approx.)': '3.3', 'Market value': '$40.86M' },
+  expect(groupHeadings(table)).toEqual([
+    'Before the competitive window',
+    'In the competitive window, 2028–31',
+    'After the competitive window',
   ])
-  expect(within(breakEven).getByText(/^Break-even salary over /).textContent).toBe(
-    'Break-even salary over 3 years: up to $38.88M a year.',
-  )
-  cleanup()
-
-  // Worth nothing, so no salary breaks even.
-  await openBoard(abramsUnder(freeAgent(), [0.0]))
-  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
-
-  expect(screen.getByText(/^Break-even salary over /).textContent).toBe(
-    'Break-even salary over 3 years: below the minimum salary.',
-  )
+  expect(shownRows(table)).toEqual([
+    `Season, ${WAR_BY_SEASON}, Market value`,
+    'Before the competitive window',
+    '2027, 3.3, $37.06M',
+    'In the competitive window, 2028–31',
+    '2028, 3.3, $38.91M',
+    '2029, 3.3, $40.86M',
+    '2030, 3.3, —',
+    '2031, 3.3, —',
+    'After the competitive window',
+    '2032, 3.3, —',
+  ])
+  expect(spokenRows(table)).toContain('2030, 3.3, Not valued')
+  // Break-even salary is in the lead and not repeated under the table.
+  expect(valueSection.textContent).not.toContain('Break-even salary over')
 })
 
 test("the player card lists the hitter's last five seasons, then their 2027 projection", async () => {
@@ -1454,21 +1495,27 @@ test('the player card lists only the seasons the hitter played', async () => {
   expect(seasons()).toEqual(['2022', '2024', '2025', '2027'])
 })
 
-test('every hitter with a contract in the committed snapshot is valued at the default assumptions', () => {
+test('every hitter with a contract in the committed snapshot is valued at the default assumptions, and market value minus salary equals surplus value', () => {
   // The valuation stops at a contract it can't value, rather than value it as zero, and that would
-  // take the board down, so CI finds it first.
+  // take the board down, so CI finds it first. Each surplus-value ledger's totals must subtract to
+  // its surplus value before rounding, for every committed club's defaults as well.
   const contracted = committedSnapshot.hitters.filter((hitter) => hitter.contract !== null)
-  const unvalued = contracted.flatMap((hitter) => {
+  const unvalued: string[] = []
+  const ledgerMismatches: string[] = []
+  for (const hitter of contracted) {
     try {
-      valuationOf(hitter, DEFAULT_VALUATION)
-      return []
+      const valued = valuationOf(hitter, DEFAULT_VALUATION)
+      if (valued?.measure === 'surplus value' && Math.abs(valued.marketValue - valued.salary - valued.surplusValue) > 1e-6) {
+        ledgerMismatches.push(`${hitter.name}: ${valued.marketValue} - ${valued.salary} != ${valued.surplusValue}`)
+      }
     } catch (error) {
-      return [`${hitter.name}: ${(error as Error).message}`]
+      unvalued.push(`${hitter.name}: ${(error as Error).message}`)
     }
-  })
+  }
 
   expect(contracted.length).toBeGreaterThan(0)
   expect(unvalued).toEqual([])
+  expect(ledgerMismatches).toEqual([])
 })
 
 test('the committed snapshot covers the seasons the player card shows, and no others', () => {
@@ -1479,20 +1526,20 @@ test('the committed snapshot covers the seasons the player card shows, and no ot
   )
 })
 
-test('the player card charts the trend in wOBA, which a screen reader reads as the list of values', async () => {
+test('the player card charts the trend in wOBA, with caption without reliability and a screen-reader list of values', async () => {
   const board = await openBoard(SAMPLE)
 
   const card = () => screen.getByRole('region', { name: 'Player card' })
-  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection at reliability 0.86' })
+  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection' })
   within(card()).getByRole('img', {
     name:
       'wOBA by season for CJ Abrams: 2022, .267; 2023, .306; 2024, .322; 2025, .323; 2026, .357; ' +
       'then the 2027 projection, .340, at reliability 0.86.',
   })
 
-  // A low reliability is badged, as it is elsewhere, and said.
+  // Reliability is in the 2027 block (badged Low when low); the chart caption stays concise.
   fireEvent.click(within(board).getByRole('button', { name: 'Rodolfo Durán' }))
-  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection at reliability 0.27 Low' })
+  within(card()).getByRole('figure', { name: 'wOBA by season, then the 2027 projection' })
   within(card()).getByRole('img', {
     name: 'wOBA by season for Rodolfo Durán: 2026, .236; then the 2027 projection, .293, at reliability 0.27, which is low.',
   })
@@ -1541,7 +1588,8 @@ test('the player card shows Projected WAR (approx.) for each season Marcel proje
   })
 
   const card = screen.getByRole('region', { name: 'Player card' })
-  expect(rowsOf(within(card).getByRole('table', { name: 'Projected WAR (approx.) by season' }))).toEqual([
+  const rows = rowsOf(within(card).getByRole('table', { name: 'Projected WAR (approx.) by season' }))
+  expect(rows.filter((row) => /^\d{4}$/.test(row.Season ?? ''))).toEqual([
     { Season: '2027', [WAR_BY_SEASON]: '3.3' },
     { Season: '2028', [WAR_BY_SEASON]: '3.1' },
     { Season: '2029', [WAR_BY_SEASON]: '2.8' },
@@ -1555,7 +1603,8 @@ test('choosing a hitter on the board shows them on the player card', async () =>
 
   const card = screen.getByRole('region', { name: 'Player card' })
   expect(within(card).getByRole('heading', { level: 2 }).textContent).toBe('Rodolfo Durán')
-  expect(card.textContent).toContain('C · age 29 in 2027 · reliability 0.27 Low')
+  expect(card.textContent).toContain('C · SD · age 29 in 2027')
+  expect(card.textContent).toContain('Reliability:0.27 Low')
   expect(currentHitters(board)).toEqual(['Rodolfo Durán'])
 })
 
@@ -1665,10 +1714,10 @@ test('from the hitter on the player card, two Tabs, past their pin, reach Compar
   expect(focusedName()).toBe('Compare the shortlist')
 })
 
-test('Tab moves from the board hitter to the second Compare the shortlist, then through the player card in reading order (Pin, then contract and breakdown citations)', async () => {
-  // Abrams on a guaranteed contract with a trade report: the lead and percentiles have no links,
-  // so Tab hits Pin first inside the card, then Contract's citations (team, status, trade talks),
-  // then Surplus breakdown's citation, then leaves the card for the full club-situation entries.
+test('Tab moves from the board hitter to the second Compare the shortlist, then through the player card in reading order (Pin, then contract citations)', async () => {
+  // Abrams on a guaranteed contract with a trade report: the lead, Profile and Value by season
+  // have no links, so Tab hits Pin first inside the card, then Contract's citations (team, status,
+  // trade talks), then leaves the card for the full club-situation entries.
   const base = abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000))
   const snapshot: Snapshot = {
     ...base,
@@ -1680,7 +1729,7 @@ test('Tab moves from the board hitter to the second Compare the shortlist, then 
   within(board).getByRole('button', { name: 'CJ Abrams' }).focus()
 
   const visited: Array<string | null | undefined> = []
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 8; i++) {
     tab()
     const active = document.activeElement
     visited.push(active?.getAttribute('aria-label') ?? active?.textContent?.trim())
@@ -1694,7 +1743,6 @@ test('Tab moves from the board hitter to the second Compare the shortlist, then 
     'Report: signs-extension',
     'Report: abreu-trade-talks',
     'Outfield market notes',
-    'Report: signs-extension',
     'Otters have room to add a bat',
   ])
   cleanup()

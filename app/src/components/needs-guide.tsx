@@ -228,8 +228,9 @@ function freeAgentDetail(
   return `${freeAgent.name}, ${value}${over}`
 }
 
-/** A target's contract fact without citations, badging estimated team control. */
-function ContractFactText({ fact }: { fact: ContractFact }) {
+/** A target's contract fact without citations, badging estimated team control. Shared between the
+ * needs guide and the player card's lead so both say it the same way. */
+export function ContractFactText({ fact }: { fact: ContractFact }) {
   if (fact.kind === 'guaranteed contract') {
     return fact.lastGuaranteedSeason === undefined
       ? 'Guaranteed contract'

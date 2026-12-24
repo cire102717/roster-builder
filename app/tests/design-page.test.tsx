@@ -169,7 +169,7 @@ test('the design page shows each component in use', async () => {
       'Showing 2 of 3 targets, filtered to: 3B, sorted by 2027 Projected WAR (approx.), highest first.',
     ),
   ).toBeTruthy()
-  expect(within(components).getByText('Low').getAttribute('data-variant')).toBe('caution')
+  expect(within(components).getAllByText('Low')[0]!.getAttribute('data-variant')).toBe('caution')
   expect(within(components).getAllByText('Sourced')[0]!.getAttribute('data-variant')).toBe('neutral')
   const badgeRows = within(components).getByRole('table', { name: 'In trade talks badge on board rows' })
   expect(rowsOf(badgeRows)).toEqual([
@@ -211,18 +211,23 @@ test('the design page shows each component in use', async () => {
     { Step: 'Step 9 (high)', Cell: '95' },
     { Step: 'Highlighted row', Cell: '5' },
   ])
-  // Player card lead specimens: guaranteed contract, team control, free agent and no contract,
-  // with no links inside any lead.
+  // Player card lead specimens: surplus value (estimated, sourced, rounding note), free agent
+  // (normal and below minimum), no contract on file, and doesn't play 2027 — with no links.
   const leadsHeading = within(components).getByRole('heading', { level: 3, name: 'Player card lead' })
   const leadsGrid = leadsHeading.nextElementSibling!.nextElementSibling as HTMLElement
   expect(within(leadsGrid).queryAllByRole('link')).toEqual([])
-  expect(leadsGrid.textContent).toContain('Surplus value (2027–28)')
-  expect(leadsGrid.textContent).toContain('$20.0M Sourced')
-  expect(leadsGrid.textContent).toContain('Surplus value (2027–29)')
-  expect(leadsGrid.textContent).toContain('$13.03M Estimated')
-  expect(leadsGrid.textContent).toContain('Break-even salary (3 years)')
-  expect(leadsGrid.textContent).toContain('$25.53M Break-even')
+  expect(leadsGrid.textContent).toContain('Team control through 2028')
+  expect(leadsGrid.textContent).toContain('Surplus value, 2027–28, in 2027 dollars')
+  expect(leadsGrid.textContent).toContain('Estimated: arbitration years 2 and 3 at 60% and 80% of market value.')
+  expect(leadsGrid.textContent).toContain('Guaranteed contract through 2028')
+  expect(leadsGrid.textContent).toContain('In trade talks')
+  expect(leadsGrid.textContent).toContain('The figures are rounded, so they may not add up exactly.')
+  expect(leadsGrid.textContent).toContain('Break-even salary over 3 years, 2027–29')
+  expect(leadsGrid.textContent).toContain('At break-even Break-even, Fits $42.5M payroll room')
+  expect(leadsGrid.textContent).toContain('Below the minimum salary')
+  expect(leadsGrid.textContent).toContain('$780,000 Break-even, Fits $42.5M payroll room')
   expect(leadsGrid.textContent).toContain('No contract on file')
+  expect(leadsGrid.textContent).toContain("Doesn't play 2027: club option declined")
   // Large percentile bars specimen table, reusing the board's bar at w-37 (148px).
   const largeBars = within(components).getByRole('table', { name: 'Large percentile bars, as the player card sets them' })
   expect(rowsOf(largeBars)).toEqual([
