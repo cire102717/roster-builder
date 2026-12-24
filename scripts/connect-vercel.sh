@@ -186,8 +186,9 @@ finish() {
 # usage: scripts/connect-vercel.sh <club abbreviation>, e.g. WSH
 #
 # Each club has its own Vercel project, listed in app/vercel-projects.json. The
-# wizard sets CLUB and ACCESS_PASSPHRASE on the club's project, turns on the
-# Vercel Firewall rate-limiting rule, and stores two GitHub Actions secrets:
+# wizard sets CLUB (Production and Preview) and ACCESS_PASSPHRASE (Preview only)
+# on the club's project, turns on the Vercel Firewall rate-limiting rule, and
+# stores two GitHub Actions secrets:
 # VERCEL_AUTOMATION_BYPASS_SECRET_<abbreviation> and ACCESS_PASSPHRASE_<abbreviation>,
 # which .github/workflows/smoke.yml reads. Nothing is written to disk.
 # ──────────────────────────────────────────────────────────────────────────
@@ -294,8 +295,8 @@ pause "Press Enter once CLUB is $CLUB for Production and Preview."
 stage "Keep previews private"
 step "In the project, open Settings, then Deployment Protection."
 step "Under Vercel Authentication, make sure it's enabled with Standard Protection."
-note "Standard Protection puts every preview behind a Vercel login, but not the"
-note "production domain, which only the access gate covers."
+note "Standard Protection puts every preview behind a Vercel login, leaving the"
+note "production domain open to everyone."
 pause "Press Enter once Vercel Authentication shows as enabled."
 
 prompt_and_store_secret() {
@@ -329,18 +330,20 @@ prompt_and_store_secret \
   "Nothing was pasted, so no secret was stored. Run the wizard again when you have it."
 pause "Press Enter to continue."
 
-stage "Set the access passphrase and firewall rate limit"
+stage "Set the preview access passphrase and firewall rate limit"
 say "The access gate (app/middleware.ts, ADR-0012) requires a passphrase or invite link"
-say "to open the site. It is a light barrier against casual visits, spam and indexing,"
-say "not confidentiality, because the repository is public."
+say "to open previews; production stays open to everyone. The gate is a light barrier"
+say "against casual visits, spam and indexing, not confidentiality, because the repository"
+say "is public."
 step "Generate a 128-bit random URL-safe passphrase in another terminal:"
 note "  openssl rand -base64 16 | tr '+/' '-_' | tr -d '='"
 note "Never commit a passphrase or invite link, or paste one into an issue, PR or log."
 step "In the project, open Settings, then Environment Variables."
-step "Add ACCESS_PASSPHRASE with that value for Production and Preview, mark it"
-step "Sensitive, and save. (If rotating it later, replace it here, update"
-step "$PASSPHRASE_SECRET_NAME, and redeploy to invalidate prior cookies and invite links.)"
-warn "It applies to the next deploy. A site that's already live stays open until you redeploy it."
+step "Add ACCESS_PASSPHRASE with that value for Preview only (leave Production unset),"
+step "mark it Sensitive, and save. (If rotating it later, replace it here, update"
+step "$PASSPHRASE_SECRET_NAME, and redeploy previews to invalidate prior cookies and invite links.)"
+warn "It applies to the next preview deploy. Leave ACCESS_PASSPHRASE unset for Production"
+warn "so the live site stays open."
 prompt_and_store_secret \
   "$PASSPHRASE_SECRET_NAME" \
   "Paste the same passphrase to store as GitHub secret $PASSPHRASE_SECRET_NAME (input is hidden):" \

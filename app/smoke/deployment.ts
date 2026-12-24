@@ -3,10 +3,10 @@
  * every request they make reaches the deployment the way Vercel expects automation to.
  * It also says what the deployment is: its pages, whether it's a preview, and its club.
  *
- * Previews are private, and every deployment sits behind the access gate. Requests to the
- * deployment carry Vercel's automation bypass secret and the club's access passphrase, and
- * only those requests: anything the page fetches from another origin, including where a
- * redirect leads, goes out without them.
+ * Previews are private and sit behind the access gate; production is open. Requests to the
+ * deployment carry Vercel's automation bypass secret and the club's access passphrase when
+ * set, and only those requests: anything the page fetches from another origin, including
+ * where a redirect leads, goes out without them.
  */
 
 import { fileURLToPath } from 'node:url'
@@ -55,7 +55,7 @@ export function bypassSecret(): string | undefined {
   return process.env.VERCEL_AUTOMATION_BYPASS_SECRET || undefined
 }
 
-/** The deployment's access gate passphrase (ADR-0012). Never log it or save it. */
+/** The club's preview access gate passphrase (ADR-0012). Never log it or save it. */
 export function accessPassphrase(): string | undefined {
   return process.env.ACCESS_PASSPHRASE || undefined
 }

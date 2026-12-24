@@ -15,7 +15,7 @@ The site built for one club, which shows nothing of any other club.
 _Avoid_: instance, tenant
 
 **Access gate**:
-The barrier in front of a deployment that requires a signed cookie, an invite link, a passphrase header, or entering the passphrase at the prompt before serving pages or assets. It is a light barrier against casual visits, spam, and search-engine indexing, not confidentiality, because the repository is public.
+The barrier in front of a preview deployment that requires a signed cookie, an invite link, a passphrase header, or entering the passphrase at the prompt before serving pages or assets. It is a light barrier against casual visits, spam, and search-engine indexing, not confidentiality, because the repository is public. Production deployments stay open.
 _Avoid_: login, auth wall, paywall
 
 **Club profile**:

@@ -90,8 +90,8 @@ jobs:
             echo "::error::The deployment URL isn't a vercel.app URL, so it won't get the deployment secrets."
             exit 1
           fi
-          # The privacy test runs only on previews, so an unrecognized environment
-          # must not silently skip it.
+          # The privacy and access-gate tests depend on whether the deployment is a
+          # preview or production, so an unrecognized environment must not silently skip them.
           shopt -s nocasematch
           if [[ ! "$DEPLOYMENT_ENVIRONMENT" =~ preview|production ]]; then
             echo "::error::Vercel reported an environment that is neither a preview nor production."
