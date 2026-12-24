@@ -1,0 +1,1285 @@
+{
+  "description": "Recorded offline eval responses for the 15 representative WSH targets (13 first-try pass, 1 retry pass, 1 Blocked Brief).",
+  "club": "WSH",
+  "model_id": "recorded-eval-v1",
+  "targets": [
+    {
+      "mlbam_id": 606466,
+      "name": "Ketel Marte",
+      "position": "2B",
+      "reason": "Guaranteed contract with a current-offseason trade report"
+    },
+    {
+      "mlbam_id": 696100,
+      "name": "Hunter Goodman",
+      "position": "C",
+      "reason": "Team control with a current-offseason trade report"
+    },
+    {
+      "mlbam_id": 669364,
+      "name": "Xavier Edwards",
+      "position": "2B",
+      "reason": "Estimated team control with a current-offseason trade report"
+    },
+    {
+      "mlbam_id": 664040,
+      "name": "Brandon Lowe",
+      "position": "2B",
+      "reason": "Free agent filling a positional need (break-even salary valuation)"
+    },
+    {
+      "mlbam_id": 663837,
+      "name": "Matt Vierling",
+      "position": "CF",
+      "reason": "Free agent carrying an upside flag at a non-need position"
+    },
+    {
+      "mlbam_id": 677951,
+      "name": "Bobby Witt",
+      "position": "SS",
+      "reason": "Guaranteed contract with a club option (option rule check)"
+    },
+    {
+      "mlbam_id": 663728,
+      "name": "Cal Raleigh",
+      "position": "C",
+      "reason": "Guaranteed contract with a player option (option rule check)"
+    },
+    {
+      "mlbam_id": 521692,
+      "name": "Salvador Perez",
+      "position": "DH",
+      "reason": "Guaranteed contract with negative Projected WAR (approx.) and xwOBA upside flag"
+    },
+    {
+      "mlbam_id": 660271,
+      "name": "Shohei Ohtani",
+      "position": "DH",
+      "reason": "High-salary guaranteed contract exceeding default payroll room (DH extreme)"
+    },
+    {
+      "mlbam_id": 669257,
+      "name": "Will Smith",
+      "position": "C",
+      "reason": "Catcher carrying the xwOBA ahead of wOBA upside flag"
+    },
+    {
+      "mlbam_id": 608369,
+      "name": "Corey Seager",
+      "position": "SS",
+      "reason": "Non-need regular carrying the xwOBA ahead of wOBA upside flag"
+    },
+    {
+      "mlbam_id": 691406,
+      "name": "Junior Caminero",
+      "position": "3B",
+      "reason": "Positional-need regular carrying the hard contact on the ground upside flag"
+    },
+    {
+      "mlbam_id": 665487,
+      "name": "Fernando Tatis",
+      "position": "RF",
+      "reason": "Non-need regular carrying the hard contact on the ground upside flag"
+    },
+    {
+      "mlbam_id": 676724,
+      "name": "Jared Young",
+      "position": "1B",
+      "reason": "Low-reliability projection (< 0.70) with team control"
+    },
+    {
+      "mlbam_id": 691788,
+      "name": "Joe Mack",
+      "position": "C",
+      "reason": "Low-reliability projection (< 0.70) with estimated team control"
+    }
+  ],
+  "responses": {
+    "606466": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Ketel Marte projects for 4.1 Projected WAR (approx.) in 2027 (+2.8 over best at 2B) with $94.31M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "606466:projected_war:2027",
+              "WSH:606466:war_upgrade",
+              "606466:surplus_value:valuation",
+              "WSH:606466:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .349 wOBA in 568 PA for 2027 at 0.86 reliability.",
+              "fact_ids": [
+                "606466:projected_woba:2027",
+                "606466:projected_pa:2027",
+                "606466:reliability:projection"
+              ]
+            },
+            {
+              "text": "Current-offseason reporting indicates a trade path while Ketel Marte carries $94.31M surplus value at default assumptions.",
+              "fact_ids": [
+                "606466:trade_report:offseason",
+                "606466:surplus_value:valuation"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $17.5M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "606466:salary:2027",
+                "WSH:606466:payroll_room",
+                "WSH:606466:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 34 in 2027 with +3.6 projected fielding runs and 0.86 reliability carries downside risk.",
+              "fact_ids": [
+                "606466:age:2027",
+                "606466:projected_fielding_runs:2027",
+                "606466:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 43.0% hard-hit rate with a 41.4% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "606466:hard_hit_pct:2026",
+                "606466:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 31.5% chase rate and 19.7% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "606466:chase_pct:2026",
+                "606466:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1400,
+        "output_tokens": 380
+      }
+    ],
+    "696100": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Hunter Goodman projects for 3.8 Projected WAR (approx.) in 2027 (+2.5 over best at C) with $100.37M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "696100:projected_war:2027",
+              "WSH:696100:war_upgrade",
+              "696100:surplus_value:valuation",
+              "WSH:696100:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .344 wOBA in 545 PA for 2027 at 0.83 reliability.",
+              "fact_ids": [
+                "696100:projected_woba:2027",
+                "696100:projected_pa:2027",
+                "696100:reliability:projection"
+              ]
+            },
+            {
+              "text": "Current-offseason reporting indicates a trade path while Hunter Goodman carries $100.37M surplus value at default assumptions.",
+              "fact_ids": [
+                "696100:trade_report:offseason",
+                "696100:surplus_value:valuation"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $5.12M 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "696100:salary:2027",
+                "WSH:696100:payroll_room",
+                "WSH:696100:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 28 in 2027 with \u22121.6 projected fielding runs and 0.83 reliability carries downside risk.",
+              "fact_ids": [
+                "696100:age:2027",
+                "696100:projected_fielding_runs:2027",
+                "696100:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 44.3% hard-hit rate with a 34.5% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "696100:hard_hit_pct:2026",
+                "696100:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 40.4% chase rate and 34.0% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "696100:chase_pct:2026",
+                "696100:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1410,
+        "output_tokens": 385
+      }
+    ],
+    "669364": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Xavier Edwards projects for 2.8 Projected WAR (approx.) in 2027 (+1.5 over best at 2B) with $73.76M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "669364:projected_war:2027",
+              "WSH:669364:war_upgrade",
+              "669364:surplus_value:valuation",
+              "WSH:669364:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .328 wOBA in 559 PA for 2027 at 0.84 reliability.",
+              "fact_ids": [
+                "669364:projected_woba:2027",
+                "669364:projected_pa:2027",
+                "669364:reliability:projection"
+              ]
+            },
+            {
+              "text": "Current-offseason reporting indicates a trade path while Xavier Edwards carries $73.76M surplus value at default assumptions.",
+              "fact_ids": [
+                "669364:trade_report:offseason",
+                "669364:surplus_value:valuation"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $3.77M 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "669364:salary:2027",
+                "WSH:669364:payroll_room",
+                "WSH:669364:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 28 in 2027 with \u22121.4 projected fielding runs and 0.84 reliability carries downside risk.",
+              "fact_ids": [
+                "669364:age:2027",
+                "669364:projected_fielding_runs:2027",
+                "669364:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 28.4% hard-hit rate with a 48.2% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "669364:hard_hit_pct:2026",
+                "669364:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 24.4% chase rate and 17.6% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "669364:chase_pct:2026",
+                "669364:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1420,
+        "output_tokens": 390
+      }
+    ],
+    "664040": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Brandon Lowe projects for 3.4 Projected WAR (approx.) in 2027 (+2.1 over best at 2B) with a $36.52M break-even salary for 2027\u201330.",
+            "fact_ids": [
+              "664040:projected_war:2027",
+              "WSH:664040:war_upgrade",
+              "664040:break_even_salary:valuation",
+              "WSH:664040:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .337 wOBA in 583 PA for 2027 at 0.85 reliability.",
+              "fact_ids": [
+                "664040:projected_woba:2027",
+                "664040:projected_pa:2027",
+                "664040:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .331 xwOBA compared against a .355 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "664040:savant_xwoba:2026",
+                "664040:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $36.52M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "664040:cost_2027:valuation",
+                "WSH:664040:payroll_room",
+                "WSH:664040:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 33 in 2027 with +1.9 projected fielding runs and 0.85 reliability carries downside risk.",
+              "fact_ids": [
+                "664040:age:2027",
+                "664040:projected_fielding_runs:2027",
+                "664040:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 45.8% hard-hit rate with a 36.1% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "664040:hard_hit_pct:2026",
+                "664040:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 33.6% chase rate and 35.4% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "664040:chase_pct:2026",
+                "664040:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1430,
+        "output_tokens": 395
+      }
+    ],
+    "663837": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Matt Vierling projects for 0.8 Projected WAR (approx.) in 2027 at CF with a $7.85M break-even salary for 2027\u201330.",
+            "fact_ids": [
+              "663837:projected_war:2027",
+              "663837:break_even_salary:valuation",
+              "WSH:663837:competitive_window",
+              "WSH:663837:fills_positional_need"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .296 wOBA in 356 PA for 2027 at 0.75 reliability.",
+              "fact_ids": [
+                "663837:projected_woba:2027",
+                "663837:projected_pa:2027",
+                "663837:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .304 xwOBA compared against a .258 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "663837:savant_xwoba:2026",
+                "663837:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $7.85M 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "663837:cost_2027:valuation",
+                "WSH:663837:payroll_room",
+                "WSH:663837:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 31 in 2027 with \u22120.3 projected fielding runs and 0.75 reliability carries downside risk.",
+              "fact_ids": [
+                "663837:age:2027",
+                "663837:projected_fielding_runs:2027",
+                "663837:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 37.2% hard-hit rate with a 37.2% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "663837:hard_hit_pct:2026",
+                "663837:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 32.4% chase rate and 18.2% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "663837:chase_pct:2026",
+                "663837:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1440,
+        "output_tokens": 400
+      }
+    ],
+    "677951": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Bobby Witt projects for 7.0 Projected WAR (approx.) in 2027 at SS with $237.55M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "677951:projected_war:2027",
+              "677951:surplus_value:valuation",
+              "WSH:677951:competitive_window",
+              "WSH:677951:fills_positional_need"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .367 wOBA in 585 PA for 2027 at 0.87 reliability.",
+              "fact_ids": [
+                "677951:projected_woba:2027",
+                "677951:projected_pa:2027",
+                "677951:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .378 xwOBA compared against a .345 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "677951:savant_xwoba:2026",
+                "677951:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $21.25M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "677951:salary:2027",
+                "WSH:677951:payroll_room",
+                "WSH:677951:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 27 in 2027 with +12.5 projected fielding runs and 0.87 reliability carries downside risk.",
+              "fact_ids": [
+                "677951:age:2027",
+                "677951:projected_fielding_runs:2027",
+                "677951:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 50.3% hard-hit rate with a 36.0% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "677951:hard_hit_pct:2026",
+                "677951:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 33.8% chase rate and 24.8% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "677951:chase_pct:2026",
+                "677951:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1450,
+        "output_tokens": 405
+      }
+    ],
+    "663728": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Cal Raleigh projects for 3.8 Projected WAR (approx.) in 2027 (+2.5 over best at C) with $92.78M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "663728:projected_war:2027",
+              "WSH:663728:war_upgrade",
+              "663728:surplus_value:valuation",
+              "WSH:663728:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .337 wOBA in 536 PA for 2027 at 0.86 reliability.",
+              "fact_ids": [
+                "663728:projected_woba:2027",
+                "663728:projected_pa:2027",
+                "663728:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .312 xwOBA compared against a .297 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "663728:savant_xwoba:2026",
+                "663728:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $17.17M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "663728:salary:2027",
+                "WSH:663728:payroll_room",
+                "WSH:663728:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 31 in 2027 with +2.0 projected fielding runs and 0.86 reliability carries downside risk.",
+              "fact_ids": [
+                "663728:age:2027",
+                "663728:projected_fielding_runs:2027",
+                "663728:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 40.0% hard-hit rate with a 26.5% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "663728:hard_hit_pct:2026",
+                "663728:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 35.9% chase rate and 31.7% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "663728:chase_pct:2026",
+                "663728:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1460,
+        "output_tokens": 410
+      }
+    ],
+    "521692": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Salvador Perez projects for -0.6 Projected WAR (approx.) in 2027 (\u22121.3 over best at DH) with \u2212$12.5M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "521692:projected_war:2027",
+              "WSH:521692:war_upgrade",
+              "521692:surplus_value:valuation",
+              "WSH:521692:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects 9.9 Projected WAR (approx.) in 2027 with invented numbers.",
+              "fact_ids": [
+                "521692:projected_woba:2027",
+                "521692:projected_pa:2027",
+                "521692:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .316 xwOBA compared against a .285 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "521692:savant_xwoba:2026",
+                "521692:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $12.5M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "521692:salary:2027",
+                "WSH:521692:payroll_room",
+                "WSH:521692:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 37 in 2027 with 0.0 projected fielding runs and 0.86 reliability carries downside risk.",
+              "fact_ids": [
+                "521692:age:2027",
+                "521692:projected_fielding_runs:2027",
+                "521692:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 42.7% hard-hit rate with a 38.5% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "521692:hard_hit_pct:2026",
+                "521692:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 44.6% chase rate and 25.0% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "521692:chase_pct:2026",
+                "521692:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1420,
+        "output_tokens": 390
+      },
+      {
+        "draft": {
+          "summary": {
+            "text": "Salvador Perez projects for -0.6 Projected WAR (approx.) in 2027 (\u22121.3 over best at DH) with \u2212$12.5M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "521692:projected_war:2027",
+              "WSH:521692:war_upgrade",
+              "521692:surplus_value:valuation",
+              "WSH:521692:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Still projects 8.8 Projected WAR (approx.) in 2027 without a matching fact.",
+              "fact_ids": [
+                "521692:projected_woba:2027",
+                "521692:projected_pa:2027",
+                "521692:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .316 xwOBA compared against a .285 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "521692:savant_xwoba:2026",
+                "521692:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $12.5M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "521692:salary:2027",
+                "WSH:521692:payroll_room",
+                "WSH:521692:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 37 in 2027 with 0.0 projected fielding runs and 0.86 reliability carries downside risk.",
+              "fact_ids": [
+                "521692:age:2027",
+                "521692:projected_fielding_runs:2027",
+                "521692:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 42.7% hard-hit rate with a 38.5% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "521692:hard_hit_pct:2026",
+                "521692:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 44.6% chase rate and 25.0% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "521692:chase_pct:2026",
+                "521692:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1610,
+        "output_tokens": 410
+      }
+    ],
+    "660271": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Shohei Ohtani projects for 4.5 Projected WAR (approx.) in 2027 (+3.8 over best at DH) with \u2212$4.15M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "660271:projected_war:2027",
+              "WSH:660271:war_upgrade",
+              "660271:surplus_value:valuation",
+              "WSH:660271:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .393 wOBA in 580 PA for 2027 at 0.87 reliability.",
+              "fact_ids": [
+                "660271:projected_woba:2027",
+                "660271:projected_pa:2027",
+                "660271:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .397 xwOBA compared against a .377 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "660271:savant_xwoba:2026",
+                "660271:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $46.08M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "660271:salary:2027",
+                "WSH:660271:payroll_room",
+                "WSH:660271:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 33 in 2027 with 0.0 projected fielding runs and 0.87 reliability carries downside risk.",
+              "fact_ids": [
+                "660271:age:2027",
+                "660271:projected_fielding_runs:2027",
+                "660271:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 52.1% hard-hit rate with a 42.8% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "660271:hard_hit_pct:2026",
+                "660271:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 30.0% chase rate and 31.7% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "660271:chase_pct:2026",
+                "660271:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1480,
+        "output_tokens": 420
+      }
+    ],
+    "669257": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Will Smith projects for 2.6 Projected WAR (approx.) in 2027 (+1.3 over best at C) with $80.97M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "669257:projected_war:2027",
+              "WSH:669257:war_upgrade",
+              "669257:surplus_value:valuation",
+              "WSH:669257:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .347 wOBA in 382 PA for 2027 at 0.80 reliability.",
+              "fact_ids": [
+                "669257:projected_woba:2027",
+                "669257:projected_pa:2027",
+                "669257:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .389 xwOBA compared against a .345 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "669257:savant_xwoba:2026",
+                "669257:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $12.2M 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "669257:salary:2027",
+                "WSH:669257:payroll_room",
+                "WSH:669257:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 32 in 2027 with \u22122.3 projected fielding runs and 0.80 reliability carries downside risk.",
+              "fact_ids": [
+                "669257:age:2027",
+                "669257:projected_fielding_runs:2027",
+                "669257:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 41.2% hard-hit rate with a 27.3% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "669257:hard_hit_pct:2026",
+                "669257:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 20.9% chase rate and 16.7% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "669257:chase_pct:2026",
+                "669257:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1490,
+        "output_tokens": 425
+      }
+    ],
+    "608369": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Corey Seager projects for 2.9 Projected WAR (approx.) in 2027 at SS with \u2212$10.74M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "608369:projected_war:2027",
+              "608369:surplus_value:valuation",
+              "WSH:608369:competitive_window",
+              "WSH:608369:fills_positional_need"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .341 wOBA in 462 PA for 2027 at 0.82 reliability.",
+              "fact_ids": [
+                "608369:projected_woba:2027",
+                "608369:projected_pa:2027",
+                "608369:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .350 xwOBA compared against a .320 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "608369:savant_xwoba:2026",
+                "608369:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $32.5M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "608369:salary:2027",
+                "WSH:608369:payroll_room",
+                "WSH:608369:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 33 in 2027 with +1.2 projected fielding runs and 0.82 reliability carries downside risk.",
+              "fact_ids": [
+                "608369:age:2027",
+                "608369:projected_fielding_runs:2027",
+                "608369:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 48.9% hard-hit rate with a 44.4% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "608369:hard_hit_pct:2026",
+                "608369:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 28.8% chase rate and 32.9% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "608369:chase_pct:2026",
+                "608369:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1500,
+        "output_tokens": 430
+      }
+    ],
+    "691406": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Junior Caminero projects for 4.5 Projected WAR (approx.) in 2027 (+3.5 over best at 3B) with $188.39M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "691406:projected_war:2027",
+              "WSH:691406:war_upgrade",
+              "691406:surplus_value:valuation",
+              "WSH:691406:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .367 wOBA in 616 PA for 2027 at 0.85 reliability.",
+              "fact_ids": [
+                "691406:projected_woba:2027",
+                "691406:projected_pa:2027",
+                "691406:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .364 xwOBA compared against a .375 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "691406:savant_xwoba:2026",
+                "691406:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $780,000 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "691406:salary:2027",
+                "WSH:691406:payroll_room",
+                "WSH:691406:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 24 in 2027 with \u22123.3 projected fielding runs and 0.85 reliability carries downside risk.",
+              "fact_ids": [
+                "691406:age:2027",
+                "691406:projected_fielding_runs:2027",
+                "691406:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 49.7% hard-hit rate with a 48.8% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "691406:hard_hit_pct:2026",
+                "691406:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 30.5% chase rate and 24.1% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "691406:chase_pct:2026",
+                "691406:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1510,
+        "output_tokens": 435
+      }
+    ],
+    "665487": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Fernando Tatis projects for 4.2 Projected WAR (approx.) in 2027 at RF with $138.97M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "665487:projected_war:2027",
+              "665487:surplus_value:valuation",
+              "WSH:665487:competitive_window",
+              "WSH:665487:fills_positional_need"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .356 wOBA in 621 PA for 2027 at 0.86 reliability.",
+              "fact_ids": [
+                "665487:projected_woba:2027",
+                "665487:projected_pa:2027",
+                "665487:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .379 xwOBA compared against a .358 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "665487:savant_xwoba:2026",
+                "665487:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $24.29M 2027 cost exceeds the club default payroll room of $12.36M.",
+              "fact_ids": [
+                "665487:salary:2027",
+                "WSH:665487:payroll_room",
+                "WSH:665487:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 28 in 2027 with +4.7 projected fielding runs and 0.86 reliability carries downside risk.",
+              "fact_ids": [
+                "665487:age:2027",
+                "665487:projected_fielding_runs:2027",
+                "665487:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 53.9% hard-hit rate with a 51.3% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "665487:hard_hit_pct:2026",
+                "665487:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 26.4% chase rate and 25.9% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "665487:chase_pct:2026",
+                "665487:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1520,
+        "output_tokens": 440
+      }
+    ],
+    "676724": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Jared Young projects for 0.8 Projected WAR (approx.) in 2027 (+0.2 over best at 1B) with $23.05M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "676724:projected_war:2027",
+              "WSH:676724:war_upgrade",
+              "676724:surplus_value:valuation",
+              "WSH:676724:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects 7.7 Projected WAR (approx.) in 2027 with an ungrounded figure.",
+              "fact_ids": [
+                "676724:projected_woba:2027",
+                "676724:projected_pa:2027",
+                "676724:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .321 xwOBA compared against a .332 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "676724:savant_xwoba:2026",
+                "676724:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $780,000 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "676724:salary:2027",
+                "WSH:676724:payroll_room",
+                "WSH:676724:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 32 in 2027 with +0.4 projected fielding runs and 0.61 reliability carries downside risk.",
+              "fact_ids": [
+                "676724:age:2027",
+                "676724:projected_fielding_runs:2027",
+                "676724:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 46.8% hard-hit rate with a 48.0% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "676724:hard_hit_pct:2026",
+                "676724:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 27.5% chase rate and 24.4% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "676724:chase_pct:2026",
+                "676724:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1380,
+        "output_tokens": 375
+      },
+      {
+        "draft": {
+          "summary": {
+            "text": "Jared Young projects for 0.8 Projected WAR (approx.) in 2027 (+0.2 over best at 1B) with $23.05M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "676724:projected_war:2027",
+              "WSH:676724:war_upgrade",
+              "676724:surplus_value:valuation",
+              "WSH:676724:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .321 wOBA in 376 PA for 2027 at 0.61 reliability.",
+              "fact_ids": [
+                "676724:projected_woba:2027",
+                "676724:projected_pa:2027",
+                "676724:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .321 xwOBA compared against a .332 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "676724:savant_xwoba:2026",
+                "676724:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $780,000 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "676724:salary:2027",
+                "WSH:676724:payroll_room",
+                "WSH:676724:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 32 in 2027 with +0.4 projected fielding runs and 0.61 reliability carries downside risk.",
+              "fact_ids": [
+                "676724:age:2027",
+                "676724:projected_fielding_runs:2027",
+                "676724:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 46.8% hard-hit rate with a 48.0% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "676724:hard_hit_pct:2026",
+                "676724:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 27.5% chase rate and 24.4% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "676724:chase_pct:2026",
+                "676724:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1590,
+        "output_tokens": 405
+      }
+    ],
+    "691788": [
+      {
+        "draft": {
+          "summary": {
+            "text": "Joe Mack projects for 2.5 Projected WAR (approx.) in 2027 (+1.2 over best at C) with $163.92M surplus value for 2027\u201330.",
+            "fact_ids": [
+              "691788:projected_war:2027",
+              "WSH:691788:war_upgrade",
+              "691788:surplus_value:valuation",
+              "WSH:691788:competitive_window"
+            ]
+          },
+          "case_for": [
+            {
+              "text": "Marcel projects a .313 wOBA in 365 PA for 2027 at 0.58 reliability.",
+              "fact_ids": [
+                "691788:projected_woba:2027",
+                "691788:projected_pa:2027",
+                "691788:reliability:projection"
+              ]
+            },
+            {
+              "text": "In 2026 his .292 xwOBA compared against a .299 Savant wOBA supports his offensive floor.",
+              "fact_ids": [
+                "691788:savant_xwoba:2026",
+                "691788:savant_woba:2026"
+              ]
+            }
+          ],
+          "case_against": [
+            {
+              "text": "His $780,000 2027 cost fits the $12.36M payroll room but consumes meaningful 2027 flexibility.",
+              "fact_ids": [
+                "691788:salary:2027",
+                "WSH:691788:payroll_room",
+                "WSH:691788:payroll_fit"
+              ]
+            },
+            {
+              "text": "Entering age 25 in 2027 with +6.7 projected fielding runs and 0.58 reliability carries downside risk.",
+              "fact_ids": [
+                "691788:age:2027",
+                "691788:projected_fielding_runs:2027",
+                "691788:reliability:projection"
+              ]
+            }
+          ],
+          "development_focus_areas": [
+            {
+              "area": "Optimize batted-ball launch profile",
+              "text": "Pairing a 38.3% hard-hit rate with a 50.2% ground-ball rate in 2026 points to bat-path work for extra-base damage.",
+              "fact_ids": [
+                "691788:hard_hit_pct:2026",
+                "691788:gb_pct:2026"
+              ]
+            },
+            {
+              "area": "Sharpen plate discipline and contact",
+              "text": "Trimming his 28.1% chase rate and 25.5% whiff rate from 2026 would stabilize on-base gains.",
+              "fact_ids": [
+                "691788:chase_pct:2026",
+                "691788:whiff_pct:2026"
+              ]
+            }
+          ]
+        },
+        "input_tokens": 1540,
+        "output_tokens": 450
+      }
+    ]
+  }
+}

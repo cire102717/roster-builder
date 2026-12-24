@@ -1,0 +1,479 @@
+{
+  "$defs": {
+    "BlockedBrief": {
+      "additionalProperties": false,
+      "description": "A Brief that failed the citation check after one retry (ADR-0007). Recorded with no\nprose, never shown to the reader, and counted on the methodology page.",
+      "properties": {
+        "status": {
+          "const": "blocked",
+          "default": "blocked",
+          "title": "Status",
+          "type": "string"
+        },
+        "mlbam_id": {
+          "description": "The target's MLBAM ID, matching the club's pool.",
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The target's name as the snapshot gives it.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "input_hash": {
+          "description": "SHA-256 of the canonical fact sheet and version inputs.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "attempts": {
+          "const": 2,
+          "default": 2,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "description": "Total model input tokens across both attempts.",
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "description": "Total model output tokens across both attempts.",
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "failure_reasons": {
+          "description": "Citation-check failure codes from the final attempt. No model prose is recorded.",
+          "items": {
+            "enum": [
+              "malformed_response",
+              "missing_section",
+              "missing_citations",
+              "unknown_fact_id",
+              "ungrounded_number",
+              "markup_detected",
+              "other_club_name",
+              "overlong_brief"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Failure Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "mlbam_id",
+        "name",
+        "input_hash",
+        "attempts",
+        "input_tokens",
+        "output_tokens",
+        "failure_reasons"
+      ],
+      "title": "BlockedBrief",
+      "type": "object"
+    },
+    "BriefRunStats": {
+      "additionalProperties": false,
+      "description": "Pass, retry, block and token counts for a club's Briefs file, published on the\nmethodology page.",
+      "properties": {
+        "passed_first_try": {
+          "description": "Briefs that passed on the first attempt.",
+          "minimum": 0,
+          "title": "Passed First Try",
+          "type": "integer"
+        },
+        "retried": {
+          "description": "Briefs that passed on the retry attempt.",
+          "minimum": 0,
+          "title": "Retried",
+          "type": "integer"
+        },
+        "published": {
+          "description": "Total published Briefs (passed_first_try + retried).",
+          "minimum": 0,
+          "title": "Published",
+          "type": "integer"
+        },
+        "blocked": {
+          "description": "Briefs blocked after failing the retry.",
+          "minimum": 0,
+          "title": "Blocked",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "description": "Total model input tokens across all Briefs.",
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "description": "Total model output tokens across all Briefs.",
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "passed_first_try",
+        "retried",
+        "published",
+        "blocked",
+        "input_tokens",
+        "output_tokens"
+      ],
+      "title": "BriefRunStats",
+      "type": "object"
+    },
+    "Claim": {
+      "additionalProperties": false,
+      "description": "A statement in a Brief, together with the facts it cites.",
+      "properties": {
+        "text": {
+          "description": "Plain-text statement.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "fact_ids": {
+          "description": "Fact IDs backing every number and claim in text.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Fact Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "fact_ids"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "DevelopmentFocusArea": {
+      "additionalProperties": false,
+      "description": "One of two or three specific, cited parts of a target's game that the club's player\ndevelopment staff could improve.",
+      "properties": {
+        "area": {
+          "description": "Short plain-text title for the development focus area.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Area",
+          "type": "string"
+        },
+        "text": {
+          "description": "Plain-text explanation grounded in snapshot facts.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "fact_ids": {
+          "description": "Fact IDs backing every number and claim in this development focus area.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Fact Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "area",
+        "text",
+        "fact_ids"
+      ],
+      "title": "DevelopmentFocusArea",
+      "type": "object"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "description": "A single value from the snapshot, default valuation or club profile, with a deterministic\nID, that a Brief may cite.",
+      "properties": {
+        "id": {
+          "description": "Deterministic fact ID cited by claims.",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "description": "Short plain-English description shown in citation popovers and the print index.",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Underlying typed value checked by the citation check.",
+          "title": "Value"
+        },
+        "unit": {
+          "description": "Unit of the value, which sets the citation check's rounding rule.",
+          "enum": [
+            "count",
+            "rate",
+            "war",
+            "runs",
+            "percent",
+            "mph",
+            "degrees",
+            "dollars",
+            "season",
+            "years",
+            "text",
+            "boolean"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "display": {
+          "description": "Formatted display value shown to the reader.",
+          "minLength": 1,
+          "title": "Display",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the fact comes from.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "URL of the cited public report when the fact rests on one.",
+          "title": "Source Url"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "value",
+        "unit",
+        "display",
+        "source",
+        "source_url"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "PublishedBrief": {
+      "additionalProperties": false,
+      "description": "A Brief for one target that passed the citation check.",
+      "properties": {
+        "status": {
+          "const": "published",
+          "default": "published",
+          "title": "Status",
+          "type": "string"
+        },
+        "mlbam_id": {
+          "description": "The target's MLBAM ID, matching the club's pool.",
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The target's name as the snapshot gives it.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "input_hash": {
+          "description": "SHA-256 of the canonical fact sheet and version inputs.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "attempts": {
+          "description": "Which attempt passed the citation check: 1 on the first try, 2 after one retry.",
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "description": "Total model input tokens across attempts.",
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "description": "Total model output tokens across attempts.",
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "summary": {
+          "$ref": "#/$defs/Claim"
+        },
+        "case_for": {
+          "description": "Two or three cited claims making the case to acquire the target.",
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "title": "Case For",
+          "type": "array"
+        },
+        "case_against": {
+          "description": "Two or three cited claims making the case against acquiring the target.",
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "title": "Case Against",
+          "type": "array"
+        },
+        "development_focus_areas": {
+          "description": "Two or three specific, cited development focus areas.",
+          "items": {
+            "$ref": "#/$defs/DevelopmentFocusArea"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "title": "Development Focus Areas",
+          "type": "array"
+        },
+        "facts": {
+          "description": "Facts cited by this Brief, sorted by fact ID.",
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "maxItems": 24,
+          "minItems": 1,
+          "title": "Facts",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "mlbam_id",
+        "name",
+        "input_hash",
+        "attempts",
+        "input_tokens",
+        "output_tokens",
+        "summary",
+        "case_for",
+        "case_against",
+        "development_focus_areas",
+        "facts"
+      ],
+      "title": "PublishedBrief",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A club's committed Acquisition & Development Briefs (`data/clubs/<ABBR>/briefs.json`,\nADR-0007, ADR-0010). Derived from snapshot facts that include MLB Advanced Media's data,\nso marked \u00a9 MLBAM.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "club": {
+      "description": "The club's abbreviation, matching its folder in data/clubs/.",
+      "minLength": 1,
+      "title": "Club",
+      "type": "string"
+    },
+    "generated_at": {
+      "description": "When this Briefs file was generated.",
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "snapshot_built_at": {
+      "description": "The `built_at` timestamp of the snapshot these Briefs cite.",
+      "format": "date-time",
+      "title": "Snapshot Built At",
+      "type": "string"
+    },
+    "prompt_version": {
+      "description": "Version identifier of the Brief prompt.",
+      "minLength": 1,
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Identifier of the model that wrote the Briefs.",
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "stats": {
+      "$ref": "#/$defs/BriefRunStats"
+    },
+    "briefs": {
+      "description": "One entry per generated target, sorted by MLBAM ID.",
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "blocked": "#/$defs/BlockedBrief",
+            "published": "#/$defs/PublishedBrief"
+          },
+          "propertyName": "status"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/PublishedBrief"
+          },
+          {
+            "$ref": "#/$defs/BlockedBrief"
+          }
+        ]
+      },
+      "title": "Briefs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "club",
+    "generated_at",
+    "snapshot_built_at",
+    "prompt_version",
+    "model_id",
+    "stats",
+    "briefs"
+  ],
+  "title": "Briefs",
+  "type": "object",
+  "x-copyright": "\u00a9 MLBAM"
+}
