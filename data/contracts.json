@@ -399,7 +399,7 @@
           "title": "MLB Lockout: Projected 2027 Philadelphia Phillies Roster & Lineups",
           "publisher": "97.3 ESPN",
           "url": "https://973espn.com/mlb-lockout-phillies-2027-roster-breakdown/",
-          "published": "2026-12-03"
+          "published": "2026-12-02"
         }
       ]
     },
@@ -1543,12 +1543,6 @@
       "kind": "free agent",
       "sources": [
         {
-          "title": "Tigers keep Zach McKinstry, nine others at non-tender deadline",
-          "publisher": "Yahoo Sports",
-          "url": "https://sports.yahoo.com/articles/tigers-keep-zach-mckinstry-nine-000656580.html",
-          "published": "2026-11-21"
-        },
-        {
           "title": "Recent Detroit Tigers Outfielder Still a Free Agent After Sudden Release",
           "publisher": "Heavy",
           "url": "https://heavy.com/sports/mlb/detroit-tigers/matt-vierling-free-agent-sudden-release/",
@@ -1882,6 +1876,12 @@
           "publisher": "Bleacher Report",
           "url": "https://bleacherreport.com/articles/25305820-will-red-sox-sign-jt-realmuto-latest-contract-rumors-amid-mlb-free-agency-2025",
           "published": "2025-11-25"
+        },
+        {
+          "title": "What did Orioles get in Adley Rutschman trade with Red Sox? Full details on blockbuster deal",
+          "publisher": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/articles/did-orioles-adley-rutschman-trade-191529139.html",
+          "published": "2026-08-03"
         }
       ]
     }
@@ -2807,7 +2807,22 @@
       ]
     },
     "contract": {
-      "kind": "estimated team control"
+      "kind": "team control",
+      "last_season": 2031,
+      "sources": [
+        {
+          "title": "Mets May Have Just Stumbled Into Something They Can't Ignore",
+          "publisher": "Sports Illustrated",
+          "url": "https://www.si.com/mlb/mets/onsi/mets-may-have-stumbled-into-something-can-t-ignore-01m14nveq307",
+          "published": "2026-08-28"
+        },
+        {
+          "title": "NY Mets curiously named a free agent match for a player they sort of already have",
+          "publisher": "Rising Apple",
+          "url": "https://risingapple.com/ny-mets-free-agent-match-player-already-have-jake-bauers-jared-young",
+          "published": "2026-10-29"
+        }
+      ]
     }
   },
   {
