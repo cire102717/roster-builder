@@ -224,6 +224,7 @@ def test_a_missing_savant_file_stops_the_build_and_is_named(tmp_path):
     ("batting-2026.csv", "b_sac_fly"),
     ("fielding-run-value-2024.csv", "total_runs"),
     ("baserunning-run-value-2025.csv", "runner_runs_tot"),
+    ("statcast-2024.csv", "xwoba"),
 ])
 def test_a_savant_file_missing_a_column_stops_the_build_and_is_named(tmp_path, file_name,
                                                                       column):

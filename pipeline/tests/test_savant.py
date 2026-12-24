@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from roster_pipeline import savant
 
-from source_files import SAVANT_SEASONS, SourceFiles, rewrite_csv
+from source_files import SAVANT_SEASONS, SourceFiles
 
 ALEX = 600001
 
@@ -44,7 +44,7 @@ def test_a_hitters_statcast_metrics_are_read_by_mlbam_id(tmp_path):
         savant_woba=0.312, savant_xwoba=0.351, expected_avg=0.262, expected_slg=0.471,
         exit_velocity=91.4, launch_angle=-2.5, sweet_spot_pct=33.1, barrel_pct=11.2,
         hard_hit_pct=48.7, gb_pct=51.3, fb_pct=22.4, pull_pct=39.9, k_pct=21.5,
-        bb_pct=9.8, whiff_pct=24.6, chase_pct=27.2, swing_speed=74.1, squared_up_pct=26.3,
+        bb_pct=9.8, whiff_pct=24.6, chase_pct=27.2, bat_speed=74.1, squared_up_pct=26.3,
     )}
 
 
@@ -54,7 +54,7 @@ def test_a_blank_metric_is_none_and_a_zero_stays_zero(tmp_path):
 
     line = load(root).statcast_lines(2026)[ALEX]
 
-    assert line.swing_speed is None
+    assert line.bat_speed is None
     assert line.barrel_pct == 0
 
 
@@ -63,15 +63,6 @@ def test_a_missing_statcast_file_stops_the_load_and_is_named(tmp_path):
     (root / "savant" / "statcast-2025.csv").unlink()
 
     with pytest.raises(ValueError, match=r"savant/statcast-2025\.csv is missing\."):
-        load(root)
-
-
-def test_a_statcast_file_missing_a_column_stops_the_load_and_is_named(tmp_path):
-    root = sources(tmp_path).write()
-    rewrite_csv(root / "savant" / "statcast-2024.csv",
-                lambda header, rows: ([c for c in header if c != "xwoba"], rows))
-
-    with pytest.raises(ValueError, match=r"savant/statcast-2024\.csv is missing columns: xwoba"):
         load(root)
 
 

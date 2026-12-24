@@ -180,7 +180,7 @@ finish() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: download the Baseball Savant leaderboard exports v1 needs (issue #8).
+# STAGES: download the Baseball Savant leaderboard exports the pipeline reads.
 #
 # MLB's terms forbid automated scripts, so this wizard downloads nothing
 # (ADR-0001). For each export it opens the leaderboard with its filters set,

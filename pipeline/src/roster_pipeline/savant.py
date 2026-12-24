@@ -72,7 +72,7 @@ _COLUMN_BY_METRIC = {
     "gb_pct": "groundballs_percent", "fb_pct": "flyballs_percent",
     "pull_pct": "pull_percent", "k_pct": "k_percent", "bb_pct": "bb_percent",
     "whiff_pct": "whiff_percent", "chase_pct": "oz_swing_percent",
-    "swing_speed": "avg_swing_speed", "squared_up_pct": "squared_up_swing",
+    "bat_speed": "avg_swing_speed", "squared_up_pct": "squared_up_swing",
 }
 
 Rows = list[dict[str, str]]
@@ -100,7 +100,7 @@ class StatcastLine:
     bb_pct: float | None
     whiff_pct: float | None
     chase_pct: float | None
-    swing_speed: float | None
+    bat_speed: float | None
     squared_up_pct: float | None
 
 
