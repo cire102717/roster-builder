@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import { PERCENTILE_SCALE } from '../src/design/tokens.ts'
 import type { Position } from '../src/positions.ts'
 import type { Hitter, ProjectedSeason, Snapshot } from '../src/snapshot/snapshot.gen.ts'
-import { hex, renderRoute, rowsOf, shownRows, spokenRows, tab, unqualifiedWar } from './routes.tsx'
+import { NOBODY_FLAGGED, hex, renderRoute, rowsOf, shownRows, spokenRows, tab, unqualifiedWar } from './routes.tsx'
 
 /** What the hitting percentiles read in a projected line. */
 type Hitting = Pick<ProjectedSeason, 'pa' | 'ab' | 'doubles' | 'triples' | 'hr' | 'bb' | 'so' | 'woba'>
@@ -28,6 +28,8 @@ function hitter(
     mlbam_id,
     contract: null,
     trade_report: null,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name,
     position,
@@ -93,7 +95,8 @@ function hittersIn(latestSeason: number): Hitter[] {
 /** A snapshot of `latestSeason` with the sample's five hitters. */
 function sample(latestSeason = 2026): Snapshot {
   return {
-    schema_version: 15,
+    schema_version: 16,
+    ...NOBODY_FLAGGED,
     built_at: '2026-12-11T12:00:00Z',
     season: latestSeason,
     league: [],

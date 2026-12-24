@@ -35,9 +35,10 @@ A refresh changes data, not code. If the snapshot's schema changed, the app's ge
 
 The PR's description compares the refreshed snapshot and manifest with the committed ones:
 
-- **Hitters:** how many, and every hitter added or removed, by name and MLBAM ID. A list of more than 10 is folded away.
+- **Hitters:** how many, and every hitter added or removed, by name and MLBAM ID. A list of more than 10 is folded away, here and below.
 - **Biggest projection changes:** the 10 hitters in both snapshots whose 2027 Projected WAR (approx.), the board's default sort, moved most, with their wOBA. A hitter whose Projected WAR (approx.) didn't move but whose wOBA did is listed after those whose Projected WAR (approx.) moved.
 - **Each club's positional needs and pool:** a section for each club, headed by its name. It has each of the club's positional needs, its best against the regulars' median, committed against refreshed, and how many targets it has, with every target added and removed by name and MLBAM ID. Then the contract rows to add, for its targets with none, and the rows to remove, for its committed targets who are no club's target now (including a hitter who left the snapshot, read from the committed snapshot), or a line saying there are none.
+- **Upside flags:** how many hitters carry one, and every flag gained or lost, by hitter.
 - **Unmatched players:** how many, against the committed manifest.
 - **Backtest:** how many hitters were scored and each method's error.
 - **Manifest highlights:** when the snapshot was built and from which pipeline commit, which source files changed, are new or are no longer read, the schema version, and the overlap check's players and differences for each season.
@@ -54,21 +55,22 @@ If the schema changed, regenerate the app's types from `app/` with `pnpm gen:typ
 
 ## The Savant files
 
-The wizard downloads three exports for each of 2024, 2025 and 2026:
+The wizard downloads four exports for each of 2024, 2025 and 2026:
 
 | File | Leaderboard | Filters |
 | --- | --- | --- |
 | `batting-<season>.csv` | Custom leaderboard | Batters, minimum 10 PA, with the columns the pipeline reads |
 | `fielding-run-value-<season>.csv` | Fielding Run Value | Regular season, fielders at all positions, the lowest minimums |
 | `baserunning-run-value-<season>.csv` | Baserunning Run Value | Regular season, runners, minimum 1 opportunity |
+| `statcast-<season>.csv` | Custom leaderboard | Batters, minimum 10 PA, with the 18 Statcast metrics the pipeline reads |
 
-The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.), and the 2026 baserunning file gives each hitter's team. Every season's fielding and baserunning files give its fielding and baserunning runs.
+The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.), and the 2026 baserunning file gives each hitter's team. Every season's fielding and baserunning files give its fielding and baserunning runs. The Statcast files give each hitter's [upside flags](#upside-flags) and latest Statcast metrics.
 
 The build stops if any file isn't the download the wizard asked for, and names every file that's wrong and the problem, so one more run of the wizard can fix them all:
 
 - **Missing:** the file isn't in `data/raw/savant/`.
 - **Columns:** the file's columns must be exactly the ones `src/roster_pipeline/savant.py` lists, which are Savant's own headers. A missing column, or one the wizard didn't ask for, means a different download.
-- **Season:** a batting file's `year` must be its season, and so must a baserunning file's `start_year` and `end_year`. Fielding files have no season column, so each one is judged by its players: no other season's batting file may list more of them. In the real files, about 95% of a season's fielders batted that season, against at most 80% for either other season.
+- **Season:** a batting or Statcast file's `year` must be its season, and so must a baserunning file's `start_year` and `end_year`. Fielding files have no season column, so each one is judged by its players: no other season's batting file may list more of them. In the real files, about 95% of a season's fielders batted that season, against at most 80% for either other season.
 
 ## Rules
 
@@ -85,7 +87,7 @@ The build stops if any file isn't the download the wizard asked for, and names e
 - **Position:** each hitter's primary position in 2026, by the rule in [Projected WAR (approx.)](#position).
 - **The club:** each club has a folder in `data/clubs/`, named by its abbreviation, holding its club profile, `club.json`. The profile is the only place the club is defined, and a profile whose abbreviation isn't its folder's name stops the build (`src/roster_pipeline/clubs.py`). Besides the club's name, abbreviation and colors, it holds payroll room's default, with the season it's for and how it's read from the reports it cites, at least one, and the competitive window, with its reason and the reports it rests on. `src/roster_pipeline/models.py` defines its shape, and the build writes its JSON Schema to `data/club.schema.json`, one for every club, which the app's type is generated from. A window that ends before it starts is rejected, and so is a payroll room or a window that cites no report. The pipeline reads the abbreviation, to tell the club's own hitters by their 2026 team and their contract rows' teams, and the name, to head the club's section of a refresh's diff summary; the app shows the rest. Some hitter in the snapshot must play for the club, or the build stops: a mistyped abbreviation would otherwise give the club a best of 0 at every position. Its tests use two fake clubs, `tests/fake_club.py`.
 - **Positional needs (ADR-0009):** a position is a need when the club's best 2027 Projected WAR (approx.) there, from any of its hitters, regulars or not, is below the median of the regulars there, the club's own included. A regular has at least 250 PA in 2026. Where the club has no hitter, its best is 0, replacement level. A position with no regulars isn't a need. The club's pool records each need with the club's best and the regulars' median.
-- **The pool (ADR-0009):** a target is a regular who isn't on the club, at a positional need, and projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best there in 2027. Projected WAR (approx.) is compared as the snapshot stores it, to one decimal. A hitter is on the club if Savant lists them under it in 2026, or if their contract row puts them on it as of the lockout, so a hitter the club has signed or traded for since isn't its target. The club's positional needs still rest on its 2026 hitters. `src/roster_pipeline/pool.py` holds both rules, and they run once for each club. A hitter can be one club's target and not another's.
+- **The pool (ADR-0009):** a target is a regular who isn't on the club, at a positional need, and projects at least the upgrade margin, 1.0 Projected WAR (approx.), above the club's best there in 2027. A regular who isn't on the club and carries an upside flag is a target too, whatever their position or margin. A hitter whose contract row says they signed overseas is no club's target. Projected WAR (approx.) is compared as the snapshot stores it, to one decimal. A hitter is on the club if Savant lists them under it in 2026, or if their contract row puts them on it as of the lockout, so a hitter the club has signed or traded for since isn't its target. The club's positional needs still rest on its 2026 hitters. `src/roster_pipeline/pool.py` holds both rules, and they run once for each club. A hitter can be one club's target and not another's.
 - **Each club's pool:** its positional needs and its targets' MLBAM IDs, in ascending order, in `data/clubs/<ABBR>/pool.json`. The snapshot holds nothing of any club, so it's the same for every club, but it records the upgrade margin, which every club uses. `src/roster_pipeline/models.py` defines the pool's shape, and the build writes its JSON Schema to `data/pool.schema.json`, one for every club, which the app's type is generated from.
 - **Team:** the team Savant's 2026 baserunning file lists each hitter under, by its abbreviation, such as `LAD`. Savant lists a hitter traded during a season under the last team they batted for. Lahman's 2025 stints bear that out for 73 of the 74 hitters it has on more than one team who are in Savant's 2025 baserunning file. The 74th, Vilade, had no PA for his last team, so Savant lists him under the one before. In 2026, hitters traded at the deadline are listed under their new team, such as Adley Rutschman under `BOS`. The file leaves out hitters who never had a chance to run, so 28 of 2026's 630 hitters, none with more than 52 PA, have no team (`null`). Every hitter with 250 PA has one. It's their team in 2026, not now: free agents have left theirs since.
 - **Order:** hitters are listed by MLBAM ID so data PRs show clean diffs.
@@ -95,14 +97,15 @@ The build stops if any file isn't the download the wizard asked for, and names e
 
 ## Contract rows
 
-`data/contracts.json` holds a contract row for each target, curated by hand (ADR-0002), listed by MLBAM ID. It's shared by every club, so a hitter who's a target for two clubs has one row (ADR-0010). `src/roster_pipeline/models.py` defines a row's shape, and the build writes its JSON Schema to `data/contracts.schema.json`, so an editor can check rows against it as they're written. The build reads them, and each target's contract goes into the snapshot with the hitter, as their row gives it, so every change to the rows needs a rebuild with `uv run build-snapshot`. CI fails when the committed snapshot's contracts aren't what the committed rows give.
+`data/contracts.json` holds a contract row for each target, and for any hitter kept out of the pools because they signed overseas, curated by hand (ADR-0002), listed by MLBAM ID. It's shared by every club, so a hitter who's a target for two clubs has one row (ADR-0010). `src/roster_pipeline/models.py` defines a row's shape, and the build writes its JSON Schema to `data/contracts.schema.json`, so an editor can check rows against it as they're written. The build reads them, and each target's contract goes into the snapshot with the hitter, as their row gives it, so every change to the rows needs a rebuild with `uv run build-snapshot`. CI fails when the committed snapshot's contracts aren't what the committed rows give.
 
 A row holds:
 
 - **`mlbam_id` and `name`:** the hitter, with their name exactly as the snapshot gives it, so a reviewer can tell whose row it is.
-- **`team`:** their team as of the lockout, by its abbreviation as Savant writes it, such as `PHI`, with the reports that say so. It's `null` for a free agent, and only for one.
-- **`contract`:** one of these four `kind`s:
+- **`team`:** their team as of the lockout, by its abbreviation as Savant writes it, such as `PHI`, with the reports that say so. It's `null` for a free agent or a hitter who signed overseas, and only for them.
+- **`contract`:** one of these five `kind`s:
   - **`free agent`:** no contract for 2027, with the reports that say so.
+  - **`signed overseas`:** a hitter who signed with a club outside MLB for 2027, even after the lockout began, with the reports that say so. Unlike the others, this row isn't for a target: it keeps the hitter out of every pool, and the snapshot carries no contract for them. Remove it if they become available again or leave the snapshot.
   - **`team control`:** its `last_season`, the last before they can become a free agent, with the reports that state it.
   - **`estimated team control`:** team control that no report states. It has no year and no sources. The build works its last season out as their debut year in the Chadwick register plus six, and stops if the register has no debut year for them. The snapshot records the debut year with it, and the board badges it as estimated, with that rule.
   - **`guaranteed contract`:**
@@ -124,7 +127,7 @@ The contract check, `src/roster_pipeline/contracts.py`, checks the rows against 
 - **A guaranteed contract whose seasons don't follow one another:** the guaranteed seasons, then the options, with no gap or repeat. There must be at least one guaranteed season, and the first must be 2027, the first projected season. By the lockout, every 2027 option has been decided, so it's either a guaranteed season or gone.
 - **An opt-out that isn't between two guaranteed seasons:** one before an option season would be a player's choice on someone else's option, and one before 2027 was decided before the lockout.
 - **Team control that ends before 2027.** The hitter would be a free agent.
-- **A row that doesn't match the snapshot or the pools:** a row for a hitter who isn't any club's target, for an MLBAM ID the snapshot doesn't have, or with a name that isn't the snapshot's, which usually means a mistyped ID. A second row for the same hitter fails too.
+- **A row that doesn't match the snapshot or the pools:** a row for a hitter who isn't any club's target, unless they signed overseas, for an MLBAM ID the snapshot doesn't have, or with a name that isn't the snapshot's, which usually means a mistyped ID. A second row for the same hitter fails too.
 - **A target with no row,** naming every club whose target they are.
 - **A source rows never cite:** Spotrac, Cot's (on Baseball Prospectus), FanGraphs or Baseball-Reference, or MLB Trade Rumors' arbitration projections, which are any page on its site whose path mentions both "arb" and "project", in any case. A news report that happens to match can be swapped for another, and review catches a report that quotes the projections.
 
@@ -132,7 +135,7 @@ A refresh's build doesn't check whether each row is for some club's target (or w
 
 ### Drafting and review
 
-Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need. CI fails while any target has no row, so the rows a new club or a refresh needs go into its branch, which merges into `main` once every row is in. Each PR's description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The maintainer checks every row before the PR merges.
+Claude drafts each row from individual news articles and club announcements, never from Spotrac, Cot's, FanGraphs or Baseball-Reference. MLB Trade Rumors may be cited for a contract's terms and a hitter's status, but never for its arbitration projections: arbitration salaries come from the board's own rule. The rows arrive one PR per positional need, with one more for flagged targets who aren't an upgrade at a need. CI fails while any target has no row, so the rows a new club or a refresh needs go into its branch, which merges into `main` once every row is in. Each PR's description lists each row with its link and the sentence from the report that supports it, and lists the rows whose team control is estimated separately. The maintainer checks every row before the PR merges.
 
 ## Trade reports
 
@@ -218,6 +221,30 @@ On the real files, 292 hitters are scored. Left out are 23 with no season in 202
 - **One season.** The backtest scores 2026 alone, and one season's luck moves every method's error.
 - **Short 2025 seasons count.** 2025 repeated counts every 2025 season however few its PA, and short seasons are where repeating one does worst. The sample has no minimum for 2025, because Marcel's whole answer to a short season is regression, and a minimum would hide it.
 - **2028–32 aren't backtested.** Marcel projects one season, so there's nothing to compare them against.
+
+## Upside flags
+
+An upside flag marks a regular, a hitter with at least 250 PA in the latest season, whose underlying Statcast metrics run ahead of their results (ADR-0004). `src/roster_pipeline/upside_flags.py` holds the two rules and their thresholds:
+
+- **xwOBA ahead of wOBA:** Savant's xwOBA is at least .030 above Savant's own wOBA.
+- **Hard contact on the ground:** at least 45% of batted balls are hard hit, and at least 48% are ground balls.
+
+The thresholds were set from the 2026 regulars' metrics alone, to flag about 15 to 30 of them. They flag 18 of 317. They were committed before the flag backtest was first run, and its result is no reason to change them. A flag that needs a metric Savant left blank isn't raised.
+
+In the snapshot, each hitter's `upside_flags` lists the facts that set each flag off, and `statcast` holds their metrics for the latest season, whether or not they're a regular. `upside_flag_thresholds` holds the thresholds. The clubs' pools don't use the flags yet (#194).
+
+### The flag backtest
+
+Every build also tests the flags on the season before. It flags regulars on their 2025 metrics, then compares their 2026 wOBA with the 2026 wOBA Marcel projected from 2023–25, as [the backtest](#the-backtest) does. Only hitters who were regulars in both seasons count, and each counts once, whatever their PA. The snapshot's `flag_backtest` holds the results, whatever they are, and nothing is gated on them.
+
+| Group | Hitters | Beat their projection | Mean difference in wOBA |
+| --- | --- | --- | --- |
+| Any flag | 37 | 56.8% | +.0069 |
+| xwOBA ahead of wOBA | 23 | 65.2% | +.0137 |
+| Hard contact on the ground | 15 | 46.7% | −.0033 |
+| No flag | 191 | 44.5% | −.0038 |
+
+A hitter with both flags is in both rows. The groups are small and cover one season, so the results are a first look, not proof.
 
 ## Linear weights and wOBA
 
@@ -367,10 +394,12 @@ uv run pytest
 ```
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season, 2022–26, also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test. The seasons the snapshot covers are checked on a hitter with lines for 2021–26 and one who missed 2023, and a 2022 line far worse than the seasons since is shown to change neither the projection nor the backtest.
+- `tests/test_savant.py` checks the Statcast loader on the same sample files: every metric by its column, a blank one, and a file that's missing or from another season.
+- `tests/test_upside_flags.py` checks each upside flag just under, at and just over its thresholds, at 249 and 250 PA, and with a blank metric, and how a group's results are worked out. `tests/test_build.py` works the flag backtest out by hand on the two-hitter league.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule, and a hitter's team: one listed under one team in 2025 and another in 2026, and one missing from 2026's baserunning file. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons. The framing factor is checked on leagues of catchers made up for each test, each season with a shortstop who didn't catch: the factor from their framing, and with no spread before ABS; a catcher's framing scaled before ABS and counted in full since; the factor scaling as the snapshot stores it; and a fielder who didn't catch, left as he was.
 - The license marks are checked on a shortstop who also caught a little, whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).
-- `tests/test_pool.py` checks the positional needs and the pool for a fake club, `tests/fake_club.py`, on hitters whose positions, teams, 2026 PA and 2027 Projected WAR (approx.) are picked by hand: a position where the club has no hitter, a club's best equal to the median, a hitter exactly at the upgrade margin, a tenth short of it and a tenth over it. A build of sample files for two fake clubs checks that the snapshot holds no needs or targets, and that each club's pool holds its own, with a hitter who's one club's target and not the other's. Building the pools alone from that build's snapshot and contract rows must give the same pools. A club no hitter plays for stops both, writing nothing. Everything in a pool must be marked © MLBAM in its schema. The other builds in the tests are for no club, since the snapshot is the same for every club.
+- `tests/test_pool.py` checks the positional needs and the pool for a fake club, `tests/fake_club.py`, on hitters whose positions, teams, 2026 PA and 2027 Projected WAR (approx.) are picked by hand: a position where the club has no hitter, a club's best equal to the median, a hitter exactly at the upgrade margin, a tenth short of it and a tenth over it, and flagged hitters at a need and away from one, on the club and off it, and either side of 250 PA. A build of sample files for two fake clubs checks that the snapshot holds no needs or targets, and that each club's pool holds its own, with a hitter who's one club's target and not the other's. Building the pools alone from that build's snapshot and contract rows must give the same pools. A club no hitter plays for stops both, writing nothing. Everything in a pool must be marked © MLBAM in its schema. The other builds in the tests are for no club, since the snapshot is the same for every club.
 - `tests/test_refresh.py` checks the diff summary on sample snapshots and pools, built from the same sample files. A test that needs a projection, a backtest error or a pool to change by a set amount writes it into the build. Each club's pool has its own section, headed by the club's name. It also drives the refresh with git and GitHub faked. They're system edges, like the source files and the clock, so the fake stands in for them and nothing else. A refresh for two clubs commits each club's pool with the shared files. A refresh whose pools and rows disagree opens a draft PR without running CI, and its summary lists each club's rows to add and remove. The build stopping, an unchanged snapshot and manifest, CI failing, and git or gh failing or Ctrl-C after the push each stop it before a PR is opened, and each deletes the branch and leaves the committed files, the pools among them, in place. The real `git` and `gh` calls, in `src/roster_pipeline/git_repo.py`, aren't run by the tests.
 - `tests/test_snapshot_contracts.py` builds sample files for two fake clubs with a contract row for every target. The snapshot carries each, a row whose team is a club takes the hitter out of that club's pool only, and estimated team control ends six seasons after the register's debut year. A malformed row, a row for no club's target, a target with no row, and an estimate with no debut year each stop the build, the first three with every problem the contract check lists. Building the pools alone reads the rows' teams the same way.
 - `tests/test_club.py` checks the club profiles as the pipeline reads them from club folders made for each case: every club is read, in order of abbreviation, a profile whose abbreviation isn't its folder's name is rejected, and a competitive window that ends before it starts is rejected. A payroll room that cites no report is rejected by the model and by the schema the app's types come from.
@@ -383,7 +412,7 @@ The Lahman Baseball Database is copyright SABR and licensed under [CC BY-SA 3.0]
 
 The Chadwick register is licensed under the [Open Data Commons Attribution License 1.0](https://opendatacommons.org/licenses/by/1-0/). The snapshot's MLBAM IDs come from it, so the board credits it.
 
-The 2026 lines, and every season's fielding and baserunning run values, come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them on its Data & Sources page, and the project is non-commercial.
+The 2026 lines, every season's fielding and baserunning run values, and the Statcast metrics come from [Baseball Savant](https://baseballsavant.mlb.com/) and are © MLB Advanced Media, L.P., so CC BY-SA doesn't cover them (ADR-0005). The board credits them on its Data & Sources page, and the project is non-commercial.
 
 The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, and its description says what the mark means. A mark on a field, a row or a model covers everything inside it. Anything derived even in part from Savant's files is marked, so these are:
 
@@ -392,7 +421,9 @@ The schema marks everything derived from them with `"x-copyright": "© MLBAM"`, 
 - each hitter's `team`, from Savant's 2026 baserunning file
 - each hitter's `projection`, from Savant's 2026 line and every season's run values, as well as Lahman's lines
 - `runs_per_nine_innings`, `runs_per_win`, `full_season_pa` and `pre_abs_framing_factor` in `war_inputs`
+- each hitter's `statcast` and `upside_flags`, from Savant's 2026 Statcast file
 - the `backtest`, scored against Savant's 2026 lines
+- the `flag_backtest`, from Savant's 2025 Statcast file and scored against its 2026 lines
 
 Names, MLBAM IDs and Lahman IDs come from Lahman and the register, and aren't marked. Nor are the constants in `war_inputs`.
 

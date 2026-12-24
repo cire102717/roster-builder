@@ -135,3 +135,19 @@ runner_runs_SB3
 simple_stolen_on_running_act_SB2
 simple_stolen_on_running_act_SB3
 N_runner_moved_SBX
+
+# Savant: statcast-<season>.csv, besides the columns it shares with batting-<season>.csv
+exit_velocity_avg
+launch_angle_avg
+sweet_spot_percent
+barrel_batted_rate
+hard_hit_percent
+groundballs_percent
+flyballs_percent
+pull_percent
+k_percent
+bb_percent
+whiff_percent
+oz_swing_percent
+avg_swing_speed
+squared_up_swing

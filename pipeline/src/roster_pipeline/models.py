@@ -125,6 +125,14 @@ class FreeAgent(StrictModel):
     sources: Citations
 
 
+class SignedOverseas(StrictModel):
+    """A hitter who signed with a club outside MLB for the first projected season, so no club can
+    acquire them. Their row keeps them out of every pool (ADR-0009)."""
+
+    kind: Literal["signed overseas"]
+    sources: Citations
+
+
 class TeamControl(StrictModel):
     """Team control through `last_season`, as a report states it."""
 
@@ -202,24 +210,33 @@ def _listed(seasons: Sequence[int]) -> str:
 
 
 class ContractRow(StrictModel):
-    """A target's contract, as a contract row records it."""
+    """A target's contract, as a contract row records it, or that a hitter signed overseas."""
 
     mlbam_id: int = Field(description="The hitter's MLBAM ID, as the snapshot gives it.")
     name: str = Field(description="The hitter's name as the snapshot gives it, so a reviewer "
                                   "can tell whose row it is.")
     team: TeamAsOfLockout | None = Field(description="Their team as of the lockout. Null for a "
-                                                     "free agent, and only for one.")
-    contract: Annotated[FreeAgent | TeamControl | EstimatedTeamControl | GuaranteedContract,
-                        Field(discriminator="kind")]
+                                                     "free agent or a hitter who signed overseas, "
+                                                     "and only for them.")
+    contract: Annotated[FreeAgent | SignedOverseas | TeamControl | EstimatedTeamControl
+                        | GuaranteedContract, Field(discriminator="kind")]
 
     @model_validator(mode="after")
-    def _only_a_free_agent_has_no_team(self) -> "ContractRow":
-        free_agent = isinstance(self.contract, FreeAgent)
-        if free_agent and self.team is not None:
-            raise ValueError("a free agent has no team as of the lockout, so their team is null")
-        if not free_agent and self.team is None:
-            raise ValueError("only a free agent has no team as of the lockout")
+    def _only_a_free_agent_or_a_hitter_signed_overseas_has_no_team(self) -> "ContractRow":
+        if isinstance(self.contract, FreeAgent | SignedOverseas):
+            if self.team is not None:
+                who = "a hitter who signed overseas" if self.signed_overseas else "a free agent"
+                raise ValueError(f"{who} has no team as of the lockout, so their team is null")
+        elif self.team is None:
+            raise ValueError("only a free agent or a hitter who signed overseas has no team as of "
+                             "the lockout")
         return self
+
+    @property
+    def signed_overseas(self) -> bool:
+        """Whether the row keeps its hitter out of every pool, rather than giving a target's
+        contract."""
+        return isinstance(self.contract, SignedOverseas)
 
     def citations(self) -> list[Citation]:
         """Every report the row cites, for its team and its contract."""
@@ -229,7 +246,8 @@ class ContractRow(StrictModel):
 
 
 class ContractRows(RootModel[list[ContractRow]]):
-    """The contract rows, one for each target, by MLBAM ID (ADR-0002)."""
+    """The contract rows, one for each target and each hitter who signed overseas, by MLBAM ID
+    (ADR-0002)."""
 
 
 class TeamControlEstimate(StrictModel):
@@ -432,6 +450,69 @@ class Projection(StrictModel):
     seasons: list[ProjectedSeason]
 
 
+class StatcastSeason(StrictModel):
+    """A hitter's Statcast metrics for one season, so © MLBAM. None is a metric Savant left
+    blank. Percentages run from 0 to 100, speeds are in mph and the launch angle is in
+    degrees."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    season: int
+    # wOBA and xwOBA as Savant works them out, by its own weights. A season's `woba` is by
+    # the snapshot's, so only these two compare with each other.
+    savant_woba: float | None
+    savant_xwoba: float | None
+    expected_avg: float | None
+    expected_slg: float | None
+    exit_velocity: float | None
+    launch_angle: float | None
+    sweet_spot_pct: float | None
+    barrel_pct: float | None
+    hard_hit_pct: float | None
+    gb_pct: float | None
+    fb_pct: float | None
+    pull_pct: float | None
+    k_pct: float | None
+    bb_pct: float | None
+    whiff_pct: float | None
+    chase_pct: float | None
+    bat_speed: float | None
+    squared_up_pct: float | None
+
+
+class FlagTrigger(StrictModel):
+    """A fact that set off an upside flag, with the threshold it reached."""
+
+    metric: Literal["xwoba_lead", "hard_hit_pct", "gb_pct"]
+    value: float
+    threshold: float
+
+
+UpsideFlagRule = Literal["xwoba_ahead_of_woba", "hard_contact_on_the_ground"]
+
+
+class UpsideFlag(StrictModel):
+    """A sign that a regular's underlying Statcast metrics run ahead of their results, from
+    one season, so © MLBAM."""
+
+    model_config = ConfigDict(json_schema_extra=MLBAM)
+
+    rule: UpsideFlagRule
+    triggers: list[FlagTrigger]
+
+
+class UpsideFlagThresholds(StrictModel):
+    """The least a regular needs for each upside flag. Hard contact on the ground needs both
+    of its rates."""
+
+    min_pa: int
+    # xwOBA minus wOBA, both as Savant works them out.
+    xwoba_lead: float
+    # Percentages, from 0 to 100.
+    hard_hit_pct: float
+    gb_pct: float
+
+
 class Hitter(StrictModel):
     mlbam_id: int
     # None for a hitter Lahman hasn't published a season for yet.
@@ -453,6 +534,10 @@ class Hitter(StrictModel):
     # Current-offseason public reporting that their team is open to trading them (ADR-0011).
     # None when no trade report is on file.
     trade_report: TradeReport | None = None
+    # Their Statcast metrics in the latest season. None for a hitter Savant's file lacks.
+    statcast: StatcastSeason | None
+    # The upside flags they carry, from the latest season. Only a regular can carry one.
+    upside_flags: list[UpsideFlag]
 
     def pa_in(self, season: int) -> int:
         """Their PA in `season`. A hitter with no line for it had none."""
@@ -548,6 +633,27 @@ class Backtest(StrictModel):
     three_season_average: float
 
 
+class FlagGroup(StrictModel):
+    """How a group of hitters did against Marcel's projections of their wOBA."""
+
+    hitters: int
+    # The share whose wOBA beat its projection, from 0 to 1, and the mean of wOBA minus its
+    # projection. None for a group with no hitters.
+    beat_projection: float | None
+    mean_difference: float | None
+
+
+class FlagBacktest(StrictModel):
+    """Whether the upside flags have worked: regulars flagged on the season before `season`,
+    against Marcel's projections of `season`. Every hitter was a regular in both seasons."""
+
+    season: int
+    any_flag: FlagGroup
+    xwoba_ahead_of_woba: FlagGroup
+    hard_contact_on_the_ground: FlagGroup
+    unflagged: FlagGroup
+
+
 class PositionalAdjustment(StrictModel):
     """The standard positional adjustment for a position: the runs a full season there is
     worth against the average position."""
@@ -597,7 +703,7 @@ class Snapshot(StrictModel):
 
     # Bump on every breaking change to the snapshot's shape. Being a literal, it
     # appears in the JSON Schema, so a snapshot of another version fails validation.
-    schema_version: Literal[15] = 15
+    schema_version: Literal[16] = 16
     built_at: AwareDatetime
     season: int
     # Every season anyone batted in, oldest first.
@@ -611,6 +717,8 @@ class Snapshot(StrictModel):
     # None when no hitter could be scored, which fails CI's backtest gate. Its actuals and
     # the league of the season before come from Savant's files.
     backtest: Backtest | None = Field(json_schema_extra=MLBAM)
+    upside_flag_thresholds: UpsideFlagThresholds
+    flag_backtest: FlagBacktest = Field(json_schema_extra=MLBAM)
 
 
 class Pool(StrictModel):
@@ -623,7 +731,8 @@ class Pool(StrictModel):
     # The club's positional needs, in the scorer's order. They rest on its 2026 roster.
     positional_needs: list[PositionalNeed] = Field(json_schema_extra=MLBAM)
     # The MLBAM IDs of the club's targets, in ascending order. A hitter is on the club, and so
-    # not its target, if their 2026 team is the club or their contract row's team is.
+    # not its target, if their 2026 team is the club or their contract row's team is. A hitter
+    # whose contract row says they signed overseas is no club's target.
     targets: list[int] = Field(json_schema_extra=MLBAM)
 
 

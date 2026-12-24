@@ -127,7 +127,7 @@ def _against_snapshot(row: ContractRow, hitter: Hitter | None, teams: set[str], 
             yield "no hitter in the snapshot has this MLBAM ID"
     elif hitter.name != row.name:
         yield f"the snapshot's hitter with this MLBAM ID is {hitter.name}"
-    elif not is_target and not rows_may_disagree:
+    elif not is_target and not row.signed_overseas and not rows_may_disagree:
         yield "they aren't any club's target"
     if (row.team is not None and (hitter is not None or not rows_may_disagree)
             and row.team.abbreviation not in teams):

@@ -18,6 +18,7 @@ from roster_pipeline.models import (
     PositionalNeed,
     ProjectedSeason,
     Snapshot,
+    UpsideFlagRule,
 )
 
 # A longer list of hitters added or removed is folded away, so the rest stays in view.
@@ -48,7 +49,8 @@ class BuiltSnapshot:
 def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     """The refresh PR's diff summary, in Markdown: hitters added and removed, the biggest
     projection changes, each club's positional needs and the targets added to and removed from
-    its pool, unmatched players, the backtest and the manifest's highlights."""
+    its pool, the upside flags gained and lost, unmatched players, the backtest and the manifest's
+    highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
     rows = _Rows(with_rows={hitter.mlbam_id
                             for snapshot in (committed.snapshot, refreshed.snapshot)
@@ -61,6 +63,7 @@ def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
         *(line for name, pool in refreshed.pools.items()
           for line in _pool(name, committed.pools[name], pool, before, after,
                             refreshed.snapshot.season, rows)),
+        *_upside_flags(before, after),
         *_unmatched(len(committed.manifest.unmatched), len(refreshed.manifest.unmatched)),
         *_backtest(committed.snapshot.backtest, refreshed.snapshot.backtest),
         *_manifest_highlights(committed.manifest, refreshed.manifest),
@@ -87,12 +90,17 @@ def _added_and_removed(before: dict[int, Hitter], after: dict[int, Hitter], noun
 
 
 def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
-    if not hitters:
+    return _list(label, [_hitter(hitter) for hitter in hitters], "hitter")
+
+
+def _list(label: str, items: list[str], noun: str) -> list[str]:
+    """The items as bullets, folded away when there are many. Each is a `noun`."""
+    if not items:
         return []
-    bullets = [f"- {_hitter(hitter)}" for hitter in hitters]
-    if len(hitters) <= LONGEST_UNFOLDED:
+    bullets = [f"- {item}" for item in items]
+    if len(items) <= LONGEST_UNFOLDED:
         return [f"{label}:", *bullets, ""]
-    return [f"<details><summary>{label}: {_counted(len(hitters), 'hitter')}</summary>", "",
+    return [f"<details><summary>{label}: {_counted(len(items), noun)}</summary>", "",
             *bullets, "", "</details>", ""]
 
 
@@ -206,6 +214,35 @@ def _projection_changes(before: dict[int, Hitter], after: dict[int, Hitter],
           f"| {_signed(change.war)} | {_woba(change.was.woba)} → {_woba(change.now.woba)} |"
           for change in moved[:MOST_CHANGES_LISTED]),
         "",
+    ]
+
+
+_RULE_NAMES: dict[UpsideFlagRule, str] = {
+    "xwoba_ahead_of_woba": "xwOBA ahead of wOBA",
+    "hard_contact_on_the_ground": "hard contact on the ground",
+}
+
+
+def _upside_flags(before: dict[int, Hitter], after: dict[int, Hitter]) -> list[str]:
+    """How many hitters carry an upside flag, and each flag gained and lost."""
+    def carried(hitters: dict[int, Hitter]) -> set[tuple[int, UpsideFlagRule]]:
+        return {(mlbam_id, flag.rule) for mlbam_id, hitter in hitters.items()
+                for flag in hitter.upside_flags}
+
+    def named(flags: set[tuple[int, UpsideFlagRule]], hitters: dict[int, Hitter]) -> list[str]:
+        return [f"{_hitter(hitters[mlbam_id])}: {_RULE_NAMES[rule]}"
+                for mlbam_id, rule in sorted(flags)]
+
+    was, now = carried(before), carried(after)
+    hitters_was, hitters_now = (len({mlbam_id for mlbam_id, _ in flags}) for flags in (was, now))
+    return [
+        "### Upside flags",
+        "",
+        f"{_counted(hitters_now, 'flagged hitter')}, {_moved(hitters_was, hitters_now)}: "
+        f"{len(now - was) or 'none'} gained and {len(was - now) or 'none'} lost.",
+        "",
+        *_list("Gained", named(now - was, after), "flag"),
+        *_list("Lost", named(was - now, before), "flag"),
     ]
 
 

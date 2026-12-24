@@ -12,7 +12,7 @@ import { estimatedTeamControl, freeAgent, guaranteed, guaranteedPaying, guarante
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { projectedThrough2032 } from './projections.ts'
-import { hex, labelOf, renderRoute, rowsOf, shownRows, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
+import { NOBODY_FLAGGED, hex, labelOf, renderRoute, rowsOf, shownRows, spokenRows, tab, termsOf, unqualifiedWar } from './routes.tsx'
 
 // Three hitters as the pipeline writes them, with real lines: 2022–25 from Lahman, 2026
 // from Savant, and Marcel's 2027 projection, each with its wOBA and Projected WAR
@@ -22,7 +22,8 @@ import { hex, labelOf, renderRoute, rowsOf, shownRows, spokenRows, tab, termsOf,
 // Durán debuted in 2026, so Lahman doesn't have him yet, and Abreu in 2023.
 // Each is listed under the team they last batted for in 2026.
 const SAMPLE: Snapshot = {
-  schema_version: 15,
+  schema_version: 16,
+  ...NOBODY_FLAGGED,
   built_at: '2026-12-09T17:30:05Z',
   season: 2026,
   league: [],
@@ -47,6 +48,8 @@ const SAMPLE: Snapshot = {
       mlbam_id: 660710,
       contract: null,
       trade_report: null,
+      statcast: null,
+      upside_flags: [],
       lahman_id: null,
       name: 'Rodolfo Durán',
       position: 'C',
@@ -72,6 +75,8 @@ const SAMPLE: Snapshot = {
       mlbam_id: 677800,
       contract: null,
       trade_report: null,
+      statcast: null,
+      upside_flags: [],
       lahman_id: 'abreuwi02',
       name: 'Wilyer Abreu',
       position: 'RF',
@@ -103,6 +108,8 @@ const SAMPLE: Snapshot = {
       mlbam_id: 682928,
       contract: null,
       trade_report: null,
+      statcast: null,
+      upside_flags: [],
       lahman_id: 'abramcj01',
       name: 'CJ Abrams',
       position: 'SS',
@@ -2225,7 +2232,7 @@ test('the board says when its data was built and which schema version it uses', 
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v15')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v16')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

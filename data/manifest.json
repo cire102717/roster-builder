@@ -1,7 +1,7 @@
 {
-  "built_at": "2026-12-23T21:40:15Z",
-  "pipeline_sha": "347c2502c775ebd7a6e3b1593d2aad3ca3f76b33",
-  "snapshot_schema_version": 15,
+  "built_at": "2026-12-24T19:26:07Z",
+  "pipeline_sha": "b24030b17f41037f79646c8e667a4ae862d1d6d8",
+  "snapshot_schema_version": 16,
   "source_sha256": {
     "chadwick/people-0.csv": "e8836c40889a5ed598c38768ea89a3bee48cce1ce60f9b65f6e5c3faae8fce96",
     "chadwick/people-1.csv": "0980bde52cc8250de13b4494306f3bfc03f8c31c9c9ec932a51ee85b7f54232d",
@@ -30,7 +30,10 @@
     "savant/batting-2026.csv": "194d2308a932245baa7cf4f33c3e7ee2149731f5202aa70d7b9c2b367ad8d3b0",
     "savant/fielding-run-value-2024.csv": "8bd50c198177cd9b6ec04d0bb955ad0e26259fcd97df1b41037208ee00df28a0",
     "savant/fielding-run-value-2025.csv": "f3c7581ad013abf5f52d69fe01ecaf7530a95babfa729c02aca8a09e5d5b81d0",
-    "savant/fielding-run-value-2026.csv": "14fee186a42ed786ec4a971ad1802202befae8fe3b567c8b210dbc6fc3f4e64a"
+    "savant/fielding-run-value-2026.csv": "14fee186a42ed786ec4a971ad1802202befae8fe3b567c8b210dbc6fc3f4e64a",
+    "savant/statcast-2024.csv": "57f4f6a51cbd85d246b540214d760963cdd0b90dfe32e9ab0397efe8726948e5",
+    "savant/statcast-2025.csv": "bc30a6405cc67b7993cb0828ef1942c8cc301be5626ab5d46fc12dbac83cf810",
+    "savant/statcast-2026.csv": "7755d02246097c84eb9088049797deb6f9da16e9fdea42c5fc0cd87ef26f7a83"
   },
   "unmatched": [],
   "overlap_check": {

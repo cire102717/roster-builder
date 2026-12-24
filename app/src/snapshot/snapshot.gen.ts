@@ -10,7 +10,7 @@
  * Media's data in Baseball Savant's files, and that license excludes them (ADR-0005).
  */
 export interface Snapshot {
-  schema_version: 15;
+  schema_version: 16;
   built_at: string;
   season: number;
   league: (LahmanLeagueContext | SavantLeagueContext)[];
@@ -18,6 +18,8 @@ export interface Snapshot {
   upgrade_margin: number;
   hitters: Hitter[];
   backtest: Backtest | null;
+  upside_flag_thresholds: UpsideFlagThresholds;
+  flag_backtest: FlagBacktest;
 }
 /**
  * A season's league context, from Lahman's lines.
@@ -87,6 +89,8 @@ export interface Hitter {
   projection: Projection;
   contract: Contract | null;
   trade_report: TradeReport | null;
+  statcast: StatcastSeason | null;
+  upside_flags: UpsideFlag[];
 }
 /**
  * A season of a hitter's from Lahman.
@@ -344,6 +348,48 @@ export interface TradeReport {
   sources: Citation[];
 }
 /**
+ * A hitter's Statcast metrics for one season, so © MLBAM. None is a metric Savant left
+ * blank. Percentages run from 0 to 100, speeds are in mph and the launch angle is in
+ * degrees.
+ */
+export interface StatcastSeason {
+  season: number;
+  savant_woba: number | null;
+  savant_xwoba: number | null;
+  expected_avg: number | null;
+  expected_slg: number | null;
+  exit_velocity: number | null;
+  launch_angle: number | null;
+  sweet_spot_pct: number | null;
+  barrel_pct: number | null;
+  hard_hit_pct: number | null;
+  gb_pct: number | null;
+  fb_pct: number | null;
+  pull_pct: number | null;
+  k_pct: number | null;
+  bb_pct: number | null;
+  whiff_pct: number | null;
+  chase_pct: number | null;
+  bat_speed: number | null;
+  squared_up_pct: number | null;
+}
+/**
+ * A sign that a regular's underlying Statcast metrics run ahead of their results, from
+ * one season, so © MLBAM.
+ */
+export interface UpsideFlag {
+  rule: "xwoba_ahead_of_woba" | "hard_contact_on_the_ground";
+  triggers: FlagTrigger[];
+}
+/**
+ * A fact that set off an upside flag, with the threshold it reached.
+ */
+export interface FlagTrigger {
+  metric: "xwoba_lead" | "hard_hit_pct" | "gb_pct";
+  value: number;
+  threshold: number;
+}
+/**
  * Marcel's backtest: `season` projected from the three seasons before it and scored
  * against what happened, for the hitters with at least `min_pa` PA in it. Each error is
  * the RMSE of projected wOBA against actual wOBA, weighted by PA in `season`, to four
@@ -366,4 +412,33 @@ export interface Backtest {
 export interface BacktestLeftOut {
   no_seasons_before: number;
   no_last_season: number;
+}
+/**
+ * The least a regular needs for each upside flag. Hard contact on the ground needs both
+ * of its rates.
+ */
+export interface UpsideFlagThresholds {
+  min_pa: number;
+  xwoba_lead: number;
+  hard_hit_pct: number;
+  gb_pct: number;
+}
+/**
+ * Whether the upside flags have worked: regulars flagged on the season before `season`,
+ * against Marcel's projections of `season`. Every hitter was a regular in both seasons.
+ */
+export interface FlagBacktest {
+  season: number;
+  any_flag: FlagGroup;
+  xwoba_ahead_of_woba: FlagGroup;
+  hard_contact_on_the_ground: FlagGroup;
+  unflagged: FlagGroup;
+}
+/**
+ * How a group of hitters did against Marcel's projections of their wOBA.
+ */
+export interface FlagGroup {
+  hitters: number;
+  beat_projection: number | null;
+  mean_difference: number | null;
 }

@@ -4,7 +4,7 @@ checks that each file is the one the wizard asked for."""
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from roster_pipeline.models import Position, SeasonLine
+from roster_pipeline.models import Position, SeasonLine, StatcastSeason
 
 # Each export's columns, exactly as Savant writes them. A file with any other columns
 # isn't the download the wizard asked for.
@@ -29,6 +29,13 @@ COLUMNS = {
         "simple_stolen_on_running_act_SB2", "simple_stolen_on_running_act_SB3",
         "N_runner_moved_SBX",
     }),
+    "statcast": frozenset({
+        "last_name, first_name", "player_id", "year", "woba", "xwoba", "xba", "xslg",
+        "exit_velocity_avg", "launch_angle_avg", "sweet_spot_percent",
+        "barrel_batted_rate", "hard_hit_percent", "groundballs_percent",
+        "flyballs_percent", "pull_percent", "k_percent", "bb_percent", "whiff_percent",
+        "oz_swing_percent", "avg_swing_speed", "squared_up_swing",
+    }),
 }
 
 # The columns that give each row's season. A baserunning row covers a range of
@@ -36,6 +43,7 @@ COLUMNS = {
 _SEASON_COLUMNS = {
     "batting": ("year",),
     "baserunning-run-value": ("start_year", "end_year"),
+    "statcast": ("year",),
 }
 
 # The batting column for each season line field. PA is worked out instead.
@@ -54,6 +62,19 @@ _OUTS_COLUMN_BY_POSITION: dict[Position, str] = {
     "LF": "outs_7", "CF": "outs_8", "RF": "outs_9",
 }
 
+# The Statcast column for each metric. The metrics have names of their own because raw
+# column names may not ship (ADR-0005).
+_COLUMN_BY_METRIC = {
+    "savant_woba": "woba", "savant_xwoba": "xwoba", "expected_avg": "xba",
+    "expected_slg": "xslg", "exit_velocity": "exit_velocity_avg",
+    "launch_angle": "launch_angle_avg", "sweet_spot_pct": "sweet_spot_percent",
+    "barrel_pct": "barrel_batted_rate", "hard_hit_pct": "hard_hit_percent",
+    "gb_pct": "groundballs_percent", "fb_pct": "flyballs_percent",
+    "pull_pct": "pull_percent", "k_pct": "k_percent", "bb_pct": "bb_percent",
+    "whiff_pct": "whiff_percent", "chase_pct": "oz_swing_percent",
+    "bat_speed": "avg_swing_speed", "squared_up_pct": "squared_up_swing",
+}
+
 Rows = list[dict[str, str]]
 
 
@@ -64,6 +85,7 @@ class SavantExports:
     batting: dict[int, Rows]
     fielding_run_value: dict[int, Rows]
     baserunning_run_value: dict[int, Rows]
+    statcast: dict[int, Rows]
 
     def batting_lines(self, season: int) -> dict[int, SeasonLine]:
         """The season's batting lines, by MLBAM ID.
@@ -112,6 +134,17 @@ class SavantExports:
         during the season under the last team they batted for."""
         return {int(row["player_id"]): row["team_name"]
                 for row in self.baserunning_run_value[season]}
+
+    def statcast_lines(self, season: int) -> dict[int, StatcastSeason]:
+        """The season's Statcast metrics, by MLBAM ID. A metric Savant left blank is None,
+        which isn't zero."""
+        return {
+            int(row["player_id"]): StatcastSeason(season=season, **{
+                metric: float(row[column]) if row[column] else None
+                for metric, column in _COLUMN_BY_METRIC.items()
+            })
+            for row in self.statcast[season]
+        }
 
     def player_names(self, season: int) -> dict[int, str]:
         """The name of everyone in the season's batting file, by MLBAM ID."""
@@ -163,6 +196,7 @@ def load(read_table: Callable[[str], tuple[list[str], Rows]],
         batting=rows["batting"],
         fielding_run_value=rows["fielding-run-value"],
         baserunning_run_value=rows["baserunning-run-value"],
+        statcast=rows["statcast"],
     )
 
 

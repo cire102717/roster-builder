@@ -21,7 +21,8 @@ def hitter(mlbam_id: int, name: str, *, team: str | None = "BOS") -> Hitter:
                  "batting_runs": 0.0, "baserunning_runs": 0.0, "fielding_runs": 0.0,
                  "positional_runs": 0.0, "replacement_runs": 19.0, "war": 2.0}
     return Hitter.model_validate({
-        "mlbam_id": mlbam_id, "lahman_id": None, "name": name, "position": "DH", "team": team,
+        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None, "upside_flags": [],
+        "name": name, "position": "DH", "team": team,
         "seasons": [{"season": SEASON, "source": "savant", "g": 140, "pa": 600, "woba": 0.32,
                      **counts}],
         "projection": {
@@ -98,6 +99,30 @@ def test_a_row_for_any_clubs_target_passes_and_a_row_for_no_clubs_target_is_a_pr
     assert check(free_agent(1, "Sam Slugger"), free_agent(2, "Pat Slapper"),
                  free_agent(3, "Lee Leadoff"), hitters=hitters, pools={"RIV": pool(1), "BAY": pool(2)}) == [
         "Row 3, Lee Leadoff (3): they aren't any club's target.",
+    ]
+
+
+def signed_overseas(mlbam_id: int, name: str) -> dict:
+    """A well-formed row for a hitter who signed overseas."""
+    return {"mlbam_id": mlbam_id, "name": name, "team": None,
+            "contract": {"kind": "signed overseas", "sources": [report(f"{mlbam_id}-overseas")]}}
+
+
+def test_a_row_for_a_hitter_who_signed_overseas_passes_though_they_are_no_clubs_target():
+    # The row is what keeps them out of every pool, so it stays without a target.
+    hitters = [hitter(1, "Sam Slugger"), hitter(2, "Pat Slapper")]
+
+    assert check(free_agent(1, "Sam Slugger"), signed_overseas(2, "Pat Slapper"),
+                 hitters=hitters, pools={"RIV": pool(1)}) == []
+
+
+def test_a_hitter_who_signed_overseas_has_no_team():
+    row = signed_overseas(1, "Sam Slugger") | {
+        "team": {"abbreviation": "BOS", "sources": [report("slugger-team")]}}
+
+    assert check(row, hitters=[hitter(1, "Sam Slugger")], pools={"RIV": pool()}) == [
+        "Row 1, Sam Slugger (1): a hitter who signed overseas has no team as of the lockout, so "
+        "their team is null.",
     ]
 
 
@@ -234,7 +259,8 @@ def test_a_free_agent_with_a_team_or_anyone_else_without_one_is_a_problem():
     assert check(signed, teamless, hitters=hitters) == [
         "Row 1, Sam Slugger (1): a free agent has no team as of the lockout, so their team is "
         "null.",
-        "Row 2, Pat Slapper (2): only a free agent has no team as of the lockout.",
+        "Row 2, Pat Slapper (2): only a free agent or a hitter who signed overseas has no "
+        "team as of the lockout.",
     ]
 
 

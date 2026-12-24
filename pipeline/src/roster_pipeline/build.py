@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from roster_pipeline import backtest, linear_weights, marcel, overlap, pool, savant, war
+from roster_pipeline import (backtest, linear_weights, marcel, overlap, pool, savant,
+                             upside_flags, war)
 from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs
 from roster_pipeline.contracts import (ROWS_FILE, contract_row_problems, snapshot_contract,
                                        well_formed_rows)
@@ -32,6 +33,7 @@ from roster_pipeline.models import (
     Projection,
     SeasonLine,
     Snapshot,
+    StatcastSeason,
     Source,
     TradeReport,
     UnmatchedPlayer,
@@ -129,6 +131,12 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
     contracts = _contracts(linked, rows, identities)
     trade_reports = {row.mlbam_id: snapshot_trade_report(row)
                      for row in well_formed_trade_reports(trade_reports_json)}
+    # The season before plays the part the Savant season plays on the board, so its league is
+    # everyone in Savant's batting file for it too.
+    backtest_league = {**league, BACKTEST_LAST: _savant_league(exports, BACKTEST_LAST)}
+    backtest_hitters = {hitter.mlbam_id: backtest.Hitter(lines=hitter.lines,
+                                                         birth_year=hitter.birth_year)
+                        for hitter in linked}
     snapshot = Snapshot(
         built_at=built_at, season=SAVANT_SEASON,
         league=[{**context.model_dump(), "source": _source(context.season)}
@@ -140,13 +148,15 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
                          trade_reports.get(hitter.mlbam_id))
                  for hitter in linked],
         backtest=backtest.run(
-            [backtest.Hitter(lines=hitter.lines, birth_year=hitter.birth_year)
-             for hitter in linked],
+            list(backtest_hitters.values()),
             season=SAVANT_SEASON,
-            # The season before plays the part the Savant season plays on the board, so
-            # its league is everyone in Savant's batting file for it too.
-            league={**league, BACKTEST_LAST: _savant_league(exports, BACKTEST_LAST)},
-            published_league=league, weights=weights),
+            league=backtest_league, published_league=league, weights=weights),
+        upside_flag_thresholds=upside_flags.THRESHOLDS,
+        flag_backtest=upside_flags.flag_backtest(
+            [(backtest_hitters[mlbam_id], statcast)
+             for mlbam_id, statcast in exports.statcast_lines(BACKTEST_LAST).items()
+             if mlbam_id in backtest_hitters],
+            season=SAVANT_SEASON, league=backtest_league, weights=weights),
     )
     manifest = Manifest(
         built_at=built_at,
@@ -378,13 +388,14 @@ def _linked_hitters(lahman_lines: LahmanLines, exports: savant.SavantExports,
 class _LatestSeason:
     """What the latest season gives every hitter: the league context their projection is
     restated against, what Projected WAR (approx.) is worked out with, every fielder's outs
-    at each position, by MLBAM ID, for their position, and every runner's team, by MLBAM
-    ID."""
+    at each position, for their position, every runner's team and every hitter's Statcast
+    metrics. The last three are by MLBAM ID."""
 
     context: LeagueContext
     war_inputs: WarInputs
     fielding_outs: dict[int, dict[Position, int]]
     teams: dict[int, str]
+    statcast: dict[int, StatcastSeason]
 
 
 def _latest_season(totals: SeasonLine, context: LeagueContext,
@@ -405,7 +416,8 @@ def _latest_season(totals: SeasonLine, context: LeagueContext,
                                                pre_abs_framing_factor=_pre_abs_framing_factor(
                                                    exports)),
                          fielding_outs=fielding_outs,
-                         teams=exports.teams(SAVANT_SEASON))
+                         teams=exports.teams(SAVANT_SEASON),
+                         statcast=exports.statcast_lines(SAVANT_SEASON))
 
 
 def _pre_abs_framing_factor(exports: savant.SavantExports) -> float:
@@ -469,13 +481,14 @@ class _RunValues:
 
 def _contracts(linked: Sequence[_LinkedHitter], rows: dict[int, ContractRow],
                identities: _Identities) -> dict[int, Contract]:
-    """The contract each `linked` hitter with a contract row carries, by MLBAM ID. `rows` holds
-    the rows by MLBAM ID. Estimated team control is worked out from the register's year of their
-    first MLB game. It fails if the register has none for a hitter whose row needs it."""
+    """The contract each `linked` hitter with a contract row carries, by MLBAM ID, except one who
+    signed overseas, who carries none. `rows` holds the rows by MLBAM ID. Estimated team control
+    is worked out from the register's year of their first MLB game. It fails if the register has
+    none for a hitter whose row needs it."""
     contracts = {}
     no_debut = []
     for hitter in linked:
-        if (row := rows.get(hitter.mlbam_id)) is None:
+        if (row := rows.get(hitter.mlbam_id)) is None or row.signed_overseas:
             continue
         # Every linked hitter is in the register.
         debut = identities.registered(hitter.mlbam_id)["mlb_played_first"]
@@ -507,6 +520,7 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
     position = war.primary_position(latest.fielding_outs.get(linked.mlbam_id, {}),
                                     linked.lines[SAVANT_SEASON].g)
     per_full_season = run_values.per_full_season(linked, position, latest.war_inputs)
+    statcast = latest.statcast.get(linked.mlbam_id)
     return Hitter(
         mlbam_id=linked.mlbam_id, lahman_id=linked.lahman_id, name=linked.name,
         position=position, team=latest.teams.get(linked.mlbam_id),
@@ -526,6 +540,9 @@ def _hitter(linked: _LinkedHitter, league: dict[int, SeasonLine],
                      for line in projection.seasons]),
         contract=contract,
         trade_report=trade_report,
+        statcast=statcast,
+        upside_flags=upside_flags.flags(statcast, linked.lines[SAVANT_SEASON].pa)
+                     if statcast else [],
     )
 
 

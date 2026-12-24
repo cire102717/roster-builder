@@ -38,7 +38,8 @@ def hitter(mlbam_id: int, name: str, *, contract: dict | None = None) -> Hitter:
                       "sources": [citation(f"{mlbam_id}-control")]},
         }
     return Hitter.model_validate({
-        "mlbam_id": mlbam_id, "lahman_id": None, "name": name, "position": "3B", "team": "BOS",
+        "mlbam_id": mlbam_id, "lahman_id": None, "statcast": None, "upside_flags": [],
+        "name": name, "position": "3B", "team": "BOS",
         "seasons": [{"season": SEASON, "source": "savant", "g": 140, "pa": 600, "woba": 0.32,
                      **counts}],
         "projection": {

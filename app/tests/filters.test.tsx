@@ -30,6 +30,8 @@ function hitter(
     mlbam_id,
     contract,
     trade_report,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name,
     position,
@@ -99,8 +101,8 @@ test('a link written before the tabs opens on the list it named: Shortlist only,
 
 test('Position offers only the positions with hitters in the list, and At a need only with All hitters', async () => {
   const { url } = renderRoute('/?shortlist=4,1', SAMPLE, undefined, POOL)
-  // The targets: two at 3B and one at CF. Every target is at a positional need, so At a need
-  // isn't offered.
+  // The targets: two at 3B and one at CF. At a need is offered only with All
+  // hitters.
   expect(await positionChoices()).toEqual([['All (3)', true], ['3B (2)', false], ['CF (1)', false]])
 
   // All hitters: Dee at C and Eve at CF too. At a need, 3B and CF, lists four.

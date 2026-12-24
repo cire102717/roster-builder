@@ -7,12 +7,13 @@ import type { Contract, Hitter, Snapshot } from '../src/snapshot/snapshot.gen.ts
 import { freeAgent, guaranteedWith, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { FAKE_POOL } from './fake-pool.ts'
-import { renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
+import { NOBODY_FLAGGED, renderRoute, rowsOf, termsOf, unqualifiedWar } from './routes.tsx'
 
 // A backtest, 2026's league context and what Projected WAR (approx.) is worked out with, as
 // the pipeline writes them. The methodology page doesn't show hitters, so they're left out.
 const SAMPLE: Snapshot = {
-  schema_version: 15,
+  schema_version: 16,
+  ...NOBODY_FLAGGED,
   built_at: '2026-12-10T12:00:00Z',
   season: 2026,
   league: [
@@ -404,8 +405,10 @@ test('the methodology page explains positional needs, the upgrade margin and the
       'the regulars there, the hitters with at least 250 PA in 2026. Any of the club\'s hitters can be its best, ' +
       'regulars or not. Where it has none, its best is 0, replacement level.',
     "A target is a regular who isn't on the club, at a positional need, and projects at least 1.5 Projected WAR " +
-      "(approx.) more than the club's best there in 2027: an upgrade. The pool is the targets. The margin keeps " +
-      'it small enough to curate a contract for each target by hand.',
+      "(approx.) more than the club's best there in 2027: an upgrade. A regular who isn't on the club and carries an " +
+      'upside flag is a target too, whatever their position or margin. A hitter who has signed overseas for ' +
+      '2027 is no target. The pool is the targets. The margin and the ' +
+      "flags' thresholds keep it small enough to curate a contract for each target by hand.",
     'A hitter is on the club when Savant lists them under RIV, the Riverton Otters, in 2026, or when their ' +
       'contract row puts them on it as of the lockout. The board starts from the pool, and All hitters widens it.',
     'This snapshot has 2 positional needs, C and RF, and 1 target.',
@@ -813,6 +816,8 @@ function hitterWith(
     mlbam_id,
     contract: null,
     trade_report: null,
+    statcast: null,
+    upside_flags: [],
     lahman_id: null,
     name: `Hitter ${mlbam_id}`,
     position,

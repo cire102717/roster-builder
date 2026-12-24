@@ -15,8 +15,9 @@ Lahman covers 2022–25, the seasons the snapshot takes from it. Savant covers 2
 the wizard downloads it. Its 2024 and 2025 batting lines
 copy Lahman's for every linked player with at least 10 PA, Savant's minimum, so the
 overlap check passes unless a test gives a player a Savant line of their own. Each
-season's fielding and baserunning files list everyone in that season's Savant batting
-file, with no outs in the field and no runs unless a test gives them some. Everyone in a
+season's fielding, baserunning and Statcast files list everyone in that season's Savant
+batting file, with no outs in the field, no runs and every Statcast metric 0 unless a test
+gives them some. Everyone in a
 baserunning file played for SEA unless a test says otherwise.
 
 Each season also has the rest of the league, so that Base Runs can be fitted to a
@@ -81,6 +82,13 @@ BASERUNNING_RUN_VALUE_COLUMNS = [
     "simple_stolen_on_running_act_SB2", "simple_stolen_on_running_act_SB3",
     "N_runner_moved_SBX",
 ]
+STATCAST_COLUMNS = [
+    "last_name, first_name", "player_id", "year", "woba", "xwoba", "xba", "xslg",
+    "exit_velocity_avg", "launch_angle_avg", "sweet_spot_percent", "barrel_batted_rate",
+    "hard_hit_percent", "groundballs_percent", "flyballs_percent", "pull_percent",
+    "k_percent", "bb_percent", "whiff_percent", "oz_swing_percent", "avg_swing_speed",
+    "squared_up_swing",
+]
 LAHMAN_SEASONS = (2022, 2023, 2024, 2025)
 SAVANT_SEASONS = (2024, 2025, 2026)
 # Seasons Lahman has published, which Savant's lines copy by default.
@@ -144,6 +152,8 @@ class SourceFiles:
         self._baserunning: dict[tuple[str | int, int], float | None] = {}
         # The team a test gave a runner in a season's baserunning file, by (player, season).
         self._teams: dict[tuple[str | int, int], str] = {}
+        # Statcast metrics a test spelled out, by (player, season), by Savant's column.
+        self._statcast: dict[tuple[str | int, int], dict[str, float | None]] = {}
 
     def person(self, player_id: str, first: str, last: str, *, bbref_id: str | None = None,
                mlbam_id: int | None | _Auto = AUTO, registered: bool = True,
@@ -249,6 +259,13 @@ class SourceFiles:
         self._baserunning[(player, year)] = None
         return self
 
+    def statcast(self, player: str | int, year: int,
+                 **metrics: float | None) -> "SourceFiles":
+        """The player's Statcast metrics for the season, by Savant's column names. None is
+        a blank, as Savant leaves a metric it couldn't measure."""
+        self._statcast[(player, year)] = metrics
+        return self
+
     def write(self) -> Path:
         if self._rest_of_league and not self._rest_of_league_added:
             self._add_rest_of_league()
@@ -308,6 +325,20 @@ class SourceFiles:
             self._write(savant / f"baserunning-run-value-{year}.csv",
                         BASERUNNING_RUN_VALUE_COLUMNS, self._baserunning_rows(year, batting),
                         default=0, byte_order_mark=True)
+            self._write(savant / f"statcast-{year}.csv", STATCAST_COLUMNS,
+                        self._statcast_rows(year, batting), default=0, byte_order_mark=True)
+
+    def _statcast_rows(self, year: int, batting: list[dict]) -> list[dict]:
+        """The season's Statcast rows: one for everyone in its batting file, with every
+        metric 0 unless a test spelled it out."""
+        spelled_out = self._in_season(self._statcast, year)
+        if stray := set(spelled_out) - {line["player_id"] for line in batting}:
+            raise ValueError(f"Statcast rows for players with no {year} batting line: {stray}")
+        return [{"last_name, first_name": line["last_name, first_name"],
+                 "player_id": line["player_id"], "year": year,
+                 **{column: "" if value is None else value
+                    for column, value in spelled_out.get(line["player_id"], {}).items()}}
+                for line in batting]
 
     def _fielding_rows(self, year: int, batting: list[dict]) -> list[dict]:
         """The season's fielding rows: one for everyone in its batting file, with no outs

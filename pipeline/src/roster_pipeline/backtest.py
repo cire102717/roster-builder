@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from roster_pipeline import linear_weights, marcel
-from roster_pipeline.models import (Backtest, BacktestLeftOut, ProjectedLine, SeasonLine,
+from roster_pipeline.models import (Backtest, BacktestLeftOut, SeasonLine,
                                     WobaWeights)
 from roster_pipeline.pool import REGULAR_MIN_PA
 
@@ -38,6 +38,19 @@ class _Scored(NamedTuple):
     actual: float
 
 
+def marcel_woba(season: int, league: Mapping[int, SeasonLine]) -> Callable[[Hitter], float]:
+    """Projects a hitter's wOBA for `season` with Marcel, from the seasons before it alone. It's
+    weighed by the weights of the last one's league, as Marcel restates projections against
+    the latest season's league."""
+    projected_weights = linear_weights.league_context(league[seasons_before(season)[-1]]).weights
+
+    def projected(hitter: Hitter) -> float:
+        [line] = marcel.project(hitter.history(season), league, birth_year=hitter.birth_year,
+                                first=season, last=season).seasons
+        return linear_weights.woba(line, projected_weights)
+    return projected
+
+
 def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLine],
         published_league: Mapping[int, SeasonLine],
         weights: Mapping[int, WobaWeights]) -> Backtest | None:
@@ -45,10 +58,8 @@ def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLi
     none of them can be scored.
 
     `league` holds each season's league totals as the board's projections take them, and
-    `published_league` as Marcel was published. Marcel's projections are weighed by the
-    weights of their league's last season, as Marcel restates projections against the
-    latest season's league. `weights` holds each season's wOBA weights, for everything
-    else.
+    `published_league` as Marcel was published. `weights` holds each season's wOBA
+    weights, for everything but Marcel's projections.
     """
     last = seasons_before(season)[-1]
     # Only regulars in the backtest's season are scored, as only regulars can be targets.
@@ -58,24 +69,21 @@ def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLi
     if not scored:
         return None
 
-    def error(projected: Callable[[Hitter], SeasonLine | ProjectedLine],
-              projected_weights: WobaWeights) -> float:
-        """The error of each hitter's `projected` line, its wOBA by `projected_weights`."""
-        return _rmse([_Scored(pa=hitter.lines[season].pa,
-                              projected=linear_weights.woba(projected(hitter), projected_weights),
+    def error(projected: Callable[[Hitter], float]) -> float:
+        """The error of each hitter's `projected` wOBA."""
+        return _rmse([_Scored(pa=hitter.lines[season].pa, projected=projected(hitter),
                               actual=linear_weights.woba(hitter.lines[season], weights[season]))
                       for hitter in scored])
 
     def marcel_error(league: Mapping[int, SeasonLine]) -> float:
-        def projected(hitter: Hitter) -> ProjectedLine:
-            [line] = marcel.project(hitter.history(season), league, birth_year=hitter.birth_year,
-                                    first=season, last=season).seasons
-            return line
-        return error(projected, linear_weights.league_context(league[last]).weights)
+        return error(marcel_woba(season, league))
 
-    def average(hitter: Hitter) -> SeasonLine:
+    def repeated(hitter: Hitter) -> float:
+        return linear_weights.woba(hitter.lines[last], weights[last])
+
+    def average(hitter: Hitter) -> float:
         # Weighed by the last season's weights, so it's labelled with that season.
-        return SeasonLine.added(last, hitter.history(season))
+        return linear_weights.woba(SeasonLine.added(last, hitter.history(season)), weights[last])
 
     return Backtest(
         season=season,
@@ -85,8 +93,8 @@ def run(hitters: Sequence[Hitter], *, season: int, league: Mapping[int, SeasonLi
                                  no_last_season=len(eligible) - len(scored) - no_seasons_before),
         marcel=marcel_error(league),
         marcel_as_published=marcel_error(published_league),
-        last_season_repeated=error(lambda hitter: hitter.lines[last], weights[last]),
-        three_season_average=error(average, weights[last]),
+        last_season_repeated=error(repeated),
+        three_season_average=error(average),
     )
 
 
