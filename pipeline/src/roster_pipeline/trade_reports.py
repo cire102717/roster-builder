@@ -41,7 +41,8 @@ def trade_report_problems(reports_json: str, hitters: Sequence[Hitter], pools: M
     club's pool in `pools` (by club abbreviation), and the offseason cutoff for `season`, or an
     empty list when all rows pass.
 
-    With `rows_may_disagree`, as a refresh builds, a row needn't be for any club's target."""
+    With `rows_may_disagree`, as a refresh builds, a row needn't be for any club's target (even
+    if its hitter left the snapshot)."""
     by_id = {hitter.mlbam_id: hitter for hitter in hitters}
     targets = {mlbam_id for club_pool in pools.values() for mlbam_id in club_pool.targets}
     cutoff = date(season, OFFSEASON_START_MONTH, 1)
@@ -60,19 +61,21 @@ def trade_report_problems(reports_json: str, hitters: Sequence[Hitter], pools: M
         first_rows[row.mlbam_id] = number
         problems.extend(f"{label}: {problem}." for problem in _against_snapshot(
             row, by_id.get(row.mlbam_id), season=season, cutoff=cutoff,
-            is_target=row.mlbam_id in targets or rows_may_disagree))
+            is_target=row.mlbam_id in targets,
+            rows_may_disagree=rows_may_disagree))
     return problems
 
 
 def _against_snapshot(row: TradeReportRow, hitter: Hitter | None, *, season: int, cutoff: date,
-                      is_target: bool) -> Iterator[str]:
+                      is_target: bool, rows_may_disagree: bool = False) -> Iterator[str]:
     """What's wrong with a well-formed `row` against `hitter`, the offseason `cutoff`, and
     whether they're any club's target."""
     if hitter is None:
-        yield "no hitter in the snapshot has this MLBAM ID"
+        if not rows_may_disagree:
+            yield "no hitter in the snapshot has this MLBAM ID"
     elif hitter.name != row.name:
         yield f"the snapshot's hitter with this MLBAM ID is {hitter.name}"
-    elif not is_target:
+    elif not is_target and not rows_may_disagree:
         yield "they aren't any club's target"
     if (hitter is not None and hitter.contract is not None
             and isinstance(hitter.contract.terms, FreeAgent)):

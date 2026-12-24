@@ -43,13 +43,15 @@ def report(slug: str) -> dict:
             "url": f"https://news.example.com/{slug}", "published": "2026-12-01"}
 
 
-def check(*rows: dict, hitters: list[Hitter], pools: dict[str, Pool] | None = None) -> list[str]:
+def check(*rows: dict, hitters: list[Hitter], pools: dict[str, Pool] | None = None,
+          rows_may_disagree: bool = False) -> list[str]:
     """The problems the check finds in `rows`, written as the rows file is, against the
     clubs' `pools`, by abbreviation: unless they're given, one club, RIV, whose targets are all
     of `hitters`."""
     if pools is None:
         pools = {"RIV": pool(*(hitter.mlbam_id for hitter in hitters))}
-    return contract_row_problems(json.dumps(list(rows)), hitters, pools)
+    return contract_row_problems(json.dumps(list(rows)), hitters, pools,
+                                 rows_may_disagree=rows_may_disagree)
 
 
 def test_well_formed_rows_for_targets_have_no_problems():
@@ -115,6 +117,24 @@ def test_a_row_for_a_hitter_who_isnt_in_the_snapshot_is_a_problem():
 
     assert check(free_agent(1, "Sam Slugger"), free_agent(9, "Nobody Known"), hitters=hitters) == [
         "Row 2, Nobody Known (9): no hitter in the snapshot has this MLBAM ID.",
+    ]
+
+
+def test_a_row_whose_hitter_left_the_snapshot_is_allowed_during_a_refresh():
+    # During a refresh (rows_may_disagree=True), a row whose hitter left the snapshot doesn't
+    # stop the build, even if no remaining hitter plays for their team; banned sources still fail.
+    hitters = [hitter(1, "Sam Slugger", team="BOS")]
+    dropped = team_control(9, "Nobody Known")
+    dropped["team"]["abbreviation"] = "TEX"
+    banned = free_agent(10, "Bad Source")
+    banned["contract"]["sources"][0]["url"] = "https://www.spotrac.com/mlb/contracts/"
+
+    assert check(free_agent(1, "Sam Slugger"), dropped, hitters=hitters,
+                 rows_may_disagree=True) == []
+    assert check(free_agent(1, "Sam Slugger"), dropped, banned, hitters=hitters,
+                 rows_may_disagree=True) == [
+        "Row 3, Bad Source (10): https://www.spotrac.com/mlb/contracts/ is Spotrac, which "
+        "contract rows never cite.",
     ]
 
 

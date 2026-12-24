@@ -119,6 +119,7 @@ def test_a_row_for_an_unknown_id_or_wrong_name_is_a_problem():
         "Row 1, Nobody Known (9): no hitter in the snapshot has this MLBAM ID.",
         "Row 2, Wrong Name (1): the snapshot's hitter with this MLBAM ID is Sam Slugger.",
     ]
+    assert check(trade_row(9, "Nobody Known"), hitters=hitters, rows_may_disagree=True) == []
 
 
 def test_a_second_row_for_the_same_hitter_is_a_problem():

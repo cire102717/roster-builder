@@ -99,8 +99,9 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
     `rows_json` is the contract rows file's text, and `trade_reports_json` is the trade reports
     file's text. Each hitter with a row carries its contract and trade report. The build stops if
     the contract check or trade-report check finds a problem against every club's pool. With
-    `rows_may_disagree`, as a refresh builds, a row that's no club's target and a target with no
-    row don't stop it: they're drafted on the refresh's PR.
+    `rows_may_disagree`, as a refresh builds, a row that's no club's target (including one whose
+    hitter left the snapshot) and a target with no row don't stop it: they're drafted on the
+    refresh's PR.
 
     `built_at` and `pipeline_sha` are the build time and the pipeline's git commit,
     which the manifest records. The caller supplies them so the build stays repeatable.

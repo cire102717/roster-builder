@@ -1,6 +1,7 @@
 """Seam 1, the refresh: the committed snapshot and sample source files in; the diff summary
 and the `data:` PR out, or a refresh that stops before opening one."""
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -27,15 +28,16 @@ CLUBS = [FAKE_CLUB, SECOND_CLUB]
 
 
 def built(sources: SourceFiles, data_dir: Path, *, clubs: Sequence[ClubProfile] = (),
+          rows_json: str = "[]", trade_reports_json: str = "[]",
           built_at: datetime = COMMITTED_AT) -> BuiltSnapshot:
-    """The build of `sources` into `data_dir`, for `clubs`, with no contract rows, which a
-    refresh reads from `data_dir` too. Unless a test is about the clubs' pools, it's for none:
-    the rest of the summary is the same for every club."""
+    """The build of `sources` into `data_dir`, for `clubs`, with `rows_json` and
+    `trade_reports_json`, which a refresh reads from `data_dir` too. Unless a test is about the
+    clubs' pools, it's for none: the rest of the summary is the same for every club."""
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / "contracts.json").write_text("[]")
-    (data_dir / "trade-reports.json").write_text("[]")
-    build(sources.write(), data_dir, clubs=clubs, rows_json="[]", built_at=built_at,
-          pipeline_sha=PIPELINE_SHA)
+    (data_dir / "contracts.json").write_text(rows_json)
+    (data_dir / "trade-reports.json").write_text(trade_reports_json)
+    build(sources.write(), data_dir, clubs=clubs, rows_json=rows_json,
+          trade_reports_json=trade_reports_json, built_at=built_at, pipeline_sha=PIPELINE_SHA)
     return BuiltSnapshot.read(data_dir, clubs)
 
 
@@ -282,6 +284,36 @@ def test_each_clubs_section_lists_the_contract_rows_to_add_and_remove(tmp_path):
         "Contract rows to remove, as no club's target:",
         "- Dee Dunn (MLBAM 600004)",
     ]
+
+
+def test_each_clubs_section_lists_a_dropped_hitters_contract_row_to_remove(tmp_path):
+    # Cal Cobb was a target of both clubs, with a contract row, and leaves the snapshot on the
+    # refresh. The refreshed snapshot no longer carries his contract or name, so the summary
+    # reads both from the committed snapshot and lists him to remove for both clubs.
+    committed = pooling(
+        contracting(
+            built(hitters(tmp_path / "raw-committed", ["Ann Abel", "Ben Baker", "Cal Cobb"]),
+                  tmp_path / "committed"),
+            {600001, 600002, 600003},
+        ),
+        {"Bayport Gulls": ([], {600001, 600003}), "Riverton Otters": ([], {600002, 600003})},
+    )
+    refreshed = pooling(
+        contracting(
+            built(hitters(tmp_path / "raw-refreshed", ["Ann Abel", "Ben Baker"]),
+                  tmp_path / "refreshed", built_at=REFRESHED_AT),
+            {600001, 600002},
+        ),
+        {"Bayport Gulls": ([], {600001}), "Riverton Otters": ([], {600002})},
+    )
+
+    summary = diff_summary(committed, refreshed)
+
+    for club in ("Bayport Gulls", "Riverton Otters"):
+        assert section(summary, f"{club}: positional needs and the pool")[-2:] == [
+            "Contract rows to remove, as no club's target:",
+            "- Cal Cobb (MLBAM 600003)",
+        ]
 
 
 def test_a_hitter_no_longer_in_the_snapshot_is_listed_as_removed(tmp_path):
@@ -547,6 +579,88 @@ def test_a_refresh_whose_pools_and_rows_disagree_opens_a_draft_pr_without_runnin
         "Refreshed with `uv run refresh-snapshot`. It's a draft because the clubs' pools and the "
         "contract rows disagree, so CI fails until they agree. Add and remove the rows each "
         "club's section lists on this branch, then rebuild with `uv run build-snapshot`.")
+
+
+def _team_control_row(mlbam_id: int, name: str, team: str) -> dict:
+    """A well-formed contract row for a hitter under team control with `team`."""
+    citation = {"title": f"{name} with {team}", "publisher": "The Daily Example",
+                "url": f"https://news.example.com/{mlbam_id}", "published": "2026-12-01"}
+    return {"mlbam_id": mlbam_id, "name": name,
+            "team": {"abbreviation": team, "sources": [citation]},
+            "contract": {"kind": "team control", "last_season": 2029, "sources": [citation]}}
+
+
+def _trade_report_row(mlbam_id: int, name: str) -> dict:
+    """A well-formed trade-report row for a target under contract."""
+    return {
+        "mlbam_id": mlbam_id,
+        "name": name,
+        "summary": f"{name}'s club has reportedly listened on trade offers.",
+        "sources": [{"title": f"{name} trade talks", "publisher": "The Daily Example",
+                     "url": f"https://news.example.com/{mlbam_id}-talks",
+                     "published": "2026-11-18"}],
+    }
+
+
+def _shared_targets_sources(root: Path, *, include_cal: bool) -> SourceFiles:
+    """Ann Abel (RIV) and Ben Baker (BAY) with ordinary lines, plus slugging DHs Dee Dunn (SEA),
+    Eva East (SEA) and, when `include_cal`, Cal Cobb (TEX). Both clubs need DH and target every
+    slugger; dropping Cal Cobb keeps Dee Dunn and Eva East as targets of both clubs."""
+    names = ["Ann Abel", "Ben Baker", "Dee Dunn", "Eva East"]
+    if include_cal:
+        names.append("Cal Cobb")
+    sources = (hitters(root, names)
+               .played_for("abel01", 2026, FAKE_CLUB.abbreviation)
+               .played_for("baker01", 2026, SECOND_CLUB.abbreviation)
+               .played_for("dunn01", 2026, "SEA")
+               .played_for("east01", 2026, "SEA")
+               .savant_batting("dunn01", 2026, G=155, AB=560, H=200, HR=50, BB=100)
+               .savant_batting("east01", 2026, G=155, AB=560, H=200, HR=50, BB=100))
+    if include_cal:
+        sources = (sources.played_for("cobb01", 2026, "TEX")
+                   .savant_batting("cobb01", 2026, G=155, AB=560, H=200, HR=50, BB=100))
+    return sources
+
+
+def test_a_refresh_whose_snapshot_drops_a_hitter_with_a_row_opens_a_draft_pr_listing_it_to_remove(
+        tmp_path):
+    # Cal Cobb (600005) has a contract row (and a trade report) as a shared target of both clubs,
+    # then drops out of the refreshed snapshot while Dee Dunn and Eva East stay targets with
+    # matching rows. The refresh opens a draft PR without running CI, listing Cal Cobb to remove
+    # for both clubs; build-snapshot (without rows_may_disagree) still stops on his row.
+    data_dir = tmp_path / "data"
+    rows_json = json.dumps([
+        _team_control_row(600003, "Dee Dunn", "SEA"),
+        _team_control_row(600004, "Eva East", "SEA"),
+        _team_control_row(600005, "Cal Cobb", "TEX"),
+    ])
+    trade_reports_json = json.dumps([_trade_report_row(600005, "Cal Cobb")])
+    built(_shared_targets_sources(tmp_path / "raw-committed", include_cal=True), data_dir,
+          clubs=CLUBS, rows_json=rows_json, trade_reports_json=trade_reports_json)
+    refreshed_sources = _shared_targets_sources(tmp_path / "raw-refreshed",
+                                                include_cal=False).write()
+    repo = FakeRepo()
+
+    url = refresh(refreshed_sources, data_dir, repo, clubs=CLUBS, built_at=REFRESHED_AT,
+                  pipeline_sha=PIPELINE_SHA)
+
+    assert url == "https://github.com/owner/repo/pull/50"
+    [pull_request] = repo.pull_requests
+    assert (pull_request.branch, pull_request.draft) == (REFRESH_BRANCH, True)
+    assert (repo.pushed, repo.ci_runs, repo.deleted, repo.on_main) == (
+        [REFRESH_BRANCH], [], [], True)
+    for club in ("Riverton Otters", "Bayport Gulls"):
+        assert section(pull_request.body, f"{club}: positional needs and the pool")[-2:] == [
+            "Contract rows to remove, as no club's target:",
+            "- Cal Cobb (MLBAM 600005)",
+        ]
+
+    # build-snapshot and CI still fail on the dropped hitter's contract row.
+    with pytest.raises(ValueError, match=r"Row 3, Cal Cobb \(600005\): no hitter in the snapshot "
+                                         r"has this MLBAM ID\."):
+        build(refreshed_sources, tmp_path / "strict", clubs=CLUBS, rows_json=rows_json,
+              trade_reports_json=trade_reports_json, built_at=REFRESHED_AT,
+              pipeline_sha=PIPELINE_SHA)
 
 
 def test_a_refresh_that_fails_ci_opens_no_pr_and_deletes_its_branch(tmp_path):

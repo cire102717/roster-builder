@@ -9,8 +9,8 @@ from typing import Protocol
 
 from roster_pipeline.build import WRITTEN_FILES, build
 from roster_pipeline.clubs import pool_file
-from roster_pipeline.contracts import ROWS_FILE
-from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
+from roster_pipeline.contracts import ROWS_FILE, well_formed_rows
+from roster_pipeline.trade_reports import TRADE_REPORTS_FILE, well_formed_trade_reports
 from roster_pipeline.models import ClubProfile
 from roster_pipeline.summary import BuiltSnapshot, diff_summary
 
@@ -64,10 +64,12 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     paths = [*(data_dir / name for name in WRITTEN_FILES),
              *(pool_file(data_dir, club.abbreviation) for club in clubs)]
     committed_files = {path: path.read_bytes() for path in paths}
+    rows_json = (data_dir / ROWS_FILE).read_text()
+    trade_reports_json = (data_dir / TRADE_REPORTS_FILE).read_text()
     try:
         # The build checks every source and writes nothing unless they all pass.
-        build(sources_dir, data_dir, clubs=clubs, rows_json=(data_dir / ROWS_FILE).read_text(),
-              trade_reports_json=(data_dir / TRADE_REPORTS_FILE).read_text(),
+        build(sources_dir, data_dir, clubs=clubs, rows_json=rows_json,
+              trade_reports_json=trade_reports_json,
               built_at=built_at, pipeline_sha=pipeline_sha, rows_may_disagree=True)
     except (ValueError, FileNotFoundError) as error:
         raise RefreshStopped(f"The build stopped, so nothing was pushed.\n{error}") from error
@@ -82,7 +84,7 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     title = f"data: refresh the snapshot, built {built_at:%Y-%m-%d}"
     try:
         repo.push_branch(branch, paths, title)
-        if _rows_disagree(refreshed):
+        if _rows_disagree(refreshed, rows_json, trade_reports_json):
             url = repo.open_pull_request(
                 branch, title,
                 "Refreshed with `uv run refresh-snapshot`. It's a draft because the clubs' pools "
@@ -113,15 +115,14 @@ def refresh(sources_dir: Path, data_dir: Path, repo: Repo, *, clubs: Sequence[Cl
     return url
 
 
-def _rows_disagree(built: BuiltSnapshot) -> bool:
-    """Whether the built pools and the contract rows or trade reports the snapshot carries
-    disagree: whether some club's target has no contract row, or some contract row or trade
-    report is for no club's target."""
+def _rows_disagree(built: BuiltSnapshot, rows_json: str, trade_reports_json: str) -> bool:
+    """Whether the built pools and the contract rows or trade reports disagree: whether some
+    club's target has no contract row, or some contract row or trade report is for no club's
+    target (including a hitter who left the snapshot)."""
     targets = {mlbam_id for club_pool in built.pools.values() for mlbam_id in club_pool.targets}
-    with_contracts = {hitter.mlbam_id for hitter in built.snapshot.hitters if hitter.contract}
-    with_trade_reports = {hitter.mlbam_id for hitter in built.snapshot.hitters
-                          if hitter.trade_report}
-    return targets != with_contracts or not (with_trade_reports <= targets)
+    contract_rows = {row.mlbam_id for row in well_formed_rows(rows_json)}
+    trade_report_rows = {row.mlbam_id for row in well_formed_trade_reports(trade_reports_json)}
+    return targets != contract_rows or not (trade_report_rows <= targets)
 
 
 def _put_back(committed_files: dict[Path, bytes]) -> None:
