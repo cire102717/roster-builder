@@ -110,7 +110,7 @@ _Avoid_: deal
 How a season's salary is set: pre-arbitration, arbitration year 1–3, guaranteed, or option year.
 
 **Contract row**:
-The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. Claude drafts it, and a person checks it before it merges.
+The hand-curated record of one target's contract: their team as of the lockout, and whether they're a free agent, under team control or on a guaranteed contract, with the reports behind each. A hitter who signed overseas for 2027 has one too, which keeps them out of every pool. Claude drafts it, and a person checks it before it merges.
 _Avoid_: contract entry, contract record
 
 **Trade report**:

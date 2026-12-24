@@ -481,13 +481,13 @@ class _RunValues:
 
 def _contracts(linked: Sequence[_LinkedHitter], rows: dict[int, ContractRow],
                identities: _Identities) -> dict[int, Contract]:
-    """The contract each `linked` hitter with a contract row carries, by MLBAM ID. `rows` holds
-    the rows by MLBAM ID. Estimated team control is worked out from the register's year of their
+    """The contract each `linked` hitter with a contract row carries, by MLBAM ID, except one who
+    signed overseas, who carries none. `rows` holds the rows by MLBAM ID. Estimated team control is worked out from the register's year of their
     first MLB game. It fails if the register has none for a hitter whose row needs it."""
     contracts = {}
     no_debut = []
     for hitter in linked:
-        if (row := rows.get(hitter.mlbam_id)) is None:
+        if (row := rows.get(hitter.mlbam_id)) is None or row.signed_overseas:
             continue
         # Every linked hitter is in the register.
         debut = identities.registered(hitter.mlbam_id)["mlb_played_first"]

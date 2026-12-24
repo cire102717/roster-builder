@@ -180,6 +180,25 @@ def test_a_build_for_two_clubs_writes_each_clubs_pool_beside_a_snapshot_that_is_
     }
 
 
+def test_a_hitter_who_signed_overseas_is_in_no_pool_and_carries_no_contract(tmp_path):
+    # Cal Strong meets the pool rules, but his row says he signed overseas.
+    signed = json.loads(rows(STU, CAL))
+    signed[1]["contract"]["kind"] = "signed overseas"
+    out_dir = tmp_path / "out"
+
+    build(two_clubs_sources(tmp_path / "raw").write(), out_dir, clubs=[FAKE_CLUB, SECOND_CLUB],
+          rows_json=json.dumps(signed), built_at=datetime(2026, 12, 9, tzinfo=UTC),
+          pipeline_sha="0" * 40)
+
+    in_a_pool = {mlbam_id for club in (FAKE_CLUB, SECOND_CLUB) for mlbam_id in json.loads(
+        (out_dir / "clubs" / club.abbreviation / "pool.json").read_text())["targets"]}
+    contracts = {hitter["mlbam_id"]: hitter["contract"] for hitter in json.loads(
+        (out_dir / "snapshot.json").read_text())["hitters"]}
+    assert in_a_pool == {STU}
+    assert contracts[STU] is not None
+    assert contracts[CAL] is None
+
+
 def test_a_club_no_hitter_plays_for_stops_the_build_before_it_writes_anything(tmp_path):
     # Most likely a mistyped abbreviation, which would give the club a best of 0 at every
     # position, as if it had no hitters.

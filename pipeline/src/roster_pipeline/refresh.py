@@ -120,7 +120,8 @@ def _rows_disagree(built: BuiltSnapshot, rows_json: str, trade_reports_json: str
     club's target has no contract row, or some contract row or trade report is for no club's
     target (including a hitter who left the snapshot)."""
     targets = {mlbam_id for club_pool in built.pools.values() for mlbam_id in club_pool.targets}
-    contract_rows = {row.mlbam_id for row in well_formed_rows(rows_json)}
+    contract_rows = {row.mlbam_id for row in well_formed_rows(rows_json)
+                     if not row.signed_overseas}
     trade_report_rows = {row.mlbam_id for row in well_formed_trade_reports(trade_reports_json)}
     return targets != contract_rows or not (trade_report_rows <= targets)
 

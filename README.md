@@ -10,7 +10,7 @@
 The board ships in three releases. v1 and v2 are live, and the current build is [v2.1](https://github.com/cire102717/roster-builder/releases/tag/v2.1). v3 follows. The [requirements](docs/requirements.md) set out all three; the [master spec](https://github.com/cire102717/roster-builder/issues/2) covers v1 and v2, and the [v3 spec](https://github.com/cire102717/roster-builder/issues/190) sets out v3. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
 
 - **v1: projections, live.** Every hitter's 2027 projection with its reliability, their Projected WAR (approx.), and the backtest that shows Marcel beating simple baselines.
-- **v2: value, live.** Contracts, and what each target is worth against them, for each club's pool of hitters who fill a positional need or carry an upside flag: 83 for the Nationals and 64 for the Tigers.
+- **v2: value, live.** Contracts, and what each target is worth against them, for each club's pool of hitters who fill a positional need or carry an upside flag: 82 for the Nationals and 63 for the Tigers.
   - Every salary is marked sourced, with a link to its report, or estimated, with the rule behind it.
   - Each target gets a surplus value over their contract. Each free agent gets a break-even salary instead of a guess at what they'll sign for.
   - Whatever the next CBA could change, such as the minimum salary and the price of a win, is an assumption the AGM can change. Changing one recalculates the board at once, and the link carries it.

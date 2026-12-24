@@ -17,8 +17,8 @@ UPGRADE_MARGIN = 1.0
 def club_pool(snapshot: Snapshot, club: ClubProfile, rows: Sequence[ContractRow]) -> Pool:
     """The club's positional needs and its pool, worked out from the snapshot's hitters by the
     rules below, with the snapshot's season as the latest. A hitter whose contract row, among
-    `rows`, puts them on the club as of the lockout isn't in its pool. Fails on a club no hitter
-    in the snapshot plays for."""
+    `rows`, puts them on the club as of the lockout, or says they signed overseas, isn't in its
+    pool. Fails on a club no hitter in the snapshot plays for."""
     if not any(hitter.team == club.abbreviation for hitter in snapshot.hitters):
         # Most likely a mistyped abbreviation, which would quietly give the club a best of 0 at
         # every position.
@@ -31,7 +31,8 @@ def club_pool(snapshot: Snapshot, club: ClubProfile, rows: Sequence[ContractRow]
                       season=snapshot.season,
                       on_club_at_lockout={row.mlbam_id for row in rows if row.team is not None
                                           and row.team.abbreviation == club.abbreviation})
-    return Pool(positional_needs=needs, targets=sorted(in_pool))
+    overseas = {row.mlbam_id for row in rows if row.signed_overseas}
+    return Pool(positional_needs=needs, targets=sorted(in_pool - overseas))
 
 
 def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,
