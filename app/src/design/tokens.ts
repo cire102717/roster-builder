@@ -32,6 +32,13 @@ const NEUTRAL = [
   },
 ] as const
 
+/** The neutral colors, keyed by token name, for callers outside Tailwind such as middleware.ts. */
+export type NeutralTokenName = (typeof NEUTRAL)[number]['name']
+
+export function neutralColors(): Record<NeutralTokenName, string> {
+  return Object.fromEntries(NEUTRAL.map(({ name, value }) => [name, value])) as Record<NeutralTokenName, string>
+}
+
 /** The tokens the club's colors fill, and which of the club profile's colors each takes. */
 const CLUB = [
   { name: 'club', from: 'primary', use: "The club's color: the header and footer" },
@@ -152,6 +159,8 @@ export function colorPairs(club: ClubProfile): ColorPair[] {
     pair('club-accent', 'muted', 'non-text'),
     pair('club-accent', 'background', 'non-text'),
     pair('input', 'background', 'non-text'),
+    // The access prompt's passphrase box sits on a muted card (middleware.ts).
+    pair('input', 'muted', 'non-text'),
     // On the board's highlighted row (filled with primary), a percentile bar sits inside a white
     // track so every percentile step keeps at least 3:1 against what it sits on, and the neutral
     // In trade talks badge sits on a muted pill that stands out at least 3:1 against primary.

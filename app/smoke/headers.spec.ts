@@ -1,13 +1,7 @@
-import { expect, PAGES, test } from './deployment.ts'
+import { expect, PAGES, SECURITY_HEADERS, test } from './deployment.ts'
 
-// The values vercel.json sets, written out again so that changing one fails here.
+// The values vercel.json sets, checked via SECURITY_HEADERS in deployment.ts.
 // HSTS is Vercel's own default, so only a meaningful max-age is checked.
-const SECURITY_HEADERS = {
-  'x-content-type-options': 'nosniff',
-  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-}
 const ONE_YEAR_IN_SECONDS = 31_536_000
 
 for (const { path } of PAGES) {

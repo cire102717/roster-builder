@@ -8,7 +8,7 @@ So each deployment uses an access gate in Vercel Routing Middleware (`app/middle
 - a one-click `?invite=<secret>` query parameter (which sets the signed cookie and returns a `302` redirect stripping `invite` while preserving board query parameters), or
 - a `POST /_access` form submission with the passphrase.
 
-All passphrase and cookie checks use constant-time comparison (`timingSafeEqual`). Any unauthenticated request receives a minimal `401 Unauthorized` club-framed prompt with inlined CSS, `Cache-Control: no-store`, and `X-Robots-Tag: noindex, nofollow`. `app/public/robots.txt` disallows all crawlers (`Disallow: /`), and `scripts/connect-vercel.sh` adds a stage to enable a Vercel Firewall rate-limiting rule at the edge.
+All passphrase and cookie checks use constant-time comparison (Web Crypto's HMAC `verify`). Any unauthenticated request receives a minimal `401 Unauthorized` club-framed prompt with inlined CSS, `Cache-Control: no-store`, and `X-Robots-Tag: noindex, nofollow`. `app/public/robots.txt` disallows all crawlers (`Disallow: /`), and `scripts/connect-vercel.sh` adds a stage to enable a Vercel Firewall rate-limiting rule at the edge.
 
 **Why Vercel Routing Middleware rather than Nitro server middleware:** on Vercel, static assets under `/assets/*` are served directly from Vercel's CDN before the Nitro serverless function runs, and the client JavaScript bundle there contains the full committed snapshot. Nitro server middleware can gate SSR routes, but cannot stop direct `/assets/*.js` requests. Vercel Routing Middleware executes in front of static file serving, so unauthenticated requests to both HTML routes and `/assets/*.js` receive `401`.
 
