@@ -180,7 +180,7 @@ finish() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: download the Baseball Savant leaderboard exports v1 needs (issue #8).
+# STAGES: download the Baseball Savant leaderboard exports the pipeline reads.
 #
 # MLB's terms forbid automated scripts, so this wizard downloads nothing
 # (ADR-0001). For each export it opens the leaderboard with its filters set,
@@ -190,7 +190,7 @@ finish() {
 # committed. Nothing goes in .env or GitHub.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=9
+TOTAL_STAGES=12
 
 ENV_FILE=/dev/null
 
@@ -209,6 +209,13 @@ if [[ ! -d "$DOWNLOADS" ]]; then
   warn "There's no folder at $DOWNLOADS. Set SAVANT_DOWNLOADS to where your browser saves files."
   exit 1
 fi
+# macOS can block a terminal app from reading Downloads. find would then see no files,
+# as if nothing had been downloaded.
+if ! ls "$DOWNLOADS" >/dev/null 2>&1; then
+  warn "This terminal isn't allowed to read $DOWNLOADS, so it can't see your downloads."
+  note "On a Mac, turn on Downloads Folder for this app in System Settings, Privacy & Security, Files & Folders. Then quit and reopen the app."
+  exit 1
+fi
 mkdir -p "$SAVANT_DIR"
 
 # A file touched as each download starts. A CSV that arrives after it is the new download.
@@ -222,6 +229,13 @@ BATTING_COLUMNS="b_game%2Cpa%2Cab%2Cr_run%2Chit%2Cdouble%2Ctriple%2Chome_run%2Cb
 BATTING_COLUMNS+="%2Cr_total_stolen_base%2Cr_total_caught_stealing%2Cwalk%2Cstrikeout"
 BATTING_COLUMNS+="%2Cb_intent_walk%2Cb_hit_by_pitch%2Cb_sac_bunt%2Cb_sac_fly%2Cb_gnd_into_dp"
 BATTING_COLUMNS+="%2Cb_catcher_interf"
+
+# The Statcast columns, selected on the same leaderboard for a file of their own.
+STATCAST_COLUMNS="woba%2Cxwoba%2Cxba%2Cxslg%2Cexit_velocity_avg%2Claunch_angle_avg"
+STATCAST_COLUMNS+="%2Csweet_spot_percent%2Cbarrel_batted_rate%2Chard_hit_percent"
+STATCAST_COLUMNS+="%2Cgroundballs_percent%2Cflyballs_percent%2Cpull_percent%2Ck_percent"
+STATCAST_COLUMNS+="%2Cbb_percent%2Cwhiff_percent%2Coz_swing_percent%2Cavg_swing_speed"
+STATCAST_COLUMNS+="%2Csquared_up_swing"
 
 # collect_download FILE moves the one CSV that reached the Downloads folder since
 # the stage began to data/raw/savant/FILE. It gives up after three tries, so a
@@ -304,6 +318,14 @@ for year in 2024 2025 2026; do
     "The season starts and ends in $year, regular season only." \
     "It lists runners, not teams." \
     "The minimum is 1, the lowest the page offers, not Qualified."
+done
+
+for year in 2024 2025 2026; do
+  download_export "Statcast metrics, $year" "statcast-$year.csv" \
+    "https://baseballsavant.mlb.com/leaderboard/custom?year=$year&type=batter&filter=&min=10&selections=$STATCAST_COLUMNS&chart=false&x=xwoba&y=xwoba&r=no&chartType=beeswarm&sort=xwoba&sortDir=desc" \
+    "The season is $year, and the page lists batters." \
+    "The minimum is 10 PA, the lowest Savant offers, not Qualified." \
+    "There are 18 metrics: wOBA, xwOBA, xBA, xSLG, exit velocity, launch angle, sweet spot %, barrel %, hard hit %, ground ball %, fly ball %, pull %, K %, BB %, whiff %, out-of-zone swing %, bat speed and squared-up % per swing."
 done
 
 finish

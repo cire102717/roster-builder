@@ -54,21 +54,22 @@ If the schema changed, regenerate the app's types from `app/` with `pnpm gen:typ
 
 ## The Savant files
 
-The wizard downloads three exports for each of 2024, 2025 and 2026:
+The wizard downloads four exports for each of 2024, 2025 and 2026:
 
 | File | Leaderboard | Filters |
 | --- | --- | --- |
 | `batting-<season>.csv` | Custom leaderboard | Batters, minimum 10 PA, with the columns the pipeline reads |
 | `fielding-run-value-<season>.csv` | Fielding Run Value | Regular season, fielders at all positions, the lowest minimums |
 | `baserunning-run-value-<season>.csv` | Baserunning Run Value | Regular season, runners, minimum 1 opportunity |
+| `statcast-<season>.csv` | Custom leaderboard | Batters, minimum 10 PA, with the 18 Statcast metrics the pipeline reads |
 
-The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.), and the 2026 baserunning file gives each hitter's team. Every season's fielding and baserunning files give its fielding and baserunning runs.
+The 2026 fielding file gives each hitter's position and the league's innings, for Projected WAR (approx.), and the 2026 baserunning file gives each hitter's team. Every season's fielding and baserunning files give its fielding and baserunning runs. The Statcast files are read and checked, but nothing in the snapshot comes from them yet.
 
 The build stops if any file isn't the download the wizard asked for, and names every file that's wrong and the problem, so one more run of the wizard can fix them all:
 
 - **Missing:** the file isn't in `data/raw/savant/`.
 - **Columns:** the file's columns must be exactly the ones `src/roster_pipeline/savant.py` lists, which are Savant's own headers. A missing column, or one the wizard didn't ask for, means a different download.
-- **Season:** a batting file's `year` must be its season, and so must a baserunning file's `start_year` and `end_year`. Fielding files have no season column, so each one is judged by its players: no other season's batting file may list more of them. In the real files, about 95% of a season's fielders batted that season, against at most 80% for either other season.
+- **Season:** a batting or Statcast file's `year` must be its season, and so must a baserunning file's `start_year` and `end_year`. Fielding files have no season column, so each one is judged by its players: no other season's batting file may list more of them. In the real files, about 95% of a season's fielders batted that season, against at most 80% for either other season.
 
 ## Rules
 
@@ -367,6 +368,7 @@ uv run pytest
 ```
 
 - `tests/test_build.py` drives the pipeline seam with small Lahman, Chadwick and Savant files written by `tests/source_files.py`. The sample Savant files use the real exports' headers, and their 2024–25 batting lines copy Lahman's unless a test says otherwise. Each season, 2022–26, also has the rest of the league, MLB's 2025 totals without pitchers, so that Base Runs can be fitted to a real league. Tests that work a league out by hand leave it out. The linear weights tests use a two-hitter league whose totals make Base Runs come out in round numbers, and each step is worked by hand in the test. The seasons the snapshot covers are checked on a hitter with lines for 2021–26 and one who missed 2023, and a 2022 line far worse than the seasons since is shown to change neither the projection nor the backtest.
+- `tests/test_savant.py` checks the Statcast loader on the same sample files: every metric by its column, a blank one, and a file that's missing or from another season.
 - `tests/test_marcel.py` checks Marcel against Tango's published 2012 projections for five hitters: Votto at 29, Jeter at 38, Stanton at 23 with two seasons, Lawrie with one partial season, and Zobrist, whose PA ends in a half. The inputs are their Lahman 2009–11 lines and the league totals for those seasons. Each projected stat must be within 1 of Tango's; Zobrist's AB must match exactly.
 - Projected WAR (approx.) is checked on the same two-hitter league, with one of them its only catcher, so its innings come out round. Sam Slugger's six projected seasons as a DH, and Pat Slapper's 2027 at shortstop, are worked by hand in the test. So is each case of the position rule, and a hitter's team: one listed under one team in 2025 and another in 2026, and one missing from 2026's baserunning file. Fielding and baserunning runs are worked by hand on the same league: Slapper's glove and legs, and Slugger's as a DH. The weighting, a season without a row and a blank Fielding Run Value are checked on a second baseman with 2024–26 seasons. The framing factor is checked on leagues of catchers made up for each test, each season with a shortstop who didn't catch: the factor from their framing, and with no spread before ABS; a catcher's framing scaled before ABS and counted in full since; the factor scaling as the snapshot stores it; and a fielder who didn't catch, left as he was.
 - The license marks are checked on a shortstop who also caught a little, whose Savant files change between two builds, and the raw-data guard's columns against every file the build reads, as set out under [Data license](#data-license).

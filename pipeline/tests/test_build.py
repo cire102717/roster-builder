@@ -224,6 +224,7 @@ def test_a_missing_savant_file_stops_the_build_and_is_named(tmp_path):
     ("batting-2026.csv", "b_sac_fly"),
     ("fielding-run-value-2024.csv", "total_runs"),
     ("baserunning-run-value-2025.csv", "runner_runs_tot"),
+    ("statcast-2024.csv", "xwoba"),
 ])
 def test_a_savant_file_missing_a_column_stops_the_build_and_is_named(tmp_path, file_name,
                                                                       column):
@@ -1418,7 +1419,7 @@ def test_the_manifest_records_a_checksum_for_every_source_file_the_build_reads(t
     register_files = sorted(f"chadwick/{p.name}" for p in (raw / "chadwick").iterdir())
     assert len(register_files) > 1, "the sample should span several register files"
     savant_files = sorted(f"savant/{p.name}" for p in (raw / "savant").iterdir())
-    assert len(savant_files) == 9, "three exports for each of three seasons"
+    assert len(savant_files) == 12, "four exports for each of three seasons"
     out_dir = tmp_path / "out"
 
     build(raw, out_dir, clubs=[], rows_json=NO_ROWS, built_at=BUILT_AT, pipeline_sha=PIPELINE_SHA)
