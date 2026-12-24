@@ -50,8 +50,9 @@ def diff_summary(committed: BuiltSnapshot, refreshed: BuiltSnapshot) -> str:
     projection changes, each club's positional needs and the targets added to and removed from
     its pool, unmatched players, the backtest and the manifest's highlights."""
     before, after = _hitters(committed.snapshot), _hitters(refreshed.snapshot)
-    rows = _Rows(with_rows={hitter.mlbam_id for hitter in refreshed.snapshot.hitters
-                            if hitter.contract},
+    rows = _Rows(with_rows={hitter.mlbam_id
+                            for snapshot in (committed.snapshot, refreshed.snapshot)
+                            for hitter in snapshot.hitters if hitter.contract},
                  targets={mlbam_id for pool in refreshed.pools.values()
                           for mlbam_id in pool.targets})
     lines = [
@@ -97,8 +98,8 @@ def _hitter_list(label: str, hitters: list[Hitter]) -> list[str]:
 
 @dataclass(frozen=True)
 class _Rows:
-    """The refreshed snapshot's contract rows against every club's refreshed pool: the hitters
-    with rows, and every club's targets, by MLBAM ID."""
+    """The committed and refreshed snapshots' contract rows against every club's refreshed pool:
+    the hitters with rows, and every club's targets, by MLBAM ID."""
 
     with_rows: set[int]
     targets: set[int]
@@ -135,7 +136,7 @@ def _pool(club_name: str, committed: Pool, refreshed: Pool, before: dict[int, Hi
                             {mlbam_id: after[mlbam_id] for mlbam_id in refreshed.targets},
                             "target"),
         *_rows_to_add_and_remove([after[mlbam_id] for mlbam_id in rows.to_add(refreshed)],
-                                 [after[mlbam_id] for mlbam_id in rows.to_remove(committed)]),
+                                 [before[mlbam_id] for mlbam_id in rows.to_remove(committed)]),
     ]
 
 
