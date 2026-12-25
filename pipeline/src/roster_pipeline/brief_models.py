@@ -4,6 +4,7 @@ published and blocked Briefs, run telemetry and the club's committed `briefs.jso
 These models are the single source of truth for `data/briefs.schema.json` and the app's
 generated `app/src/briefs.gen.ts`."""
 
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, ConfigDict, Field, HttpUrl, model_validator
@@ -172,6 +173,20 @@ class BriefRunStats(StrictModel):
             raise ValueError("published must equal passed_first_try + retried")
         return self
 
+    @classmethod
+    def of(cls, briefs: "Sequence[PublishedBrief | BlockedBrief]") -> "BriefRunStats":
+        """The counts for `briefs`."""
+        published = [b for b in briefs if isinstance(b, PublishedBrief)]
+        passed_first = sum(1 for b in published if b.attempts == 1)
+        return cls(
+            passed_first_try=passed_first,
+            retried=len(published) - passed_first,
+            published=len(published),
+            blocked=len(briefs) - len(published),
+            input_tokens=sum(b.input_tokens for b in briefs),
+            output_tokens=sum(b.output_tokens for b in briefs),
+        )
+
 
 BriefEntry = Annotated[PublishedBrief | BlockedBrief, Field(discriminator="status")]
 
@@ -201,21 +216,7 @@ class Briefs(StrictModel):
         ids = [entry.mlbam_id for entry in self.briefs]
         if ids != sorted(set(ids)):
             raise ValueError("briefs must have unique mlbam_id values sorted in ascending order")
-        passed_first = sum(1 for b in self.briefs
-                           if isinstance(b, PublishedBrief) and b.attempts == 1)
-        retried = sum(1 for b in self.briefs
-                      if isinstance(b, PublishedBrief) and b.attempts == 2)
-        blocked = sum(1 for b in self.briefs if isinstance(b, BlockedBrief))
-        input_tokens = sum(b.input_tokens for b in self.briefs)
-        output_tokens = sum(b.output_tokens for b in self.briefs)
-        expected = BriefRunStats(
-            passed_first_try=passed_first,
-            retried=retried,
-            published=passed_first + retried,
-            blocked=blocked,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-        )
+        expected = BriefRunStats.of(self.briefs)
         if self.stats != expected:
             raise ValueError(f"stats {self.stats} does not match briefs totals {expected}")
         return self

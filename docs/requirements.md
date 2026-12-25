@@ -28,7 +28,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and project at least a win better than the club's best at a position it needs.
 
-**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline via Amazon Bedrock and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
+**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline by Claude and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
 
 **Out of scope:**
 - Pitchers.

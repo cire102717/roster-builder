@@ -1,14 +1,15 @@
 """Offline evaluation harness for Acquisition & Development Briefs (ADR-0007).
 
 Selects ~15 representative targets from a club's pool (with an explicit reason for each),
-runs them through any `BriefModelClient` (`RecordedModelClient` in T7, `BedrockConverseClient`
+runs them through any `BriefModelClient` (`RecordedModelClient` in T7, `ClaudeApiClient`
 in T8), and reports passed, retried, blocked and token totals."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION, produce_brief
+from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION
+from roster_pipeline.brief_cost import Budget, Prices
 from roster_pipeline.brief_models import (
     BlockedBrief,
     BriefRunStats,
@@ -22,6 +23,7 @@ from roster_pipeline.facts import (
     fits_payroll_room,
     value_contract,
 )
+from roster_pipeline.generate import BriefWriter
 from roster_pipeline.models import (
     ClubProfile,
     FreeAgent,
@@ -70,6 +72,8 @@ class EvalReport:
     prompt_version: str
     outcomes: tuple[EvalOutcome, ...]
     stats: BriefRunStats
+    # Why the run ended early, if it did.
+    stopped: str | None = None
 
     def to_briefs_file(self, *, snapshot_built_at: datetime, generated_at: datetime | None = None) -> Briefs:
         """Wraps the eval outcomes into a schema-valid `Briefs` container."""
@@ -327,6 +331,10 @@ def select_eval_targets(
     return chosen
 
 
+# Recorded responses cost nothing.
+RECORDED_BUDGET = Budget(0, Prices(input=0, output=0))
+
+
 def run_eval(
     snapshot: Snapshot,
     club: ClubProfile,
@@ -335,41 +343,26 @@ def run_eval(
     *,
     other_club_names: Sequence[str],
     targets: Sequence[EvalTarget] | None = None,
+    budget: Budget | None = None,
+    progress: Callable[[str], None] = lambda line: None,
 ) -> EvalReport:
     """Runs the selected eval targets through `client` and `produce_brief`, returning per-target
-    outcomes and aggregate pass/retry/block/token statistics."""
+    outcomes and aggregate pass/retry/block/token statistics. A live run's `budget` stops it
+    before a Brief that could pass the limit."""
     selected = list(targets) if targets is not None else select_eval_targets(snapshot, club, pool)
-    outcomes: list[EvalOutcome] = []
-    for target in selected:
-        sheet = build_fact_sheet(snapshot, club, pool, target.mlbam_id)
-        brief = produce_brief(
-            sheet,
-            client,
-            other_club_names=other_club_names,
-        )
-        outcomes.append(EvalOutcome(target=target, brief=brief))
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget or RECORDED_BUDGET,
+                         progress=progress)
+    briefs = writer.write(build_fact_sheet(snapshot, club, pool, t.mlbam_id) for t in selected)
+    # Shorter than `selected` if the run stopped early.
+    outcomes = [EvalOutcome(target=t, brief=b) for b, t in zip(briefs, selected)]
 
-    passed_first = sum(
-        1 for o in outcomes if isinstance(o.brief, PublishedBrief) and o.brief.attempts == 1
-    )
-    retried = sum(
-        1 for o in outcomes if isinstance(o.brief, PublishedBrief) and o.brief.attempts == 2
-    )
-    blocked = sum(1 for o in outcomes if isinstance(o.brief, BlockedBrief))
-    stats = BriefRunStats(
-        passed_first_try=passed_first,
-        retried=retried,
-        published=passed_first + retried,
-        blocked=blocked,
-        input_tokens=sum(o.brief.input_tokens for o in outcomes),
-        output_tokens=sum(o.brief.output_tokens for o in outcomes),
-    )
     return EvalReport(
         club=club.abbreviation,
         model_id=client.model_id,
         prompt_version=PROMPT_VERSION,
         outcomes=tuple(outcomes),
-        stats=stats,
+        stats=BriefRunStats.of([o.brief for o in outcomes]),
+        stopped=writer.stopped,
     )
 
 
@@ -395,4 +388,6 @@ def format_eval_report(report: EvalReport) -> str:
         f"({s.published}/{len(report.outcomes)} published; "
         f"{s.input_tokens:,} input tokens, {s.output_tokens:,} output tokens)."
     )
+    if report.stopped:
+        lines.append(f"The run stopped early. {report.stopped}")
     return "\n".join(lines)
