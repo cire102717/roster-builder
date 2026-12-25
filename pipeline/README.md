@@ -266,7 +266,7 @@ uv run eval-briefs --club WSH
 
 It runs about 15 of the club's targets, picked to cover each kind of contract and upside flag, through recorded responses in `data/fixtures/eval-recorded-wsh.json`, and reports how many passed, retried and were blocked. It calls no model. `--list` prints the hitters and why each was picked, and `--recorded` reads another file. Only the Nationals have recorded responses.
 
-To run the same targets through the model itself, which costs money, set up a provider as below and add `--live` and a cost limit:
+To run the same targets through the model itself, which costs money, set up an API key as below and add `--live` and a cost limit:
 
 ```
 uv run eval-briefs --club WSH --live --max-cost-usd 5
@@ -298,13 +298,13 @@ uv run generate-briefs --club WSH --dry-run
 uv run generate-briefs --club WSH --max-briefs 5 --max-cost-usd 2
 ```
 
-- **`--max-cost-usd` is required.** A Brief starts only if the most it could cost, a full retry included, fits in what's left of the limit. So a run usually stops with some of the limit unspent, and a limit below about $0.30 may write nothing. No limit can be above $25. The prices are in `claude_api.py` and `bedrock.py`. Check them whenever the model changes.
+- **`--max-cost-usd` is required.** A Brief starts only if the most it could cost, a full retry included, fits in what's left of the limit. So a run usually stops with some of the limit unspent, and a limit below about $0.30 may write nothing. No limit can be above $25. The prices are in `claude_api.py`. Check them whenever the model changes.
 - **`--max-briefs`** caps how many Briefs the run writes.
 - **Stopping is safe.** The file is saved after every Brief. If a limit, an error or Ctrl-C ends the run, running it again carries on.
 - **Unchanged Briefs are kept.** A target whose facts, prompt version, schema version and model are the same isn't written again, and that includes a Blocked Brief. To try a Blocked Brief again, remove its entry from the file and correct the counts in `stats`, or change the prompt.
 - **A new prompt or model replaces every Brief**, because the file describes one of each. A new snapshot replaces only the Briefs whose facts changed. The first Brief saved drops the outdated ones, so don't commit a run that stopped partway.
 
-Change anything the model is sent, in `live_model.py` or the fact sheet's layout, and a test fails until you bump `PROMPT_VERSION` in `brief_client.py`. Then run the evaluation set again.
+Change anything the model is sent, in `brief_prompt.py` or the fact sheet's layout, and a test fails until you bump `PROMPT_VERSION` in `brief_client.py`. Then run the evaluation set again.
 
 #### How the live client is locked down
 
@@ -313,11 +313,7 @@ Change anything the model is sent, in `live_model.py` or the fact sheet's layout
 - **One request is one charge.** The SDK's own retries are off. The client tries again only when Anthropic was too busy to take the request.
 - **The model** has one tool, which hands back the Brief. It can't browse, run code or read files. A reply from any other model stops the run.
 - **What's sent** is the prompt and the target's fact sheet: public statistics, contract terms and trade reports.
-- **Errors** are printed without keys or account IDs. Live runs are refused in CI and outside a terminal.
-
-#### Amazon Bedrock
-
-`--provider bedrock` makes the same calls through Amazon Bedrock. It hasn't made a successful live call yet: AWS has blocked Bedrock for the maintainer's account (ADR-0007). To set it up, run `scripts/connect-bedrock.sh` from the repo's root in a real terminal, then `export AWS_PROFILE=<your profile>` and `aws sso login`. Keep the account ID and the profile name out of commits, issues and PRs. Bedrock's model has its own ID, so changing provider rewrites every Brief.
+- **Errors** are printed without the key. Live runs are refused in CI and outside a terminal.
 
 #### Text the model shouldn't trust
 

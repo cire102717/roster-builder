@@ -1,5 +1,5 @@
-"""The main way to call the live Brief model: the Claude API, through Anthropic's SDK (ADR-0007).
-`live_model.py` has what it shares with Bedrock.
+"""The live Brief model: Claude, called through the Claude API with Anthropic's SDK (ADR-0007). Used
+only from a person's machine.
 
 The SDK's defaults are tightened. The key is typed at a hidden prompt for each run, so it's never in
 a file, the environment or a command. The SDK's own retries and redirects are off, and no
@@ -8,25 +8,25 @@ environment variable can change where the key goes or have the prompt logged."""
 from collections.abc import Callable, Sequence
 import getpass
 import os
+import re
 import sys
 import time
 
 import anthropic
+from pydantic import ValidationError
 
 from roster_pipeline.brief_client import ModelResponse, ModelUnavailable
 from roster_pipeline.brief_cost import Prices
-from roster_pipeline.facts import FactSheet
-from roster_pipeline.live_model import (
+from roster_pipeline.brief_prompt import (
     MAX_OUTPUT_TOKENS,
     SYSTEM_PROMPT,
-    TIMEOUT_SECONDS,
     TOOL_DESCRIPTION,
     TOOL_NAME,
     TOOL_SCHEMA,
-    read_draft,
-    send_when_free,
     user_message,
 )
+from roster_pipeline.citation_check import BriefDraft
+from roster_pipeline.facts import FactSheet
 
 MODEL_ID = "claude-sonnet-5-6"
 # For MODEL_ID with global routing, from platform.claude.com/docs/en/about-claude/pricing, read
@@ -36,6 +36,10 @@ BASE_URL = "https://api.anthropic.com"
 
 # Rate limited, unavailable and overloaded: the request was turned away before the model ran.
 BUSY = {429, 503, 529}
+# How long to wait before each new try after one of those.
+WAITS_SECONDS = (5, 20, 60)
+# How long one request may take.
+TIMEOUT_SECONDS = 300
 
 
 def build_request(fact_sheet: FactSheet, retry_feedback: Sequence[str] | None = None) -> dict:
@@ -72,18 +76,45 @@ class ClaudeApiClient:
 
     def generate(self, fact_sheet: FactSheet, *,
                  retry_feedback: Sequence[str] | None = None) -> ModelResponse:
-        request = build_request(fact_sheet, retry_feedback)
-        reply = send_when_free(
-            lambda: self._api.messages.create(**request), errors=(anthropic.AnthropicError,),
-            is_busy=lambda error: getattr(error, "status_code", None) in BUSY, sleep=self._sleep)
+        reply = self._send(build_request(fact_sheet, retry_feedback))
         # Another model would have other prices, and the Brief would name the wrong one.
         if not reply.model.startswith(MODEL_ID):
             raise ModelUnavailable(f"The reply came from {reply.model}, not {MODEL_ID}.")
-        draft, problem = read_draft(reply.stop_reason, [
-            block.input for block in reply.content
-            if block.type == "tool_use" and block.name == TOOL_NAME])
+        draft, problem = _read_draft(reply)
         return ModelResponse(draft=draft, model_id=MODEL_ID, input_tokens=reply.usage.input_tokens,
                              output_tokens=reply.usage.output_tokens, raw_error=problem)
+
+    def _send(self, request: dict) -> anthropic.types.Message:
+        """Anthropic's reply, waiting and trying again only while it turns requests away before the
+        model runs, which costs nothing. Any other error stops the run: the request may have been
+        billed, so it isn't sent twice."""
+        for wait in (*WAITS_SECONDS, None):
+            try:
+                return self._api.messages.create(**request)
+            except anthropic.AnthropicError as error:
+                if wait is None or getattr(error, "status_code", None) not in BUSY:
+                    raise ModelUnavailable(_describe(error)) from None
+                self._sleep(wait)
+        raise AssertionError("unreachable: the last try returns or raises")
+
+
+def _read_draft(reply: anthropic.types.Message) -> tuple[BriefDraft | None, str | None]:
+    """The Brief a reply submitted, or None and why there isn't a usable one."""
+    if reply.stop_reason != "tool_use":
+        return None, f"stopped with {reply.stop_reason}"
+    submitted = [block.input for block in reply.content
+                 if block.type == "tool_use" and block.name == TOOL_NAME]
+    if len(submitted) != 1:
+        return None, f"submitted {len(submitted)} Briefs"
+    try:
+        return BriefDraft.model_validate(submitted[0]), None
+    except ValidationError:
+        return None, "submitted a Brief of the wrong shape"
+
+
+def _describe(error: Exception) -> str:
+    """An error for the terminal, without any key in it, in case it's pasted into a PR."""
+    return re.sub(r"sk-ant-[\w-]+", "<key>", f"{type(error).__name__}: {error}")
 
 
 def connect() -> ClaudeApiClient:

@@ -1,13 +1,8 @@
-"""What every live Brief model shares, whichever provider serves it (ADR-0007): the prompt, the
-tool a Brief is submitted through, and how a reply is read. A provider's module has `MODEL_ID`,
-`PRICES`, and `connect()`, which signs in and returns its `BriefModelClient`."""
+"""What the live Brief model is asked (ADR-0007): the prompt, and the tool it submits a Brief
+through."""
 
-from collections.abc import Callable, Sequence
-import re
+from collections.abc import Sequence
 
-from pydantic import ValidationError
-
-from roster_pipeline.brief_client import ModelUnavailable
 from roster_pipeline.brief_models import (
     CLAIM_MAX_CHARS,
     FOCUS_AREA_TITLE_MAX_CHARS,
@@ -16,17 +11,12 @@ from roster_pipeline.brief_models import (
     MAX_SECTION_ITEMS,
     MIN_SECTION_ITEMS,
 )
-from roster_pipeline.citation_check import BriefDraft
 from roster_pipeline.facts import FactSheet, neutralize_tag
 
 # The longest reply allowed. The model's thinking counts toward it and is billed as output.
 MAX_OUTPUT_TOKENS = 8_000
-# How long one request may take.
-TIMEOUT_SECONDS = 300
 # The most feedback a retry carries.
 MAX_FEEDBACK_BYTES = 4_000
-# How long to wait before each new try when the provider is too busy to take a request.
-WAITS_SECONDS = (5, 20, 60)
 
 SYSTEM_PROMPT = f"""\
 You write Acquisition & Development Briefs for a Major League Baseball club's front office. A Brief \
@@ -104,40 +94,3 @@ def user_message(fact_sheet: FactSheet, retry_feedback: Sequence[str] | None = N
         text += ("\n\nYour last attempt failed the check. Write the whole Brief again without "
                  f"these faults.\n<check_failures>\n{failures}\n</check_failures>")
     return text
-
-
-def read_draft(stop_reason: str | None, tool_inputs: Sequence[object]) -> tuple[
-        BriefDraft | None, str | None]:
-    """The Brief a reply submitted, or None and why there isn't a usable one. `tool_inputs` are
-    the inputs of its calls to the tool."""
-    if stop_reason != "tool_use":
-        return None, f"stopped with {stop_reason}"
-    if len(tool_inputs) != 1:
-        return None, f"submitted {len(tool_inputs)} Briefs"
-    try:
-        return BriefDraft.model_validate(tool_inputs[0]), None
-    except ValidationError:
-        return None, "submitted a Brief of the wrong shape"
-
-
-def send_when_free[Reply](send: Callable[[], Reply], *, errors: tuple[type[Exception], ...],
-                          is_busy: Callable[[Exception], bool],
-                          sleep: Callable[[float], None]) -> Reply:
-    """What `send` returns, waiting and trying again while the provider turns requests away before
-    the model runs, which costs nothing. Any other of `errors` stops the run: the request may have
-    been billed, so it isn't sent twice."""
-    for wait in (*WAITS_SECONDS, None):
-        try:
-            return send()
-        except errors as error:
-            if wait is None or not is_busy(error):
-                raise ModelUnavailable(describe(error)) from None
-            sleep(wait)
-    raise AssertionError("unreachable: the last try returns or raises")
-
-
-def describe(error: Exception) -> str:
-    """A provider's error for the terminal, without account IDs or keys, in case it's pasted
-    into a PR."""
-    text = re.sub(r"\b\d{12}\b", "<account>", f"{type(error).__name__}: {error}")
-    return re.sub(r"sk-ant-[\w-]+", "<key>", text)

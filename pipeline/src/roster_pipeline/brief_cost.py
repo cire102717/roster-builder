@@ -4,19 +4,19 @@ from dataclasses import dataclass
 import json
 
 from roster_pipeline.brief_client import MAX_ATTEMPTS
-from roster_pipeline.facts import FactSheet
-from roster_pipeline.live_model import (
+from roster_pipeline.brief_prompt import (
     MAX_FEEDBACK_BYTES,
     MAX_OUTPUT_TOKENS,
     SYSTEM_PROMPT,
     TOOL_SCHEMA,
     user_message,
 )
+from roster_pipeline.facts import FactSheet
 
 # No run may be given a higher limit than this, so a slip of the keyboard can't cost hundreds. It
 # covers the largest club's Briefs at their dearest.
 MAX_RUN_USD = 25.0
-# Tokens a provider can add around the prompt and the tool, in the worst-case cost.
+# Tokens the API can add around the prompt and the tool, in the worst-case cost.
 OVERHEAD_TOKENS = 2_000
 # A typical attempt, for the dry run's estimate only: bytes to an input token, and output tokens.
 TYPICAL_BYTES_PER_TOKEN = 3.5

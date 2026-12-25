@@ -2,7 +2,7 @@
 
 T7 defines the `BriefModelClient` protocol and `RecordedModelClient` so citation checks and the
 15-hitter eval run deterministically without network calls. T8 (#198) plugs in
-`BedrockConverseClient` against the same interface."""
+`ClaudeApiClient` against the same interface."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -44,7 +44,7 @@ class ModelUnavailable(Exception):
 
 
 class BriefModelClient(Protocol):
-    """Interface implemented by `RecordedModelClient` (T7) and `BedrockConverseClient` (T8)."""
+    """Interface implemented by `RecordedModelClient` (T7) and `ClaudeApiClient` (T8)."""
 
     @property
     def model_id(self) -> str: ...

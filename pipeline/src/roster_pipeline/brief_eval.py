@@ -1,7 +1,7 @@
 """Offline evaluation harness for Acquisition & Development Briefs (ADR-0007).
 
 Selects ~15 representative targets from a club's pool (with an explicit reason for each),
-runs them through any `BriefModelClient` (`RecordedModelClient` in T7, `BedrockConverseClient`
+runs them through any `BriefModelClient` (`RecordedModelClient` in T7, `ClaudeApiClient`
 in T8), and reports passed, retried, blocked and token totals."""
 
 from collections.abc import Callable, Sequence
