@@ -546,11 +546,15 @@ def _cli(monkeypatch, command, *args):
     command()
 
 
-def test_dry_run_prints_the_count_and_cost_and_calls_nothing(monkeypatch, capsys, no_model):
+def test_dry_run_prints_the_count_and_cost_and_calls_nothing(
+        monkeypatch, capsys, no_model, tmp_path):
+    # A club with no Briefs yet, whichever clubs have them committed.
+    path = tmp_path / "briefs.json"
+    monkeypatch.setattr(cli, "briefs_file", lambda data_dir, abbreviation: path)
     _cli(monkeypatch, cli.generate_briefs_command, "--club", "WSH", "--dry-run", "--max-briefs", "3")
     out = capsys.readouterr().out
     assert "3 Briefs" in out and "at most $" in out
-    assert not (DATA / "clubs" / "WSH" / "briefs.json").exists()
+    assert not path.exists()
 
 
 @pytest.mark.parametrize("args, message", [
