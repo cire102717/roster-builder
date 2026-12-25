@@ -1,0 +1,13 @@
+# What a secret looks like, for scripts/scan-history.sh and the hooks in scripts/hooks. It's
+# gitleaks' own rules and one more. The bundle scan uses gitleaks' own rules alone.
+
+[extend]
+useDefault = true
+
+# gitleaks knows the first Claude API and admin keys. This catches every kind, and part of one. A
+# made-up key in a test passes if it has fewer than 20 characters after its prefix.
+[[rules]]
+id = "any-anthropic-key"
+description = "An Anthropic key or token. Delete it in the Claude Console now, then remove it."
+regex = '''sk-ant-[a-z]+[0-9]*-[A-Za-z0-9_-]{20,}'''
+keywords = ["sk-ant-"]

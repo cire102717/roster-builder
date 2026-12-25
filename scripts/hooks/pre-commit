@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stops a commit whose staged changes hold a key or other secret. README.md#secrets sets it up.
+set -euo pipefail
+source "$(dirname "$0")/scan.sh"
+scan git --staged --pre-commit .
