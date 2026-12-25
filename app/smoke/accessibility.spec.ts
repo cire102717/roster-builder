@@ -12,7 +12,7 @@ const FOUR_HITTERS = '665742,592450,660271,677951'
 
 // Pages held to WCAG AA. /design shows every color pair in use, so axe measures each one
 // as the browser renders it. The comparison is checked empty, and with four hitters.
-const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design', '/compare', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`]
+const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design', '/brief/0', '/compare', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`]
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {

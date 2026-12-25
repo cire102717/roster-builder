@@ -171,6 +171,34 @@ cp -R "$clubs" "$everything/clubs"
 cp "$clubs/TEST/club.json" "$everything/snapshot.json"
 expect fail "a snapshot that holds all of the test club's profile fails" bash "$guard" "$build" "$everything/clubs"
 
+# Briefs: another club's never belong in a build, and its own only when SHOW_BRIEFS is 1. The committed clubs' Briefs
+# aren't in these folders, so the tests don't depend on which clubs have them.
+briefed="$fixtures/briefed"
+mkdir "$briefed"
+cp -R "$clubs" "$briefed/clubs"
+cp "$fixtures/snapshot.json" "$briefed/snapshot.json"
+own_hash=0b6f1d92c7e84a35b1f0d6e29a7c5384e1f2a9b8c7d6054312fedcba98765401
+other_hash=9d3c5e71a2b48f06c1e7d9a3b5f8024667c0e1d2f3a4b5968778695a4b3c2d1e
+echo "{\"briefs\":[{\"status\":\"published\",\"input_hash\":\"$own_hash\"}]}" > "$briefed/clubs/$club/briefs.json"
+echo "{\"briefs\":[{\"status\":\"blocked\",\"input_hash\":\"$other_hash\"}]}" > "$briefed/clubs/TEST/briefs.json"
+own_brief=$(with_script own-brief ";const briefs=[{input_hash:\`$own_hash\`}];")
+other_brief=$(with_script other-brief ";const briefs=[{input_hash:\"$other_hash\"}];")
+expect pass "a build with no Briefs passes, though both clubs have some" \
+  env SHOW_BRIEFS= bash "$guard" "$build" "$briefed/clubs"
+expect fail "another club's Brief fails" env SHOW_BRIEFS= bash "$guard" "$other_brief" "$briefed/clubs"
+expect fail "another club's Brief fails with Briefs on" env SHOW_BRIEFS=1 bash "$guard" "$other_brief" "$briefed/clubs"
+expect fail "the club's own Brief fails with Briefs off" env SHOW_BRIEFS= bash "$guard" "$own_brief" "$briefed/clubs"
+expect pass "the club's own Brief passes with Briefs on" env SHOW_BRIEFS=1 bash "$guard" "$own_brief" "$briefed/clubs"
+only_club="$fixtures/only-club"
+mkdir -p "$only_club/clubs"
+cp "$fixtures/snapshot.json" "$only_club/snapshot.json"
+cp -R "$briefed/clubs/$club" "$only_club/clubs/$club"
+expect fail "the only club's own Brief fails with Briefs off" \
+  env SHOW_BRIEFS= bash "$guard" "$own_brief" "$only_club/clubs"
+echo '{"briefs":[{"status":"published"}]}' > "$briefed/clubs/TEST/briefs.json"
+expect fail "a Brief with no input hash to look for fails" \
+  env SHOW_BRIEFS= bash "$guard" "$build" "$briefed/clubs"
+
 # A broken guard: a grep that never finds anything.
 mkdir "$fixtures/bin"
 printf '#!/bin/sh\nexit 1\n' > "$fixtures/bin/grep"
