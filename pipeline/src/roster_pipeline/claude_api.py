@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import time
+import warnings
 
 import anthropic
 from pydantic import ValidationError
@@ -77,9 +78,6 @@ class ClaudeApiClient:
     def generate(self, fact_sheet: FactSheet, *,
                  retry_feedback: Sequence[str] | None = None) -> ModelResponse:
         reply = self._send(build_request(fact_sheet, retry_feedback))
-        # Another model would have other prices, and the Brief would name the wrong one.
-        if not reply.model.startswith(MODEL_ID):
-            raise ModelUnavailable(f"The reply came from {reply.model}, not {MODEL_ID}.")
         draft, problem = _read_draft(reply)
         return ModelResponse(draft=draft, model_id=MODEL_ID, input_tokens=reply.usage.input_tokens,
                              output_tokens=reply.usage.output_tokens, raw_error=problem)
@@ -90,12 +88,26 @@ class ClaudeApiClient:
         billed, so it isn't sent twice."""
         for wait in (*WAITS_SECONDS, None):
             try:
-                return self._api.messages.create(**request)
-            except anthropic.AnthropicError as error:
+                return _checked(self._api.messages.create(**request))
+            # A ValueError is a reply that isn't JSON.
+            except (anthropic.AnthropicError, ValueError) as error:
                 if wait is None or getattr(error, "status_code", None) not in BUSY:
                     raise ModelUnavailable(_describe(error)) from None
                 self._sleep(wait)
         raise AssertionError("unreachable: the last try returns or raises")
+
+
+def _checked(reply: object) -> anthropic.types.Message:
+    """`reply`, if it's a whole message from the model asked for. The SDK doesn't check either."""
+    try:
+        anthropic.types.Message.model_validate(reply.model_dump(warnings=False))
+    except (AttributeError, ValidationError):
+        raise ModelUnavailable("The reply wasn't a message, and may have been billed.") from None
+    # Another model would have other prices, and the Brief would name the wrong one.
+    if not re.fullmatch(rf"{re.escape(MODEL_ID)}(-\d{{8}})?", reply.model):
+        raise ModelUnavailable(f"The reply came from {reply.model!r}, not {MODEL_ID}, and may have "
+                               "been billed.")
+    return reply
 
 
 def _read_draft(reply: anthropic.types.Message) -> tuple[BriefDraft | None, str | None]:
@@ -126,7 +138,16 @@ def connect() -> ClaudeApiClient:
                                "and these settings could change where it goes or what is logged.")
     if not sys.stdin.isatty():
         raise ModelUnavailable("Run this in a terminal window: it asks for your API key.")
-    key = getpass.getpass("Claude API key (hidden as you paste it): ").strip()
-    if not key.startswith("sk-ant-api"):
-        raise ModelUnavailable("That isn't a Claude API key. One starts with sk-ant-api.")
+    with warnings.catch_warnings():
+        # getpass only warns when it can't hide what's typed, then shows it.
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            key = getpass.getpass("Claude API key (hidden as you paste it): ").strip()
+        except getpass.GetPassWarning:
+            raise ModelUnavailable("This terminal can't hide the key as you paste it.") from None
+    # An admin key could change the whole organization, so it's refused. _describe hides any key
+    # of this form.
+    if not re.fullmatch(r"sk-ant-(?!admin)[\w-]+", key, re.ASCII):
+        raise ModelUnavailable("That isn't a Claude API key. One starts with sk-ant-, and an admin "
+                               "key won't do.")
     return ClaudeApiClient.from_key(key)

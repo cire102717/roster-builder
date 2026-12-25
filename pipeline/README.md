@@ -281,7 +281,7 @@ uv run eval-briefs --club WSH --live --max-cost-usd 5
 **Setup, once,** in the [Claude Console](https://platform.claude.com):
 
 1. Make a workspace for this project only, and set it a monthly spend limit of about $20.
-2. Make an API key for that workspace alone, with the shortest expiry that covers the work, such as 7 days.
+2. Make an API key linked to your own account and scoped to that workspace, with the shortest expiry that covers the work, such as 1 day.
 3. Keep the key in a password manager. Don't put it in a file, an environment variable, a command, a commit, an issue, a PR or a chat with an agent.
 
 Each live run asks for the key and hides it as you paste. Delete the key in the Console when the Briefs are done, or at once if it's ever shown anywhere.
@@ -313,7 +313,7 @@ Change anything the model is sent, in `brief_prompt.py` or the fact sheet's layo
 - **One request is one charge.** The SDK's own retries are off. The client tries again only when Anthropic was too busy to take the request.
 - **The model** has one tool, which hands back the Brief. It can't browse, run code or read files. A reply from any other model stops the run.
 - **What's sent** is the prompt and the target's fact sheet: public statistics, contract terms and trade reports.
-- **Errors** are printed without the key. Live runs are refused in CI and outside a terminal.
+- **Errors** are printed without the key. Live runs are refused in CI and outside a terminal. An agent could imitate a terminal, so what really stops one is that it never has the key.
 
 #### Text the model shouldn't trust
 

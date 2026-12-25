@@ -32,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA = REPO_ROOT / "data"
 SOURCES = DATA / "raw"
 # After the cost of a run that stopped early.
-UNCOUNTED = " A call that failed before replying isn't in the cost."
+UNCOUNTED = " A call that ended in an error isn't in the cost."
 # The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
 # only place the club is defined, and its pool.
 CLUBS_DIR = DATA / CLUBS_FOLDER
