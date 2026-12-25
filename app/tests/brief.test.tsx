@@ -167,7 +167,7 @@ test('a Blocked Brief says it was blocked, and shows no prose or citations', asy
   open('/brief/2')
 
   await title('Blake Blocked: Acquisition & Development Brief')
-  expect(screen.getByRole('main').textContent).toContain('This Brief was blocked')
+  expect(screen.getByRole('main').textContent).toContain('This Brief was blocked. It failed the citation check twice')
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   expect(screen.queryByRole('button')).toBeNull()
 })
@@ -254,6 +254,8 @@ test('the methodology page says how Briefs are grounded, with their versions and
     Published: '2',
     'Passed after one retry': '1',
     Blocked: '1',
+    'Tokens read': '4,430',
+    'Tokens written': '1,180',
   })
   unmount()
 

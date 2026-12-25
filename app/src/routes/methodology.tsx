@@ -507,9 +507,9 @@ function BriefsMethod({ briefs }: { briefs: Briefs }) {
         and payroll room, and every claim has to cite the facts it rests on.
       </p>
       <p>
-        A check that uses no model then compares the Brief with those facts. It fails a Brief with a number that
-        matches no fact it cites, a citation that isn't on the sheet, a missing section, markup, or another club's
-        name. A Brief that fails is written once more. If it fails again it's blocked: its text is thrown away, and
+        The citation check, which uses no model, then compares the Brief with those facts. It fails a Brief with a
+        number that matches no fact it cites, a claim with no citation, a citation that isn't on the sheet, a missing
+        section, too much text, markup, or another club's name, and a response it can't read as a Brief. A Brief that fails is written once more. If it fails again it's blocked: its text is thrown away, and
         its page says so. The check covers numbers and citations, not judgment, so a claim can be cited correctly and
         still be a weak argument.
       </p>
@@ -526,6 +526,10 @@ function BriefsMethod({ briefs }: { briefs: Briefs }) {
         <dd>{stats.retried}</dd>
         <dt>Blocked</dt>
         <dd>{stats.blocked}</dd>
+        <dt>Tokens read</dt>
+        <dd>{stats.input_tokens.toLocaleString('en-US')}</dd>
+        <dt>Tokens written</dt>
+        <dd>{stats.output_tokens.toLocaleString('en-US')}</dd>
       </dl>
     </>
   )

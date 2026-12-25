@@ -1,5 +1,5 @@
 /** Which club a build or the dev server serves, and the module that gives the app that club's
- * profile and pool. vite.config.ts chooses the club from CLUB and adds the module. */
+ * profile, pool and Briefs. vite.config.ts chooses the club from CLUB and adds the module. */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'

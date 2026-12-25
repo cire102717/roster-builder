@@ -53,8 +53,7 @@ function BriefRoute() {
     return page(
       title,
       <p>
-        This Brief was blocked. It failed the check that matches each number to a cited fact, twice, so its text was
-        thrown away. The player card has {hitter.name}'s figures.
+        This Brief was blocked. It failed the citation check twice, so its text was thrown away. The player card has {hitter.name}'s figures.
       </p>,
     )
   }

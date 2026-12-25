@@ -1,10 +1,12 @@
 /** The Brief (#199): whether the deployment shows Briefs, its citation chips, and its one printed page. The /design
  * page shows the longest Brief there can be, so the chips and the page are checked whether or not Briefs are on. */
 
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { BRIEFS_FILE } from '../scripts/club-choice.ts'
+import type { Briefs } from '../src/club.ts'
 import { deployedClub, expect, test } from './deployment.ts'
 
 const UNAVAILABLE = 'Briefs are unavailable on this site.'
@@ -24,8 +26,29 @@ test('Briefs are all on, or all off, and off for a club that has none', async ({
     await page.goto('/')
     await expect(page.getByRole('region', { name: 'Player card' })).toBeVisible()
     await expect(page.getByRole('link', { name: /^Open Brief/ })).toHaveCount(0)
+    return
   }
+
+  // On: a real Brief opens from its hitter's card, is accessible, and prints on one page.
+  const { briefs } = JSON.parse(readFileSync(file, 'utf8')) as Briefs
+  const brief = briefs.find(({ status }) => status === 'published')
+  if (!brief) return
+  await page.goto(`/?q=${encodeURIComponent(brief.name)}`)
+  await page.getByRole('link', { name: `Open Brief: ${brief.name}` }).click()
+  await expect(page.getByRole('heading', { level: 1, name: brief.name })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Fact 1:/ }).first()).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(violations).toEqual([])
+  expect(await printedPages(page, 'Letter')).toHaveLength(1)
 })
+
+/** The width and height of each page `page` prints on. Chromium writes them as MediaBoxes, in plain text. */
+async function printedPages(page: Page, format: 'Letter' | 'A4') {
+  const pdf = await page.pdf({ format, preferCSSPageSize: true })
+  return [...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)].map(
+    ([, width, height]) => ({ width: Number(width), height: Number(height) }),
+  )
+}
 
 const specimen = (page: Page) => page.getByRole('article', { name: 'Longest Brief' })
 
@@ -98,10 +121,8 @@ for (const format of ['Letter', 'A4'] as const) {
     await expect(page.getByRole('button')).toHaveCount(0)
     await expect(page.getByRole('main').getByText(/^\[24\] /)).toBeVisible()
     await expect(page.getByRole('contentinfo').getByText(/^Data built/)).toBeVisible()
-    const pdf = await page.pdf({ format, preferCSSPageSize: true })
-    // Chromium writes each page's size as its MediaBox, in plain text.
-    const pages = [...pdf.toString('latin1').matchAll(/\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/g)]
+    const pages = await printedPages(page, format)
     expect(pages).toHaveLength(1)
-    expect(Number(pages[0]![1])).toBeLessThan(Number(pages[0]![2]))
+    expect(pages[0]!.width).toBeLessThan(pages[0]!.height)
   })
 }
