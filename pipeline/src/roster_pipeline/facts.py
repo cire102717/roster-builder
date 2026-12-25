@@ -182,14 +182,14 @@ class FactSheet:
             f"target: {neutralize_tag(self.player_name)} "
             f"(mlbam_id={self.mlbam_id}, position={self.position})",
             "valuation_basis: default assumptions (unchanged CBA defaults)",
-            "facts:",
+            "facts (each line is: fact ID | label: value):",
         ]
         for fact in self.facts:
             safe_label = neutralize_tag(fact.label)
             safe_display = neutralize_tag(fact.display)
             safe_source = neutralize_tag(fact.source)
             lines.append(
-                f"  - id={fact.id} | {safe_label}: {safe_display} "
+                f"  - {fact.id} | {safe_label}: {safe_display} "
                 f"[unit={fact.unit}; source={safe_source}]"
             )
         if self.context_notes:

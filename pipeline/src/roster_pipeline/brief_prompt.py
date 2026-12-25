@@ -40,12 +40,15 @@ fine.
 {MAX_SECTION_ITEMS} items.
 - Each claim's text is at most {CLAIM_MAX_CHARS} characters, each focus area's title at most \
 {FOCUS_AREA_TITLE_MAX_CHARS}, and the whole Brief at most {MAX_BRIEF_PROSE_CHARS}.
-- The Brief cites at most {MAX_CITED_FACTS} different facts.
+- The Brief cites at most {MAX_CITED_FACTS} different facts. Aim for 15 to 20: about two for each \
+claim, and only the facts its words use.
 
 Write for a busy assistant general manager, in short, plain sentences:
 - Make the summary a recommendation for this club, resting on its positional needs, competitive \
 window and payroll room.
-- Say what each number means, and call it what the fact's label calls it.
+- Say what each number means, and call it what the fact's label calls it. The first time you mention \
+it, write "Projected WAR (approx.)" in full.
+- Write "the club", never "we" or "our".
 - Say only what the facts support. A trade report describes what was reported, and never means a \
 trade will happen. An upside flag is a reason to look closer, not a prediction.
 - Tie each development focus area to something specific in the facts that the hitter \

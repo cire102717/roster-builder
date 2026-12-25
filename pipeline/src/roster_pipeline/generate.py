@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
+import textwrap
 
 from roster_pipeline.brief_client import (
     PROMPT_VERSION,
@@ -45,7 +46,9 @@ class BriefWriter:
                  retry_feedback: Sequence[str] | None = None) -> ModelResponse:
         if retry_feedback:
             # Feedback can quote the model, so nothing in it may control the terminal.
-            why = "".join(c if c.isprintable() else " " for c in "; ".join(retry_feedback))
+            first = "".join(c if c.isprintable() else " " for c in retry_feedback[0])
+            more = len(retry_feedback) - 1
+            why = textwrap.shorten(first, 160) + (f" (and {more} more)" if more else "")
             self._progress(f"{fact_sheet.player_name}: trying again, because {why}")
         response = self._client.generate(fact_sheet, retry_feedback=retry_feedback)
         if response.raw_error:
