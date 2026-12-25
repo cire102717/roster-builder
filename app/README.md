@@ -340,4 +340,4 @@ read -rs ACCESS_PASSPHRASE && export ACCESS_PASSPHRASE
 BASE_URL=https://<deployment-url> CLUB=WSH DEPLOYMENT_ENVIRONMENT=Preview pnpm smoke
 ```
 
-The bypass secret is in the club's project's Deployment Protection settings in Vercel, and `ACCESS_PASSPHRASE` is in its Preview Environment Variables. For a production deployment, leave out `DEPLOYMENT_ENVIRONMENT`, `VERCEL_AUTOMATION_BYPASS_SECRET`, and `ACCESS_PASSPHRASE`; the preview privacy and access-gate tests then skip, and the production open-access test runs instead.
+The bypass secret is in the club's project's Deployment Protection settings in Vercel, and `ACCESS_PASSPHRASE` is in its Preview Environment Variables. To test production, use the club's public address, because Vercel's login also covers each production deployment's own URL, and leave out `DEPLOYMENT_ENVIRONMENT`, `VERCEL_AUTOMATION_BYPASS_SECRET`, and `ACCESS_PASSPHRASE`; the preview privacy and access-gate tests then skip, and the production open-access test runs instead.

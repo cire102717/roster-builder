@@ -62,7 +62,7 @@ export function accessPassphrase(): string | undefined {
   return process.env.ACCESS_PASSPHRASE || undefined
 }
 
-/** Headers that reach a preview past Vercel Deployment Protection, without the access gate passphrase. */
+/** Headers that reach a deployment past Vercel Deployment Protection, without the access gate passphrase. */
 export function previewBypassHeaders(): Record<string, string> {
   const secret = bypassSecret()
   return {

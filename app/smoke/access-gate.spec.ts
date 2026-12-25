@@ -51,7 +51,8 @@ async function withUnauthenticatedVisitor<T>(
   baseURL: string | undefined,
   run: (visitor: APIRequestContext) => Promise<T>,
 ): Promise<T> {
-  // Reaches a private preview past Vercel Deployment Protection, without any access gate credential.
+  // Vercel Deployment Protection covers each deployment's own URL, in production too, so this sends
+  // the bypass secret, but no access gate credential.
   const visitor = await playwright.request.newContext({
     baseURL: originOf(baseURL),
     extraHTTPHeaders: previewBypassHeaders(),
@@ -88,12 +89,7 @@ test('production serves / and a direct /assets/*.js request with 200 without a p
 }) => {
   test.skip(isPreview, 'Only production is open without a passphrase.')
 
-  // A fresh context: no bypass secret, no access passphrase, no cookies.
-  const visitor = await playwright.request.newContext({
-    baseURL: originOf(baseURL),
-    maxRedirects: 0,
-  })
-  try {
+  await withUnauthenticatedVisitor(playwright, baseURL, async (visitor) => {
     const home = await visitor.get('/')
     expect(home.status()).toBe(200)
     const homeHtml = await home.text()
@@ -102,9 +98,7 @@ test('production serves / and a direct /assets/*.js request with 200 without a p
     const assetPath = extractAssetScript(homeHtml)
     const asset = await visitor.get(assetPath)
     expect(asset.status()).toBe(200)
-  } finally {
-    await visitor.dispose()
-  }
+  })
 })
 
 test.describe('preview access gate', () => {
