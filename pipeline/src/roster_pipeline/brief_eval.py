@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from roster_pipeline.bedrock import Budget, ModelUnavailable
 from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION, produce_brief
 from roster_pipeline.brief_models import (
     BlockedBrief,
@@ -70,6 +71,8 @@ class EvalReport:
     prompt_version: str
     outcomes: tuple[EvalOutcome, ...]
     stats: BriefRunStats
+    # Why the run ended early, if it did.
+    stopped: str | None = None
 
     def to_briefs_file(self, *, snapshot_built_at: datetime, generated_at: datetime | None = None) -> Briefs:
         """Wraps the eval outcomes into a schema-valid `Briefs` container."""
@@ -335,41 +338,35 @@ def run_eval(
     *,
     other_club_names: Sequence[str],
     targets: Sequence[EvalTarget] | None = None,
+    budget: Budget | None = None,
 ) -> EvalReport:
     """Runs the selected eval targets through `client` and `produce_brief`, returning per-target
-    outcomes and aggregate pass/retry/block/token statistics."""
+    outcomes and aggregate pass/retry/block/token statistics. A live run's `budget` stops it
+    before a Brief that could pass the limit."""
     selected = list(targets) if targets is not None else select_eval_targets(snapshot, club, pool)
     outcomes: list[EvalOutcome] = []
+    stopped = None
     for target in selected:
         sheet = build_fact_sheet(snapshot, club, pool, target.mlbam_id)
-        brief = produce_brief(
-            sheet,
-            client,
-            other_club_names=other_club_names,
-        )
+        if budget and not budget.allows(sheet):
+            stopped = budget.stop_message(sheet)
+            break
+        try:
+            brief = produce_brief(sheet, client, other_club_names=other_club_names)
+        except ModelUnavailable as error:
+            stopped = f"The model couldn't be called. {error}"
+            break
+        if budget:
+            budget.record(brief.input_tokens, brief.output_tokens)
         outcomes.append(EvalOutcome(target=target, brief=brief))
 
-    passed_first = sum(
-        1 for o in outcomes if isinstance(o.brief, PublishedBrief) and o.brief.attempts == 1
-    )
-    retried = sum(
-        1 for o in outcomes if isinstance(o.brief, PublishedBrief) and o.brief.attempts == 2
-    )
-    blocked = sum(1 for o in outcomes if isinstance(o.brief, BlockedBrief))
-    stats = BriefRunStats(
-        passed_first_try=passed_first,
-        retried=retried,
-        published=passed_first + retried,
-        blocked=blocked,
-        input_tokens=sum(o.brief.input_tokens for o in outcomes),
-        output_tokens=sum(o.brief.output_tokens for o in outcomes),
-    )
     return EvalReport(
         club=club.abbreviation,
         model_id=client.model_id,
         prompt_version=PROMPT_VERSION,
         outcomes=tuple(outcomes),
-        stats=stats,
+        stats=BriefRunStats.of([o.brief for o in outcomes]),
+        stopped=stopped,
     )
 
 
@@ -395,4 +392,6 @@ def format_eval_report(report: EvalReport) -> str:
         f"({s.published}/{len(report.outcomes)} published; "
         f"{s.input_tokens:,} input tokens, {s.output_tokens:,} output tokens)."
     )
+    if report.stopped:
+        lines.append(f"The run stopped early. {report.stopped}")
     return "\n".join(lines)

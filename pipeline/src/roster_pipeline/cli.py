@@ -4,12 +4,22 @@
 has passed on it."""
 
 import argparse
+from collections.abc import Callable
 import subprocess
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
+from roster_pipeline.bedrock import (
+    MODEL_ID,
+    BedrockConverseClient,
+    Budget,
+    ModelUnavailable,
+    typical_cost,
+    worst_case_cost,
+)
 from roster_pipeline.brief_client import RecordedModelClient
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
@@ -17,13 +27,15 @@ from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
+from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
 from roster_pipeline.git_repo import GitRepo
-from roster_pipeline.models import Pool, Snapshot
+from roster_pipeline.models import ClubProfile, Pool, Snapshot
 from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA = REPO_ROOT / "data"
 SOURCES = DATA / "raw"
+BRIEFS_FILE = "briefs.json"
 # The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
 # only place the club is defined, and its pool.
 CLUBS_DIR = DATA / CLUBS_FOLDER
@@ -110,15 +122,15 @@ def eval_briefs() -> None:
     parser.add_argument("--list", action="store_true", dest="list_only",
                         help="list the selected eval hitters and the reason for each without "
                              "running a client")
+    parser.add_argument("--live", action="store_true",
+                        help="call the model on Bedrock instead, which costs money")
+    parser.add_argument("--max-cost-usd", type=_positive(float),
+                        help="stop a live run before it could cost more than this")
     args = parser.parse_args()
+    if args.live and args.max_cost_usd is None:
+        parser.error("--live needs --max-cost-usd")
 
-    clubs = read_clubs(CLUBS_DIR)
-    club = next((c for c in clubs if c.abbreviation == args.club), None)
-    if club is None:
-        known = ", ".join(c.abbreviation for c in clubs) or "none"
-        sys.exit(f"Unknown club {args.club!r}. Known clubs: {known}")
-    snapshot = Snapshot.model_validate_json((DATA / SNAPSHOT_FILE).read_text())
-    pool = read_pool(DATA, club.abbreviation)
+    club, clubs, snapshot, pool = _club_inputs(args.club)
     targets = select_eval_targets(snapshot, club, pool)
 
     if args.list_only:
@@ -127,16 +139,104 @@ def eval_briefs() -> None:
             print(f"  {idx:2d}. {target.name} ({target.position}, {target.mlbam_id}) — {target.reason}")
         return
 
+    other_club_names = names_of_other_clubs(club, clubs)
+    if args.live:
+        budget = Budget(args.max_cost_usd)
+        report = run_eval(snapshot, club, pool, _live_client(), other_club_names=other_club_names,
+                          targets=targets, budget=budget)
+        print(format_eval_report(report))
+        print(f"Cost: ${budget.spent:.2f}")
+        return
+
     recorded_path = args.recorded or (
         DATA / "fixtures" / f"eval-recorded-{club.abbreviation.lower()}.json"
     )
     if not recorded_path.exists():
         sys.exit(f"Recorded responses file not found: {recorded_path}")
     client = RecordedModelClient.from_file(recorded_path)
-    other_club_names = names_of_other_clubs(club, clubs)
     report = run_eval(snapshot, club, pool, client, other_club_names=other_club_names,
                       targets=targets)
     print(format_eval_report(report))
+
+
+def generate_briefs_command() -> None:
+    parser = argparse.ArgumentParser(
+        prog="generate-briefs",
+        description="Write data/clubs/<club>/briefs.json with the model on Amazon Bedrock, using "
+                    "the AWS profile named by AWS_PROFILE. This costs money. A target whose inputs "
+                    "haven't changed keeps the Brief on file.",
+    )
+    parser.add_argument("--club", required=True,
+                        help="club abbreviation whose targets to write Briefs for")
+    parser.add_argument("--max-briefs", type=_positive(int),
+                        help="write at most this many Briefs (default: every one that's needed)")
+    parser.add_argument("--max-cost-usd", type=_positive(float),
+                        help="stop before the run could cost more than this (required, except "
+                             "with --dry-run)")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print how many Briefs are needed and what they'd cost, and stop")
+    args = parser.parse_args()
+    if not args.dry_run and args.max_cost_usd is None:
+        parser.error("--max-cost-usd is required, except with --dry-run")
+
+    club, clubs, snapshot, pool = _club_inputs(args.club)
+    path = CLUBS_DIR / club.abbreviation / BRIEFS_FILE
+    plan = plan_briefs(snapshot, club, pool, model_id=MODEL_ID, previous=read_briefs(path),
+                       max_briefs=args.max_briefs)
+    print(f"{club.abbreviation}: {len(plan.pending)} Briefs to write, {len(plan.current)} already "
+          f"current, {plan.left_out} left for a later run")
+    if args.dry_run:
+        print(f"Estimated cost: about ${sum(map(typical_cost, plan.pending)):.2f} if each passes "
+              f"first time, and at most ${sum(map(worst_case_cost, plan.pending)):.2f}. "
+              "No model was called.")
+        return
+
+    budget = Budget(args.max_cost_usd)
+    run = generate_briefs(plan, _live_client(), budget=budget,
+                          other_club_names=names_of_other_clubs(club, clubs), path=path)
+    print(f"Wrote {run.generated} Briefs for ${budget.spent:.2f}. {path} now has "
+          f"{run.stats.published} published ({run.stats.retried} on the retry) and "
+          f"{run.stats.blocked} blocked")
+    if run.stopped:
+        sys.exit(f"The run stopped early. {run.stopped} The finished Briefs are saved, and running "
+                 "this again carries on. A Brief cut off partway isn't in the cost above.")
+
+
+def _positive(kind: type) -> Callable[[str], float]:
+    """An argparse type for a finite number above 0."""
+    def parse(text: str) -> float:
+        try:
+            value = kind(text)
+        except ValueError:
+            value = 0
+        if not 0 < value < float("inf"):
+            raise argparse.ArgumentTypeError(f"{text!r} isn't a number above 0")
+        return value
+    return parse
+
+
+def _club_inputs(abbreviation: str) -> tuple[ClubProfile, list[ClubProfile], Snapshot, Pool]:
+    """The club with this abbreviation, every club, the committed snapshot and the club's pool."""
+    clubs = read_clubs(CLUBS_DIR)
+    club = next((c for c in clubs if c.abbreviation == abbreviation), None)
+    if club is None:
+        known = ", ".join(c.abbreviation for c in clubs) or "none"
+        sys.exit(f"Unknown club {abbreviation!r}. Known clubs: {known}")
+    snapshot = Snapshot.model_validate_json((DATA / SNAPSHOT_FILE).read_text())
+    return club, clubs, snapshot, read_pool(DATA, club.abbreviation)
+
+
+def _live_client() -> BedrockConverseClient:
+    """The client for a run that costs money: from a person's machine, with a named profile."""
+    if os.environ.get("CI"):
+        sys.exit("Live model calls never run in CI.")
+    profile = os.environ.get("AWS_PROFILE")
+    if not profile:
+        sys.exit("Set AWS_PROFILE to your local AWS profile. scripts/connect-bedrock.sh sets one up.")
+    try:
+        return BedrockConverseClient.from_profile(profile)
+    except ModelUnavailable as error:
+        sys.exit(f"Couldn't sign in to AWS. {error}")
 
 
 def _print_pools(data_dir: Path, written: dict[str, Pool]) -> None:

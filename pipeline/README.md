@@ -266,7 +266,43 @@ uv run eval-briefs --club WSH
 
 It runs about 15 of the club's targets, picked to cover each kind of contract and upside flag, through recorded responses in `data/fixtures/eval-recorded-wsh.json`, and reports how many passed, retried and were blocked. It calls no model. `--list` prints the hitters and why each was picked, and `--recorded` reads another file. Only the Nationals have recorded responses.
 
+To run the same targets through the model itself, which costs money, set up Bedrock as below and add `--live` and a cost limit:
+
+```
+AWS_PROFILE=<your profile> uv run eval-briefs --club WSH --live --max-cost-usd 5
+```
+
 `data/fixtures/valuation-parity.json` holds the valuation cases that both this suite and the app's read, so `facts.py` and the app's `valuation.ts` can't drift.
+
+### Writing the Briefs
+
+`generate-briefs` writes a club's Briefs to `data/clubs/<club>/briefs.json` with Claude Sonnet 5.6 on Amazon Bedrock. It runs on a person's machine, never in CI or on Vercel, and it costs money.
+
+**Setup, once:** run `scripts/connect-bedrock.sh` from the repo's root, in a real terminal. It walks you through the AWS account, a budget alert of about $20 a month, a sign-in that can only call this model, and a local AWS profile. Keep the account ID and the profile name out of commits, issues and PRs.
+
+**See what it would cost.** This calls no model and needs no AWS account:
+
+```
+uv run generate-briefs --club WSH --dry-run
+```
+
+**Write the Briefs:**
+
+```
+export AWS_PROFILE=<your profile>
+aws sso login
+uv run generate-briefs --club WSH --max-briefs 5 --max-cost-usd 2
+```
+
+- **`--max-cost-usd` is required.** A Brief starts only if the most it could cost, a full retry included, fits in what's left of the limit. So a run usually stops with some of the limit unspent, and a limit below about $0.30 may write nothing. The prices are in `bedrock.py`, from AWS's public price list. Check them whenever the model changes.
+- **`--max-briefs`** caps how many Briefs the run writes.
+- **Stopping is safe.** The file is saved after every Brief. If a limit, an error or Ctrl-C ends the run, running it again carries on.
+- **Unchanged Briefs are kept.** A target whose facts, prompt version, schema version and model are the same isn't written again, and that includes a Blocked Brief. To try a Blocked Brief again, delete the whole file's entry for the hitter and correct the counts in `stats`, or change the prompt.
+- **A new snapshot, prompt or model replaces every Brief**, because the file describes one of each. The first Brief saved drops the old ones, so don't commit a run that stopped partway.
+
+Change the prompt or the tool in `bedrock.py` and a test fails until you bump `PROMPT_VERSION` in `brief_client.py`. Then run the evaluation set again.
+
+Trade reports and club notes reach the model inside a `<fact_sheet>` block that it's told to treat as data. If a report's text did sway it, the citation check still rejects made-up numbers, markup and other clubs' names, and someone reads every Brief before it's committed.
 
 ## Linear weights and wOBA
 

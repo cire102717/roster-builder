@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Builds the roster-builder snapshot from licensed baseball data sources."
 requires-python = ">=3.13"
 dependencies = [
+    "boto3==1.45.6",
     "pydantic==2.14.4",
 ]
 
@@ -12,6 +13,7 @@ build-snapshot = "roster_pipeline.cli:main"
 build-pools = "roster_pipeline.cli:pools"
 refresh-snapshot = "roster_pipeline.cli:refresh_snapshot"
 eval-briefs = "roster_pipeline.cli:eval_briefs"
+generate-briefs = "roster_pipeline.cli:generate_briefs_command"
 
 [build-system]
 requires = ["uv_build>=0.10.4,<0.11.0"]

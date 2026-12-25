@@ -15,6 +15,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import json
+import re
 from typing import Literal
 
 from roster_pipeline.brief_models import Fact
@@ -199,8 +200,10 @@ class FactSheet:
 
 
 def _neutralize_delimiters(text: str) -> str:
-    """Escapes any closing `</fact_sheet>` tag in untrusted text so it cannot break framing."""
-    return text.replace("</fact_sheet>", "[/fact_sheet]").replace("<fact_sheet>", "[fact_sheet]")
+    """Escapes any `<fact_sheet>` tag in untrusted text, however it's cased or spaced, so the text
+    cannot break framing."""
+    return re.sub(r"<(\s*/?\s*fact_sheet)\s*(>?)",
+                  lambda tag: f"[{tag[1]}{']' if tag[2] else ''}", text, flags=re.IGNORECASE)
 
 
 def value_contract(
