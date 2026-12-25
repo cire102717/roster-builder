@@ -24,7 +24,7 @@ from roster_pipeline.citation_check import (
 from roster_pipeline.facts import FactSheet
 
 # Current prompt version; bump whenever prompt wording or instructions change.
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 MAX_ATTEMPTS = 2
 
 

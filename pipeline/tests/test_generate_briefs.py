@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import warnings
 
 import anthropic
@@ -82,6 +83,31 @@ def test_progress_says_how_each_brief_went_and_why_one_was_retried():
     assert "wrong shape" in lines[0] and "trying again, because [" in lines[1]
     assert lines[-1].startswith(f"{brief.name}: blocked on attempt 2 ($0.0")
     assert all(line.isprintable() for line in lines)
+
+
+def test_progress_gives_only_the_first_of_many_faults_in_one_short_line():
+    lines = []
+    _, draft = _passing_target()
+    invented = json.loads(json.dumps(draft))
+    for claim in [invented["summary"], *invented["case_for"], *invented["case_against"]]:
+        claim["fact_ids"] = ["made-up"]
+    api = FakeApi(_reply(invented), _reply(draft))
+    writer = BriefWriter(api.client, other_club_names=[], budget=Budget(100, PRICES),
+                         progress=lines.append)
+    list(writer.write([_sheet(_passing_target()[0])]))
+
+    [line] = [line for line in lines if "trying again" in line]
+    assert "made-up" in line and re.search(r"\(and \d+ more\)$", line)
+    assert len(line) < 240
+    # The model is still told every fault.
+    assert api.requests[1]["messages"][0]["content"].count("[unknown_fact_id]") > 1
+
+
+def test_a_fact_id_stands_alone_in_the_prompt_so_it_can_be_copied():
+    sheet = _sheet()
+    lines = sheet.to_prompt_block().splitlines()
+    for fact in sheet.facts:
+        assert any(line.startswith(f"  - {fact.id} | ") for line in lines)
 
 
 def test_a_second_run_with_the_same_inputs_calls_no_model_and_leaves_the_file_alone(tmp_path):
@@ -499,7 +525,7 @@ def test_the_prompt_cannot_change_without_a_new_version():
         brief_prompt.TOOL_SCHEMA, user_message(sheet), user_message(sheet, ["A failure."]),
     ], sort_keys=True)
     digest = hashlib.sha256(asked.encode()).hexdigest()[:16]
-    assert (PROMPT_VERSION, digest) == ("v1", "4c5811ccc6a78617")
+    assert (PROMPT_VERSION, digest) == ("v2", "c08e174d1978a197")
 
 
 # --- The CLI -------------------------------------------------------------------------------------
