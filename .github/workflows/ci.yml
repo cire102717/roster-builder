@@ -86,19 +86,28 @@ jobs:
       # fails if there are none.
       - name: Test the bundle loop
         run: bash scripts/each-bundle.test.sh
-      # A deployment serves one club, so the app is built once per club folder. Each club's
-      # client bundle is copied into bundles/, and its whole build into builds/, under the
-      # club's abbreviation: the next build empties .output.
-      - name: Build the app for each club
+      # Before the builds, so the club guard below proves that a site without SHOW_BRIEFS leaves
+      # out Briefs its club has on file. app/README.md#builds-with-briefs explains it.
+      - name: Give each club without Briefs a sample
+        run: bash scripts/sample-briefs.sh
+      # A deployment serves one club, so the app is built once per club folder, with Briefs off
+      # and then on. Each club's client bundle is copied into bundles/, and its whole build into
+      # builds/, under the club's abbreviation: the next build empties .output. Those with Briefs
+      # on go into briefs-on/.
+      - name: Build the app for each club, with Briefs off and on
         run: |
+          build() {
+            echo "::group::The build for $1, into $2"
+            CLUB="$1" pnpm build
+            mkdir -p "$2/bundles" "$2/builds"
+            cp -R .output/public "$2/bundles/$1"
+            cp -R .output "$2/builds/$1"
+            echo "::endgroup::"
+          }
           for folder in ../data/clubs/*/; do
             club=$(basename "$folder")
-            echo "::group::The build for $club"
-            CLUB="$club" pnpm build
-            mkdir -p bundles builds
-            cp -R .output/public "bundles/$club"
-            cp -R .output "builds/$club"
-            echo "::endgroup::"
+            build "$club" .
+            SHOW_BRIEFS=1 build "$club" briefs-on
           done
       # The next two steps run in the gitleaks image, from the repo root, because
       # defaults.run doesn't apply to them. app/README.md#bundle-scan explains the scan.
@@ -112,17 +121,30 @@ jobs:
         with:
           entrypoint: bash
           args: app/scripts/each-bundle.sh app/scripts/scan-bundle.sh app/bundles
+      - name: Scan the client bundle with Briefs on
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        with:
+          entrypoint: bash
+          args: app/scripts/each-bundle.sh app/scripts/scan-bundle.sh app/briefs-on/bundles
       # Only derived fields may ship (ADR-0005). app/README.md#raw-data-guard explains it.
       - name: Test the raw-data guard
         run: bash scripts/each-bundle.sh scripts/guard-raw-data.test.sh bundles
       - name: Check the client bundle for raw source data
         run: bash scripts/each-bundle.sh scripts/guard-raw-data.sh bundles
+      - name: Check the client bundle with Briefs on for raw source data
+        run: bash scripts/each-bundle.sh scripts/guard-raw-data.sh briefs-on/bundles
       # No club's build may hold another club's profile (ADR-0010). app/README.md#club-guard
       # explains it.
       - name: Test the club guard
         run: bash scripts/each-bundle.sh scripts/guard-club.test.sh builds
       - name: Check each club's build for another club's profile
         run: bash scripts/each-bundle.sh scripts/guard-club.sh builds
+      - name: Check each build with Briefs on for its own Briefs, and no other club's
+        env:
+          SHOW_BRIEFS: "1"
+        run: |
+          bash scripts/each-bundle.sh scripts/has-briefs.sh briefs-on/builds
+          bash scripts/each-bundle.sh scripts/guard-club.sh briefs-on/builds
 
   workflows:
     name: Workflow audit

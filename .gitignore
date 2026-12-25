@@ -24,6 +24,7 @@ app/.tanstack/
 app/.output/
 app/bundles/
 app/builds/
+app/briefs-on/
 .vercel/
 
 # Playwright results
