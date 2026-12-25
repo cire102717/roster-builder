@@ -274,6 +274,56 @@ def test_valuation_and_fact_sheet_dollar_figures_match_app_valuation_ts(case):
             assert by_id[f"999001:surplus:{s}"].value == season_exp["surplus"]
 
 
+def _contract_facts(war: float, **terms) -> dict:
+    contract = _to_contract({
+        "kind": "guaranteed contract",
+        "salaries": [{"season": 2027, "dollars": 18_500_000}],
+        "options": [], "opt_outs_after": [], **terms,
+    })
+    projected = [{"season": season, "war": war} for season in range(2027, 2033)]
+    snap, club, pool = _minimal_snapshot_and_club(projected, contract, 12_000_000)
+    return {fact_id.split(":", 1)[1]: fact
+            for fact_id, fact in build_fact_sheet(snap, club, pool, 999001).fact_map().items()}
+
+
+@pytest.mark.parametrize(("kind", "war", "says"), [
+    ("player", 5.0, "Player option: the hitter decides. Expected to leave"),
+    ("player", 0.1, "Player option: the hitter decides. Expected to stay"),
+    ("club", 5.0, "Club option: the club decides. Expected to stay"),
+    ("club", 0.1, "Club option: the club decides. Expected to leave"),
+])
+def test_the_fact_sheet_says_who_decides_an_option_and_what_to_expect(kind, war, says):
+    facts = _contract_facts(war, options=[
+        {"season": 2028, "kind": kind, "price": 16_000_000, "buyout": 1_500_000}])
+
+    assert facts["option:2028"].display.startswith(says)
+    assert facts["option_price:2028"].value == 16_000_000
+    assert facts["option_buyout:2028"].value == 1_500_000
+    assert facts["guaranteed_through:valuation"].value == 2027
+    assert "if every option is taken" in facts["owed_through:valuation"].label
+    left = "leave" in says
+    assert facts["salary:2028"].value == (1_500_000 if left else 16_000_000)
+    # A buyout must never read as a season's salary.
+    assert ("not a salary" in facts["salary:2028"].label) is left
+
+
+def test_the_fact_sheet_says_when_the_hitter_can_opt_out():
+    facts = _contract_facts(5.0, salaries=[{"season": s, "dollars": 18_500_000}
+                                           for s in (2027, 2028)], opt_outs_after=[2027])
+
+    assert facts["option:2028"].display.startswith("The hitter can opt out before this season")
+    assert facts["opt_out_salary:2028"].value == 18_500_000
+    assert facts["guaranteed_through:valuation"].value == 2027
+
+
+def test_a_contract_without_options_keeps_its_facts():
+    facts = _contract_facts(5.0)
+
+    assert facts["owed_through:valuation"].label == "Contract or team control through"
+    assert facts["salary:2027"].label == "2027 salary (sourced)"
+    assert not any("option" in name or "guaranteed" in name for name in facts)
+
+
 def test_build_fact_sheet_builds_stable_ids_for_every_committed_club_target():
     snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
     clubs = read_clubs(DATA / "clubs")
