@@ -8,8 +8,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from roster_pipeline.bedrock import Budget
 from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION
+from roster_pipeline.brief_cost import Budget, Prices
 from roster_pipeline.brief_models import (
     BlockedBrief,
     BriefRunStats,
@@ -331,6 +331,10 @@ def select_eval_targets(
     return chosen
 
 
+# Recorded responses cost nothing.
+RECORDED_BUDGET = Budget(0, Prices(input=0, output=0))
+
+
 def run_eval(
     snapshot: Snapshot,
     club: ClubProfile,
@@ -345,7 +349,7 @@ def run_eval(
     outcomes and aggregate pass/retry/block/token statistics. A live run's `budget` stops it
     before a Brief that could pass the limit."""
     selected = list(targets) if targets is not None else select_eval_targets(snapshot, club, pool)
-    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget)
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget or RECORDED_BUDGET)
     briefs = writer.write(build_fact_sheet(snapshot, club, pool, t.mlbam_id) for t in selected)
     # Shorter than `selected` if the run stopped early.
     outcomes = [EvalOutcome(target=t, brief=b) for b, t in zip(briefs, selected)]

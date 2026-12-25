@@ -14,14 +14,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
-from roster_pipeline.bedrock import (
-    MODEL_ID,
-    BedrockConverseClient,
-    Budget,
-    typical_cost,
-    worst_case_cost,
-)
-from roster_pipeline.brief_client import ModelUnavailable, RecordedModelClient
+from roster_pipeline import bedrock, claude_api
+from roster_pipeline.brief_client import BriefModelClient, ModelUnavailable, RecordedModelClient
+from roster_pipeline.brief_cost import MAX_RUN_USD, Budget
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
@@ -36,6 +31,8 @@ from roster_pipeline.refresh import RefreshStopped, refresh
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA = REPO_ROOT / "data"
 SOURCES = DATA / "raw"
+# The ways to call the live model. The first is the default.
+PROVIDERS = {"claude-api": claude_api, "bedrock": bedrock}
 # After the cost of a run that stopped early.
 UNCOUNTED = " A call that failed before replying isn't in the cost."
 # The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
@@ -125,9 +122,8 @@ def eval_briefs() -> None:
                         help="list the selected eval hitters and the reason for each without "
                              "running a client")
     parser.add_argument("--live", action="store_true",
-                        help="call the model on Bedrock instead, which costs money")
-    parser.add_argument("--max-cost-usd", type=_positive(float),
-                        help="stop a live run before it could cost more than this")
+                        help="call the live model instead, which costs money")
+    _live_arguments(parser)
     args = parser.parse_args()
     if args.live and args.max_cost_usd is None:
         parser.error("--live needs --max-cost-usd")
@@ -143,9 +139,9 @@ def eval_briefs() -> None:
 
     other_club_names = names_of_other_clubs(club, clubs)
     if args.live:
-        budget = Budget(args.max_cost_usd)
-        report = run_eval(snapshot, club, pool, _live_client(), other_club_names=other_club_names,
-                          targets=targets, budget=budget)
+        budget = Budget(args.max_cost_usd, PROVIDERS[args.provider].PRICES)
+        report = run_eval(snapshot, club, pool, _live_client(args.provider),
+                          other_club_names=other_club_names, targets=targets, budget=budget)
         print(format_eval_report(report))
         print(f"Cost: ${budget.spent:.2f}{UNCOUNTED if report.stopped else ''}")
         return
@@ -164,37 +160,35 @@ def eval_briefs() -> None:
 def generate_briefs_command() -> None:
     parser = argparse.ArgumentParser(
         prog="generate-briefs",
-        description="Write data/clubs/<club>/briefs.json with the model on Amazon Bedrock, using "
-                    "the AWS profile named by AWS_PROFILE. This costs money. A target whose inputs "
-                    "haven't changed keeps the Brief on file.",
+        description="Write data/clubs/<club>/briefs.json with the live model. This costs money. "
+                    "A target whose inputs haven't changed keeps the Brief on file.",
     )
     parser.add_argument("--club", required=True,
                         help="club abbreviation whose targets to write Briefs for")
     parser.add_argument("--max-briefs", type=_positive(int),
                         help="write at most this many Briefs (default: every one that's needed)")
-    parser.add_argument("--max-cost-usd", type=_positive(float),
-                        help="stop before the run could cost more than this (required, except "
-                             "with --dry-run)")
+    _live_arguments(parser)
     parser.add_argument("--dry-run", action="store_true",
                         help="print how many Briefs are needed and what they'd cost, and stop")
     args = parser.parse_args()
     if not args.dry_run and args.max_cost_usd is None:
         parser.error("--max-cost-usd is required, except with --dry-run")
 
+    provider = PROVIDERS[args.provider]
     club, clubs, snapshot, pool = _club_inputs(args.club)
     path = briefs_file(DATA, club.abbreviation)
-    plan = plan_briefs(snapshot, club, pool, model_id=MODEL_ID, previous=read_briefs(path),
+    plan = plan_briefs(snapshot, club, pool, model_id=provider.MODEL_ID, previous=read_briefs(path),
                        max_briefs=args.max_briefs)
     print(f"{club.abbreviation}: {len(plan.pending)} Briefs to write, {len(plan.current)} already "
           f"current, {plan.left_out} left for a later run")
     if args.dry_run:
-        print(f"Estimated cost: about ${sum(map(typical_cost, plan.pending)):.2f} if each passes "
-              f"first time, and at most ${sum(map(worst_case_cost, plan.pending)):.2f}. "
+        print(f"Estimated cost: about ${sum(map(provider.PRICES.typical, plan.pending)):.2f} if each passes "
+              f"first time, and at most ${sum(map(provider.PRICES.worst_case, plan.pending)):.2f}. "
               "No model was called.")
         return
 
-    budget = Budget(args.max_cost_usd)
-    run = generate_briefs(plan, _live_client(), budget=budget,
+    budget = Budget(args.max_cost_usd, provider.PRICES)
+    run = generate_briefs(plan, _live_client(args.provider), budget=budget,
                           other_club_names=names_of_other_clubs(club, clubs), path=path)
     print(f"Wrote {run.generated} Briefs for ${budget.spent:.2f}. {path} now has "
           f"{run.stats.published} published ({run.stats.retried} on the retry) and "
@@ -228,17 +222,31 @@ def _club_inputs(abbreviation: str) -> tuple[ClubProfile, list[ClubProfile], Sna
     return club, clubs, snapshot, read_pool(DATA, club.abbreviation)
 
 
-def _live_client() -> BedrockConverseClient:
-    """The client for a run that costs money: from a person's machine, with a named profile."""
+def _live_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--max-cost-usd", type=_run_limit,
+                        help="stop before the run could cost more than this. Required for a live "
+                             f"run, and at most {MAX_RUN_USD:.0f}")
+    parser.add_argument("--provider", choices=PROVIDERS, default=next(iter(PROVIDERS)),
+                        help="how to call the live model (default: %(default)s)")
+
+
+def _run_limit(text: str) -> float:
+    """An argparse type for what a run may spend."""
+    limit = _positive(float)(text)
+    if limit > MAX_RUN_USD:
+        raise argparse.ArgumentTypeError(f"${limit:.2f} is above the most a run may be given, "
+                                         f"${MAX_RUN_USD:.2f}")
+    return limit
+
+
+def _live_client(provider: str) -> BriefModelClient:
+    """The client for a run that costs money, which a person has to start and sign in to."""
     if os.environ.get("CI"):
         sys.exit("Live model calls never run in CI.")
-    profile = os.environ.get("AWS_PROFILE")
-    if not profile:
-        sys.exit("Set AWS_PROFILE to your local AWS profile. scripts/connect-bedrock.sh sets one up.")
     try:
-        return BedrockConverseClient.from_profile(profile)
+        return PROVIDERS[provider].connect()
     except ModelUnavailable as error:
-        sys.exit(f"Couldn't sign in to AWS. {error}")
+        sys.exit(f"Couldn't sign in. {error}")
 
 
 def _print_pools(data_dir: Path, written: dict[str, Pool]) -> None:

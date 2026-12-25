@@ -5,11 +5,9 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
-import math
 import os
 from pathlib import Path
 
-from roster_pipeline.bedrock import Budget
 from roster_pipeline.brief_client import (
     PROMPT_VERSION,
     BriefModelClient,
@@ -17,6 +15,7 @@ from roster_pipeline.brief_client import (
     ModelUnavailable,
     produce_brief,
 )
+from roster_pipeline.brief_cost import Budget
 from roster_pipeline.brief_models import (
     BRIEF_SCHEMA_VERSION,
     BlockedBrief,
@@ -34,9 +33,9 @@ class BriefWriter:
     the retry after it fails."""
 
     def __init__(self, client: BriefModelClient, *, other_club_names: Sequence[str],
-                 budget: Budget | None = None) -> None:
+                 budget: Budget) -> None:
         self.model_id = client.model_id
-        self.budget = budget or Budget(math.inf)
+        self.budget = budget
         self.stopped: str | None = None
         self._client = client
         self._other_club_names = other_club_names

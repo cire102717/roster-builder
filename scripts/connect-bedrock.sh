@@ -323,13 +323,13 @@ if confirm "Send the model one short message? It costs well under a cent."; then
   fi
 fi
 say "What the Nationals' Briefs would cost, without calling the model:"
-(cd pipeline && uv run generate-briefs --club WSH --dry-run)
+(cd pipeline && uv run generate-briefs --club WSH --provider bedrock --dry-run)
 pause
 
 finish
 say "Next: tell Claude you're done, and agree a cost limit for the live check."
 say "To run the generator yourself, from pipeline/:"
 say "  export AWS_PROFILE=<the profile name you picked>"
-say "  uv run generate-briefs --club WSH --max-briefs 1 --max-cost-usd 1"
+say "  uv run generate-briefs --club WSH --provider bedrock --max-briefs 1 --max-cost-usd 1"
 note "The sign-in expires. When it does: aws sso login --profile <the profile name>"
 note "Keep the account ID and the profile name out of commits, issues and PRs."
