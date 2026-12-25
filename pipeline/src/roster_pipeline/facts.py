@@ -18,6 +18,8 @@ import json
 import re
 from typing import Literal
 
+from pydantic import HttpUrl
+
 from roster_pipeline.brief_models import Fact
 from roster_pipeline.models import (
     ClubProfile,
@@ -393,6 +395,57 @@ def _under_guaranteed_contract(
         if valued.option is not None and valued.option.leaves:
             break
     return result
+
+
+# Who decides each kind of option, in the words a Brief can use.
+_OPTION_TEXT = {
+    "club": "Club option: the club decides",
+    "vesting": "Vesting option, treated as a club option",
+    "player": "Player option: the hitter decides",
+    "mutual": "Mutual option: either side can decline",
+    "opt-out": "The hitter can opt out before this season",
+}
+
+
+def _option_facts(
+    pid: int, season: int, option: OptionDecision, source: str, source_url: HttpUrl | None
+) -> list[Fact]:
+    """What a Brief may say about a season that's an option, or that follows an opt-out. The
+    citation check grounds no dollars in a text fact, so the price and buyout are their own."""
+    outcome = "leave" if option.leaves else "stay"
+    facts = [Fact(
+        id=f"{pid}:option:{season}",
+        label=f"{season} option, and what the option rule expects",
+        value=f"{_OPTION_TEXT[option.kind]}. Expected to {outcome}, at default assumptions",
+        unit="text",
+        display=f"{_OPTION_TEXT[option.kind]}. Expected to {outcome}, at default assumptions",
+        source=source,
+        source_url=source_url,
+    )]
+    for name, label, dollars in (
+        ("option_price", "salary if the option is taken", option.price),
+        ("option_buyout", "buyout owed if the option is declined", option.buyout),
+        ("opt_out_salary", "salary if he doesn't opt out", option.salary),
+    ):
+        if dollars:
+            facts.append(Fact(
+                id=f"{pid}:{name}:{season}",
+                label=f"{season} {label}",
+                value=round(dollars, 2),
+                unit="dollars",
+                display=format_dollars(dollars),
+                source=source,
+                source_url=source_url,
+            ))
+    return facts
+
+
+def _salary_label(valued: ValuedSeason) -> str:
+    if valued.option is None:
+        return f"{valued.season} salary ({valued.salary_basis})"
+    if valued.option.leaves:
+        return f"{valued.season} cost once he leaves (any buyout, not a salary)"
+    return f"{valued.season} salary, only if he stays (option or opt-out)"
 
 
 def _option_exercised(option: ContractOption, market_value: float) -> bool:
@@ -893,9 +946,24 @@ def build_fact_sheet(
             if isinstance(terms, TeamControl | TeamControlEstimate)
             else max([*(s.season for s in terms.salaries), *(o.season for o in terms.options)])
         )
+        has_options = isinstance(terms, GuaranteedContract) and bool(
+            terms.options or terms.opt_outs_after)
+        if has_options:
+            guaranteed_through = min([*terms.opt_outs_after,
+                                      max(s.season for s in terms.salaries)])
+            add(Fact(
+                id=f"{pid}:guaranteed_through:valuation",
+                label="Contract certain through, before any option or opt-out",
+                value=guaranteed_through,
+                unit="season",
+                display=str(guaranteed_through),
+                source=contract_source,
+                source_url=contract_citation.url if contract_citation is not None else None,
+            ))
         add(Fact(
             id=f"{pid}:owed_through:valuation",
-            label="Contract or team control through",
+            label=("Last season the contract could cover, if every option is taken and no opt-out "
+                   "is used" if has_options else "Contract or team control through"),
             value=owed_through,
             unit="season",
             display=str(owed_through),
@@ -952,10 +1020,16 @@ def build_fact_sheet(
             source=val_source,
         ))
         for vs in valued.seasons:
+            if vs.option is not None:
+                for fact in _option_facts(pid, vs.season, vs.option, contract_source,
+                                          contract_citation.url if contract_citation else None):
+                    add(fact)
             if vs.season != FIRST_SEASON_VALUED:
                 add(Fact(
                     id=f"{pid}:projected_war:{vs.season}",
-                    label=f"{vs.season} Projected WAR (approx.)",
+                    label=(f"{vs.season} Projected WAR (approx.)"
+                           + (", a season after he's expected to have left"
+                              if vs.option and vs.option.leaves else "")),
                     value=vs.war,
                     unit="war",
                     display=f"{vs.war:.1f}",
@@ -963,7 +1037,7 @@ def build_fact_sheet(
                 ))
             add(Fact(
                 id=f"{pid}:salary:{vs.season}",
-                label=f"{vs.season} salary ({vs.salary_basis})",
+                label=_salary_label(vs),
                 value=round(vs.salary_dollars, 2),
                 unit="dollars",
                 display=format_dollars(vs.salary_dollars),
