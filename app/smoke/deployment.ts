@@ -31,6 +31,8 @@ export const PAGES = [
   { path: '/sources', heading: 'Data & Sources' },
   { path: '/design', heading: 'Design system' },
   { path: '/compare', heading: 'Comparison' },
+  // No hitter has this ID, so it reads the same whichever Briefs the club has.
+  { path: '/brief/0', heading: 'Acquisition & Development Brief' },
 ] as const
 
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
