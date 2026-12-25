@@ -249,6 +249,12 @@ The app is deployed on Vercel's Hobby plan, with `app` as the project's root dir
 
 Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself. `public/robots.txt` disallows all crawlers (`Disallow: /`).
 
+### Builds with Briefs
+
+CI builds each club twice, with `SHOW_BRIEFS` off and with it on, so a change that breaks the site with Briefs fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
+
+`sample-briefs.sh` writes into `data/clubs/`. If you run it yourself, delete the sample `briefs.json` files afterwards.
+
 ### Access gate
 
 Preview deployments sit behind a light access gate in Vercel Routing Middleware (`middleware.ts`, ADR-0012), covering every path except `/robots.txt` and running before Vercel serves static files (including `/assets/*.js`). It is a barrier against casual visits, spam, and indexing—not confidentiality, because this repository is public. Production deployments leave `ACCESS_PASSPHRASE` unset so the live sites are open to everyone, just like local development and unit tests, where the gate passes every request through.
