@@ -2,7 +2,7 @@
 
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, within } from '@testing-library/react'
-import type { ClubProfile, Pool } from '../src/club.ts'
+import type { Briefs, ClubProfile, Pool } from '../src/club.ts'
 import { createAppRouter } from '../src/router.tsx'
 import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
 import { TAB_STOPS } from '../smoke/tab-stops.ts'
@@ -48,17 +48,21 @@ export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
 }
 
 /** Renders the app at `path`, serving `snapshot` for `club`, with the club's `pool`: unless it's
- * given, one whose targets are every hitter in `snapshot`. `url` gives the page's URL as it stands,
+ * given, one whose targets are every hitter in `snapshot`. It has no `briefs` unless they're given,
+ * as a site built without SHOW_BRIEFS has none. `url` gives the page's URL as it stands,
  * the link a reader would copy, and `back` is the browser's Back button. */
 export function renderRoute(
   path: string,
   snapshot: Snapshot,
   club: ClubProfile = FAKE_CLUB,
   pool: Pool = everyoneTargeted(snapshot),
+  briefs: Briefs | null = null,
 ) {
   const history = createMemoryHistory({ initialEntries: [path] })
-  render(<RouterProvider router={createAppRouter({ snapshot, club, pool, history })} />)
-  return { url: () => history.location.href, back: () => history.back() }
+  const { unmount } = render(
+    <RouterProvider router={createAppRouter({ snapshot, club, pool, briefs, history })} />,
+  )
+  return { unmount, url: () => history.location.href, back: () => history.back() }
 }
 
 /** Moves focus as Tab does: to the next of the controls Tab can reach, in the page's order. */

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { BriefBody, briefTitle } from '../components/brief-page.tsx'
 import { ButtonChoices } from '../components/button-choices.tsx'
 import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
 import { BoardPercentileCell, PlayerCardPercentileBar } from '../components/percentile-bar.tsx'
@@ -17,6 +18,7 @@ import {
   DATA_PALETTE,
   PERCENTILE_SCALE,
 } from '../design/tokens.ts'
+import { LONGEST_BRIEF } from '../design/longest-brief.ts'
 import { TYPE_SCALE, TYPEFACE } from '../design/type-scale.ts'
 import { BOARD_PERCENTILE_METRICS } from '../percentiles.ts'
 import type { StatcastSeason, UpsideFlag } from '../snapshot/snapshot.gen.ts'
@@ -454,6 +456,27 @@ function Design() {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section aria-labelledby="brief">
+        <h2 id="brief">Brief</h2>
+        <p>
+          A target's Acquisition &amp; Development Brief, with made-up claims and facts. Each number after a claim is a
+          citation chip: it opens the fact the claim rests on, by pointer or keyboard. Printed, chips become
+          superscripts that lead to a Facts &amp; sources list, and the page fits on one sheet. This one is as long as a
+          Brief can be, so the smoke tests print it to check that.
+        </p>
+        <article aria-label="Longest Brief" className="rounded-lg border p-4 print:border-0 print:p-0">
+          <h3 className="mt-0 print:my-0 print:text-lg">{briefTitle('Sample Hitter')}</h3>
+          <BriefBody
+            brief={LONGEST_BRIEF}
+            run={{ generated_at: '2026-12-20T12:00:00Z', snapshot_built_at: '2026-12-10T12:00:00Z' }}
+            club={club}
+            who="3B · Free agent · age 28 in 2027"
+            snapshotBuiltAt="2026-12-19T12:00:00Z"
+            Heading="h4"
+          />
+        </article>
       </section>
 
       <section aria-labelledby="data">

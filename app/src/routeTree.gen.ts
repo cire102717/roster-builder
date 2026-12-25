@@ -14,6 +14,7 @@ import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as MethodologyRouteImport } from './routes/methodology'
 import { Route as SourcesRouteImport } from './routes/sources'
+import { Route as BriefPlayerIdRouteImport } from './routes/brief.$playerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const SourcesRoute = SourcesRouteImport.update({
   path: '/sources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BriefPlayerIdRoute = BriefPlayerIdRouteImport.update({
+  id: '/brief/$playerId',
+  path: '/brief/$playerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRoute
   '/methodology': typeof MethodologyRoute
   '/sources': typeof SourcesRoute
+  '/brief/$playerId': typeof BriefPlayerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/design': typeof DesignRoute
   '/methodology': typeof MethodologyRoute
   '/sources': typeof SourcesRoute
+  '/brief/$playerId': typeof BriefPlayerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,33 @@ export interface FileRoutesById {
   '/design': typeof DesignRoute
   '/methodology': typeof MethodologyRoute
   '/sources': typeof SourcesRoute
+  '/brief/$playerId': typeof BriefPlayerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/compare' | '/design' | '/methodology' | '/sources'
+  fullPaths:
+    | '/'
+    | '/compare'
+    | '/design'
+    | '/methodology'
+    | '/sources'
+    | '/brief/$playerId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compare' | '/design' | '/methodology' | '/sources'
-  id: '__root__' | '/' | '/compare' | '/design' | '/methodology' | '/sources'
+  to:
+    | '/'
+    | '/compare'
+    | '/design'
+    | '/methodology'
+    | '/sources'
+    | '/brief/$playerId'
+  id:
+    | '__root__'
+    | '/'
+    | '/compare'
+    | '/design'
+    | '/methodology'
+    | '/sources'
+    | '/brief/$playerId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +105,7 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRoute
   MethodologyRoute: typeof MethodologyRoute
   SourcesRoute: typeof SourcesRoute
+  BriefPlayerIdRoute: typeof BriefPlayerIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/brief/$playerId': {
+      id: '/brief/$playerId'
+      path: '/brief/$playerId'
+      fullPath: '/brief/$playerId'
+      preLoaderRoute: typeof BriefPlayerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignRoute: DesignRoute,
   MethodologyRoute: MethodologyRoute,
   SourcesRoute: SourcesRoute,
+  BriefPlayerIdRoute: BriefPlayerIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

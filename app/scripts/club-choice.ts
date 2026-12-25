@@ -1,9 +1,10 @@
 /** Which club a build or the dev server serves, and the module that gives the app that club's
- * profile and pool. vite.config.ts chooses the club from CLUB and adds the module. */
+ * profile, pool and Briefs. vite.config.ts chooses the club from CLUB and adds the module. */
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
+import type { Briefs } from '../src/briefs.gen.ts'
 import type { ClubProfile } from '../src/club.gen.ts'
 import type { Pool } from '../src/pool.gen.ts'
 
@@ -12,6 +13,9 @@ export const PROFILE_FILE = 'club.json'
 
 /** The file in each club's folder that holds its pool, which the pipeline builds. */
 const POOL_FILE = 'pool.json'
+
+/** The club's Briefs, in its folder once they're generated. */
+export const BRIEFS_FILE = 'briefs.json'
 
 /** The abbreviations of the clubs in `clubsDir`, in order. Each club has a folder there, named
  * by its abbreviation, holding its club profile. Anything else there isn't a club. */
@@ -76,12 +80,31 @@ function nameTheClubs(clubs: string[]): string {
   return `The clubs are ${new Intl.ListFormat('en').format(clubs)}.`
 }
 
+/** Whether the build shows Briefs, from SHOW_BRIEFS: only when it's 1. A value that looks like an attempt to switch
+ * them on fails, rather than leaving them off without a word. */
+export function showBriefs(flag: string | undefined): boolean {
+  if (flag === '1') return true
+  if (flag === undefined || flag === '' || flag === '0') return false
+  throw new Error(`SHOW_BRIEFS is "${flag}". Set it to 1 to show Briefs, or leave it unset.`)
+}
+
+/** The club's Briefs in `folder`, as its file writes them. A site that shows Briefs needs its own club's. */
+function readClubBriefs(folder: string): string {
+  const club = basename(folder)
+  const file = join(folder, BRIEFS_FILE)
+  if (!existsSync(file)) throw new Error(`SHOW_BRIEFS is 1, but ${club} has no ${BRIEFS_FILE}.`)
+  const text = readFileSync(file, 'utf8')
+  const written = JSON.parse(text) as Briefs
+  if (written.club !== club) throw new Error(`${club}'s ${BRIEFS_FILE} is for ${written.club}.`)
+  return text
+}
+
 const CLUB_MODULE = 'virtual:club'
 
 /** A Vite plugin serving `virtual:club`, the one module the app reads its club from: the club
- * profile and the pool in `folder` and no other club's. The dev server reloads it when either
- * changes. */
-export function clubModule(folder: string): Plugin {
+ * profile, the pool and, if `withBriefs`, the Briefs in `folder`, and no other club's. Without
+ * them, `briefs` is null, so the build holds none. The dev server reloads it when one changes. */
+export function clubModule(folder: string, withBriefs: boolean): Plugin {
   const profile = join(folder, PROFILE_FILE)
   const pool = join(folder, POOL_FILE)
   return {
@@ -93,9 +116,11 @@ export function clubModule(folder: string): Plugin {
       }
       this.addWatchFile(profile)
       this.addWatchFile(pool)
+      if (withBriefs) this.addWatchFile(join(folder, BRIEFS_FILE))
       return [
         `export const profile = ${readFileSync(profile, 'utf8')}`,
         `export const pool = ${readFileSync(pool, 'utf8')}`,
+        `export const briefs = ${withBriefs ? readClubBriefs(folder) : 'null'}`,
       ].join('\n')
     },
   }

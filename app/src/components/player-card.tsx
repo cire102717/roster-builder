@@ -9,6 +9,7 @@ import { shownTeam } from '../teams.ts'
 import type { ValuationAssumptions } from '../valuation.ts'
 import { ContactAndSwing } from './contact-and-swing.tsx'
 import { ContractDetails } from './contract-details.tsx'
+import { OpenBrief } from './open-brief.tsx'
 import { PlayerCardPercentileBar } from './percentile-bar.tsx'
 import { PinButton } from './pin-button.tsx'
 import { PlayerCardLead, playerCardLeadOf } from './player-card-lead.tsx'
@@ -78,6 +79,7 @@ export function PlayerCard({
           </div>
         </div>
         <PlayerCardLead lead={lead} />
+        <OpenBrief hitter={hitter} className="mt-0 mb-3 type-small font-semibold" />
       </div>
 
       {hitter.upside_flags.length > 0 && (

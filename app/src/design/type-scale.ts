@@ -22,5 +22,5 @@ export const TYPE_SCALE = [
   { role: 'Body', utility: 'type-body' },
   { role: 'Tables, captions, source lines and the footer', utility: 'type-small' },
   { role: 'Badges and figure labels', utility: 'type-label' },
-  { role: "The board's table, printed", utility: 'type-print-table' },
+  { role: "The board's table and a Brief's facts, printed", utility: 'type-print-table' },
 ]

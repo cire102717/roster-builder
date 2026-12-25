@@ -4,7 +4,7 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import { chooseClub, clubModule, writeClubFrame } from './scripts/club-choice.ts'
+import { chooseClub, clubModule, showBriefs, writeClubFrame } from './scripts/club-choice.ts'
 
 // The club the site is built for, by its abbreviation. There's no default: without CLUB, or
 // with a club that has no folder in data/clubs, the build and the dev server stop here.
@@ -15,5 +15,5 @@ writeClubFrame(club, fileURLToPath(new URL('.tanstack/club-frame.json', import.m
 export default defineConfig({
   // Nitro builds the server. On Vercel it detects the platform and writes Vercel's
   // build output; elsewhere it builds a Node server in .output/.
-  plugins: [clubModule(club), tailwindcss(), tanstackStart(), nitro(), viteReact()],
+  plugins: [clubModule(club, showBriefs(process.env.SHOW_BRIEFS)), tailwindcss(), tanstackStart(), nitro(), viteReact()],
 })

@@ -15,6 +15,7 @@ import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
 import { ContractDetails, NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
+import { hasOpenBrief, OpenBrief } from '../components/open-brief.tsx'
 import { Reliability } from '../components/reliability.tsx'
 import { SALARY_BASES, SalaryIn2027 } from '../components/salary-in-2027.tsx'
 import { UpsideBadge, UpsideFlagList } from '../components/upside-flags.tsx'
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/compare')({
  * the choice.
  */
 function Comparison() {
-  const { snapshot, club } = Route.useRouteContext()
+  const { snapshot, club, pool, briefs } = Route.useRouteContext()
   // Read from the location, as the board reads its own.
   const link = useLocation({ select: (location) => location.search })
   const sharedReading = readSharedLink(link, snapshot, club)
@@ -157,6 +158,16 @@ function Comparison() {
               {/* Each hitter's value comes right after Projected WAR (approx.), as on the board. */}
               <ValueRows hitters={compared} assumptions={inUse.valuation} readings={readings} />
               {projectionRows.afterValue.map((row) => projectionRow(row, compared, projectedSeason))}
+              {compared.some((hitter) => hasOpenBrief(hitter, pool, briefs)) && (
+                <tr className="print:hidden">
+                  <th scope="row">Brief</th>
+                  {compared.map((hitter) => (
+                    <td key={hitter.mlbam_id}>
+                      <OpenBrief hitter={hitter} className="my-0" />
+                    </td>
+                  ))}
+                </tr>
+              )}
             </tbody>
           </table>
           <PayrollTotal hitters={compared} readings={readings} inUse={inUse} />

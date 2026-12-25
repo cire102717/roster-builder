@@ -114,7 +114,7 @@ test('the design page shows the typeface, its weights, tabular figures and the t
     'Body · type-body',
     'Tables, captions, source lines and the footer · type-small',
     'Badges and figure labels · type-label',
-    "The board's table, printed · type-print-table",
+    "The board's table and a Brief's facts, printed · type-print-table",
   ])
 
   const weights = within(section).getByRole('table', { name: 'Weights' })

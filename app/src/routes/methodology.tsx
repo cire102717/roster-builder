@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
-import type { ClubProfile, Pool } from '../club.ts'
+import type { Briefs, ClubProfile, Pool } from '../club.ts'
 import { Citation, Citations } from '../components/citation.tsx'
 import { ScrollTable } from '../components/scroll-table.tsx'
 import { baseballDecimal, dollars, LIST, seasonSpan } from '../format.ts'
@@ -21,7 +21,7 @@ export const Route = createFileRoute('/methodology')({
 })
 
 function Methodology() {
-  const { snapshot, club, pool } = Route.useRouteContext()
+  const { snapshot, club, pool, briefs } = Route.useRouteContext()
   // Marcel projects the season after the snapshot's latest one first.
   const projected = firstProjectedSeason(snapshot.season)
   const { backtest, war_inputs: warInputs } = snapshot
@@ -128,6 +128,13 @@ function Methodology() {
         </p>
         <AssumptionsTable club={club} />
       </section>
+
+      {briefs && (
+        <section aria-labelledby="briefs">
+          <h2 id="briefs">How Briefs are grounded</h2>
+          <BriefsMethod briefs={briefs} />
+        </section>
+      )}
 
       <section aria-labelledby="limits">
         <h2 id="limits">Limits</h2>
@@ -484,6 +491,46 @@ function UpsideFlagsMethod({ snapshot }: { snapshot: Snapshot }) {
           ))}
         </tbody>
       </ScrollTable>
+    </>
+  )
+}
+
+/** How a Brief is written and checked, and how the club's Briefs came out (ADR-0007). */
+function BriefsMethod({ briefs }: { briefs: Briefs }) {
+  const { stats } = briefs
+  return (
+    <>
+      <p>
+        An Acquisition &amp; Development Brief is a one-page summary of a target, written by a language model ahead of
+        time and reviewed before it's published. The site never calls the model. For each target, the model is given
+        one sheet of facts from the snapshot, the valuation at the default assumptions, and the club's needs, window
+        and payroll room, and every claim has to cite the facts it rests on.
+      </p>
+      <p>
+        The citation check, which uses no model, then compares the Brief with those facts. It fails a Brief with a
+        number that matches no fact it cites, a claim with no citation, a citation that isn't on the sheet, a missing
+        section, too much text, markup, or another club's name, and a response it can't read as a Brief. A Brief that fails is written once more. If it fails again it's blocked: its text is thrown away, and
+        its page says so. The check covers numbers and citations, not judgment, so a claim can be cited correctly and
+        still be a weak argument.
+      </p>
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 type-small [&_dd]:my-0 [&_dt]:font-semibold">
+        <dt>Model</dt>
+        <dd>{briefs.model_id}</dd>
+        <dt>Prompt version</dt>
+        <dd>{briefs.prompt_version}</dd>
+        <dt>Schema version</dt>
+        <dd>{briefs.schema_version}</dd>
+        <dt>Published</dt>
+        <dd>{stats.published}</dd>
+        <dt>Passed after one retry</dt>
+        <dd>{stats.retried}</dd>
+        <dt>Blocked</dt>
+        <dd>{stats.blocked}</dd>
+        <dt>Tokens read</dt>
+        <dd>{stats.input_tokens.toLocaleString('en-US')}</dd>
+        <dt>Tokens written</dt>
+        <dd>{stats.output_tokens.toLocaleString('en-US')}</dd>
+      </dl>
     </>
   )
 }
