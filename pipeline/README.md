@@ -297,12 +297,12 @@ uv run generate-briefs --club WSH --max-briefs 5 --max-cost-usd 2
 - **`--max-cost-usd` is required.** A Brief starts only if the most it could cost, a full retry included, fits in what's left of the limit. So a run usually stops with some of the limit unspent, and a limit below about $0.30 may write nothing. The prices are in `bedrock.py`, from AWS's public price list. Check them whenever the model changes.
 - **`--max-briefs`** caps how many Briefs the run writes.
 - **Stopping is safe.** The file is saved after every Brief. If a limit, an error or Ctrl-C ends the run, running it again carries on.
-- **Unchanged Briefs are kept.** A target whose facts, prompt version, schema version and model are the same isn't written again, and that includes a Blocked Brief. To try a Blocked Brief again, delete the whole file's entry for the hitter and correct the counts in `stats`, or change the prompt.
-- **A new snapshot, prompt or model replaces every Brief**, because the file describes one of each. The first Brief saved drops the old ones, so don't commit a run that stopped partway.
+- **Unchanged Briefs are kept.** A target whose facts, prompt version, schema version and model are the same isn't written again, and that includes a Blocked Brief. To try a Blocked Brief again, remove its entry from the file and correct the counts in `stats`, or change the prompt.
+- **A new prompt or model replaces every Brief**, because the file describes one of each. A new snapshot replaces only the Briefs whose facts changed. The first Brief saved drops the outdated ones, so don't commit a run that stopped partway.
 
-Change the prompt or the tool in `bedrock.py` and a test fails until you bump `PROMPT_VERSION` in `brief_client.py`. Then run the evaluation set again.
+Change anything the model is sent, in `bedrock.py` or the fact sheet's layout, and a test fails until you bump `PROMPT_VERSION` in `brief_client.py`. Then run the evaluation set again.
 
-Trade reports and club notes reach the model inside a `<fact_sheet>` block that it's told to treat as data. If a report's text did sway it, the citation check still rejects made-up numbers, markup and other clubs' names, and someone reads every Brief before it's committed.
+Trade reports and club notes reach the model inside a `<fact_sheet>` block that it's told to treat as data. If a report's text did sway it, the citation check still rejects made-up numbers, markup and the names of the other clubs in `data/clubs/`, and someone reads every Brief before it's committed.
 
 ## Linear weights and wOBA
 

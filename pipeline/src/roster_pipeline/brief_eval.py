@@ -8,8 +8,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from roster_pipeline.bedrock import Budget, ModelUnavailable
-from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION, produce_brief
+from roster_pipeline.bedrock import Budget
+from roster_pipeline.brief_client import BriefModelClient, PROMPT_VERSION
 from roster_pipeline.brief_models import (
     BlockedBrief,
     BriefRunStats,
@@ -23,6 +23,7 @@ from roster_pipeline.facts import (
     fits_payroll_room,
     value_contract,
 )
+from roster_pipeline.generate import BriefWriter
 from roster_pipeline.models import (
     ClubProfile,
     FreeAgent,
@@ -344,21 +345,10 @@ def run_eval(
     outcomes and aggregate pass/retry/block/token statistics. A live run's `budget` stops it
     before a Brief that could pass the limit."""
     selected = list(targets) if targets is not None else select_eval_targets(snapshot, club, pool)
-    outcomes: list[EvalOutcome] = []
-    stopped = None
-    for target in selected:
-        sheet = build_fact_sheet(snapshot, club, pool, target.mlbam_id)
-        if budget and not budget.allows(sheet):
-            stopped = budget.stop_message(sheet)
-            break
-        try:
-            brief = produce_brief(sheet, client, other_club_names=other_club_names)
-        except ModelUnavailable as error:
-            stopped = f"The model couldn't be called. {error}"
-            break
-        if budget:
-            budget.record(brief.input_tokens, brief.output_tokens)
-        outcomes.append(EvalOutcome(target=target, brief=brief))
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget)
+    briefs = writer.write(build_fact_sheet(snapshot, club, pool, t.mlbam_id) for t in selected)
+    # Shorter than `selected` if the run stopped early.
+    outcomes = [EvalOutcome(target=t, brief=b) for b, t in zip(briefs, selected)]
 
     return EvalReport(
         club=club.abbreviation,
@@ -366,7 +356,7 @@ def run_eval(
         prompt_version=PROMPT_VERSION,
         outcomes=tuple(outcomes),
         stats=BriefRunStats.of([o.brief for o in outcomes]),
-        stopped=stopped,
+        stopped=writer.stopped,
     )
 
 

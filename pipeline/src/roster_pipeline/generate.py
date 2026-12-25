@@ -1,15 +1,22 @@
 """Writes a club's Briefs file (`data/clubs/<ABBR>/briefs.json`, ADR-0007): plans which targets
 need a Brief, then writes them one at a time within a budget, saving after each."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
+import math
 import os
 from pathlib import Path
 
-from roster_pipeline.bedrock import Budget, ModelUnavailable
-from roster_pipeline.brief_client import PROMPT_VERSION, BriefModelClient, produce_brief
+from roster_pipeline.bedrock import Budget
+from roster_pipeline.brief_client import (
+    PROMPT_VERSION,
+    BriefModelClient,
+    ModelResponse,
+    ModelUnavailable,
+    produce_brief,
+)
 from roster_pipeline.brief_models import (
     BRIEF_SCHEMA_VERSION,
     BlockedBrief,
@@ -19,6 +26,38 @@ from roster_pipeline.brief_models import (
 )
 from roster_pipeline.facts import FactSheet, build_fact_sheet
 from roster_pipeline.models import ClubProfile, Pool, Snapshot
+
+
+class BriefWriter:
+    """Writes Briefs through `client` until `budget` could run out or the model can't be called.
+    `stopped` then says why. It is itself a `BriefModelClient`, so every reply is counted, even if
+    the retry after it fails."""
+
+    def __init__(self, client: BriefModelClient, *, other_club_names: Sequence[str],
+                 budget: Budget | None = None) -> None:
+        self.model_id = client.model_id
+        self.budget = budget or Budget(math.inf)
+        self.stopped: str | None = None
+        self._client = client
+        self._other_club_names = other_club_names
+
+    def generate(self, fact_sheet: FactSheet, *,
+                 retry_feedback: Sequence[str] | None = None) -> ModelResponse:
+        response = self._client.generate(fact_sheet, retry_feedback=retry_feedback)
+        self.budget.record(response.input_tokens, response.output_tokens)
+        return response
+
+    def write(self, sheets: Iterable[FactSheet]) -> Iterator[PublishedBrief | BlockedBrief]:
+        for sheet in sheets:
+            if not self.budget.allows(sheet):
+                self.stopped = self.budget.stop_message(sheet)
+                return
+            try:
+                brief = produce_brief(sheet, self, other_club_names=self._other_club_names)
+            except ModelUnavailable as error:
+                self.stopped = f"The model couldn't be called. {error}"
+                return
+            yield brief
 
 
 @dataclass(frozen=True)
@@ -59,7 +98,7 @@ def plan_briefs(snapshot: Snapshot, club: ClubProfile, pool: Pool, *, model_id: 
                 previous: Briefs | None, max_briefs: int | None = None) -> BriefPlan:
     """Splits the pool's targets into those whose Brief on file is current and those that need
     one. A Brief on file that is neither (its inputs changed, or its hitter left the pool) is
-    dropped, because the file describes one snapshot, prompt and model."""
+    dropped, because the file describes one prompt and model and the latest facts."""
     on_file = {brief.input_hash: brief for brief in previous.briefs} if previous else {}
     current, pending = [], []
     for target in pool.targets:
@@ -81,25 +120,19 @@ def generate_briefs(plan: BriefPlan, client: BriefModelClient, *, budget: Budget
     """Writes the planned Briefs, saving the file at `path` after each, so whatever stops the run
     keeps the Briefs already finished."""
     briefs = list(plan.current)
-    stopped = None
-    generated = 0
-    for sheet in plan.pending:
-        if not budget.allows(sheet):
-            stopped = budget.stop_message(sheet)
-            break
-        try:
-            brief = produce_brief(sheet, client, other_club_names=other_club_names)
-        except ModelUnavailable as error:
-            stopped = f"The model couldn't be called. {error}"
-            break
-        budget.record(brief.input_tokens, brief.output_tokens)
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget)
+    for brief in writer.write(plan.pending):
         briefs.append(brief)
-        generated += 1
         _save(plan, briefs, path)
-    # With nothing new written, the file can still hold Briefs for hitters who left the pool.
-    if generated == 0 and stopped is None and plan.previous and len(briefs) < len(plan.previous.briefs):
+    generated = len(briefs) - len(plan.current)
+    # With no Brief left to write, the file can still name an older snapshot or a hitter who left
+    # the pool.
+    if not plan.pending and plan.previous and (
+        len(briefs) < len(plan.previous.briefs)
+        or plan.previous.snapshot_built_at != plan.snapshot_built_at
+    ):
         _save(plan, briefs, path)
-    return BriefRun(generated=generated, stats=BriefRunStats.of(briefs), stopped=stopped)
+    return BriefRun(generated=generated, stats=BriefRunStats.of(briefs), stopped=writer.stopped)
 
 
 def _save(plan: BriefPlan, briefs: Sequence[PublishedBrief | BlockedBrief], path: Path) -> None:

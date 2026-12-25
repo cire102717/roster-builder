@@ -187,7 +187,8 @@ finish() {
 #
 # Walks you through the AWS account, its budget, a sign-in that can only call
 # the one model, and a local AWS profile. The profile is saved in ~/.aws by the
-# AWS CLI. Nothing is written to the repo, and no account ID is printed.
+# AWS CLI. Nothing is written to the repo. The AWS CLI's own
+# sign-in shows your account ID, so don't paste that screen anywhere.
 # ──────────────────────────────────────────────────────────────────────────
 
 TOTAL_STAGES=7
@@ -297,6 +298,7 @@ if (( CONFIGURE )); then
   say "The AWS CLI asks the next questions. Session name: any name. SSO start URL: the"
   say "access portal URL. SSO region: where Identity Center is. Keep the default scopes."
   say "Then choose the project's account and the new permission set. Region: $REGION."
+  note "It shows your account ID, so don't paste this screen anywhere."
   aws configure sso --profile "$PROFILE" || warn "That didn't finish. The next stage checks it."
 fi
 

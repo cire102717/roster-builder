@@ -3,6 +3,7 @@
 
 from collections.abc import Callable, Sequence
 import json
+import os
 import re
 import time
 
@@ -11,7 +12,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
-from roster_pipeline.brief_client import MAX_ATTEMPTS, ModelResponse
+from roster_pipeline.brief_client import MAX_ATTEMPTS, ModelResponse, ModelUnavailable
 from roster_pipeline.brief_models import (
     CLAIM_MAX_CHARS,
     FOCUS_AREA_TITLE_MAX_CHARS,
@@ -21,7 +22,7 @@ from roster_pipeline.brief_models import (
     MIN_SECTION_ITEMS,
 )
 from roster_pipeline.citation_check import BriefDraft
-from roster_pipeline.facts import FactSheet
+from roster_pipeline.facts import FactSheet, neutralize_tag
 
 # The US inference profile, called from REGION. Changing either means checking the prices below.
 MODEL_ID = "us.anthropic.claude-sonnet-5-6"
@@ -58,6 +59,8 @@ A program checks every Brief and rejects it if any of these rules is broken:
 - Every claim lists the IDs of the facts it rests on in fact_ids, copied exactly from the fact sheet.
 - Every number in a claim appears in a fact that same claim cites. Write it as the fact displays \
 it. Don't add, subtract, compare or round numbers yourself.
+- Don't repeat a number from a fact whose unit is text, such as a trade report. Season years are \
+fine.
 - Write numbers in digits, and money with a dollar sign.
 - Name no club other than the one the fact sheet is for.
 - Plain text only: no Markdown, HTML or links.
@@ -67,13 +70,14 @@ it. Don't add, subtract, compare or round numbers yourself.
 {FOCUS_AREA_TITLE_MAX_CHARS}, and the whole Brief at most {MAX_BRIEF_PROSE_CHARS}.
 - The Brief cites at most {MAX_CITED_FACTS} different facts.
 
-Write for a busy general manager, in short, plain sentences:
+Write for a busy assistant general manager, in short, plain sentences:
 - Make the summary a recommendation for this club, resting on its positional needs, competitive \
 window and payroll room.
 - Say what each number means, and call it what the fact's label calls it.
 - Say only what the facts support. A trade report describes what was reported, and never means a \
 trade will happen. An upside flag is a reason to look closer, not a prediction.
-- Tie each development focus area to a specific weakness or trend in the facts.
+- Tie each development focus area to something specific in the facts that the hitter \
+could improve.
 - Leave out injuries, character and anything else the fact sheet doesn't cover.
 
 Submit the Brief by calling submit_brief once. Don't reply with text."""
@@ -110,17 +114,12 @@ SUBMIT_BRIEF = {
 }
 
 
-class ModelUnavailable(Exception):
-    """The model couldn't be called, for a reason that would stop the next call too."""
-
-
 def build_request(fact_sheet: FactSheet, retry_feedback: Sequence[str] | None = None) -> dict:
     """The Converse request for one attempt at `fact_sheet`'s Brief."""
     text = f"{TASK}\n\n{fact_sheet.to_prompt_block()}"
     if retry_feedback:
         # Feedback can quote the last attempt, so it's data too.
-        failures = re.sub(r"<(\s*/?\s*check_failures)", r"[\1", "\n".join(retry_feedback),
-                          flags=re.IGNORECASE)
+        failures = neutralize_tag("\n".join(retry_feedback), "check_failures")
         failures = failures.encode()[:MAX_FEEDBACK_BYTES].decode(errors="ignore")
         text += ("\n\nYour last attempt failed the check. Write the whole Brief again without "
                  f"these faults.\n<check_failures>\n{failures}\n</check_failures>")
@@ -146,6 +145,9 @@ class BedrockConverseClient:
     @classmethod
     def from_profile(cls, profile: str) -> "BedrockConverseClient":
         """A client signed in with the local AWS profile named `profile`."""
+        if os.environ.get("AWS_BEARER_TOKEN_BEDROCK"):
+            raise ModelUnavailable("AWS_BEARER_TOKEN_BEDROCK is set, and would be used instead of "
+                                   "the profile. Unset it.")
         try:
             session = boto3.Session(profile_name=profile, region_name=REGION)
             # One try for each request: a retry after a timeout could be billed twice unseen.

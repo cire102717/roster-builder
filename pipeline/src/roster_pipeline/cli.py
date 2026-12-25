@@ -1,7 +1,9 @@
 """`build-snapshot` builds the committed snapshot and every club's pool from the raw source files.
 `build-pools` builds every club's pool alone, from the committed snapshot.
 `refresh-snapshot` rebuilds the snapshot and the pools and opens them as a `data:` PR, once CI
-has passed on it."""
+has passed on it.
+`eval-briefs` runs the Brief evaluation set, against recorded responses or the live model.
+`generate-briefs` writes a club's Briefs with the live model."""
 
 import argparse
 from collections.abc import Callable
@@ -16,14 +18,13 @@ from roster_pipeline.bedrock import (
     MODEL_ID,
     BedrockConverseClient,
     Budget,
-    ModelUnavailable,
     typical_cost,
     worst_case_cost,
 )
-from roster_pipeline.brief_client import RecordedModelClient
+from roster_pipeline.brief_client import ModelUnavailable, RecordedModelClient
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
-from roster_pipeline.clubs import CLUBS_FOLDER, pool_file, read_clubs, read_pool
+from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
@@ -35,7 +36,8 @@ from roster_pipeline.refresh import RefreshStopped, refresh
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA = REPO_ROOT / "data"
 SOURCES = DATA / "raw"
-BRIEFS_FILE = "briefs.json"
+# After the cost of a run that stopped early.
+UNCOUNTED = " A call that failed before replying isn't in the cost."
 # The clubs: a folder each, named by the club's abbreviation and holding its club profile, the
 # only place the club is defined, and its pool.
 CLUBS_DIR = DATA / CLUBS_FOLDER
@@ -111,8 +113,8 @@ def refresh_snapshot() -> None:
 def eval_briefs() -> None:
     parser = argparse.ArgumentParser(
         prog="eval-briefs",
-        description="Run the ~15-hitter Brief evaluation set for a club against recorded "
-                    "responses and report passed, retried and blocked counts.",
+        description="Run the ~15-hitter Brief evaluation set for a club, against recorded "
+                    "responses or the live model, and report passed, retried and blocked counts.",
     )
     parser.add_argument("--club", required=True,
                         help="club abbreviation whose pool to evaluate")
@@ -145,7 +147,7 @@ def eval_briefs() -> None:
         report = run_eval(snapshot, club, pool, _live_client(), other_club_names=other_club_names,
                           targets=targets, budget=budget)
         print(format_eval_report(report))
-        print(f"Cost: ${budget.spent:.2f}")
+        print(f"Cost: ${budget.spent:.2f}{UNCOUNTED if report.stopped else ''}")
         return
 
     recorded_path = args.recorded or (
@@ -180,7 +182,7 @@ def generate_briefs_command() -> None:
         parser.error("--max-cost-usd is required, except with --dry-run")
 
     club, clubs, snapshot, pool = _club_inputs(args.club)
-    path = CLUBS_DIR / club.abbreviation / BRIEFS_FILE
+    path = briefs_file(DATA, club.abbreviation)
     plan = plan_briefs(snapshot, club, pool, model_id=MODEL_ID, previous=read_briefs(path),
                        max_briefs=args.max_briefs)
     print(f"{club.abbreviation}: {len(plan.pending)} Briefs to write, {len(plan.current)} already "
@@ -199,7 +201,7 @@ def generate_briefs_command() -> None:
           f"{run.stats.blocked} blocked")
     if run.stopped:
         sys.exit(f"The run stopped early. {run.stopped} The finished Briefs are saved, and running "
-                 "this again carries on. A Brief cut off partway isn't in the cost above.")
+                 f"this again carries on.{UNCOUNTED}")
 
 
 def _positive(kind: type) -> Callable[[str], float]:

@@ -39,6 +39,10 @@ class ModelResponse:
     raw_error: str | None = None
 
 
+class ModelUnavailable(Exception):
+    """The model couldn't be called, for a reason that would stop the next call too."""
+
+
 class BriefModelClient(Protocol):
     """Interface implemented by `RecordedModelClient` (T7) and `BedrockConverseClient` (T8)."""
 
