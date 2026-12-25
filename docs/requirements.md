@@ -28,7 +28,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and project at least a win better than the club's best at a position it needs.
 
-**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline via Amazon Bedrock and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. Selective sharing via an access gate in Vercel Routing Middleware.
+**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline via Amazon Bedrock and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
 
 **Out of scope:**
 - Pitchers.
@@ -43,7 +43,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 - **Lockout uncertainty.** Every number that depends on the next CBA is an adjustable assumption, defaulting to 2026 values. Changing one recalculates the board instantly, and a shared link carries the assumptions with it.
 - **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and is put through the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
 - **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated AWS account with a budget of about $20 a month.
-- **Selective sharing.** Live deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public.
+- **Preview access gate.** Preview deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public. Production deployments stay open to everyone.
 
 ## Risks
 
@@ -54,7 +54,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 | Marcel is weaker than commercial projection systems | It's a transparent floor and is backtested in the open. Any change to the method is logged with before-and-after results. |
 | The upside flags turn out not to predict much | We publish the flag backtest hit rate either way; thresholds are calibrated on 2026 regulars rather than backtest outcomes. |
 | 2026 stats change when Lahman publishes them | Each refresh compares the two sources. The switch to Lahman goes through review with a comparison report. |
-| The free hosting tier pauses the site | Pre-generated Briefs trigger zero runtime model calls; the access gate, `robots.txt` / `noindex`, and Vercel Firewall rate limiting curb bot traffic and bandwidth. Feedback rounds run on production releases. |
+| The free hosting tier pauses the site | Pre-generated Briefs trigger zero runtime model calls. Production sites stay open (accepting crawler, casual-visit, and bot traffic on the free tier), while `robots.txt` asks crawlers to stay away and previews stay behind the access gate and Vercel Firewall rate limiting. Feedback rounds run on production releases. |
 
 ## Iteration log
 
