@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stops a commit whose message holds a key or other secret. README.md#secrets sets it up.
+set -euo pipefail
+source "$(dirname "$0")/scan.sh"
+scan stdin < "$1"

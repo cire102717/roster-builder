@@ -44,6 +44,25 @@ The snapshot (`data/snapshot.json`) and each club's pool (`data/clubs/<ABBR>/poo
 
 The site runs on Vercel. [`app/README.md`](app/README.md#deployment) covers connecting it with the `scripts/connect-vercel.sh` wizard, and the smoke tests that check every deployment.
 
+## Secrets
+
+No key belongs in this repo: not in code, tests, commit messages, issues or PRs. Several checks look for one:
+
+- **Before a commit,** two hooks scan the staged changes and the message. Set them up once per clone, and they cover its worktrees too:
+
+  ```
+  brew install gitleaks
+  git config core.hooksPath scripts/hooks
+  ```
+
+- **At the push,** GitHub refuses a commit holding a key it recognises.
+- **On every PR,** Workflow audit runs `scripts/scan-history.sh` over every commit and its message. It plants two fake keys and must find both, so a broken scanner can't pass.
+- **In the site,** Bundle scan checks what browsers would be sent.
+
+`scripts/gitleaks.toml` has the rules: gitleaks' own, and one for every kind of Anthropic key. None of these checks reads issues, PR text or a chat, so never paste a key there.
+
+**If a key gets out,** revoke it with whoever issued it straight away (for the Claude API, delete it on the Console's API keys page), then make a new one. Removing it from the repo isn't enough, because anyone may have copied it. This repo is public.
+
 ## Supply chain
 
 - **Code that runs in CI is pinned.** Each GitHub Action is pinned to a full commit SHA, and the repo setting that requires this is on, so GitHub won't run an unpinned one. The gitleaks image is pinned by digest. The app's and pipeline's dependencies, and uv in CI, are pinned to exact versions. CI installs from the lockfiles and fails if they're out of date. Three things follow a release line instead of a pin: Node follows the 26 line, the runners are `ubuntu-latest`, and uv's build backend stays within the range uv bundles.
