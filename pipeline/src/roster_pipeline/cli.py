@@ -139,7 +139,8 @@ def eval_briefs() -> None:
     if args.live:
         budget = Budget(args.max_cost_usd, claude_api.PRICES)
         report = run_eval(snapshot, club, pool, _live_client(),
-                          other_club_names=other_club_names, targets=targets, budget=budget)
+                          other_club_names=other_club_names, targets=targets, budget=budget,
+                          progress=_print_now)
         print(format_eval_report(report))
         print(f"Cost: ${budget.spent:.2f}{UNCOUNTED if report.stopped else ''}")
         return
@@ -186,13 +187,19 @@ def generate_briefs_command() -> None:
 
     budget = Budget(args.max_cost_usd, claude_api.PRICES)
     run = generate_briefs(plan, _live_client(), budget=budget,
-                          other_club_names=names_of_other_clubs(club, clubs), path=path)
+                          other_club_names=names_of_other_clubs(club, clubs), path=path,
+                          progress=_print_now)
     print(f"Wrote {run.generated} Briefs for ${budget.spent:.2f}. {path} now has "
           f"{run.stats.published} published ({run.stats.retried} on the retry) and "
           f"{run.stats.blocked} blocked")
     if run.stopped:
         sys.exit(f"The run stopped early. {run.stopped} The finished Briefs are saved, and running "
                  f"this again carries on.{UNCOUNTED}")
+
+
+def _print_now(line: str) -> None:
+    """Prints a line of a live run's progress at once, even into a pipe."""
+    print(line, flush=True)
 
 
 def _positive(kind: type) -> Callable[[str], float]:

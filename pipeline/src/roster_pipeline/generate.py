@@ -1,7 +1,7 @@
 """Writes a club's Briefs file (`data/clubs/<ABBR>/briefs.json`, ADR-0007): plans which targets
 need a Brief, then writes them one at a time within a budget, saving after each."""
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
@@ -30,19 +30,26 @@ from roster_pipeline.models import ClubProfile, Pool, Snapshot
 class BriefWriter:
     """Writes Briefs through `client` until `budget` could run out or the model can't be called.
     `stopped` then says why. It is itself a `BriefModelClient`, so every reply is counted, even if
-    the retry after it fails."""
+    the retry after it fails. `progress` is told how each Brief went, and why one is retried."""
 
     def __init__(self, client: BriefModelClient, *, other_club_names: Sequence[str],
-                 budget: Budget) -> None:
+                 budget: Budget, progress: Callable[[str], None] = lambda line: None) -> None:
         self.model_id = client.model_id
         self.budget = budget
         self.stopped: str | None = None
         self._client = client
         self._other_club_names = other_club_names
+        self._progress = progress
 
     def generate(self, fact_sheet: FactSheet, *,
                  retry_feedback: Sequence[str] | None = None) -> ModelResponse:
+        if retry_feedback:
+            # Feedback can quote the model, so nothing in it may control the terminal.
+            why = "".join(c if c.isprintable() else " " for c in "; ".join(retry_feedback))
+            self._progress(f"{fact_sheet.player_name}: trying again, because {why}")
         response = self._client.generate(fact_sheet, retry_feedback=retry_feedback)
+        if response.raw_error:
+            self._progress(f"{fact_sheet.player_name}: the model {response.raw_error}")
         self.budget.record(response.input_tokens, response.output_tokens)
         return response
 
@@ -56,6 +63,8 @@ class BriefWriter:
             except ModelUnavailable as error:
                 self.stopped = f"The model couldn't be called. {error}"
                 return
+            self._progress(f"{brief.name}: {brief.status} on attempt {brief.attempts} "
+                           f"(${self.budget.spent:.2f} so far)")
             yield brief
 
 
@@ -115,11 +124,13 @@ def plan_briefs(snapshot: Snapshot, club: ClubProfile, pool: Pool, *, model_id: 
 
 
 def generate_briefs(plan: BriefPlan, client: BriefModelClient, *, budget: Budget,
-                    other_club_names: Sequence[str], path: Path) -> BriefRun:
+                    other_club_names: Sequence[str], path: Path,
+                    progress: Callable[[str], None] = lambda line: None) -> BriefRun:
     """Writes the planned Briefs, saving the file at `path` after each, so whatever stops the run
     keeps the Briefs already finished."""
     briefs = list(plan.current)
-    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget)
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget,
+                         progress=progress)
     for brief in writer.write(plan.pending):
         briefs.append(brief)
         _save(plan, briefs, path)

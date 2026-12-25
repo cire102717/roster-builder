@@ -344,12 +344,14 @@ def run_eval(
     other_club_names: Sequence[str],
     targets: Sequence[EvalTarget] | None = None,
     budget: Budget | None = None,
+    progress: Callable[[str], None] = lambda line: None,
 ) -> EvalReport:
     """Runs the selected eval targets through `client` and `produce_brief`, returning per-target
     outcomes and aggregate pass/retry/block/token statistics. A live run's `budget` stops it
     before a Brief that could pass the limit."""
     selected = list(targets) if targets is not None else select_eval_targets(snapshot, club, pool)
-    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget or RECORDED_BUDGET)
+    writer = BriefWriter(client, other_club_names=other_club_names, budget=budget or RECORDED_BUDGET,
+                         progress=progress)
     briefs = writer.write(build_fact_sheet(snapshot, club, pool, t.mlbam_id) for t in selected)
     # Shorter than `selected` if the run stopped early.
     outcomes = [EvalOutcome(target=t, brief=b) for b, t in zip(briefs, selected)]

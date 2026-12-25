@@ -299,6 +299,7 @@ uv run generate-briefs --club WSH --max-briefs 5 --max-cost-usd 2
 ```
 
 - **`--max-cost-usd` is required.** A Brief starts only if the most it could cost, a full retry included, fits in what's left of the limit. So a run usually stops with some of the limit unspent, and a limit below about $0.30 may write nothing. No limit can be above $25. The prices are in `claude_api.py`. Check them whenever the model changes.
+- **Progress** prints as each Brief finishes, with the cost so far and why any Brief was retried.
 - **`--max-briefs`** caps how many Briefs the run writes.
 - **Stopping is safe.** The file is saved after every Brief. If a limit, an error or Ctrl-C ends the run, running it again carries on.
 - **Unchanged Briefs are kept.** A target whose facts, prompt version, schema version and model are the same isn't written again, and that includes a Blocked Brief. To try a Blocked Brief again, remove its entry from the file and correct the counts in `stats`, or change the prompt.

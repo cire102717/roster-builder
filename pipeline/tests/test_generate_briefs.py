@@ -28,7 +28,7 @@ from roster_pipeline.clubs import read_clubs, read_pool
 from roster_pipeline.facts import FactSheet, build_fact_sheet
 from roster_pipeline.brief_prompt import MAX_OUTPUT_TOKENS, user_message
 from roster_pipeline.claude_api import ClaudeApiClient
-from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
+from roster_pipeline.generate import BriefWriter, generate_briefs, plan_briefs, read_briefs
 from roster_pipeline.models import Snapshot
 
 DATA = Path(__file__).resolve().parents[2] / "data"
@@ -69,6 +69,19 @@ def test_a_run_writes_passed_retried_and_blocked_briefs(tmp_path):
     assert written.club == "WSH"
     assert written.snapshot_built_at == SNAPSHOT.built_at
     assert path.read_text().endswith("}\n")
+
+
+def test_progress_says_how_each_brief_went_and_why_one_was_retried():
+    lines = []
+    bad = _reply({"summary": "not an object"})
+    writer = BriefWriter(FakeApi(bad, bad).client, other_club_names=[], budget=Budget(100, PRICES),
+                         progress=lines.append)
+    [brief] = writer.write([_sheet()])
+
+    assert brief.status == "blocked"
+    assert "wrong shape" in lines[0] and "trying again, because [" in lines[1]
+    assert lines[-1].startswith(f"{brief.name}: blocked on attempt 2 ($0.0")
+    assert all(line.isprintable() for line in lines)
 
 
 def test_a_second_run_with_the_same_inputs_calls_no_model_and_leaves_the_file_alone(tmp_path):
