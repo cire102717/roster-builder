@@ -100,6 +100,10 @@ A hitter's last five seasons followed by the projection.
 **Five-minute test**:
 The product's success measure: the AGM goes from all hitters to a shortlist to a comparison in under five minutes.
 
+**Connector**:
+A read-only way to ask the board questions from an AI assistant. It gives the board's own numbers with their sources, or an error, never an estimate to fill a gap.
+_Avoid_: chatbot, plugin, integration
+
 ### Contracts and value
 
 **Contract**:
