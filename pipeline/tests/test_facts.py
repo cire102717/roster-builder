@@ -316,6 +316,32 @@ def test_the_fact_sheet_says_when_the_hitter_can_opt_out():
     assert facts["guaranteed_through:valuation"].value == 2027
 
 
+def test_the_fact_sheet_gives_the_median_regular_beside_each_rate_a_focus_area_can_use():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    club = next(c for c in read_clubs(DATA / "clubs") if c.abbreviation == "WSH")
+    facts = build_fact_sheet(snapshot, club, read_pool(DATA, "WSH"), 518692).fact_map()
+
+    # Worked out apart from the pipeline: regulars had 250 or more PA in 2026.
+    regulars = [h.statcast.chase_pct for h in snapshot.hitters
+                if h.pa_in(2026) >= 250 and h.statcast and h.statcast.chase_pct is not None]
+    median = facts["518692:median_chase_pct:2026"]
+    assert median.value == round(sorted(regulars)[len(regulars) // 2], 1)
+    assert median.label == "2026 chase rate, median regular (lower is better)"
+    assert facts["518692:median_barrel_pct:2026"].label.endswith("(higher is better)")
+    # Neither ground balls nor fly balls are better in themselves.
+    assert facts["518692:median_gb_pct:2026"].label == "2026 ground-ball rate, median regular"
+
+
+def test_no_fact_contradicts_its_label_or_names_an_internal_document():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    for club in read_clubs(DATA / "clubs"):
+        pool = read_pool(DATA, club.abbreviation)
+        for target in pool.targets:
+            for fact in build_fact_sheet(snapshot, club, pool, target).facts:
+                assert not fact.label.startswith(("Fits", "Fills")), fact
+                assert "ADR" not in fact.source and "Snapshot" not in fact.source, fact
+
+
 def test_a_contract_without_options_keeps_its_facts():
     facts = _contract_facts(5.0)
 

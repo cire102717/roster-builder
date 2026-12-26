@@ -45,7 +45,7 @@ def positional_needs(hitters: Sequence[Hitter], *, club_abbreviation: str,
     for position in get_args(Position):
         at_position = [hitter for hitter in hitters if hitter.position == position]
         regulars = [hitter.projected_war(season + 1) for hitter in at_position
-                    if _is_regular(hitter, season)]
+                    if is_regular(hitter, season)]
         if not regulars:
             continue
         club_best = max((hitter.projected_war(season + 1) for hitter in at_position
@@ -74,11 +74,11 @@ def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
     return {hitter.mlbam_id for hitter in hitters
             if hitter.team != club_abbreviation
             and hitter.mlbam_id not in on_club_at_lockout
-            and _is_regular(hitter, season)
+            and is_regular(hitter, season)
             and (hitter.upside_flags
                  or (hitter.position in bars
                      and hitter.projected_war(season + 1) >= bars[hitter.position]))}
 
 
-def _is_regular(hitter: Hitter, season: int) -> bool:
+def is_regular(hitter: Hitter, season: int) -> bool:
     return hitter.pa_in(season) >= REGULAR_MIN_PA

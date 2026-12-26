@@ -16,6 +16,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import json
 import re
+import statistics
 from typing import Literal
 
 from pydantic import HttpUrl
@@ -34,6 +35,7 @@ from roster_pipeline.models import (
     TeamControl,
     TeamControlEstimate,
 )
+from roster_pipeline.pool import is_regular
 
 # First season valued and maximum valuation horizon, matching app/src/valuation.ts.
 FIRST_SEASON_VALUED = 2027
@@ -574,6 +576,28 @@ def format_season_span(first: int, last: int) -> str:
     return str(first) if first == last else f"{first}–{last % 100:02d}"
 
 
+# The Statcast measures a development focus area can rest on, and which way is better for a hitter.
+# Neither ground balls nor fly balls are better in themselves.
+_BETTER_WHEN: dict[str, str | None] = {
+    "exit_velocity": "higher", "barrel_pct": "higher", "hard_hit_pct": "higher",
+    "k_pct": "lower", "bb_pct": "higher", "whiff_pct": "lower", "chase_pct": "lower",
+    "bat_speed": "higher", "squared_up_pct": "higher", "gb_pct": None, "fb_pct": None,
+}
+
+
+def _regulars_medians(snapshot: Snapshot) -> dict[str, float]:
+    """The latest season's median of each measure in `_BETTER_WHEN` among its regulars, without
+    which a Brief can't tell a hitter's weak spots from his strengths."""
+    regulars = [hitter.statcast for hitter in snapshot.hitters
+                if hitter.statcast is not None and is_regular(hitter, snapshot.season)]
+    medians = {}
+    for field in _BETTER_WHEN:
+        values = [value for line in regulars if (value := getattr(line, field)) is not None]
+        if values:
+            medians[field] = round(statistics.median(values), 1)
+    return medians
+
+
 def build_fact_sheet(
     snapshot: Snapshot,
     club: ClubProfile,
@@ -609,7 +633,7 @@ def build_fact_sheet(
         value=proj_2027.age,
         unit="count",
         display=str(proj_2027.age),
-        source="Snapshot (Chadwick register)",
+        source="Chadwick register",
     ))
     add(Fact(
         id=f"{pid}:position:{season}",
@@ -617,7 +641,7 @@ def build_fact_sheet(
         value=hitter.position,
         unit="text",
         display=hitter.position,
-        source="Snapshot (Baseball Savant fielding)",
+        source="Baseball Savant fielding",
     ))
     if hitter.contract.team is not None:
         team_citation = hitter.contract.team.sources[0]
@@ -627,7 +651,7 @@ def build_fact_sheet(
             value=hitter.contract.team.abbreviation,
             unit="text",
             display=hitter.contract.team.abbreviation,
-            source=f"Contract row ({team_citation.publisher})",
+            source=team_citation.publisher,
             source_url=team_citation.url,
         ))
     else:
@@ -642,13 +666,13 @@ def build_fact_sheet(
             value="Free agent",
             unit="text",
             display="Free agent",
-            source=f"Contract row ({fa_citation.publisher})" if fa_citation else "Contract row",
+            source=fa_citation.publisher if fa_citation else "Contract records",
             source_url=fa_citation.url if fa_citation else None,
         ))
 
     recent_seasons = [s for s in hitter.seasons if s.season >= season - 2]
     for line in recent_seasons:
-        src = "Snapshot (Baseball Savant)" if line.source == "savant" else "Snapshot (Lahman)"
+        src = "Baseball Savant" if line.source == "savant" else "Lahman"
         add(Fact(
             id=f"{pid}:pa:{line.season}",
             label=f"{line.season} PA",
@@ -675,7 +699,7 @@ def build_fact_sheet(
         ))
 
     # 2. Marcel 2027 projection & reliability.
-    proj_source = "Snapshot (Marcel projection)"
+    proj_source = "Marcel projection"
     add(Fact(
         id=f"{pid}:projected_war:{FIRST_SEASON_VALUED}",
         label=f"{FIRST_SEASON_VALUED} Projected WAR (approx.)",
@@ -752,7 +776,7 @@ def build_fact_sheet(
     # 3. Statcast metrics & upside flags.
     if hitter.statcast is not None:
         sc = hitter.statcast
-        sc_src = f"Snapshot (Baseball Savant Statcast, {sc.season})"
+        sc_src = f"Baseball Savant Statcast, {sc.season}"
         statcast_specs: list[tuple[str, str, float | None, str]] = [
             ("savant_woba", f"{sc.season} Savant wOBA", sc.savant_woba, "rate"),
             ("savant_xwoba", f"{sc.season} Savant xwOBA", sc.savant_xwoba, "rate"),
@@ -773,6 +797,7 @@ def build_fact_sheet(
             ("bat_speed", f"{sc.season} average bat speed", sc.bat_speed, "mph"),
             ("squared_up_pct", f"{sc.season} squared-up rate", sc.squared_up_pct, "percent"),
         ]
+        medians = _regulars_medians(snapshot)
         for field_name, label, val, unit in statcast_specs:
             if val is None:
                 continue
@@ -784,6 +809,17 @@ def build_fact_sheet(
                 display = f"{val:.1f} mph"
             else:
                 display = f"{val:.1f}°"
+            if field_name in medians:
+                median = medians[field_name]
+                better = _BETTER_WHEN[field_name]
+                add(Fact(
+                    id=f"{pid}:median_{field_name}:{sc.season}",
+                    label=f"{label}, median regular" + (f" ({better} is better)" if better else ""),
+                    value=median,
+                    unit=unit,  # type: ignore[arg-type]
+                    display=f"{median:.1f}%" if unit == "percent" else f"{median:.1f} mph",
+                    source=sc_src,
+                ))
             add(Fact(
                 id=f"{pid}:{field_name}:{sc.season}",
                 label=label,
@@ -815,7 +851,7 @@ def build_fact_sheet(
                 value=True,
                 unit="boolean",
                 display="Flagged (xwOBA ahead of wOBA)",
-                source="Snapshot (upside flag rule)",
+                source="Upside flag rule",
             ))
             add(Fact(
                 id=f"{pid}:flag_threshold:xwoba_lead",
@@ -823,7 +859,7 @@ def build_fact_sheet(
                 value=snapshot.upside_flag_thresholds.xwoba_lead,
                 unit="rate",
                 display=format_baseball_decimal(snapshot.upside_flag_thresholds.xwoba_lead, 3),
-                source="Snapshot (upside flag thresholds)",
+                source="Upside flag rule",
             ))
         elif flag.rule == "hard_contact_on_the_ground":
             add(Fact(
@@ -832,7 +868,7 @@ def build_fact_sheet(
                 value=True,
                 unit="boolean",
                 display="Flagged (hard contact on the ground)",
-                source="Snapshot (upside flag rule)",
+                source="Upside flag rule",
             ))
             add(Fact(
                 id=f"{pid}:flag_threshold:hard_hit_pct",
@@ -840,7 +876,7 @@ def build_fact_sheet(
                 value=snapshot.upside_flag_thresholds.hard_hit_pct,
                 unit="percent",
                 display=f"{snapshot.upside_flag_thresholds.hard_hit_pct:.0f}%",
-                source="Snapshot (upside flag thresholds)",
+                source="Upside flag rule",
             ))
             add(Fact(
                 id=f"{pid}:flag_threshold:gb_pct",
@@ -848,7 +884,7 @@ def build_fact_sheet(
                 value=snapshot.upside_flag_thresholds.gb_pct,
                 unit="percent",
                 display=f"{snapshot.upside_flag_thresholds.gb_pct:.0f}%",
-                source="Snapshot (upside flag thresholds)",
+                source="Upside flag rule",
             ))
 
     # 4. Contract & default-assumptions valuation.
@@ -861,9 +897,9 @@ def build_fact_sheet(
         else None
     )
     contract_source = (
-        f"Contract row ({contract_citation.publisher})"
+        contract_citation.publisher
         if contract_citation is not None
-        else "Contract row (estimated from MLB debut year)"
+        else "Estimated from MLB debut year"
     )
     add(Fact(
         id=f"{pid}:contract_kind:valuation",
@@ -977,7 +1013,7 @@ def build_fact_sheet(
                 value=terms.debut,
                 unit="season",
                 display=str(terms.debut),
-                source="Snapshot (Chadwick register)",
+                source="Chadwick register",
             ))
         add(Fact(
             id=f"{pid}:horizon_seasons:valuation",
@@ -1083,14 +1119,14 @@ def build_fact_sheet(
         value=club.payroll_room.dollars,
         unit="dollars",
         display=format_dollars(club.payroll_room.dollars),
-        source=f"Club profile ({payroll_citation.publisher})",
+        source=payroll_citation.publisher,
         source_url=payroll_citation.url,
     ))
     fits = fits_payroll_room(valued, club.payroll_room.dollars, assumptions)
     cost_27 = cost_in_2027(valued, assumptions)
     add(Fact(
         id=f"{club_abbr}:{pid}:payroll_fit",
-        label=f"Fits {club.name} default {club.payroll_room.season} payroll room",
+        label=f"2027 cost against {club.name} default {club.payroll_room.season} payroll room",
         value=fits,
         unit="boolean",
         display="Fits payroll room" if fits else "Does not fit payroll room",
@@ -1116,7 +1152,7 @@ def build_fact_sheet(
         value=window_span,
         unit="text",
         display=window_span,
-        source=f"Club profile ({window_citation.publisher})",
+        source=window_citation.publisher,
         source_url=window_citation.url,
     ))
     add(Fact(
@@ -1125,7 +1161,7 @@ def build_fact_sheet(
         value=window.first_season,
         unit="season",
         display=str(window.first_season),
-        source=f"Club profile ({window_citation.publisher})",
+        source=window_citation.publisher,
         source_url=window_citation.url,
     ))
     add(Fact(
@@ -1134,7 +1170,7 @@ def build_fact_sheet(
         value=window.last_season,
         unit="season",
         display=str(window.last_season),
-        source=f"Club profile ({window_citation.publisher})",
+        source=window_citation.publisher,
         source_url=window_citation.url,
     ))
     context_notes["competitive_window_reason"] = window.reason
@@ -1142,11 +1178,11 @@ def build_fact_sheet(
     need = next((n for n in pool.positional_needs if n.position == hitter.position), None)
     add(Fact(
         id=f"{club_abbr}:{pid}:fills_positional_need",
-        label=f"Fills a {club.name} positional need ({hitter.position})",
+        label=f"{club.name} need at {hitter.position}",
         value=need is not None,
         unit="boolean",
         display=f"Fills {hitter.position} need" if need is not None else f"{hitter.position} is not a positional need",
-        source="Club pool (ADR-0009)",
+        source="Positional needs rule (Methodology)",
     ))
     if need is not None:
         add(Fact(
@@ -1155,7 +1191,7 @@ def build_fact_sheet(
             value=need.club_best,
             unit="war",
             display=f"{need.club_best:.1f}",
-            source="Club pool (ADR-0009)",
+            source="Positional needs rule (Methodology)",
         ))
         add(Fact(
             id=f"{club_abbr}:{pid}:position_median_war",
@@ -1165,7 +1201,7 @@ def build_fact_sheet(
             display=f"{need.regulars_median:.2f}".rstrip("0").rstrip(".")
             if (need.regulars_median * 10) % 1 != 0
             else f"{need.regulars_median:.1f}",
-            source="Club pool (ADR-0009)",
+            source="Positional needs rule (Methodology)",
         ))
         upgrade = round(proj_2027.war - need.club_best, 1)
         add(Fact(
@@ -1174,7 +1210,7 @@ def build_fact_sheet(
             value=upgrade,
             unit="war",
             display=format_signed_decimal(upgrade),
-            source="Club pool (ADR-0009)",
+            source="Positional needs rule (Methodology)",
         ))
         shortfall = round(need.regulars_median - need.club_best, 2)
         add(Fact(
@@ -1185,7 +1221,7 @@ def build_fact_sheet(
             display=f"{shortfall:.2f}".rstrip("0").rstrip(".")
             if (shortfall * 10) % 1 != 0
             else f"{shortfall:.1f}",
-            source="Club pool (ADR-0009)",
+            source="Positional needs rule (Methodology)",
         ))
 
     facts_sorted = tuple(sorted(facts, key=lambda f: f.id))

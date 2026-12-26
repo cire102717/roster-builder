@@ -52,7 +52,9 @@ it, write "Projected WAR (approx.)" in full.
 - Say only what the facts support. A trade report describes what was reported, and never means a \
 trade will happen. An upside flag is a reason to look closer, not a prediction.
 - Tie each development focus area to something specific in the facts that the hitter \
-could improve.
+could improve. Where a measure has a median regular in the facts, only call for improving it if he's \
+worse than that median, and say how he compares, citing both facts. Never tell him to improve \
+something he already does better than the median regular.
 - Leave out injuries, character and anything else the fact sheet doesn't cover.
 
 Submit the Brief by calling submit_brief once. Don't reply with text."""
