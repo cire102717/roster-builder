@@ -525,7 +525,7 @@ def test_the_prompt_cannot_change_without_a_new_version():
         brief_prompt.TOOL_SCHEMA, user_message(sheet), user_message(sheet, ["A failure."]),
     ], sort_keys=True)
     digest = hashlib.sha256(asked.encode()).hexdigest()[:16]
-    assert (PROMPT_VERSION, digest) == ("v2", "c08e174d1978a197")
+    assert (PROMPT_VERSION, digest) == ("v3", "6678e57c81d7322e")
 
 
 # --- The CLI -------------------------------------------------------------------------------------
