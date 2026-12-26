@@ -301,7 +301,7 @@ All passphrase and cookie checks use constant-time comparison. Unauthenticated r
    ```
    read -rs ACCESS_PASSPHRASE && printf '%s' "$ACCESS_PASSPHRASE" | gh secret set ACCESS_PASSPHRASE_WSH && unset ACCESS_PASSPHRASE
    ```
-4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge where Request Path is any of `/_access` and `/mcp` (60 requests per 60 seconds per IP → Deny 429). Hobby allows one rate-limiting rule for each project, so one covers the passphrase prompt and the connector. If it can't, give it to `/mcp` (ADR-0013). Scope it to those two rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
+4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge where Request Path ends with `/_access` or ends with `/mcp` (120 requests per 60 seconds per IP → Deny 429). Use "ends with", because a rule that matches the exact path misses other spellings that reach the same address, such as `/x/../mcp`. The limit leaves room for assistants whose users share an address. Hobby allows one rate-limiting rule for each project, so one covers the passphrase prompt and the connector. If it can't, give it to `/mcp` (ADR-0013). Scope it to those two rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
 
 **Changing (rotating) the passphrase:**
 
