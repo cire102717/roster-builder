@@ -19,9 +19,9 @@ import { ValueBySeason } from './value-by-season.tsx'
 
 /**
  * The player card: the selected hitter in detail, beside the board or under it on a narrow
- * screen. Opens with the hitter's name, team, age, Pin, contract line, surplus-value ledger (or
- * free-agent break-even salary, or "No contract on file") and 2027 block, then a flagged hitter's
- * Upside flags, Profile (percentiles), a regular's Contact & swing (Statcast), Value by season
+ * screen. Opens with the hitter's name, team, age, Pin, a flagged hitter's Upside flags, contract
+ * line, surplus-value ledger (or free-agent break-even salary, or "No contract on file") and 2027
+ * block, then Profile (percentiles), a regular's Contact & swing (Statcast), Value by season
  * (merged surplus breakdown and Projected WAR by season), Contract
  * and its citations, and History (wOBA trend chart, then seasons table).
  */
@@ -78,16 +78,17 @@ export function PlayerCard({
             <PinButton hitterName={hitter.name} pinned={pinned} onClick={onPinClick} />
           </div>
         </div>
+        {hitter.upside_flags.length > 0 && (
+          <section aria-labelledby={flagsHeadingId}>
+            <h3 id={flagsHeadingId} className="mt-1.5 mb-0 type-label text-muted-foreground">
+              Upside flags
+            </h3>
+            <UpsideFlagList flags={hitter.upside_flags} season={latestSeason} />
+          </section>
+        )}
         <PlayerCardLead lead={lead} />
         <OpenBrief hitter={hitter} className="mt-0 mb-3 type-small font-semibold" />
       </div>
-
-      {hitter.upside_flags.length > 0 && (
-        <section aria-labelledby={flagsHeadingId} className="print:break-inside-avoid">
-          <h3 id={flagsHeadingId}>Upside flags</h3>
-          <UpsideFlagList flags={hitter.upside_flags} season={latestSeason} />
-        </section>
-      )}
 
       {projected && profilePercentiles && (
         <section aria-labelledby={profileHeadingId} className="print:break-inside-avoid">

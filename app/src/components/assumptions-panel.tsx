@@ -32,16 +32,15 @@ export function AssumptionsPanel({
 }) {
   const all = Object.values<AssumptionInUse>(assumptions)
   return (
-    <details className="mb-4 print:hidden">
+    <details className="mb-2.5 print:hidden">
       <summary ref={summaryRef} className="type-small w-fit cursor-pointer font-medium">
         Assumptions
       </summary>
       {/* The boxes, then the reset under them, rather than in a row as a fieldset's choices are. */}
       <fieldset className="@container mt-2 mb-0 w-full min-w-0 flex-col items-start gap-3">
         <legend className="sr-only">Assumptions</legend>
-        {/* As many columns as the panel has room for, not the window: beside the needs guide it's narrow
-            however wide the window is. */}
-        <div className="grid w-full gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-3">
+        {/* As many columns as the panel has room for. */}
+        <div className="grid w-full gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
           {all.map((assumption) => (
             <AssumptionBox key={assumption.param} assumption={assumption} onChange={onChange} />
           ))}
