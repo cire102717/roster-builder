@@ -20,6 +20,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 - **The five-minute test.** The AGM goes from all hitters to a shortlist of 20 to a side-by-side comparison in under five minutes. We time it in every round of feedback.
 - **No uncited numbers.** Every salary is marked sourced (with a link) or estimated (with the rule). Every number in a Brief cites the fact it came from, and a Brief that fails that check isn't shown. We publish how many Briefs were blocked.
+- **The connector doesn't make things up.** Before a release, a person asks about 20 front-office questions through Claude, some of which it must refuse, and checks every number against the board. An invented number, or a made-up answer to one it should refuse, stops the release. Every run is published.
 - **Projections earn their place.** Marcel is backtested against simple baselines every time the data changes, and it has to beat them. The upside flags run through a flag backtest too, and their hit rate is published even if it's modest.
 
 ## Scope
@@ -30,10 +31,14 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline by Claude and committed in a reviewed `data:` PR behind a build-time flag, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
 
+**v4: the connector.** A read-only way to ask the board questions from an AI assistant, on the Nationals' site only. It needs no login. Five tools find hitters, look one up, compare two to four, show the club's needs and give a Brief, from the board's own numbers and at any assumptions the board accepts. An answer holds at most 25 hitters. A request for something the board lacks fails and says what's missing. A setup page gives the address, the steps for Claude, questions to try and what the connector can't answer.
+
 **Out of scope:**
 - Pitchers.
 - Private club data: biomechanics, workload, medicals, scouting reports. The Brief states plainly that it doesn't have these.
 - Any data that would have to be scraped.
+- A chatbot on the site, or any model call by the live site. The connector answers an assistant the person already uses.
+- Logins, and saving anything through the connector.
 - Hitters under 250 PA in 2026, including those who missed time injured. They appear in the all-hitters view, without surplus value. This is a known limitation.
 
 ## Challenges
@@ -42,6 +47,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 - **Contract data.** No clean public source exists, so contracts are curated by hand for the pool only, and every row is cited and reviewed. Free agents have no contract during the lockout, so the board shows what each one is worth per year rather than guessing what they'll sign for.
 - **Lockout uncertainty.** Every number that depends on the next CBA is an adjustable assumption, defaulting to 2026 values. Changing one recalculates the board instantly, and a shared link carries the assumptions with it.
 - **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and is put through the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
+- **An assistant we don't control.** The connector controls what it sends, not what the assistant then writes. So it never sends a partial or estimated answer, every answer carries its sources and a link to check it, and the setup page says the assistant's wording isn't checked.
 - **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated Claude Console workspace with a spend limit of about $20 a month.
 - **Preview access gate.** Preview deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public. Production deployments stay open to everyone.
 
@@ -54,6 +60,8 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 | Marcel is weaker than commercial projection systems | It's a transparent floor and is backtested in the open. Any change to the method is logged with before-and-after results. |
 | The upside flags turn out not to predict much | We publish the flag backtest hit rate either way; thresholds are calibrated on 2026 regulars rather than backtest outcomes. |
 | 2026 stats change when Lahman publishes them | Each refresh compares the two sources. The switch to Lahman goes through review with a comparison report. |
+| An assistant fills a gap with an invented number | The connector fails with what's missing instead of a partial answer, and tells the assistant not to fill gaps. The question check before each release looks for it. |
+| Heavy use of the connector takes the site down | Vercel limits each address to 120 requests a minute, and no answer holds more than 25 hitters. |
 | The free hosting tier pauses the site | Pre-generated Briefs trigger zero runtime model calls. Production sites stay open (accepting crawler, casual-visit, and bot traffic on the free tier), while `robots.txt` asks crawlers to stay away and previews stay behind the access gate and Vercel Firewall rate limiting. Feedback rounds run on production releases. |
 
 ## Iteration log

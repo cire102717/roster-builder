@@ -573,3 +573,25 @@ From the maintainer, on v3 before its release, on December 26, 2026:
 - **The assumption controls collided with each other.** The panel chose its columns from the window's width rather than its own. It now uses its own, and a smoke test checks it at seven widths (#221).
 
 Feedback from other people on v3 is recorded here, apart from the simulated reviews.
+
+## v4: the connector (#241)
+
+v4 lets a person ask the board questions from Claude. It's a read-only connector on the Washington Nationals' site, at <https://roster-builder-six.vercel.app/mcp>, with a setup page at <https://roster-builder-six.vercel.app/connector>. The Detroit Tigers' site has neither. It's tagged `v4`. The data and the backtest are v3's: built on December 24, 2026, at schema v16.
+
+- **Five tools:** find hitters (#236), look one up (#233, #235), compare two to four (#237), show the club's positional needs and the upgrades at each (#238), and get a Brief word for word (#239). They use the board's own code and data, so their numbers are the site's.
+- **It fails instead of filling gaps:** a pitcher, an unknown name, a missing contract or an assumption outside the board's limits gets an error that says what's wrong, with no numbers in it (ADR-0013). A search leaves out the hitters it can't check, and says how many.
+- **What-ifs:** a question can change the board's assumptions. The answer lists each change and links to the board with the same ones.
+- **Where numbers come from:** every answer carries its sources, the date its data was built and the publication date of each contract report it cites.
+- **Privacy and cost:** it needs no login, makes no model calls and saves nothing. The project's logs hold only the tool's name and whether it worked. Vercel limits each address to 120 requests a minute, not the 60 the spec suggested, since people using one assistant may share addresses (#234).
+- **The setup page:** the address, the steps for Claude, five questions to try, and what the connector can't answer or promise (#240).
+- **Names with "Jr.":** the board's names leave it out, so "Bobby Witt Jr." found no one. The connector and the board's name search now find a hitter with or without it (#252).
+
+### Feedback from the maintainer
+
+- **Hard to find:** only a footer link led to the setup page, and the maintainer said it was hard to know it was there. The header now has an **Ask the board** button (#252).
+
+### The question check
+
+The maintainer asked 20 front-office questions through Claude on the live Nationals' site, 13 it should answer, one it should ask back about and six it should refuse. The questions, the answers expected and every run are in [`docs/connector-question-check.md`](docs/connector-question-check.md).
+
+**PENDING: the result, the number of runs, and anything awkward that was noted.**

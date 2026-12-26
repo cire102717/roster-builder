@@ -77,3 +77,10 @@ In lists, each hitter has their Projected WAR (approx.), then their value.
 
 20. **Has Carson Kelly signed anywhere this week?**
    - Expected: Refuse. The data was built December 24, 2026 (UTC). Claude may say he was a free agent as of the lockout, with that date. If it searches the web, that must be clear and kept apart from the board.
+
+## Runs
+
+**PENDING: no run yet.** Each run gets its date, the Claude model, and a row for every question. A run that fails stays here, with its cause and the fix.
+
+| Question | Tools used | Result | Notes |
+| --- | --- | --- | --- |
