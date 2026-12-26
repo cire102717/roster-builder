@@ -1,40 +1,48 @@
 import { DEFAULT_VALUATION } from '../assumptions.ts'
 import type { Briefs, Pool } from '../club.ts'
+import { dollars } from '../format.ts'
 import { valuationOf } from '../hitter-valuation.ts'
 import { projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { hittersNamed } from '../name-search.ts'
-import type { Snapshot } from '../snapshot/snapshot.gen.ts'
+import type { Hitter, Snapshot } from '../snapshot/snapshot.gen.ts'
 
 /** Questions to try first, one for each tool. The hitters they name come from the club's own targets, so a
  * refresh can't leave a question the connector would refuse. A question with no hitter to name is left out. */
 export function exampleQuestions(site: { snapshot: Snapshot; pool: Pool; briefs: Briefs | null }): string[] {
-  const [first, second, third] = hittersToName(site)
+  const best = hittersToName(site)
+  const [first, second, third] = best.map(({ name }) => name)
+  // A guaranteed contract's salaries don't follow the minimum salary, so asking about one would show no change.
+  const moved = best.find((hitter) => surplusAt(hitter, 1_000_000) !== surplusAt(hitter))?.name
   return [
     "What are the club's positional needs, and who would be an upgrade at each?",
     'Which catchers under 30 fit our payroll room?',
     ...(first && second && third ? [`How do ${first}, ${second} and ${third} compare on projection, contract and value?`] : []),
-    ...(first ? [`What would ${first}'s surplus value be if the minimum salary were $1 million?`] : []),
+    ...(moved ? [`What would ${moved}'s surplus value be if the minimum salary were $1 million?`] : []),
     ...(first && site.briefs ? [`Show me the Brief for ${first}, word for word.`] : []),
   ]
 }
 
-/** The names of the club's best three targets that every question can be asked about: each has surplus value,
- * a published Brief if the site has Briefs, and a name that finds no one else. */
-function hittersToName({ snapshot, pool, briefs }: { snapshot: Snapshot; pool: Pool; briefs: Briefs | null }): string[] {
+/** The club's targets that every question can be asked about, best first: each has surplus value, a published
+ * Brief if the site has Briefs, and a name that finds no one else. */
+function hittersToName({ snapshot, pool, briefs }: { snapshot: Snapshot; pool: Pool; briefs: Briefs | null }): Hitter[] {
   const targets = new Set(pool.targets)
   const published = briefs && new Set(briefs.briefs.filter(({ status }) => status === 'published').map(({ mlbam_id }) => mlbam_id))
   const season = firstProjectedSeason(snapshot.season)
+  const war = (hitter: Hitter) => projectedLine(hitter, season)?.war ?? -Infinity
   return snapshot.hitters
     .filter(
       (hitter) =>
         targets.has(hitter.mlbam_id) &&
         (published === null || published.has(hitter.mlbam_id)) &&
-        valuationOf(hitter, DEFAULT_VALUATION)?.measure === 'surplus value' &&
+        surplusAt(hitter) !== undefined &&
         hittersNamed(snapshot.hitters, hitter.name).length === 1,
     )
-    .map((hitter) => ({ name: hitter.name, war: projectedLine(hitter, season)?.war ?? -Infinity }))
-    .sort((a, b) => b.war - a.war)
-    .slice(0, 3)
-    .map(({ name }) => name)
+    .sort((a, b) => war(b) - war(a))
+}
+
+/** `hitter`'s surplus value as the board shows it, at the default assumptions but for `minimumSalary`. */
+function surplusAt(hitter: Hitter, minimumSalary = DEFAULT_VALUATION.minimumSalary): string | undefined {
+  const value = valuationOf(hitter, { ...DEFAULT_VALUATION, minimumSalary })
+  return value?.measure === 'surplus value' ? dollars(value.surplusValue) : undefined
 }

@@ -158,6 +158,8 @@ test.each(SITES.map((site) => [site.club.abbreviation, site] as const))(
     })
     expect(answer.contract_and_value.value.measure).toBe('surplus value')
     expect(answer.assumptions_changed).toHaveLength(1)
+    const atDefault = await ask('look_up_hitter', { hitter: valued, parts: ['contract_and_value'] })
+    expect(answer.contract_and_value.value.amount, 'the what-if changes nothing').not.toBe(atDefault.contract_and_value.value.amount)
 
     const [briefed] = named(brief, /^Show me the Brief for (.+), word for word\.$/)
     expect((await ask('get_brief', { hitter: briefed })).hitter.name).toBe(briefed)
