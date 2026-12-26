@@ -1,14 +1,16 @@
 /** The connector's seam: its request handler. A test sends what an assistant would send, and reads
  * what comes back. */
 
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ClubProfile, Pool } from '../src/club.ts'
 import { connectorHandler } from '../src/connector/handler.ts'
-import type { Snapshot } from '../src/snapshot/snapshot.gen.ts'
+import type { Contract, Hitter, Snapshot, StatcastSeason, UpsideFlag } from '../src/snapshot/snapshot.gen.ts'
+import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, report, teamControl } from './contracts.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 import { everyoneTargeted } from './fake-pool.ts'
 import { hitter, snapshotOf } from './hitters.ts'
+import { projectedThrough2032 } from './projections.ts'
 import { renderRoute, rowsOf } from './routes.tsx'
 
 const ADDRESS = 'https://board.example/mcp'
@@ -91,14 +93,16 @@ async function send(handler: ReturnType<typeof connector>, method: string, param
   return message(await handler(post({ jsonrpc: '2.0', id: 1, method, params })))
 }
 
-async function lookUp(name: unknown, handler = connector()) {
-  const { result } = await send(handler, 'tools/call', { name: 'look_up_hitter', arguments: { hitter: name } })
+const PROJECTION_ONLY = { parts: ['projection'] }
+
+async function lookUp(name: unknown, handler = connector(), asked: object = PROJECTION_ONLY) {
+  const { result } = await send(handler, 'tools/call', { name: 'look_up_hitter', arguments: { hitter: name, ...asked } })
   return result
 }
 
 /** The one text a failed lookup gives, having checked it gives nothing else. */
-async function errorOf(name: unknown, handler = connector()): Promise<string> {
-  const result = await lookUp(name, handler)
+async function errorOf(name: unknown, handler = connector(), asked: object = PROJECTION_ONLY): Promise<string> {
+  const result = await lookUp(name, handler, asked)
   expect(result.isError).toBe(true)
   expect(result.structuredContent).toBeUndefined()
   expect(result.content).toHaveLength(1)
@@ -132,7 +136,7 @@ test.each([FAKE_CLUB, OTHER_CLUB])('the connector names its club, $name, and tel
 
 test('a client on the 2026 protocol, which sends no handshake, is answered too', async () => {
   const response = await connector()(
-    modern('tools/call', { name: 'look_up_hitter', arguments: { hitter: 'Rodolfo Duran' } }, { 'mcp-name': 'look_up_hitter' }),
+    modern('tools/call', { name: 'look_up_hitter', arguments: { hitter: 'Rodolfo Duran', ...PROJECTION_ONLY } }, { 'mcp-name': 'look_up_hitter' }),
   )
   expect((await message(response)).result.structuredContent.hitter.name).toBe('Rodolfo Durán')
 })
@@ -142,9 +146,9 @@ test('the lookup is marked read-only and declares what it takes and returns', as
   expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter'])
   const [tool] = result.tools
   expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
-  expect(tool.inputSchema.required).toEqual(['hitter'])
+  expect(tool.inputSchema.required).toEqual(['hitter', 'parts'])
   expect(Object.keys(tool.outputSchema.properties)).toEqual(
-    expect.arrayContaining(['club', 'hitter', 'projection', 'sources', 'data_built', 'notice', 'board_url']),
+    expect.arrayContaining(['club', 'hitter', 'projection', 'contract_and_value', 'development', 'assumptions_changed', 'sources', 'data_built', 'notice', 'board_url']),
   )
 })
 
@@ -323,4 +327,269 @@ test("a request from another site's page is refused, and one from no page or the
   }
   expect((await handler(initialize())).status).toBe(200)
   expect((await handler(initialize({ origin: 'https://board.example' }))).status).toBe(200)
+})
+
+// The parts of a hitter (#235).
+
+const VALUE = { parts: ['contract_and_value'] }
+const DEVELOPMENT = { parts: ['development'] }
+
+function valuedHitter(name: string, contract: Contract, war = 3): Hitter {
+  return projectedThrough2032(hitter(name, { contract, projected: { war } }))
+}
+
+const STATCAST: StatcastSeason = {
+  season: 2026, savant_woba: 0.285, savant_xwoba: 0.316, expected_avg: 0.25, expected_slg: 0.439,
+  exit_velocity: 89.2, launch_angle: 15.2, sweet_spot_pct: 35.3, barrel_pct: 10.7, hard_hit_pct: 47,
+  gb_pct: 50.5, fb_pct: 30.1, pull_pct: 40.2, k_pct: 19, bb_pct: 4, whiff_pct: 25, chase_pct: 44.6,
+  bat_speed: null, squared_up_pct: 24.6,
+}
+const AHEAD: UpsideFlag = {
+  rule: 'xwoba_ahead_of_woba',
+  triggers: [{ metric: 'xwoba_lead', value: 0.031, threshold: 0.03 }],
+}
+
+const SIGNED = {
+  ...valuedHitter('Sam Signed', guaranteed('LAD', [2027, 2028], 20_000_000, [2027])),
+  trade_report: { summary: 'The Dodgers will listen to offers.', sources: [report('dodgers-listen')] },
+  statcast: STATCAST,
+  upside_flags: [AHEAD],
+}
+const CONTROLLED = { ...valuedHitter('Cal Controlled', teamControl('SEA', 2028)), statcast: STATCAST }
+const ESTIMATED = valuedHitter('Eli Estimated', estimatedTeamControl('MIA', 2025))
+const FREE = valuedHitter('Fay Free', freeAgent())
+const CHEAP = valuedHitter('Chip Cheap', freeAgent(), 0)
+const LEAVING = valuedHitter('Lee Leaving', guaranteedWith('SF', { seasons: [2027, 2028], dollars: 5_000_000, optOutsAfter: [2026] }))
+const UNSIGNED = projectedThrough2032(hitter('Una Unsigned'))
+const PART_TIME = { ...projectedThrough2032(hitter('Pat Parttime', { latest: { pa: 249 } })), statcast: STATCAST }
+const PARTS_SNAPSHOT = snapshotOf(SIGNED, CONTROLLED, ESTIMATED, FREE, CHEAP, LEAVING, UNSIGNED, PART_TIME)
+const partsConnector = () => connector({ snapshot: PARTS_SNAPSHOT })
+
+async function partsOf(name: string, asked: object) {
+  const result = await lookUp(name, partsConnector(), asked)
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+  return result.structuredContent
+}
+
+/** The text of `name`'s player card, on the board at `query`. */
+async function cardOf(name: string, query = ''): Promise<string> {
+  const { unmount } = renderRoute(`/${query}`, PARTS_SNAPSHOT)
+  fireEvent.click(await screen.findByRole('button', { name }))
+  const text = (await screen.findByRole('region', { name: 'Player card' })).textContent!
+  unmount()
+  return text
+}
+
+test('an answer holds only the parts asked for', async () => {
+  const ALL = ['projection', 'contract_and_value', 'development']
+  for (const parts of [...ALL.map((part) => [part]), ['projection', 'development'], ALL]) {
+    const answer = await partsOf('Sam Signed', { parts })
+    expect(ALL.filter((part) => part in answer)).toEqual(parts)
+    expect(answer.hitter.name).toBe('Sam Signed')
+  }
+})
+
+test.each([{}, { parts: [] }, { parts: ['salary'] }])('a request that names no part, %o, is refused', async (asked) => {
+  await errorOf('Sam Signed', partsConnector(), asked)
+})
+
+test('a guaranteed contract is given with its salary, options, opt-outs, trade talks and dated reports', async () => {
+  const { contract_and_value } = await partsOf('Sam Signed', VALUE)
+  expect(contract_and_value.contract).toEqual({
+    team_as_of_lockout: 'LAD',
+    status: 'Guaranteed contract',
+    guaranteed_salaries: ['2027–28: $20.0M a year'],
+    options: ['2029: Club option: $22.0M, or a $2.0M buyout'],
+    opt_outs: 'After 2027',
+    trade_talks: 'The Dodgers will listen to offers.',
+    reports: [
+      { supports: ['team as of the lockout'], title: 'Report: lad-roster', publisher: 'The Daily Example', url: 'https://news.example.com/lad-roster', published: 'December 1, 2026' },
+      { supports: ['contract'], title: 'Report: signs-extension', publisher: 'The Daily Example', url: 'https://news.example.com/signs-extension', published: 'December 1, 2026' },
+      { supports: ['trade talks'], title: 'Report: dodgers-listen', publisher: 'The Daily Example', url: 'https://news.example.com/dodgers-listen', published: 'December 1, 2026' },
+    ],
+  })
+})
+
+test('team control is given as reported, or as estimated with its rule', async () => {
+  const reported = (await partsOf('Cal Controlled', VALUE)).contract_and_value
+  expect(reported.contract).toMatchObject({ team_as_of_lockout: 'SEA', status: 'Team control through 2028' })
+  expect(reported.salary_2027).toMatchObject({ basis: 'estimated', rule: 'Arbitration year 2: 19% of market value' })
+
+  const estimated = (await partsOf('Eli Estimated', VALUE)).contract_and_value
+  expect(estimated.contract.status).toBe(
+    'Team control through 2031, estimated: their MLB debut year, 2025, plus six, because no report states when it ends',
+  )
+  expect(estimated.contract.reports).toHaveLength(1)
+})
+
+test('a report cited for two facts is listed once', async () => {
+  const shared = report('one-report')
+  const contract: Contract = {
+    team: { abbreviation: 'LAD', sources: [shared] },
+    terms: { kind: 'team control', last_season: 2028, sources: [shared] },
+  }
+  const snapshot = snapshotOf(valuedHitter('Sue Shared', contract))
+  const { reports } = (await lookUp('Sue Shared', connector({ snapshot }), VALUE)).structuredContent.contract_and_value.contract
+  expect(reports).toHaveLength(1)
+  expect(reports[0].supports).toEqual(['team as of the lockout', 'contract'])
+})
+
+// The changed assumptions, as a request gives them and as a link writes them.
+const CHANGED = { minSalary: 1_000_000, perWar: 9, payroll: 10 }
+const CHANGED_QUERY = '?minSalary=1000000&perWar=9&payroll=10'
+
+test.each([
+  ['at the defaults', undefined, ''],
+  ['at changed assumptions', CHANGED, CHANGED_QUERY],
+])("the value, 2027 salary and payroll fit equal the player card's %s", async (_, assumptions, query) => {
+  for (const name of ['Sam Signed', 'Cal Controlled', 'Eli Estimated', 'Fay Free', 'Chip Cheap', 'Lee Leaving']) {
+    const { salary_2027, payroll_fit, value } = (await partsOf(name, { ...VALUE, assumptions })).contract_and_value
+    const card = await cardOf(name, query)
+    expect(card, name).toContain(value.market_value)
+    if (value.measure === 'surplus value') {
+      expect(card, name).toContain(`Surplus value${value.amount}`)
+      expect(card, name).toContain(`−${value.salary}`)
+      expect(value).not.toHaveProperty('contract_length')
+    } else {
+      const amount = value.amount === 'Below the minimum salary' ? value.amount : `Up to ${value.amount}`
+      expect(card, name).toContain(`Break-even salary${amount}`)
+      expect(value).not.toHaveProperty('salary')
+    }
+    expect(card, name).toContain(value.seasons)
+    if (salary_2027.basis === 'none') {
+      expect(card, name).toContain(salary_2027.rule)
+      expect(payroll_fit.fits).toBe(false)
+    } else {
+      // The card doesn't write a free agent's figure a second time.
+      if (salary_2027.basis !== 'break-even') expect(card, name).toContain(salary_2027.amount)
+      expect(card, name).toContain(`${payroll_fit.fits ? 'Fits' : 'Over'} ${payroll_fit.payroll_room} payroll room`)
+    }
+  }
+})
+
+test('surplus value and break-even salary are each labeled, and what changed them moves them', async () => {
+  const value = async (name: string, assumptions?: object) =>
+    (await partsOf(name, { ...VALUE, assumptions })).contract_and_value.value
+  expect((await value('Sam Signed')).measure).toBe('surplus value')
+  expect((await value('Fay Free')).measure).toBe('break-even salary')
+  expect((await value('Fay Free', { perWar: 5 })).amount).not.toBe((await value('Fay Free')).amount)
+  expect((await value('Fay Free', { contractYears: 1 })).contract_length).toBe('1 year')
+})
+
+test('a free agent below the minimum salary is counted at the minimum, as payroll fit counts them', async () => {
+  const { salary_2027, value } = (await partsOf('Chip Cheap', { ...VALUE, assumptions: { minSalary: 1_000_000 } })).contract_and_value
+  expect(value.amount).toBe('Below the minimum salary')
+  expect(salary_2027).toMatchObject({ amount: '$1.0M', basis: 'break-even' })
+})
+
+test("a hitter who doesn't play 2027 under their contract has no 2027 salary, and says why", async () => {
+  const { salary_2027 } = (await partsOf('Lee Leaving', VALUE)).contract_and_value
+  expect(salary_2027).toEqual({ basis: 'none', rule: "Doesn't play 2027: opt-out after 2026 taken" })
+})
+
+test("the option rule's decisions are given in the player card's words", async () => {
+  const { option_decisions } = (await partsOf('Sam Signed', VALUE)).contract_and_value.value
+  const card = await cardOf('Sam Signed')
+  expect(option_decisions.length).toBeGreaterThan(0)
+  for (const decision of option_decisions) expect(card).toContain(decision)
+})
+
+test('a hitter with no contract fails a request for it, whatever else it asks for, but not one for the projection', async () => {
+  for (const parts of [['contract_and_value'], ['projection', 'contract_and_value']]) {
+    const text = await errorOf('Una Unsigned', partsConnector(), { parts })
+    expect(text).toMatch(/no contract on file for Una Unsigned/i)
+    expect(text).not.toMatch(/\$|\.3\d|\.8/)
+  }
+  expect((await partsOf('Una Unsigned', PROJECTION_ONLY)).projection.season).toBe(2027)
+})
+
+test('an error names every part that is missing', async () => {
+  const text = await errorOf('Una Unsigned', partsConnector(), { parts: ['contract_and_value', 'development'] })
+  expect(text).toMatch(/no contract on file/i)
+  expect(text).toContain('Statcast')
+})
+
+test("the development part gives the flags' facts and the Statcast metrics, as the player card does", async () => {
+  const { development, sources } = await partsOf('Sam Signed', DEVELOPMENT)
+  expect(development.season).toBe(2026)
+  expect(development.upside_flags).toEqual([
+    { flag: 'xwOBA ahead of wOBA', facts: 'xwOBA .031 above wOBA (threshold .030), in 2026' },
+  ])
+  const card = await cardOf('Sam Signed')
+  expect(card).toContain(development.upside_flags[0].facts)
+  expect(development.statcast).toHaveLength(10)
+  for (const { metric, value } of development.statcast) expect(card).toContain(metric + value)
+  expect(development.statcast).toContainEqual({ metric: 'Bat speed', value: 'Not measured' })
+  expect(sources.join('\n')).toMatch(/Statcast.*Baseball Savant, © MLB Advanced Media, L\.P\./)
+})
+
+test('having no upside flag is an answer, not an error', async () => {
+  const { development } = await partsOf('Cal Controlled', DEVELOPMENT)
+  expect(development.upside_flags).toEqual([])
+  expect(development.upside_summary).toBe('Cal Controlled has no upside flag.')
+})
+
+test('development is for regulars only, as on the player card', async () => {
+  const text = await errorOf('Pat Parttime', partsConnector(), DEVELOPMENT)
+  expect(text).toMatch(/regulars.*250 or more PA in 2026/)
+  expect(await cardOf('Pat Parttime')).not.toContain('Statcast')
+})
+
+test('an answer lists each assumption changed from its default, and links to the board at the same ones', async () => {
+  const { assumptions_changed, board_url } = await partsOf('Sam Signed', {
+    ...VALUE,
+    // Dollars per WAR is set to its default, so it isn't a change.
+    assumptions: { minSalary: 1_000_000, perWar: 11.23, payroll: 30 },
+  })
+  expect(assumptions_changed).toEqual([
+    { assumption: 'Minimum salary', in_use: '$1.0M', default: '$780,000' },
+    { assumption: 'Payroll room for 2027', in_use: '$30.0M', default: '$42.5M' },
+  ])
+  const url = new URL(board_url)
+  expect(Object.fromEntries(url.searchParams)).toEqual({ q: 'Sam Signed', minSalary: '1000000', payroll: '30' })
+
+  renderRoute(url.pathname + url.search, PARTS_SNAPSHOT)
+  const changed = await screen.findByRole('region', { name: 'Changed assumptions' })
+  for (const { assumption, in_use, default: standard } of assumptions_changed) {
+    expect(changed.textContent).toContain(`${assumption}: ${in_use}, default ${standard}`)
+  }
+})
+
+test('at the defaults, no assumption is listed as changed', async () => {
+  expect((await partsOf('Sam Signed', VALUE)).assumptions_changed).toEqual([])
+})
+
+test('an assumption outside its limits is an error that states them, and gives no answer', async () => {
+  for (const [assumptions, limits] of [
+    [{ perWar: 51 }, /Dollars per Projected WAR.*from 1 to 50/],
+    [{ minSalary: 99_999 }, /Minimum salary.*from 100,000 to 5,000,000/],
+    [{ contractYears: 2.5 }, /contract length.*whole number from 1 to 6/],
+    [{ payroll: 30_000_000 }, /Payroll room.*millions of dollars.*from 0 to 500/],
+  ] as const) {
+    expect(await errorOf('Sam Signed', partsConnector(), { ...VALUE, assumptions })).toMatch(limits)
+  }
+  const both = await errorOf('Sam Signed', partsConnector(), { ...VALUE, assumptions: { perWar: 0, discount: 21 } })
+  expect(both).toMatch(/Dollars per Projected WAR[^]*Discount rate/)
+})
+
+test('the limits are accepted themselves', async () => {
+  for (const assumptions of [{ perWar: 1 }, { perWar: 50 }, { contractYears: 6 }, { payroll: 0 }]) {
+    expect((await partsOf('Fay Free', { ...VALUE, assumptions })).assumptions_changed).toHaveLength(1)
+  }
+})
+
+test('an assumption the board does not have is refused, not left out of the answer', async () => {
+  await errorOf('Sam Signed', partsConnector(), { ...VALUE, assumptions: { minimumSalary: 1_000_000 } })
+  await errorOf('Sam Signed', partsConnector(), { ...VALUE, minSalary: 1_000_000 })
+})
+
+test('the lookup tells the assistant each assumption, its unit, default and limits', async () => {
+  const { result } = await send(partsConnector(), 'tools/list')
+  const { properties } = result.tools[0].inputSchema.properties.assumptions
+  expect(Object.keys(properties)).toEqual([
+    'minSalary', 'perWar', 'inflation', 'arb1', 'arb2', 'arb3', 'discount', 'contractYears', 'payroll',
+  ])
+  expect(properties.payroll.description).toBe(
+    'Payroll room for 2027, in millions of dollars: a number from 0 to 500. The default is 42.5.',
+  )
 })

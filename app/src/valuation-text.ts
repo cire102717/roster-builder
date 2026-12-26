@@ -1,8 +1,8 @@
-/** How the pages name a valuation's terms, so the player card, the comparison and the methodology
- * page say them the same way. */
+/** How the pages name a valuation's terms, so the player card, the comparison, the methodology
+ * page and the connector say them the same way. */
 
-import { seasonSpan } from './format.ts'
-import type { ContractStatus, Salary, ValuedSeason } from './valuation.ts'
+import { dollars, seasonSpan } from './format.ts'
+import { type ContractStatus, FIRST_SEASON_VALUED, type OptionDecision, type Salary, type ValuedSeason } from './valuation.ts'
 
 /** The rule an estimated salary is set by: "the minimum salary", or "40% of market value". */
 export function salaryRule({ rule }: Extract<Salary, { basis: 'estimated' }>): string {
@@ -80,4 +80,42 @@ export const WHAT_A_TRADE_COSTS =
 /** A contract status as a cell starts it: "Arbitration year 1". */
 export function statusName(status: ContractStatus): string {
   return status.charAt(0).toUpperCase() + status.slice(1)
+}
+
+/** Why a hitter doesn't play 2027 under their contract, from the option rule's `decision`: it
+ * declines their option on 2027, or has them take the opt-out after 2026. */
+export function leavingText(decision: OptionDecision): string {
+  const why =
+    decision.kind === 'opt-out' ? `opt-out after ${FIRST_SEASON_VALUED - 1} taken` : `${decision.kind} option declined`
+  return `Doesn't play ${FIRST_SEASON_VALUED}: ${why}`
+}
+
+/** The option rule's decision on a season, and why, as a sentence: whether an option is
+ * exercised, or an opt-out after the season before is taken, and any buyout that counts. */
+export function decisionText(decision: OptionDecision, season: number): string {
+  if (decision.kind === 'opt-out') {
+    return decision.optedOut
+      ? `Opt-out after ${season - 1} taken: market value is above the ${season} salary. Nothing is owed.`
+      : `Opt-out after ${season - 1} not taken: the ${season} salary is above market value.`
+  }
+  const buyout = !decision.exercised && decision.buyout > 0 ? ` The ${dollars(decision.buyout)} buyout counts.` : ''
+  return `${OPTION_DECISIONS[decision.kind](decision)}${buyout}`
+}
+
+/** Each kind of option's decision, and why, without the buyout. */
+const OPTION_DECISIONS: Record<Exclude<OptionDecision['kind'], 'opt-out'>, (option: OptionYearDecision) => string> = {
+  club: (option) => `Club option ${clubDecision(option)}`,
+  vesting: (option) => `Vesting option, counted as a club option, ${clubDecision(option)}`,
+  player: ({ exercised }) =>
+    exercised
+      ? 'Player option exercised: the price is above market value.'
+      : 'Player option declined: market value is above the price.',
+  mutual: () => 'Mutual option declined: a mutual option is always declined, since both sides would have to want it.',
+}
+
+type OptionYearDecision = Exclude<OptionDecision, { kind: 'opt-out' }>
+
+function clubDecision({ exercised, buyout }: OptionYearDecision): string {
+  const cost = buyout > 0 ? 'the price minus the buyout' : 'the price'
+  return exercised ? `exercised: market value is above ${cost}.` : `declined: market value is below ${cost}.`
 }

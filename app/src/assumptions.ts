@@ -215,6 +215,11 @@ export function carriedAssumptions(search: AssumptionsSearch, club: ClubProfile)
   return withoutDefaultAssumptions(Object.fromEntries(PARAMS.map((param) => [param, search[param]])), club)
 }
 
+/** The assumptions `inUse` has other than at their defaults, for a link to carry. */
+export function assumptionsSearchOf({ changed }: AssumptionsInUse): AssumptionsSearch {
+  return Object.fromEntries(changed.map(({ param, inUse }) => [param, inUse]))
+}
+
 /** Each assumption's link parameter, in the order the panel lists them. */
 const PARAMS = [
   ...Object.values(VALUATION_ASSUMPTIONS).map(({ param }) => param),
@@ -234,11 +239,16 @@ export function acceptedValue({ accepts, unit }: Assumption, value: unknown): nu
   return UNITS[unit].whole && !Number.isInteger(number) ? undefined : number
 }
 
+/** What `assumption` accepts, in its unit: "a number from 1 to 50". */
+export function acceptedRange({ accepts, unit }: Assumption): string {
+  const range = `from ${COUNT.format(accepts.min)} to ${COUNT.format(accepts.max)}`
+  return `${UNITS[unit].whole ? 'a whole number' : 'a number'} ${range}`
+}
+
 /** What `assumption` accepts, as a box says it when what's typed in it isn't that: "Enter a
  * number from 1 to 50." */
-export function acceptsText({ accepts, unit }: Assumption): string {
-  const range = `from ${COUNT.format(accepts.min)} to ${COUNT.format(accepts.max)}`
-  return `Enter ${UNITS[unit].whole ? 'a whole number' : 'a number'} ${range}.`
+export function acceptsText(assumption: Assumption): string {
+  return `Enter ${acceptedRange(assumption)}.`
 }
 
 // How a box's range writes a number: with commas, 100,000.

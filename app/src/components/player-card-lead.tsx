@@ -1,14 +1,14 @@
+import { NO_CONTRACT } from '../contract-text.ts'
 import { dollars, ordinal, roundedAsWritten, seasonSpan, years } from '../format.ts'
 import { type PayrollFitReading, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
 import { type ContractFact, contractFactOf } from '../needs-guide.ts'
 import type { MetricPercentile } from '../percentiles.ts'
 import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 import { FIRST_SEASON_VALUED, type Valuation, type ValuationAssumptions } from '../valuation.ts'
-import { estimatedSalaryRule } from '../valuation-text.ts'
-import { NO_CONTRACT } from './contract-details.tsx'
+import { estimatedSalaryRule, leavingText } from '../valuation-text.ts'
 import { ContractFactText } from './needs-guide.tsx'
 import { Reliability } from './reliability.tsx'
-import { leavingText, SALARY_BASES, SalaryIn2027 } from './salary-in-2027.tsx'
+import { SALARY_BASES, SalaryIn2027 } from './salary-in-2027.tsx'
 import { Badge } from './ui/badge.tsx'
 
 type BreakEvenValue = Extract<Valuation, { measure: 'break-even salary' }>['breakEven']

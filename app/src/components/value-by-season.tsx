@@ -6,11 +6,10 @@ import type { Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 import {
   leaves,
   type MarketSeason,
-  type OptionDecision,
   type ValuationAssumptions,
   type ValuedSeason,
 } from '../valuation.ts'
-import { salaryRule, statusName } from '../valuation-text.ts'
+import { decisionText, salaryRule, statusName } from '../valuation-text.ts'
 import { ScrollTable } from './scroll-table.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -286,36 +285,6 @@ function seasonDetails(season: ValuedSeason, first: number): ReactNode[] {
   }
 
   return parts
-}
-
-/** The option rule's decision on a season, and why, as a sentence: whether an option is
- * exercised, or an opt-out after the season before is taken, and any buyout that counts. */
-function decisionText(decision: OptionDecision, season: number): string {
-  if (decision.kind === 'opt-out') {
-    return decision.optedOut
-      ? `Opt-out after ${season - 1} taken: market value is above the ${season} salary. Nothing is owed.`
-      : `Opt-out after ${season - 1} not taken: the ${season} salary is above market value.`
-  }
-  const buyout = !decision.exercised && decision.buyout > 0 ? ` The ${dollars(decision.buyout)} buyout counts.` : ''
-  return `${OPTION_DECISIONS[decision.kind](decision)}${buyout}`
-}
-
-/** Each kind of option's decision, and why, without the buyout. */
-const OPTION_DECISIONS: Record<Exclude<OptionDecision['kind'], 'opt-out'>, (option: OptionYearDecision) => string> = {
-  club: (option) => `Club option ${clubDecision(option)}`,
-  vesting: (option) => `Vesting option, counted as a club option, ${clubDecision(option)}`,
-  player: ({ exercised }) =>
-    exercised
-      ? 'Player option exercised: the price is above market value.'
-      : 'Player option declined: market value is above the price.',
-  mutual: () => 'Mutual option declined: a mutual option is always declined, since both sides would have to want it.',
-}
-
-type OptionYearDecision = Exclude<OptionDecision, { kind: 'opt-out' }>
-
-function clubDecision({ exercised, buyout }: OptionYearDecision): string {
-  const cost = buyout > 0 ? 'the price minus the buyout' : 'the price'
-  return exercised ? `exercised: market value is above ${cost}.` : `declined: market value is below ${cost}.`
 }
 
 /** A table's body for `seasons`, a `row` each, grouped under headings across its `columns`: the
