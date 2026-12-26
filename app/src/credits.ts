@@ -1,5 +1,5 @@
-/** The sources the snapshot is built from, as every page's footer and the Data & Sources page credit
- * them (ADR-0001). */
+/** The sources the snapshot is built from, as every page's footer, the Data & Sources page and the
+ * connector's answers credit them (ADR-0001). */
 
 import type { ClubProfile } from './club.ts'
 
@@ -23,7 +23,7 @@ export const SAVANT = {
 } as const
 
 /** The credits every page's footer gives, as lines of text, for a snapshot whose latest season is
- * `season`. The footer (routes/__root.tsx) words them the same, with links: change both together. */
+ * `season`. The footer (routes/__root.tsx) words them the same, with links. */
 export function creditLines(season: number): string[] {
   return [
     `Stats adapted from the ${LAHMAN.name}, ${LAHMAN.copyright}, used under ${LAHMAN.license.name} (${LAHMAN.license.url}): ${LAHMAN.url}`,

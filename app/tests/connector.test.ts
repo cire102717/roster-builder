@@ -66,6 +66,19 @@ function initialize(headers?: Record<string, string>): Request {
   )
 }
 
+/** A request as a client on the 2026 protocol sends it, saying in each one what it is. */
+function modern(method: string, params: object, headers: Record<string, string> = {}): Request {
+  const _meta = {
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
+    'io.modelcontextprotocol/clientCapabilities': {},
+  }
+  return post(
+    { jsonrpc: '2.0', id: 1, method, params: { ...params, _meta } },
+    { 'mcp-protocol-version': '2026-07-28', 'mcp-method': method, ...headers },
+  )
+}
+
 /** The JSON-RPC message in `response`, whether it came as JSON or as an event stream. */
 async function message(response: Response) {
   const text = await response.text()
@@ -99,7 +112,7 @@ test('switched off, the address is not found, whatever is sent', async () => {
   }
 })
 
-test.each(['/MCP', '/mcp/', '/%6dcp'])('%s is not found: the rate limit covers only /mcp as written', async (path) => {
+test.each(['/MCP', '/mcp/', '/%6dcp'])('%s is not found, as a rate limit on /mcp might not cover it', async (path) => {
   const request = new Request(new URL(path, ADDRESS), initialize())
   expect((await connector()(request)).status).toBe(404)
 })
@@ -118,21 +131,8 @@ test.each([FAKE_CLUB, OTHER_CLUB])('the connector names its club, $name, and tel
 })
 
 test('a client on the 2026 protocol, which sends no handshake, is answered too', async () => {
-  const meta = {
-    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-    'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
-    'io.modelcontextprotocol/clientCapabilities': {},
-  }
   const response = await connector()(
-    post(
-      {
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: 'look_up_hitter', arguments: { hitter: 'Rodolfo Duran' }, _meta: meta },
-      },
-      { 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call', 'mcp-name': 'look_up_hitter' },
-    ),
+    modern('tools/call', { name: 'look_up_hitter', arguments: { hitter: 'Rodolfo Duran' } }, { 'mcp-name': 'look_up_hitter' }),
   )
   expect((await message(response)).result.structuredContent.hitter.name).toBe('Rodolfo Durán')
 })
@@ -198,6 +198,16 @@ test.each([FAKE_CLUB, OTHER_CLUB])('an answer for $name carries its club, source
   expect(sources).toContain('Lahman Baseball Database, © 1996–2025 SABR')
   expect(sources).toContain('Chadwick Baseball Bureau')
   expect(sources).toContain('Baseball Savant, © MLB Advanced Media, L.P.')
+})
+
+test("the credits are worded as the site's footer words them", async () => {
+  const { sources } = (await lookUp('Jarrén Durán')).structuredContent
+  renderRoute('/sources', SNAPSHOT)
+  const footer = [...(await screen.findByRole('contentinfo')).querySelectorAll('p')].map((line) => line.textContent)
+  // The footer links each name, where the text gives its URL.
+  const credits = sources.slice(-3).map((line: string) => line.replace(/ \(https[^)]*\)/, '').replace(/: https.*$/, ''))
+  const unstopped = (line: string | null) => line?.replace(/\.$/, '')
+  expect(footer.map(unstopped)).toEqual(expect.arrayContaining(credits.map(unstopped)))
 })
 
 test('the link opens the board on the hitter, among all hitters only when they are not a target', async () => {
@@ -273,6 +283,37 @@ test("the log holds only the tool's name and whether it worked", async () => {
     [JSON.stringify({ connector: 'look_up_hitter', worked: false })],
     [JSON.stringify({ connector: 'look_up_hitter', worked: false })],
   ])
+})
+
+test('a request that never reaches a tool logs nothing', async () => {
+  const handler = connector()
+  const malformed = new Request(ADDRESS, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: '{"hitter": "Paul Skenes"',
+  })
+  expect((await handler(malformed)).status).toBe(400)
+  await (await handler(post({ jsonrpc: '2.0', id: 1, method: 'Paul Skenes' }))).text()
+  await (await handler(modern('tools/call', { name: 'Paul Skenes' }, { 'mcp-name': 'James Wood' }))).text()
+  await (await handler(initialize({ origin: 'https://paul-skenes.example' }))).text()
+  expect(logged).toEqual([])
+})
+
+test('a name over 100 characters is refused', async () => {
+  expect(await errorOf('a'.repeat(101))).toContain('100')
+  expect(await errorOf('a'.repeat(100))).toContain('covers hitters only')
+})
+
+test('a request over 64 KB is refused', async () => {
+  const padded = (bytes: number) => post({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { padding: 'a'.repeat(bytes) } })
+  expect((await connector()(padded(64 * 1024))).status).toBe(413)
+  expect((await connector()(padded(1024))).status).toBe(200)
+})
+
+test('no connection is held open for updates, as there are none', async () => {
+  const response = await connector()(modern('subscriptions/listen', { notifications: { toolsListChanged: true } }))
+  expect(response.headers.get('content-type')).not.toContain('text/event-stream')
+  expect((await message(response)).error.message).toMatch(/subscription limit/i)
 })
 
 test("a request from another site's page is refused, and one from no page or the site's own is accepted", async () => {

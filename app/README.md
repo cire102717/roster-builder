@@ -249,7 +249,7 @@ bash scripts/guard-club.sh builds/WSH
 
 With `SHOW_CONNECTOR=1`, the site serves a read-only MCP server at `/mcp`, so a person can ask the board questions from an AI assistant (ADR-0013). Without it, that address is not found. It uses the official SDK, `@modelcontextprotocol/server`, needs no login or secret, makes no model calls and keeps nothing between requests.
 
-- `src/routes/mcp.ts` passes requests to `src/connector/handler.ts`, which checks the switch and the `Origin`, and starts a server for each request.
+- `src/routes/mcp.ts` passes requests to `src/connector/handler.ts`, which checks the switch, the address and the `Origin`, and starts a server for each request.
 - `src/connector/tool.ts` holds what every tool shares. `registerTool` marks a tool read-only, adds the club, sources, credits, data date, notice and board link to its answer, and writes the log line. A tool throws `CannotAnswer` for a request it can't answer, and its message goes to the assistant. Any other error is a fault, and the assistant gets a plain message without its detail.
 - `src/connector/look-up-hitter.ts` is the first tool. It takes its numbers from the board's own modules, as each new tool should.
 

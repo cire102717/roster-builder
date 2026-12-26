@@ -8,7 +8,7 @@ import { projectedLine } from '../lines.ts'
 import { firstProjectedSeason, isLowReliability, LOW_RELIABILITY } from '../marcel.ts'
 import { writeSearch } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import { shownTeam } from '../teams.ts'
+import { FREE_AGENT, OURS, shownTeam, UNKNOWN_TEAM } from '../teams.ts'
 import { findHitter } from './find-hitter.ts'
 import { type AnswerContext, CannotAnswer, registerTool } from './tool.ts'
 
@@ -18,7 +18,10 @@ const HITTER = z.object({
   position: z.string().describe('Primary position.'),
   team: z
     .string()
-    .describe("A target's team as of the lockout, or anyone else's in the latest season. It may have changed since the data was built."),
+    .describe(
+      `Team as of the lockout for a hitter whose contract the board has on file, or "${FREE_AGENT}". For anyone else, their ` +
+        `team at the end of the latest season, or "${UNKNOWN_TEAM}". "${OURS}" marks the club's own. It may have changed since.`,
+    ),
 })
 
 const PROJECTION = z.object({

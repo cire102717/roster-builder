@@ -38,8 +38,6 @@ export function connectorHandler({
     maxRequestBodySize: MOST_BYTES,
     // The tools never change while it runs, so there's nothing to hold a connection open for.
     maxSubscriptions: 0,
-    // The SDK's own messages can quote a request, and the log holds only what a tool writes.
-    logger: { debug() {}, warn() {} },
   })
 
   return async (request) => {
