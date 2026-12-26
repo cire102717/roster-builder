@@ -165,8 +165,8 @@ test("the comparison shows each chosen hitter's contract side by side, with sour
   })
   // One guaranteed season reads as itself.
   expect(rowsOf(within(ana).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
-    { Season: '2027', Salary: '$20.0M a year Sourced' },
-    { Season: '2028', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
+    { Season: '2027', 'Salary Sourced': '$20.0M a year' },
+    { Season: '2028', 'Salary Sourced': 'Club option: $22.0M, or a $2.0M buyout' },
   ])
   // The Status line cites the contract's report, and nothing else in the section does.
   expect(

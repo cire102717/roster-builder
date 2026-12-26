@@ -60,9 +60,7 @@ function RootLayout() {
       </header>
       <Outlet />
       <footer className="frame mt-12 px-4 py-4 type-small sm:px-8 print:px-0 [&_p]:my-2">
-        <p>
-          Data built {day(snapshot.built_at)} (UTC) · schema v{snapshot.schema_version}
-        </p>
+        <p>Data built {day(snapshot.built_at)} (UTC)</p>
         <p>
           Stats adapted from the <a href={LAHMAN.url}>{LAHMAN.name}</a>, {LAHMAN.copyright}, used under{' '}
           <a href={LAHMAN.license.url}>{LAHMAN.license.name}</a>.

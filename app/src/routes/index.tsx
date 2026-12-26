@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useRef, useState } from 'react'
 import {
   type AssumptionsInUse,
   assumptionsInUse,
@@ -36,7 +35,7 @@ import { type ComparisonLink, keptForTheBoard, readComparisonLink } from '../com
 import { AssumptionsPanel } from '../components/assumptions-panel.tsx'
 import { ButtonChoices } from '../components/button-choices.tsx'
 import { ChangedAssumptions } from '../components/changed-assumptions.tsx'
-import { Citations, sourcesLabel, sourceSummary } from '../components/citation.tsx'
+import { sourcesLabel, sourceSummary } from '../components/citation.tsx'
 import { NO_CONTRACT } from '../components/contract-details.tsx'
 import { LinkNotice } from '../components/link-notice.tsx'
 import { measureText } from '../components/measure-text.tsx'
@@ -127,7 +126,6 @@ function Board() {
   }
   // The hitter on the player card: the one chosen, or the top-ranked until someone is.
   const [chosen, setChosen] = useState<number | null>(null)
-  const printing = usePrinting()
   const current = hitters.find((hitter) => hitter.mlbam_id === chosen) ?? hitters[0]
   // The board's list, on its title bar: the club's targets, all hitters or the shortlist.
   const list: List = shortlistOnly ? 'shortlist' : all ? 'all' : 'targets'
@@ -392,7 +390,12 @@ function Board() {
         </div>
       </div>
       <div className="my-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p role="status" className="m-0 type-small text-muted-foreground">
+        {/* With no filter on, the list's tab already gives the count and the column headers the sort,
+            so only screen readers and a printout get this. */}
+        <p
+          role="status"
+          className={`m-0 type-small text-muted-foreground ${filtered ? '' : 'sr-only print:not-sr-only'}`}
+        >
           Showing {hitters.length} of {listSize} {listNoun(list, listSize)}
           {/* A printout says what the filters are set to in its own line, below. */}
           {filterPhrases.length > 0 && <span className="print:hidden">, filtered to: {filterPhrases.join('; ')}</span>},
@@ -419,10 +422,8 @@ function Board() {
       </p>
       {/* Side by side on a wide screen, where the player card's column, the second Compare the
           shortlist and the card, sets the height and the board scrolls within it, so the two end on
-          one line. The full entries for payroll room and the competitive window follow below both.
-          On a narrow screen, the column and full entries stack under the board. Printed, the layout
-          is pure block (so Chromium keeps named-page sizing for the upright card) and places the
-          full entries after the board before the card's upright pages. */}
+          one line. On a narrow screen, the column stacks under the board. Printed, the layout
+          is pure block, so Chromium keeps named-page sizing for the upright card. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] print:block">
         <div key="board" className="flex flex-col lg:min-h-96 print:block print:min-h-0">
           {/* The board's title bar: the list it shows, the shortlist's comparison, whose lines
@@ -616,14 +617,6 @@ function Board() {
             </div>
           </div>
         </div>
-        {printing && (
-          <ClubSituationDetails
-            key="details"
-            club={club}
-            payrollRoom={inUse.assumptions.payrollRoom}
-            className="lg:col-span-2"
-          />
-        )}
         <div key="card" className="min-w-0">
           {/* The board's Compare the shortlist again, for the keyboard: a reader pins hitters on
               the board, and the first is back past every column header. This one is two Tabs from
@@ -647,27 +640,15 @@ function Board() {
             />
           )}
         </div>
-        {!printing && (
-          <ClubSituationDetails
-            key="details"
-            club={club}
-            payrollRoom={inUse.assumptions.payrollRoom}
-            className="lg:col-span-2"
-          />
-        )}
       </div>
     </main>
   )
 }
 
-// Anchors for the two full entries after the board, targeted by the figures' links.
-const PAYROLL_ROOM_ENTRY = 'payroll-room'
-const COMPETITIVE_WINDOW_ENTRY = 'competitive-window'
-
 /** Where the club stands: its needs guide beside its payroll room in use and competitive window
- * as prominent figures with their sources' publishers and dates, each linking to its full entry
- * after the board, with the assumptions panel (`children`) under the figures. On narrow screens,
- * the guide stacks above the figures. */
+ * as prominent figures, each linking to its reasons and sources on the methodology page, with the
+ * assumptions panel (`children`) under the figures. On narrow screens, the guide stacks above the
+ * figures. */
 function ClubSituation({
   club,
   guideRows,
@@ -685,8 +666,10 @@ function ClubSituation({
 }) {
   const competitiveWindow = club.competitive_window
   return (
-    <section aria-labelledby="club-situation" className="mb-1.5">
-      <h2 id="club-situation" className="mt-0 mb-0.5">
+    <section aria-labelledby="club-situation" className="mb-3">
+      {/* The header names the club and the guide's caption says what it shows, so this is for screen
+          readers' headings. */}
+      <h2 id="club-situation" className="sr-only">
         Where the {club.name} stand
       </h2>
       {/* Side by side on a wide screen and on the page printed, with the guide taking the main
@@ -705,18 +688,12 @@ function ClubSituation({
         <div>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1 print:grid-cols-1">
             <div>
-              <dt id="payroll-room-label" className="type-label text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 {payrollRoom.label}
               </dt>
               <dd className="mt-1">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <a
-                    href={`#${PAYROLL_ROOM_ENTRY}`}
-                    aria-describedby="payroll-room-label"
-                    className="type-figure underline-offset-4 print:text-foreground print:no-underline"
-                  >
-                    {shownInUse(payrollRoom)}
-                  </a>
+                  <span className="type-figure">{shownInUse(payrollRoom)}</span>
                   {payrollRoom.changed && (
                     <>
                       {' '}
@@ -726,26 +703,18 @@ function ClubSituation({
                     </>
                   )}
                 </div>{' '}
-                <p className="mt-1 mb-0 type-small text-muted-foreground">
-                  {sourcesLabel(payrollRoom.basis.sources)}: {sourceSummary(payrollRoom.basis.sources)}.
-                </p>
+                <FigureSources entry="payroll-room" of="payroll room" sources={payrollRoom.basis.sources} />
               </dd>
             </div>
             <div>
-              <dt id="competitive-window-label" className="type-label text-muted-foreground">
+              <dt className="type-label text-muted-foreground">
                 Competitive window, our reading
               </dt>
               <dd className="mt-1">
-                <a
-                  href={`#${COMPETITIVE_WINDOW_ENTRY}`}
-                  aria-describedby="competitive-window-label"
-                  className="type-figure underline-offset-4 print:text-foreground print:no-underline"
-                >
+                <span className="type-figure">
                   {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}
-                </a>{' '}
-                <p className="mt-1 mb-0 type-small text-muted-foreground">
-                  {sourcesLabel(competitiveWindow.sources)}: {sourceSummary(competitiveWindow.sources)}.
-                </p>
+                </span>{' '}
+                <FigureSources entry="competitive-window" of="the competitive window" sources={competitiveWindow.sources} />
               </dd>
             </div>
           </dl>
@@ -756,73 +725,28 @@ function ClubSituation({
   )
 }
 
-/** The full entries for payroll room and the competitive window, placed after the board so their
- * reasons and full article headlines don't push the board down, and linked from the figures above.
- * Printed, they follow the board across the page before the player card's upright pages. */
-function ClubSituationDetails({
-  club,
-  payrollRoom,
-  className,
+/** Where a figure comes from: on screen, a link to its `entry` on the methodology page, which gives
+ * the reasons and every source. Paper can't follow a link, so printed it names the sources. */
+function FigureSources({
+  entry,
+  of,
+  sources,
 }: {
-  club: ClubProfile
-  payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
-  className?: string
+  entry: 'payroll-room' | 'competitive-window'
+  of: string
+  sources: Parameters<typeof sourceSummary>[0]
 }) {
-  const competitiveWindow = club.competitive_window
   return (
-    <section aria-labelledby="club-situation-details" className={className}>
-      <h2 id="club-situation-details" className="mt-2">
-        Where the {club.name} stand, in full
-      </h2>
-      <h3 id={PAYROLL_ROOM_ENTRY}>{payrollRoom.label}</h3>
-      <p>
-        {shownInUse(payrollRoom)}
-        {payrollRoom.changed && (
-          <>
-            {' '}
-            <Badge>Changed</Badge>, changed from the default of {shownValue(payrollRoom)}
-          </>
-        )}
-        . {payrollRoom.reason}
+    <>
+      <Link to="/methodology" hash={entry} className="mt-0.5 block w-fit type-small print:hidden">
+        Sources{' '}
+        <span className="sr-only">for {of}</span>
+      </Link>
+      <p className="mt-1 mb-0 hidden type-small text-muted-foreground print:block">
+        {sourcesLabel(sources)}: {sourceSummary(sources)}.
       </p>
-      <p>
-        {sourcesLabel(payrollRoom.basis.sources)}: <Citations sources={payrollRoom.basis.sources} />.
-      </p>
-      <h3 id={COMPETITIVE_WINDOW_ENTRY}>Competitive window</h3>
-      <p>
-        {seasonSpan(competitiveWindow.first_season, competitiveWindow.last_season)}, our reading of the club's public
-        statements. {competitiveWindow.reason}
-      </p>
-      <p>
-        {sourcesLabel(competitiveWindow.sources)}: <Citations sources={competitiveWindow.sources} />.
-      </p>
-    </section>
+    </>
   )
-}
-
-/** Whether the browser is laying out the page to print, updated synchronously on print media
- * changes and before/after printing so the board's full entries move before the player card while
- * keeping pure block layout for Chromium's named-page sizing. */
-function usePrinting(): boolean {
-  const [printing, setPrinting] = useState(false)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const media = window.matchMedia('print')
-    const sync = (matches: boolean) => flushSync(() => setPrinting(matches))
-    if (media.matches) setPrinting(true)
-    const onMediaChange = (event: MediaQueryListEvent) => sync(event.matches)
-    const onBeforePrint = () => sync(true)
-    const onAfterPrint = () => sync(false)
-    media.addEventListener('change', onMediaChange)
-    window.addEventListener('beforeprint', onBeforePrint)
-    window.addEventListener('afterprint', onAfterPrint)
-    return () => {
-      media.removeEventListener('change', onMediaChange)
-      window.removeEventListener('beforeprint', onBeforePrint)
-      window.removeEventListener('afterprint', onAfterPrint)
-    }
-  }, [])
-  return printing
 }
 
 /** A ref that keeps `hitter`'s entry in `elements` as the element it's on, while that's on the

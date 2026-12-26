@@ -338,24 +338,18 @@ function Design() {
         <h3>Figures</h3>
         <p>
           Prominent numbers pair a figure label (<code>type-label</code>), a large figure (<code>type-figure</code>)
-          linking to its full entry, and a source line (<code>type-small</code> in secondary text).
+          and a link to its sources (<code>type-small</code>).
         </p>
         <dl>
           <div>
-            <dt id="design-figure-label" className="type-label text-muted-foreground">
+            <dt className="type-label text-muted-foreground">
               Payroll room for 2027
             </dt>
             <dd className="mt-1">
-              <a
-                href="#components"
-                aria-describedby="design-figure-label"
-                className="type-figure underline-offset-4 print:text-foreground print:no-underline"
-              >
-                $42.5M
-              </a>{' '}
-              <p className="mt-1 mb-0 type-small text-muted-foreground">
-                Sources: Example Gazette, November 20, 2026; Example Sports, November 28, 2026.
-              </p>
+              <span className="type-figure">$42.5M</span>{' '}
+              <a href="#components" className="type-small">
+                Sources
+              </a>
             </dd>
           </div>
         </dl>

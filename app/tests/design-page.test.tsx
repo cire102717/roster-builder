@@ -193,7 +193,7 @@ test('the design page shows each component in use', async () => {
     .toBe('/methodology')
   const figure = within(components).getByText('Payroll room for 2027', { selector: 'dt' })
   expect(figure.nextElementSibling?.textContent).toContain('$42.5M')
-  expect(within(components).getByRole('link', { name: '$42.5M' }).getAttribute('href')).toBe('#components')
+  expect(within(components).getByRole('link', { name: 'Sources' }).getAttribute('href')).toBe('#components')
   const guide = within(components).getByRole('table', { name: 'Needs guide rows, as the board sets them' })
   expect(within(guide).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(['3B', 'CF'])
   expect(within(guide).getByRole('link', { name: '3B' }).getAttribute('href')).toBe('#components')

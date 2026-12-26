@@ -7,7 +7,6 @@ import type { Pool } from '../src/club.ts'
 import type { Position } from '../src/positions.ts'
 import { committedSnapshot } from '../src/snapshot/committed.ts'
 import type { Contract, Hitter, Snapshot, TradeReport } from '../src/snapshot/snapshot.gen.ts'
-import { WHAT_A_TRADE_COSTS } from '../src/valuation-text.ts'
 import { committedClubPools } from './committed-clubs.ts'
 import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, teamControl } from './contracts.ts'
 import { projectedThrough2032 } from './projections.ts'
@@ -212,7 +211,7 @@ const POOL: Pool = {
   targets: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14],
 }
 
-const GUIDE_CAPTION = 'Needs guide for the Riverton Otters, by 2027 Projected WAR (approx.)'
+const GUIDE_CAPTION = 'Positional needs, by 2027 Projected WAR (approx.)'
 
 /** Renders the board at `path` with `snapshot` and `pool`, and returns the needs guide table, the
  * board table, and the current URL reader. */
@@ -408,18 +407,13 @@ test('each position links to the board at that position sorted by surplus value,
   )
 })
 
-test('the guide never uses banned wording and states the positional-need definition, trade cost, and trade-report scope under the table', async () => {
+test('the guide never uses banned wording and says which hitters it lists under the table', async () => {
   await openGuide()
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
 
   expect(situation.textContent).not.toMatch(/available|availability|gettable|bargain|trade candidate|rumor/i)
   expect(situation.textContent).toContain(
-    "A positional need is a position where the club's best 2027 Projected WAR (approx.) is below the median of " +
-      'regulars there. Where the club has no hitter, its best is 0, replacement level.',
-  )
-  expect(situation.textContent).toContain(WHAT_A_TRADE_COSTS)
-  expect(situation.textContent).toContain(
-    'Free agents & in trade talks lists only free agents and targets with cited current-offseason trade reports;',
+    "Lists only free agents and targets with a cited trade report. Others aren't untouchable.",
   )
   expect(unqualifiedWar(situation.textContent ?? '')).toEqual([])
 })
@@ -439,7 +433,7 @@ test('a screen reader hears the guide caption and row headers, and Tab visits th
   )
   expect(spoken[4]).toBe('1B, 1.1, 1.4, 0.3, 2 of 2, None reported')
 
-  // Tab order: site nav → guide's position links (3B, C, 2B, 1B) → figure links → Assumptions.
+  // Tab order: site nav → guide's position links (3B, C, 2B, 1B) → the figures' Sources links → Assumptions.
   const boardNav = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Board' })
   boardNav.focus()
   const visited = [document.activeElement?.textContent?.trim()]
@@ -455,8 +449,8 @@ test('a screen reader hears the guide caption and row headers, and Tab visits th
     'C',
     '2B',
     '1B',
-    '$42.5M',
-    '2028–31',
+    'Sources for payroll room',
+    'Sources for the competitive window',
     'Assumptions',
   ])
 })
@@ -468,7 +462,7 @@ test('the board renders the focused needs guide for every committed club pool wi
   for (const { club, pool } of committedClubPools()) {
     renderRoute('/', committedSnapshot, club, pool)
     const guide = await screen.findByRole('table', {
-      name: `Needs guide for the ${club.name}, by ${committedSnapshot.season + 1} Projected WAR (approx.)`,
+      name: `Positional needs, by ${committedSnapshot.season + 1} Projected WAR (approx.)`,
     })
     const situation = screen.getByRole('region', { name: `Where the ${club.name} stand` })
     const positions = within(guide).getAllByRole('rowheader').map((header) => header.textContent! as Position)

@@ -61,7 +61,7 @@ test('printed, the board says which hitters it lists, which its filters showed o
   await expect(listing).toBeVisible()
 })
 
-test('printed, the needs guide sits above the board with payroll room and the competitive window beside it, and their full entries follow the board before the player card', async ({
+test('printed, the needs guide sits above the board with payroll room and the competitive window beside it, each naming its sources', async ({
   page,
 }) => {
   await page.goto('/')
@@ -70,7 +70,7 @@ test('printed, the needs guide sits above the board with payroll room and the co
   await printOn(page, PAPER.across)
 
   const situation = page.getByRole('region', { name: /^Where the .+ stand$/ })
-  const guide = situation.getByRole('table', { name: /^Needs guide for the / })
+  const guide = situation.getByRole('table', { name: /^Positional needs, by / })
   const guideBox = await guide.boundingBox()
   const terms = situation.getByRole('term')
   await expect(terms).toHaveCount(2)
@@ -81,12 +81,11 @@ test('printed, the needs guide sits above the board with payroll room and the co
 
   const boardBox = await boardOf(page).boundingBox()
   expect(boardBox!.y).toBeGreaterThanOrEqual(guideBox!.y + guideBox!.height - 1)
-  const details = page.getByRole('region', { name: /^Where the .+ stand, in full$/ })
-  await expect(details).toBeVisible()
-  const detailsBox = await details.boundingBox()
-  const cardBox = await page.getByRole('region', { name: 'Player card' }).boundingBox()
-  expect(detailsBox!.y).toBeGreaterThanOrEqual(boardBox!.y + boardBox!.height - 1)
-  expect(cardBox!.y).toBeGreaterThanOrEqual(detailsBox!.y + detailsBox!.height - 1)
+  // Paper can't follow a link, so the publishers and dates stand in for it.
+  await expect(situation.getByRole('link', { name: /^Sources for / })).toHaveCount(0)
+  const sources = situation.getByText(/^Sources?: /)
+  await expect(sources).toHaveCount(2)
+  for (const line of await sources.all()) await expect(line).toBeVisible()
 })
 
 // The pool and all hitters, whose names and teams run longer, in each view.

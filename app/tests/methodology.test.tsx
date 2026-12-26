@@ -464,6 +464,28 @@ test("the methodology page gives payroll room's default from the club profile as
   )
 })
 
+test("the methodology page gives the club's competitive window, why it's read that way and every report it rests on, where the board's links lead", async () => {
+  await openMethodology(SAMPLE)
+  const section = screen.getByRole('region', { name: 'Competitive window' })
+
+  expect(section.textContent).toContain(
+    "2028–31, our reading of the club's public statements. Its best young hitters reach the majors in 2028, and " +
+      'its ace is signed through 2031.',
+  )
+  expect(section.textContent).toContain(
+    'Sources: Otters prospects on the doorstep (Riverton Gazette, September 30, 2026); Otters lock up their ace ' +
+      '(River Valley Sports, August 14, 2026).',
+  )
+  expect(within(section).getByRole('link', { name: 'Otters prospects on the doorstep' }).getAttribute('href')).toBe(
+    'https://gazette.example/otters-prospects',
+  )
+  expect(within(section).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
+    'https://rivervalley.example/otters-ace',
+  )
+  expect(within(section).getByRole('heading', { level: 2 }).id).toBe('competitive-window')
+  expect(document.getElementById('payroll-room')?.textContent).toBe('Payroll room for 2027')
+})
+
 test("the methodology page gives the minimum salary's default as the expired CBA's figure for its last season, 2026", async () => {
   await openMethodology(SAMPLE)
   const defaults = screen.getByRole('table', { name: 'Default assumptions' })
