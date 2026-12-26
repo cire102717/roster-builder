@@ -143,7 +143,7 @@ test('a client on the 2026 protocol, which sends no handshake, is answered too',
 
 test('the lookup is marked read-only and declares what it takes and returns', async () => {
   const { result } = await send(connector(), 'tools/list')
-  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters'])
+  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters', 'compare_hitters'])
   const [tool] = result.tools
   expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   expect(tool.inputSchema.required).toEqual(['hitter', 'parts'])
@@ -757,4 +757,115 @@ test.each([{ position: 'P' }, { order_by: 'salary' }, { max_age: 29.5 }, { team:
 test('a search logs only the tool and whether it worked', async () => {
   await find({ position: 'C', assumptions: { payroll: 100 } })
   expect(logged).toEqual([[JSON.stringify({ connector: 'find_hitters', worked: true })]])
+})
+
+// Comparing hitters (#237).
+
+const ALL_PARTS = ['projection', 'contract_and_value', 'development']
+
+async function compareResult(hitters: unknown, asked: object = PROJECTION_ONLY, handler = partsConnector()) {
+  return (await send(handler, 'tools/call', { name: 'compare_hitters', arguments: { hitters, ...asked } })).result
+}
+
+async function compare(hitters: string[], asked?: object) {
+  const result = await compareResult(hitters, asked)
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+  return result.structuredContent
+}
+
+/** The one text a failed comparison gives, having checked it gives nothing else. */
+async function compareError(hitters: unknown, asked?: object, handler?: ReturnType<typeof connector>): Promise<string> {
+  const result = await compareResult(hitters, asked, handler)
+  expect(result.isError).toBe(true)
+  expect(result.structuredContent).toBeUndefined()
+  expect(result.content).toHaveLength(1)
+  return result.content[0].text
+}
+
+test.each([
+  ['at the defaults', undefined],
+  ['at changed assumptions', CHANGED],
+])("each hitter compared has the parts the lookup gives, %s, in the order asked for", async (_, assumptions) => {
+  const names = ['Cal Controlled', 'Sam Signed']
+  const answer = await compare(names, { parts: ALL_PARTS, assumptions })
+  const looked = []
+  for (const name of names) {
+    const { hitter, projection, contract_and_value, development } = await partsOf(name, { parts: ALL_PARTS, assumptions })
+    looked.push({ hitter, projection, contract_and_value, development })
+  }
+  expect(answer.hitters).toEqual(looked)
+})
+
+test('a comparison gives each hitter only the parts asked for, with the rules behind those', async () => {
+  const { hitters, sources } = await compare(['Fay Free', 'Sam Signed', 'Una Unsigned', 'Pat Parttime'])
+  expect(hitters).toHaveLength(4)
+  for (const each of hitters) expect(Object.keys(each)).toEqual(['hitter', 'projection'])
+  expect(new Set(sources).size).toBe(sources.length)
+  expect(sources).toEqual((await partsOf('Sam Signed', PROJECTION_ONLY)).sources)
+})
+
+test("the numbers are the board's comparison's, which the link opens with the same hitters and assumptions", async () => {
+  const names = ['Sam Signed', 'Fay Free', 'Cal Controlled']
+  const { hitters, board_url, assumptions_changed } = await compare(names, {
+    parts: ['projection', 'contract_and_value'],
+    assumptions: { perWar: 9, payroll: 30 },
+  })
+  expect(assumptions_changed).toHaveLength(2)
+  const url = new URL(board_url)
+  expect(url.pathname).toBe('/compare')
+  expect(url.searchParams.get('perWar')).toBe('9')
+  expect(url.searchParams.get('payroll')).toBe('30')
+
+  renderRoute(url.pathname + url.search, PARTS_SNAPSHOT)
+  const table: HTMLTableElement = await screen.findByRole('table', { name: '2027 projection' })
+  // The corner above the row labels is blank, so each row is read as it stands.
+  const [head, ...rows] = [...table.rows].map(({ cells }) => [...cells].map((cell) => cell.textContent!))
+  expect(head!.slice(1)).toEqual(names)
+  const row = (label: string) =>
+    Object.fromEntries(rows.find(([first]) => first === label)!.slice(1).map((text, i) => [names[i]!, text]))
+  for (const { hitter: { name }, projection, contract_and_value: { salary_2027, value } } of hitters) {
+    expect(row('Projected WAR (approx.)')[name]).toBe(projection.projected_war_approx.toFixed(1))
+    expect(row('HR')[name]).toBe(String(projection.hr))
+    const label = value.measure === 'surplus value' ? 'Surplus value' : 'Break-even salary (3 years)'
+    expect(row(label)[name]).toContain(value.amount)
+    expect(row('2027 salary')[name]).toContain(salary_2027.amount)
+  }
+})
+
+test.each([[[]], [['Sam Signed']], [['Sam Signed', 'Fay Free', 'Cal Controlled', 'Chip Cheap', 'Lee Leaving']]])(
+  'comparing %j says it takes two to four hitters',
+  async (names) => expect(await compareError(names)).toContain('Name two to four hitters to compare.'),
+)
+
+test('the same hitter twice, however they are named, is an error saying to name different ones', async () => {
+  const text = await compareError(['Sam Signed', 'Fay Free', String(SIGNED.mlbam_id)])
+  expect(text).toMatch(/Sam Signed.*more than once/)
+  expect(text).not.toContain('Fay Free')
+})
+
+test('every name that is unknown or matches more than one hitter is in the error', async () => {
+  const text = await compareError(['Paul Skenes', 'Max Muncy', 'Jarrén Durán'], PROJECTION_ONLY, connector())
+  expect(text).toContain('no hitter for "Paul Skenes"')
+  expect(text).toContain('"Max Muncy" matches 2 hitters')
+  expect(text).not.toContain('Durán')
+})
+
+test('a part that any hitter lacks fails the comparison, naming each hitter and what is missing', async () => {
+  const text = await compareError(['Sam Signed', 'Una Unsigned', 'Pat Parttime'], { parts: ALL_PARTS })
+  expect(text).toMatch(/no contract on file for Una Unsigned/i)
+  expect(text).toMatch(/no contract on file for Pat Parttime/i)
+  expect(text).toMatch(/Statcast metrics for Pat Parttime/)
+  expect(text).not.toContain('Sam Signed')
+  expect(text).not.toMatch(/\$|\.3\d/)
+})
+
+test('a comparison refuses an assumption outside its limits, and one with no parts', async () => {
+  expect(await compareError(['Sam Signed', 'Fay Free'], { ...VALUE, assumptions: { perWar: 51 } })).toMatch(/from 1 to 50/)
+  await compareError(['Sam Signed', 'Fay Free'], {})
+})
+
+test('a comparison logs only the tool and whether it worked', async () => {
+  await compare(['Sam Signed', 'Fay Free'])
+  await compareError(['Sam Signed', 'Nobody Atall'])
+  expect(logged).toEqual([true, false].map((worked) => [JSON.stringify({ connector: 'compare_hitters', worked })]))
 })

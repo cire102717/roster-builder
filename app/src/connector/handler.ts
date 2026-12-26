@@ -3,6 +3,7 @@
 
 import { createMcpHandler, McpServer, originValidationResponse } from '@modelcontextprotocol/server'
 import type { ClubProfile } from '../club.ts'
+import { registerCompareHitters } from './compare-hitters.ts'
 import { registerFindHitters } from './find-hitters.ts'
 import { registerLookUpHitter } from './look-up-hitter.ts'
 import type { AnswerContext } from './tool.ts'
@@ -33,6 +34,7 @@ export function connectorHandler({
     )
     registerLookUpHitter(server, { ...data, origin })
     registerFindHitters(server, { ...data, origin })
+    registerCompareHitters(server, { ...data, origin })
     return server
   }
 

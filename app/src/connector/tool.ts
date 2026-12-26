@@ -25,6 +25,23 @@ export const MOST_HITTERS = 25
  * what's wrong and what would work, and holds no number from a partial answer. */
 export class CannotAnswer extends Error {}
 
+/** What `answer` gives for each of `items`. If it can't answer for some, it throws one error that says so for all of
+ * them, so the assistant hears everything that's wrong at once. */
+export function forEach<Item, Answer>(items: Iterable<Item>, answer: (item: Item) => Answer): Answer[] {
+  const answers: Answer[] = []
+  const wrong = new Set<string>()
+  for (const item of items) {
+    try {
+      answers.push(answer(item))
+    } catch (error) {
+      if (!(error instanceof CannotAnswer)) throw error
+      wrong.add(error.message)
+    }
+  }
+  if (wrong.size > 0) throw new CannotAnswer([...wrong].join(' '))
+  return answers
+}
+
 /** What every answer carries beside its data. */
 const PROVENANCE = {
   club: z.string().describe('The club the board is prepared for.'),

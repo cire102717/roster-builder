@@ -16,7 +16,7 @@ import { FREE_AGENT, OURS, shownTeam, UNKNOWN_TEAM } from '../teams.ts'
 import { FLAG_NAMES, flagFacts } from '../upside-flags.ts'
 import type { Valuation, ValuationAssumptions } from '../valuation.ts'
 import { decisionText, leavingText, salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
-import { type AnswerContext, CannotAnswer } from './tool.ts'
+import { type AnswerContext, CannotAnswer, forEach } from './tool.ts'
 
 const PARTS = ['projection', 'contract_and_value', 'development'] as const
 
@@ -146,18 +146,11 @@ export function partsOf(
   context: AnswerContext,
 ): { data: PartsData; rules: string[] } {
   const data: PartsData = {}
-  const missing = new Set<string>()
-  for (const part of new Set(parts)) {
-    try {
-      if (part === 'projection') data.projection = projectionOf(hitter, context)
-      else if (part === 'contract_and_value') data.contract_and_value = contractAndValueOf(hitter, assumptions, context)
-      else data.development = developmentOf(hitter, context)
-    } catch (error) {
-      if (!(error instanceof CannotAnswer)) throw error
-      missing.add(error.message)
-    }
-  }
-  if (missing.size > 0) throw new CannotAnswer([...missing].join(' '))
+  forEach(new Set(parts), (part) => {
+    if (part === 'projection') data.projection = projectionOf(hitter, context)
+    else if (part === 'contract_and_value') data.contract_and_value = contractAndValueOf(hitter, assumptions, context)
+    else data.development = developmentOf(hitter, context)
+  })
   return { data, rules: PARTS.filter((part) => parts.includes(part)).flatMap((part) => rulesFor(part, context)) }
 }
 

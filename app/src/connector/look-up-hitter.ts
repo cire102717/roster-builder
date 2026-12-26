@@ -7,7 +7,7 @@ import type { BoardLink } from '../board-link.ts'
 import { writeSearch } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { assumptionsInput, readAssumptions } from './assumptions-input.ts'
-import { findHitter } from './find-hitter.ts'
+import { findHitter, HITTER_INPUT } from './find-hitter.ts'
 import { HITTER, hitterOf, PARTS_DATA, PARTS_INPUT, partsOf } from './hitter-parts.ts'
 import { type AnswerContext, registerTool } from './tool.ts'
 
@@ -19,10 +19,7 @@ export function registerLookUpHitter(server: McpServer, context: AnswerContext):
       `Gets one hitter's projection, contract and value, or development from the ${context.club.name} acquisition board, at ` +
       'its default assumptions or changed ones. Covers major league hitters only, not pitchers.',
     input: z.strictObject({
-      hitter: z
-        .string()
-        .max(100)
-        .describe('The hitter\'s name, or their MLBAM ID in digits. Capitals and accents don\'t matter.'),
+      hitter: HITTER_INPUT,
       parts: PARTS_INPUT,
       assumptions: assumptionsInput(context.club),
     }),
