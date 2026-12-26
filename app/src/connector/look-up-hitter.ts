@@ -6,23 +6,10 @@ import { type AssumptionsInUse, assumptionsSearchOf } from '../assumptions.ts'
 import type { BoardLink } from '../board-link.ts'
 import { writeSearch } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
-import { FREE_AGENT, OURS, shownTeam, UNKNOWN_TEAM } from '../teams.ts'
 import { assumptionsInput, readAssumptions } from './assumptions-input.ts'
 import { findHitter } from './find-hitter.ts'
-import { PARTS_DATA, PARTS_INPUT, partsOf } from './hitter-parts.ts'
+import { HITTER, hitterOf, PARTS_DATA, PARTS_INPUT, partsOf } from './hitter-parts.ts'
 import { type AnswerContext, registerTool } from './tool.ts'
-
-const HITTER = z.object({
-  mlbam_id: z.number(),
-  name: z.string(),
-  position: z.string().describe('Primary position.'),
-  team: z
-    .string()
-    .describe(
-      `Team as of the lockout for a hitter whose contract the board has on file, or "${FREE_AGENT}". For anyone else, their ` +
-        `team at the end of the latest season, or "${UNKNOWN_TEAM}". "${OURS}" marks the club's own. It may have changed since.`,
-    ),
-})
 
 export function registerLookUpHitter(server: McpServer, context: AnswerContext): void {
   registerTool(server, context, {
@@ -46,12 +33,7 @@ export function registerLookUpHitter(server: McpServer, context: AnswerContext):
       const { data, rules } = partsOf(hitter, parts, assumptions, context)
       return {
         data: {
-          hitter: {
-            mlbam_id: hitter.mlbam_id,
-            name: hitter.name,
-            position: hitter.position,
-            team: shownTeam(hitter, context.club.abbreviation),
-          },
+          hitter: hitterOf(hitter, context),
           ...data,
         },
         rules,
