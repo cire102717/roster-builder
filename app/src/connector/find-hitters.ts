@@ -31,7 +31,8 @@ const OTHER_MEASURE = {
   'break-even salary': 'Hitters under contract or team control, who have surplus value instead of a break-even salary. The two are never ranked together.',
 }
 
-const FOUND = HITTER.extend({
+/** A hitter as a list gives them. */
+export const FOUND = HITTER.extend({
   age: z.number().describe('Age in the season projected.'),
   projected_war_approx: z
     .number()
@@ -165,7 +166,7 @@ function summaryOf(matched: number, searched: string, order: string): string {
   return `${found}. These are the first ${MOST_HITTERS} by ${order}, highest first. To see the others, narrow the search.`
 }
 
-function foundOf(hitter: Hitter, { valuation, payrollRoomDollars }: AssumptionsInUse, context: AnswerContext): z.input<typeof FOUND> {
+export function foundOf(hitter: Hitter, { valuation, payrollRoomDollars }: AssumptionsInUse, context: AnswerContext): z.input<typeof FOUND> {
   const { age, projected_war_approx, low_reliability } = projectionOf(hitter, context)
   const valued = valuationOf(hitter, valuation)
   return {

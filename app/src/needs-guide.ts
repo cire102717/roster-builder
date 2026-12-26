@@ -4,6 +4,8 @@
 import { type BoardAssumptions, boardColumns } from './board-list.ts'
 import type { Pool, PositionalNeed } from './club.ts'
 import { fitsPayrollRoom } from './hitter-valuation.ts'
+import { projectedLine } from './lines.ts'
+import { firstProjectedSeason } from './marcel.ts'
 import { SCOREBOOK } from './positions.ts'
 import type { Hitter, Snapshot, TradeReport } from './snapshot/snapshot.gen.ts'
 
@@ -41,6 +43,9 @@ export interface NeedsGuideRow {
   targetCount: number
   /** How many of those targets fit the payroll room in use. */
   fitCount: number
+  /** The targets at this position who are upgrades, highest Projected WAR (approx.) first. The others are targets only
+   * for an upside flag. */
+  upgrades: Hitter[]
   /** Every free-agent target at this position, highest break-even salary first, ties broken by
    * Projected WAR (approx.). */
   freeAgents: GuideFreeAgent[]
@@ -62,6 +67,7 @@ export function buildNeedsGuide(
   assumptions: BoardAssumptions,
 ): NeedsGuideRow[] {
   const targetIds = new Set(clubPool.targets)
+  const projectedSeason = firstProjectedSeason(snapshot.season)
   const { war, sortColumn, valuation } = boardColumns(snapshot.season, assumptions.valuation)
   const surplusColumn = sortColumn('surplus-value')
   const breakEvenColumn = sortColumn('break-even-salary')
@@ -76,6 +82,12 @@ export function buildNeedsGuide(
       const fitCount = targets.filter((hitter) =>
         fitsPayrollRoom(valuation(hitter), assumptions.valuation, assumptions.payrollRoomDollars),
       ).length
+
+      // Compared in tenths, as the snapshot stores them, so adding the margin can't leave the bar a hair off.
+      const bar = Math.round((need.club_best + snapshot.upgrade_margin) * 10)
+      const upgrades = targets
+        .filter((hitter) => Math.round((projectedLine(hitter, projectedSeason)?.war ?? -Infinity) * 10) >= bar)
+        .sort((a, b) => war.compare(b, a))
 
       const freeAgents = targets
         .filter((hitter) => valuation(hitter)?.measure === 'break-even salary')
@@ -107,6 +119,7 @@ export function buildNeedsGuide(
         shortBy,
         targetCount: targets.length,
         fitCount,
+        upgrades,
         freeAgents,
         tradeTalks,
         moreInTradeTalks,

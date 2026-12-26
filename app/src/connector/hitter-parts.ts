@@ -66,7 +66,7 @@ const PROJECTION = z.object({
     .describe(`Whether reliability is below ${LOW_RELIABILITY}, which the board marks as low. If so, say it.`),
 })
 
-const REPORT = z.object({
+export const REPORT = z.object({
   supports: z.array(z.enum(['team as of the lockout', 'contract', 'trade talks'])).describe('What it was cited for.'),
   title: z.string(),
   publisher: z.string(),
@@ -278,7 +278,7 @@ export function statusOf(terms: Contract['terms']): string {
 type Report = z.input<typeof REPORT>
 
 /** Each report cited, once, with everything it was cited for. */
-function reportsOf(cited: [Report['supports'][number], Citation[]][]): Report[] {
+export function reportsOf(cited: [Report['supports'][number], Citation[]][]): Report[] {
   const reports = new Map<string, Report>()
   for (const [fact, sources] of cited) {
     for (const { title, publisher, url, published } of sources) {

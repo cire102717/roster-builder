@@ -143,7 +143,7 @@ test('a client on the 2026 protocol, which sends no handshake, is answered too',
 
 test('the lookup is marked read-only and declares what it takes and returns', async () => {
   const { result } = await send(connector(), 'tools/list')
-  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters', 'compare_hitters'])
+  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters', 'compare_hitters', 'show_club_needs'])
   const [tool] = result.tools
   expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   expect(tool.inputSchema.required).toEqual(['hitter', 'parts'])
@@ -868,4 +868,139 @@ test('a comparison logs only the tool and whether it worked', async () => {
   await compare(['Sam Signed', 'Fay Free'])
   await compareError(['Sam Signed', 'Nobody Atall'])
   expect(logged).toEqual([true, false].map((worked) => [JSON.stringify({ connector: 'compare_hitters', worked })]))
+})
+
+// The club's needs (#238).
+
+const talked = (each: Hitter): Hitter => ({
+  ...each,
+  trade_report: { summary: `${each.name} is available.`, sources: [report('trade-talks')] },
+})
+
+// At C the club's best is 1.3, so an upgrade projects at least 2.3.
+const TOP_C = seeker('Tom Top', 'C', 27, 4, teamControl('SEA', 2030))
+const BAR_C = talked(seeker('Bo Bar', 'C', 27, 2.3, guaranteed('NYY', [2027], 90_000_000)))
+const FLAGGED_C = withFlag(seeker('Flo Flagged', 'C', 27, 2.2, teamControl('SEA', 2030)))
+const AGENT_C = seeker('Al Agent', 'C', 31, 3, freeAgent())
+const FLAGGED_AGENT_C = withFlag(seeker('Fred Agent', 'C', 31, 1, freeAgent()))
+// No target, though they project well enough to be an upgrade.
+const OWN_C = seeker('Owen Own', 'C', 27, 6, teamControl(FAKE_CLUB.abbreviation, 2030))
+const FLAGGED_DH = withFlag(seeker('Dee Flagged', 'DH', 27, 0.5, teamControl('SEA', 2030)))
+const NEEDS_HITTERS = [TOP_C, BAR_C, FLAGGED_C, AGENT_C, FLAGGED_AGENT_C, OWN_C, FLAGGED_DH]
+const NEEDS_SNAPSHOT = snapshotOf(...NEEDS_HITTERS)
+const NEEDS_POOL: Pool = {
+  positional_needs: [
+    { position: 'DH', club_best: 0.7, regulars_median: 0.85 },
+    { position: 'C', club_best: 1.3, regulars_median: 2.2 },
+    { position: '1B', club_best: 0.6, regulars_median: 1.4 },
+  ],
+  targets: NEEDS_HITTERS.filter((each) => each !== OWN_C).map(({ mlbam_id }) => mlbam_id),
+}
+
+async function needsResult(asked: object, snapshot: Snapshot, pool: Pool, club = FAKE_CLUB) {
+  const handler = connector({ snapshot, pool, club })
+  return (await send(handler, 'tools/call', { name: 'show_club_needs', arguments: asked })).result
+}
+
+async function clubNeeds(asked: object = {}, snapshot = NEEDS_SNAPSHOT, pool = NEEDS_POOL, club = FAKE_CLUB) {
+  const result = await needsResult(asked, snapshot, pool, club)
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+  return result.structuredContent
+}
+
+test.each([
+  ['at the defaults', {}],
+  ['at changed assumptions', { assumptions: { payroll: 5, perWar: 9 } }],
+])("each need, in order, has the needs guide's figures and the hitters it names, %s", async (_, asked) => {
+  const { needs, payroll_room, board_url } = await clubNeeds(asked)
+  const { pathname, search } = new URL(board_url)
+  renderRoute(pathname + search, NEEDS_SNAPSHOT, FAKE_CLUB, NEEDS_POOL)
+  const rows = rowsOf(await screen.findByRole('table', { name: /^Positional needs/ }))
+  expect(needs.map(({ position }: { position: string }) => position)).toEqual(['C', '1B', 'DH'])
+  expect(rows).toHaveLength(3)
+  for (const [i, need] of needs.entries()) {
+    const row = rows[i]!
+    const named = row['Free agents & in trade talks']!
+    expect(row.Position).toContain(need.position)
+    expect(row["Club's best"]).toBe(need.club_best)
+    expect(row["Regulars' median"]).toBe(need.regulars_median)
+    expect(row['Short by']).toBe(need.short_by)
+    expect(row['Fit payroll room']).toBe(
+      need.targets > 0 && need.targets_fitting_payroll_room === 0
+        ? `None of the ${need.targets} fit ${payroll_room}`
+        : `${need.targets_fitting_payroll_room} of ${need.targets}`,
+    )
+    for (const { name, reported_path, value } of need.hitters) {
+      expect(named.includes(name), name).toBe(reported_path !== undefined)
+      if (reported_path) expect(named).toContain(value.amount)
+    }
+  }
+  expect(needs[0].hitters.filter((each: { reported_path?: string }) => each.reported_path)).toHaveLength(3)
+})
+
+test('an upgrade projects at least the margin above the club\'s best, and a target who does not is marked', async () => {
+  const { needs, rule } = await clubNeeds()
+  const [catcher] = needs
+  expect(catcher.upgrades).toBe(3)
+  expect(catcher.hitters.map(({ name, upgrade }: { name: string; upgrade: boolean }) => [name, upgrade])).toEqual([
+    ['Tom Top', true],
+    ['Al Agent', true],
+    ['Bo Bar', true],
+    // The guide names him as a free agent, though he's a target only for his upside flag.
+    ['Fred Agent', false],
+  ])
+  expect(rule).toContain('at least 1.0 Projected WAR (approx.) more than')
+  expect(rule).toContain(FAKE_CLUB.name)
+})
+
+test("the upgrade margin is the snapshot's", async () => {
+  const { needs, rule } = await clubNeeds({}, { ...NEEDS_SNAPSHOT, upgrade_margin: 2 })
+  expect(needs[0].upgrades).toBe(1)
+  expect(rule).toContain('at least 2.0 Projected WAR (approx.) more than')
+})
+
+test('a need with no upgrade says so', async () => {
+  const [, first, dh] = (await clubNeeds()).needs
+  expect(first).toMatchObject({ upgrades: 0, targets: 0, hitters: [], summary: 'No upgrade at 1B.' })
+  // Her flag makes her a target, and no report says she could be had.
+  expect(dh).toMatchObject({ upgrades: 0, targets: 1, hitters: [], summary: 'No upgrade at DH.' })
+})
+
+test("a hitter's numbers are the ones the search gives, and trade talks come with their dated reports", async () => {
+  const { needs } = await clubNeeds()
+  const found = (await find({ position: 'C' }, connector({ snapshot: NEEDS_SNAPSHOT, pool: NEEDS_POOL }))).hitters
+  for (const { upgrade: _, reported_path: __, trade_talks: ___, ...rest } of needs[0].hitters) expect(found).toContainEqual(rest)
+  const bar = needs[0].hitters.find(({ name }: { name: string }) => name === 'Bo Bar')
+  expect(bar).toMatchObject({
+    reported_path: 'in trade talks',
+    trade_talks: { summary: 'Bo Bar is available.', reports: [{ published: 'December 1, 2026', publisher: 'The Daily Example' }] },
+  })
+})
+
+test('at most 25 hitters are given, shared across the needs, with how many each has and how to see the rest', async () => {
+  const at = (position: Hitter['position'], count: number) =>
+    Array.from({ length: count }, (_, i) => seeker(`${position} ${i}`, position, 27, 3 + i / 10, teamControl('SEA', 2030)))
+  // A free agent, the least of the upgrades, whom the guide names.
+  const agent = seeker('Last Agent', 'C', 27, 2.4, freeAgent())
+  const hitters = [agent, ...at('C', 20), ...at('1B', 3), ...at('DH', 20)]
+  const pool = { ...NEEDS_POOL, targets: hitters.map(({ mlbam_id }) => mlbam_id) }
+  const { needs, summary } = await clubNeeds({}, snapshotOf(...hitters), pool)
+  expect(needs.map((need: { hitters: unknown[] }) => need.hitters.length)).toEqual([11, 3, 11])
+  expect(needs.map((need: { upgrades: number }) => need.upgrades)).toEqual([21, 3, 20])
+  expect(namesIn(needs[0]).slice(0, 2)).toEqual(['C 19', 'C 18'])
+  expect(namesIn(needs[0])).toContain('Last Agent')
+  expect(needs[0].summary).toMatch(/^21 upgrades at C.*11.*reported path first.*find_hitters.*position C/)
+  expect(needs[1].summary).toBe('3 upgrades at 1B.')
+  expect(summary).toMatch(/3 positional needs.*44 upgrades/)
+})
+
+test('a club with no positional needs says so', async () => {
+  const club = { ...FAKE_CLUB, name: 'Harbor Bay Gulls' }
+  const answer = await clubNeeds({}, NEEDS_SNAPSHOT, { ...NEEDS_POOL, positional_needs: [] }, club)
+  expect(answer).toMatchObject({ club: 'Harbor Bay Gulls', needs: [], summary: 'The Harbor Bay Gulls have no positional needs.' })
+})
+
+test("the club's needs refuse an assumption outside its limits, and log only the tool", async () => {
+  expect((await needsResult({ assumptions: { perWar: 51 } }, NEEDS_SNAPSHOT, NEEDS_POOL)).content[0].text).toMatch(/from 1 to 50/)
+  expect(logged).toEqual([[JSON.stringify({ connector: 'show_club_needs', worked: false })]])
 })
