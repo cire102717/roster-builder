@@ -48,7 +48,7 @@ test('the setup page and the links to it are on a site that serves the connector
   await page.goto('/')
   const link = page.getByRole('contentinfo').getByRole('link', { name: 'Connect an AI assistant' })
   await expect(link).toHaveCount(servesConnector ? 1 : 0)
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Ask in Claude' })).toHaveCount(servesConnector ? 1 : 0)
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Connect Claude' })).toHaveCount(servesConnector ? 1 : 0)
 
   const response = await page.goto('/connector')
   expect(response!.status()).toBe(servesConnector ? 200 : 404)
