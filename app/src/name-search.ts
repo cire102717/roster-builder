@@ -3,10 +3,13 @@
 import type { Hitter } from './snapshot/snapshot.gen.ts'
 
 /** Whether every word of `search` starts a word of `name`, ignoring case, accents and
- * punctuation: "duran" finds Durán, and "ohearn" O'Hearn. */
+ * punctuation: "duran" finds Durán, and "ohearn" O'Hearn. The board's names leave out "Jr.", so a
+ * search that ends in it finds the name with or without it: "witt jr" finds Bobby Witt. */
 export function matchesName(name: string, search: string): boolean {
   const words = nameWords(name)
-  return searchWords(search).every((word) => words.some((part) => part.startsWith(word)))
+  const finds = (searched: string[]) => searched.every((word) => words.some((part) => part.startsWith(word)))
+  const searched = searchWords(search)
+  return finds(searched) || finds(withoutJr(searched))
 }
 
 /** Whether `search` is the whole of `name`, ignoring what `matchesName` ignores. */
@@ -51,14 +54,22 @@ function fold(text: string): string {
 // Anything in a name that isn't a letter or a digit: hyphens, apostrophes and periods.
 const PUNCTUATION = /[^\p{L}\p{N}]+/u
 
+/** A search's words without a "Jr." that ends them. On its own, "Jr." stays, as there's no name without it. */
+function withoutJr(words: string[]): string[] {
+  return words.length > 1 && /^(jr|junior)$/.test(words.at(-1)!) ? words.slice(0, -1) : words
+}
+
 function unpunctuated(word: string): string {
   return word.replace(new RegExp(PUNCTUATION, 'gu'), '')
 }
 
-/** Every hitter `named` could mean: an MLBAM ID, a whole name, or part of one. */
+/** Every hitter `named` could mean: an MLBAM ID, a whole name, a whole name but for a "Jr.", or part of one. */
 export function hittersNamed(hitters: Hitter[], named: string): Hitter[] {
   if (/^\d+$/.test(named)) return hitters.filter(({ mlbam_id }) => mlbam_id === Number(named))
   if (!searchesForName(named)) return []
   const exact = hitters.filter(({ name }) => isFullName(name, named))
-  return exact.length > 0 ? exact : hitters.filter(({ name }) => matchesName(name, named))
+  if (exact.length > 0) return exact
+  const whole = withoutJr(searchWords(named)).join(' ')
+  const exactButJr = hitters.filter(({ name }) => isFullName(name, whole))
+  return exactButJr.length > 0 ? exactButJr : hitters.filter(({ name }) => matchesName(name, named))
 }

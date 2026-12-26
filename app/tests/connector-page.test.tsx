@@ -38,17 +38,22 @@ async function openPage() {
   return screen.getByRole('main')
 }
 
-test('the footer links to the page, and the site navigation does not', async () => {
-  await openPage()
+test('the header and the footer of every page link to the page', async () => {
+  renderRoute('/sources', SNAPSHOT_WITHOUT_DATA, FAKE_CLUB, FAKE_POOL, null, true)
+  const featured = within(await screen.findByRole('banner')).getByRole('link', { name: 'Ask the board' })
+  expect(featured.getAttribute('href')).toBe('/connector')
+  expect(featured.getAttribute('aria-current')).toBeNull()
   const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Connect an AI assistant' })
   expect(link.getAttribute('href')).toBe('/connector')
-  expect(within(screen.getByRole('navigation', { name: 'Site' })).queryByRole('link', { name: /assistant/ })).toBeNull()
+  fireEvent.click(featured)
+  await screen.findByRole('heading', { level: 1, name: 'Connect an AI assistant' })
+  expect(featured.getAttribute('aria-current')).toBe('page')
 })
 
-test('with the connector off, there is no page and no footer link', async () => {
+test('with the connector off, there is no page and no link to it', async () => {
   renderRoute('/connector', SNAPSHOT_WITHOUT_DATA)
   expect(await screen.findByText('Not Found')).toBeTruthy()
-  expect(document.body.textContent).not.toMatch(/connector|AI assistant/i)
+  expect(document.body.textContent).not.toMatch(/connector|AI assistant|Claude/i)
 })
 
 test("the page gives the connector's address on the site it's read on, and the steps for Claude", async () => {
@@ -153,6 +158,8 @@ test.each(SITES.map((site) => [site.club.abbreviation, site] as const))(
     })
     expect(answer.contract_and_value.value.measure).toBe('surplus value')
     expect(answer.assumptions_changed).toHaveLength(1)
+    const atDefault = await ask('look_up_hitter', { hitter: valued, parts: ['contract_and_value'] })
+    expect(answer.contract_and_value.value.amount, 'the what-if changes nothing').not.toBe(atDefault.contract_and_value.value.amount)
 
     const [briefed] = named(brief, /^Show me the Brief for (.+), word for word\.$/)
     expect((await ask('get_brief', { hitter: briefed })).hitter.name).toBe(briefed)
