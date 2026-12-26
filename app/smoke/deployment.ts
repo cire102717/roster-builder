@@ -9,6 +9,7 @@
  * where a redirect leads, goes out without them.
  */
 
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test as base, expect } from '@playwright/test'
 import { chooseClub, readClubProfile } from '../scripts/club-choice.ts'
@@ -24,6 +25,13 @@ export const SECURITY_HEADERS = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 } as const
 
+const { projects } = JSON.parse(readFileSync(new URL('../vercel-projects.json', import.meta.url), 'utf8')) as {
+  projects: { club: string; connector: boolean }[]
+}
+
+/** Whether vercel-projects.json says the site of the club CLUB names serves the connector. */
+export const servesConnector = projects.some(({ club, connector }) => connector && club === process.env.CLUB)
+
 /** The pages the smoke tests visit. Add each new page here. */
 export const PAGES = [
   { path: '/', heading: 'Acquisition board' },
@@ -33,7 +41,8 @@ export const PAGES = [
   { path: '/compare', heading: 'Comparison' },
   // No hitter has this ID, so it reads the same whichever Briefs the club has.
   { path: '/brief/0', heading: 'Acquisition & Development Brief' },
-] as const
+  ...(servesConnector ? [{ path: '/connector', heading: 'Connect an AI assistant' }] : []),
+]
 
 /** Whether the deployment is a preview. CI sets DEPLOYMENT_ENVIRONMENT from Vercel's report. */
 export const isPreview = /preview/i.test(process.env.DEPLOYMENT_ENVIRONMENT ?? '')

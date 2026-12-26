@@ -1,29 +1,31 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
-import { type Briefs, type ClubProfile, deploymentBriefs, deploymentClub, deploymentPool, type Pool } from './club.ts'
+import { type Briefs, type ClubProfile, deploymentBriefs, deploymentClub, deploymentConnector, deploymentPool, type Pool } from './club.ts'
 import { routeTree } from './routeTree.gen.ts'
 import { writeSearch } from './shared-link.ts'
 import { committedSnapshot } from './snapshot/committed.ts'
 import type { Snapshot } from './snapshot/snapshot.gen.ts'
 
 /** The app's router, serving the given snapshot for the given club, with the club's pool and its
- * Briefs, null when the site shows none. Tests pass a sample snapshot, a fake club, a fake pool,
+ * Briefs, null when the site shows none, and whether it serves the connector. Tests pass a sample snapshot, a fake club, a fake pool,
  * sample Briefs and a history. */
 export function createAppRouter({
   snapshot,
   club,
   pool,
   briefs,
+  connector,
   history,
 }: {
   snapshot: Snapshot
   club: ClubProfile
   pool: Pool
   briefs: Briefs | null
+  connector: boolean
   history?: RouterHistory
 }) {
   return createRouter({
     routeTree,
-    context: { snapshot, club, pool, briefs },
+    context: { snapshot, club, pool, briefs, connector },
     history,
     // A link's parameters stay text, as written, and each route reads its own. The router's
     // default guesses at types, so "?q=true" would arrive as a boolean.
@@ -33,9 +35,16 @@ export function createAppRouter({
 }
 
 /** TanStack Start's entry point: the app as served, from the committed snapshot, the club
- * profile and pool CLUB chose, and its Briefs if SHOW_BRIEFS asked for them. */
+ * profile and pool CLUB chose, its Briefs if SHOW_BRIEFS asked for them, and the connector's page if
+ * SHOW_CONNECTOR asked for that. */
 export function getRouter() {
-  return createAppRouter({ snapshot: committedSnapshot, club: deploymentClub, pool: deploymentPool, briefs: deploymentBriefs })
+  return createAppRouter({
+    snapshot: committedSnapshot,
+    club: deploymentClub,
+    pool: deploymentPool,
+    briefs: deploymentBriefs,
+    connector: deploymentConnector,
+  })
 }
 
 declare module '@tanstack/react-router' {

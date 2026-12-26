@@ -13,6 +13,8 @@ interface RouterContext {
   pool: Pool
   /** The club's Briefs, or null when the site shows none. */
   briefs: Briefs | null
+  /** Whether the site serves the connector. */
+  connector: boolean
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -36,7 +38,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
  * sources require. The Data & Sources page gives them in full.
  */
 function RootLayout() {
-  const { snapshot, club } = Route.useRouteContext()
+  const { snapshot, club, connector } = Route.useRouteContext()
   return (
     <>
       {/* The club's colors frame the page. The club is named in text, never with a logo. */}
@@ -77,6 +79,11 @@ function RootLayout() {
         <p>
           What each source is used for, and its license: <Link to="/sources">Data &amp; Sources</Link>.
         </p>
+        {connector && (
+          <p>
+            Ask the board questions from Claude: <Link to="/connector">Connect an AI assistant</Link>.
+          </p>
+        )}
       </footer>
     </>
   )

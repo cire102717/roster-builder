@@ -49,7 +49,7 @@ export const SNAPSHOT_WITHOUT_DATA: Snapshot = {
 
 /** Renders the app at `path`, serving `snapshot` for `club`, with the club's `pool`: unless it's
  * given, one whose targets are every hitter in `snapshot`. It has no `briefs` unless they're given,
- * as a site built without SHOW_BRIEFS has none. `url` gives the page's URL as it stands,
+ * as a site built without SHOW_BRIEFS has none, and serves the `connector` only if told to. `url` gives the page's URL as it stands,
  * the link a reader would copy, and `back` is the browser's Back button. */
 export function renderRoute(
   path: string,
@@ -57,10 +57,11 @@ export function renderRoute(
   club: ClubProfile = FAKE_CLUB,
   pool: Pool = everyoneTargeted(snapshot),
   briefs: Briefs | null = null,
+  connector = false,
 ) {
   const history = createMemoryHistory({ initialEntries: [path] })
   const { unmount } = render(
-    <RouterProvider router={createAppRouter({ snapshot, club, pool, briefs, history })} />,
+    <RouterProvider router={createAppRouter({ snapshot, club, pool, briefs, connector, history })} />,
   )
   return { unmount, url: () => history.location.href, back: () => history.back() }
 }

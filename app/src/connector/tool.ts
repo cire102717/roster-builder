@@ -20,9 +20,6 @@ export interface AnswerContext {
   origin: string
 }
 
-/** No answer or error names more hitters than this (ADR-0013). */
-export const MOST_HITTERS = 25
-
 /** A request the connector can't answer. Its message goes to the assistant as written, so it says
  * what's wrong and what would work, and holds no number from a partial answer. */
 export class CannotAnswer extends Error {}
