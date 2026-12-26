@@ -250,8 +250,10 @@ bash scripts/guard-club.sh builds/WSH
 With `SHOW_CONNECTOR=1`, the site serves a read-only MCP server at `/mcp`, so a person can ask the board questions from an AI assistant (ADR-0013). Without it, that address is not found. It uses the official SDK, `@modelcontextprotocol/server`, needs no login or secret, makes no model calls and keeps nothing between requests.
 
 - `src/routes/mcp.ts` passes requests to `src/connector/handler.ts`, which checks the switch, the address and the `Origin`, and starts a server for each request.
-- `src/connector/tool.ts` holds what every tool shares. `registerTool` marks a tool read-only, adds the club, sources, credits, data date, notice and board link to its answer, and writes the log line. A tool throws `CannotAnswer` for a request it can't answer, and its message goes to the assistant. Any other error is a fault, and the assistant gets a plain message without its detail.
-- `src/connector/look-up-hitter.ts` is the first tool. It takes its numbers from the board's own modules, as each new tool should.
+- `src/connector/tool.ts` holds what every tool shares. `registerTool` marks a tool read-only, adds the club, sources, credits, changed assumptions, data date, notice and board link to its answer, and writes the log line. A tool throws `CannotAnswer` for a request it can't answer, and its message goes to the assistant. Any other error is a fault, and the assistant gets a plain message without its detail.
+- `src/connector/look-up-hitter.ts` is the first tool. The caller says which parts of a hitter it wants: `projection`, `contract_and_value` or `development`. If the board lacks one of them, the whole request fails and says what's missing.
+- `src/connector/hitter-parts.ts` builds those parts from the board's own modules, as each new tool should, with dollar amounts as the board writes them. Development is for regulars only, as on the player card.
+- `src/connector/assumptions-input.ts` takes the assumptions, by the names a link gives them, and refuses a value outside the board's limits.
 
 The log holds only a tool's name and whether it worked, never what was asked for: `{"connector":"look_up_hitter","worked":true}`.
 
@@ -259,7 +261,7 @@ The log holds only a tool's name and whether it worked, never what was asked for
 
 ```
 curl -s localhost:3000/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look_up_hitter","arguments":{"hitter":"James Wood"}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look_up_hitter","arguments":{"hitter":"James Wood","parts":["projection"]}}}'
 ```
 
 ## Deployment

@@ -17,7 +17,7 @@ function lookUp(request: APIRequestContext, hitter: string) {
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: { name: 'look_up_hitter', arguments: { hitter } },
+      params: { name: 'look_up_hitter', arguments: { hitter, parts: ['projection'] } },
     },
   })
 }

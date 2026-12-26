@@ -3,6 +3,7 @@
 
 import type { McpServer, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
+import { type AssumptionsInUse, shownInUse, shownValue } from '../assumptions.ts'
 import type { ClubProfile, Pool } from '../club.ts'
 import { creditLines, notAffiliated } from '../credits.ts'
 import { day } from '../format.ts'
@@ -28,6 +29,9 @@ export class CannotAnswer extends Error {}
 const PROVENANCE = {
   club: z.string().describe('The club the board is prepared for.'),
   sources: z.array(z.string()).describe('The rule or source behind the numbers, with the credits to pass on.'),
+  assumptions_changed: z
+    .array(z.object({ assumption: z.string(), in_use: z.string(), default: z.string() }))
+    .describe("Each assumption that differs from the board's default. If there are any, say the answer is a what-if and list them."),
   data_built: z.string().describe("The date the board's data was built. Nothing after it is reflected."),
   notice: z.string(),
   board_url: z.string().describe('The same view on the board, to check the answer against.'),
@@ -38,6 +42,8 @@ interface ToolAnswer<Data> {
   data: Data
   /** The rule behind each kind of number in `data`. The credits are added to them. */
   rules: string[]
+  /** The assumptions it was worked out at. */
+  assumptions: AssumptionsInUse
   /** The path and query of the same view on the board. */
   boardPath: string
 }
@@ -69,12 +75,17 @@ export function registerTool<Input extends z.ZodObject, Data extends z.ZodRawSha
     },
     (input) => {
       try {
-        const { data, rules, boardPath } = tool.answer(input)
+        const { data, rules, assumptions, boardPath } = tool.answer(input)
         // Checked here, because the SDK's own check would send the assistant the schema's complaint.
         const answer = outputSchema.parse({
           ...data,
           club: club.name,
           sources: [...rules, ...creditLines(snapshot.season)],
+          assumptions_changed: assumptions.changed.map((assumption) => ({
+            assumption: assumption.label,
+            in_use: shownInUse(assumption),
+            default: shownValue(assumption),
+          })),
           data_built: `${day(snapshot.built_at)} (UTC)`,
           notice: notAffiliated(club),
           board_url: origin + boardPath,
