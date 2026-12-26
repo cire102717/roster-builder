@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
   "club": "DET",
-  "generated_at": "2026-12-26T13:41:31Z",
+  "generated_at": "2026-12-26T13:48:33Z",
   "snapshot_built_at": "2026-12-24T19:26:07Z",
   "prompt_version": "v2",
   "model_id": "claude-sonnet-5-6",
   "stats": {
-    "passed_first_try": 54,
+    "passed_first_try": 55,
     "retried": 8,
-    "published": 62,
-    "blocked": 1,
-    "input_tokens": 430493,
-    "output_tokens": 108844
+    "published": 63,
+    "blocked": 0,
+    "input_tokens": 424234,
+    "output_tokens": 108212
   },
   "briefs": [
     {
@@ -13624,15 +13624,297 @@
       ]
     },
     {
-      "status": "blocked",
+      "status": "published",
       "mlbam_id": 691406,
       "name": "Junior Caminero",
       "input_hash": "8702549c44a9c25b0fd57acb75fbaffc283d14478112f7a86f6322cf10d9baee",
-      "attempts": 2,
-      "input_tokens": 12447,
-      "output_tokens": 3099,
-      "failure_reasons": [
-        "ungrounded_number"
+      "attempts": 1,
+      "input_tokens": 6188,
+      "output_tokens": 2467,
+      "summary": {
+        "text": "Pursue Caminero. He fills the club's 3B need as its window opens in 2027, and his estimated 2027 salary of $780,000 fits within $32.65M of payroll room.",
+        "fact_ids": [
+          "DET:691406:fills_positional_need",
+          "DET:691406:window_start",
+          "691406:salary:2027",
+          "DET:691406:payroll_room"
+        ]
+      },
+      "case_for": [
+        {
+          "text": "His 2027 Projected WAR (approx.) is 4.5, a +4.5 upgrade over the club's best at 3B, who projects at 0.0.",
+          "fact_ids": [
+            "691406:projected_war:2027",
+            "DET:691406:war_upgrade",
+            "DET:691406:club_best_war"
+          ]
+        },
+        {
+          "text": "The bat is strong: 42 HR and a .375 wOBA in 2026, with a 49.7% hard-hit rate.",
+          "fact_ids": [
+            "691406:hr:2026",
+            "691406:woba:2026",
+            "691406:hard_hit_pct:2026"
+          ]
+        },
+        {
+          "text": "Team control runs through 2030, and surplus value is $188.39M at default assumptions.",
+          "fact_ids": [
+            "691406:owed_through:valuation",
+            "691406:surplus_value:valuation"
+          ]
+        }
+      ],
+      "case_against": [
+        {
+          "text": "Control ends in 2030, before the window closes in 2032. His estimated salary also climbs to $22.88M in 2030.",
+          "fact_ids": [
+            "691406:owed_through:valuation",
+            "DET:691406:window_end",
+            "691406:salary:2030"
+          ]
+        },
+        {
+          "text": "He gives back some value in the field and on the bases: 2027 projected fielding runs are −3.3 and baserunning runs are −1.2.",
+          "fact_ids": [
+            "691406:projected_fielding_runs:2027",
+            "691406:projected_baserunning_runs:2027"
+          ]
+        },
+        {
+          "text": "Nothing here shows he is available or what he would cost in players. His $188.39M surplus value is a lot for another side to give up.",
+          "fact_ids": [
+            "691406:surplus_value:valuation"
+          ]
+        }
+      ],
+      "development_focus_areas": [
+        {
+          "area": "Get hard contact off the ground",
+          "text": "His 48.8% ground-ball rate tops the 48% flag threshold despite a 49.7% hard-hit rate. This upside flag merits a closer look at his 10.4° average launch angle.",
+          "fact_ids": [
+            "691406:gb_pct:2026",
+            "691406:flag_threshold:gb_pct",
+            "691406:hard_hit_pct:2026",
+            "691406:upside_flag:hard_contact_on_the_ground",
+            "691406:launch_angle:2026"
+          ]
+        },
+        {
+          "area": "Third-base defense",
+          "text": "Work on his fielding at 3B, where his 2027 projected fielding runs are −3.3.",
+          "fact_ids": [
+            "691406:projected_fielding_runs:2027",
+            "691406:position:2026"
+          ]
+        },
+        {
+          "area": "Swing decisions",
+          "text": "His 2026 chase rate was 30.5%. Work on laying off more pitches outside the zone.",
+          "fact_ids": [
+            "691406:chase_pct:2026"
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "691406:chase_pct:2026",
+          "label": "2026 chase rate",
+          "value": 30.5,
+          "unit": "percent",
+          "display": "30.5%",
+          "source": "Snapshot (Baseball Savant Statcast, 2026)",
+          "source_url": null
+        },
+        {
+          "id": "691406:flag_threshold:gb_pct",
+          "label": "Ground-ball rate upside flag threshold",
+          "value": 48.0,
+          "unit": "percent",
+          "display": "48%",
+          "source": "Snapshot (upside flag thresholds)",
+          "source_url": null
+        },
+        {
+          "id": "691406:gb_pct:2026",
+          "label": "2026 ground-ball rate",
+          "value": 48.8,
+          "unit": "percent",
+          "display": "48.8%",
+          "source": "Snapshot (Baseball Savant Statcast, 2026)",
+          "source_url": null
+        },
+        {
+          "id": "691406:hard_hit_pct:2026",
+          "label": "2026 hard-hit rate",
+          "value": 49.7,
+          "unit": "percent",
+          "display": "49.7%",
+          "source": "Snapshot (Baseball Savant Statcast, 2026)",
+          "source_url": null
+        },
+        {
+          "id": "691406:hr:2026",
+          "label": "2026 HR",
+          "value": 42,
+          "unit": "count",
+          "display": "42",
+          "source": "Snapshot (Baseball Savant)",
+          "source_url": null
+        },
+        {
+          "id": "691406:launch_angle:2026",
+          "label": "2026 average launch angle",
+          "value": 10.4,
+          "unit": "degrees",
+          "display": "10.4°",
+          "source": "Snapshot (Baseball Savant Statcast, 2026)",
+          "source_url": null
+        },
+        {
+          "id": "691406:owed_through:valuation",
+          "label": "Contract or team control through",
+          "value": 2030,
+          "unit": "season",
+          "display": "2030",
+          "source": "Contract row (The Big Lead, via Yahoo Sports)",
+          "source_url": "https://sports.yahoo.com/articles/rays-made-big-mistake-junior-143739784.html"
+        },
+        {
+          "id": "691406:position:2026",
+          "label": "2026 primary position",
+          "value": "3B",
+          "unit": "text",
+          "display": "3B",
+          "source": "Snapshot (Baseball Savant fielding)",
+          "source_url": null
+        },
+        {
+          "id": "691406:projected_baserunning_runs:2027",
+          "label": "2027 projected baserunning runs",
+          "value": -1.2,
+          "unit": "runs",
+          "display": "−1.2",
+          "source": "Snapshot (Marcel projection)",
+          "source_url": null
+        },
+        {
+          "id": "691406:projected_fielding_runs:2027",
+          "label": "2027 projected fielding runs",
+          "value": -3.3,
+          "unit": "runs",
+          "display": "−3.3",
+          "source": "Snapshot (Marcel projection)",
+          "source_url": null
+        },
+        {
+          "id": "691406:projected_war:2027",
+          "label": "2027 Projected WAR (approx.)",
+          "value": 4.5,
+          "unit": "war",
+          "display": "4.5",
+          "source": "Snapshot (Marcel projection)",
+          "source_url": null
+        },
+        {
+          "id": "691406:salary:2027",
+          "label": "2027 salary (estimated)",
+          "value": 780000.0,
+          "unit": "dollars",
+          "display": "$780,000",
+          "source": "Default-assumptions valuation (pre-arbitration)",
+          "source_url": null
+        },
+        {
+          "id": "691406:salary:2030",
+          "label": "2030 salary (estimated)",
+          "value": 22880226.6,
+          "unit": "dollars",
+          "display": "$22.88M",
+          "source": "Default-assumptions valuation (arbitration year 3)",
+          "source_url": null
+        },
+        {
+          "id": "691406:surplus_value:valuation",
+          "label": "Surplus value at default assumptions",
+          "value": 188389350.0,
+          "unit": "dollars",
+          "display": "$188.39M",
+          "source": "Default-assumptions valuation",
+          "source_url": null
+        },
+        {
+          "id": "691406:upside_flag:hard_contact_on_the_ground",
+          "label": "Upside flag: hard contact on the ground",
+          "value": true,
+          "unit": "boolean",
+          "display": "Flagged (hard contact on the ground)",
+          "source": "Snapshot (upside flag rule)",
+          "source_url": null
+        },
+        {
+          "id": "691406:woba:2026",
+          "label": "2026 wOBA",
+          "value": 0.375,
+          "unit": "rate",
+          "display": ".375",
+          "source": "Snapshot (Baseball Savant)",
+          "source_url": null
+        },
+        {
+          "id": "DET:691406:club_best_war",
+          "label": "Detroit Tigers best 2027 Projected WAR (approx.) at 3B",
+          "value": 0.0,
+          "unit": "war",
+          "display": "0.0",
+          "source": "Club pool (ADR-0009)",
+          "source_url": null
+        },
+        {
+          "id": "DET:691406:fills_positional_need",
+          "label": "Fills a Detroit Tigers positional need (3B)",
+          "value": true,
+          "unit": "boolean",
+          "display": "Fills 3B need",
+          "source": "Club pool (ADR-0009)",
+          "source_url": null
+        },
+        {
+          "id": "DET:691406:payroll_room",
+          "label": "Detroit Tigers default 2027 payroll room",
+          "value": 32650000,
+          "unit": "dollars",
+          "display": "$32.65M",
+          "source": "Club profile (The Detroit News, via Yahoo Sports)",
+          "source_url": "https://sports.yahoo.com/articles/tigers-president-scott-harris-addresses-025457862.html"
+        },
+        {
+          "id": "DET:691406:war_upgrade",
+          "label": "2027 Projected WAR (approx.) upgrade over Detroit Tigers best at 3B",
+          "value": 4.5,
+          "unit": "war",
+          "display": "+4.5",
+          "source": "Club pool (ADR-0009)",
+          "source_url": null
+        },
+        {
+          "id": "DET:691406:window_end",
+          "label": "Detroit Tigers competitive window end",
+          "value": 2032,
+          "unit": "season",
+          "display": "2032",
+          "source": "Club profile (MLB.com)",
+          "source_url": "https://www.mlb.com/news/scott-harris-aj-hinch-hold-tigers-end-of-season-press-conference"
+        },
+        {
+          "id": "DET:691406:window_start",
+          "label": "Detroit Tigers competitive window start",
+          "value": 2027,
+          "unit": "season",
+          "display": "2027",
+          "source": "Club profile (MLB.com)",
+          "source_url": "https://www.mlb.com/news/scott-harris-aj-hinch-hold-tigers-end-of-season-press-conference"
+        }
       ]
     },
     {
