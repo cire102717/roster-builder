@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CompareRouteImport } from './routes/compare'
+import { Route as ConnectorRouteImport } from './routes/connector'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MethodologyRouteImport } from './routes/methodology'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const CompareRoute = CompareRouteImport.update({
   id: '/compare',
   path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectorRoute = ConnectorRouteImport.update({
+  id: '/connector',
+  path: '/connector',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignRoute = DesignRouteImport.update({
@@ -56,6 +62,7 @@ const BriefPlayerIdRoute = BriefPlayerIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/compare': typeof CompareRoute
+  '/connector': typeof ConnectorRoute
   '/design': typeof DesignRoute
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/compare': typeof CompareRoute
+  '/connector': typeof ConnectorRoute
   '/design': typeof DesignRoute
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/compare': typeof CompareRoute
+  '/connector': typeof ConnectorRoute
   '/design': typeof DesignRoute
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/compare'
+    | '/connector'
     | '/design'
     | '/mcp'
     | '/methodology'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/compare'
+    | '/connector'
     | '/design'
     | '/mcp'
     | '/methodology'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/compare'
+    | '/connector'
     | '/design'
     | '/mcp'
     | '/methodology'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CompareRoute: typeof CompareRoute
+  ConnectorRoute: typeof ConnectorRoute
   DesignRoute: typeof DesignRoute
   McpRoute: typeof McpRoute
   MethodologyRoute: typeof MethodologyRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/compare'
       fullPath: '/compare'
       preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connector': {
+      id: '/connector'
+      path: '/connector'
+      fullPath: '/connector'
+      preLoaderRoute: typeof ConnectorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/design': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompareRoute: CompareRoute,
+  ConnectorRoute: ConnectorRoute,
   DesignRoute: DesignRoute,
   McpRoute: McpRoute,
   MethodologyRoute: MethodologyRoute,

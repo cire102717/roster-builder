@@ -1,10 +1,11 @@
 /** Finding the one hitter a request names, by name or MLBAM ID. */
 
 import { z } from 'zod'
-import { isFullName, matchesName, searchesForName } from '../name-search.ts'
+import { hittersNamed } from '../name-search.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
-import { type AnswerContext, CannotAnswer, MOST_HITTERS } from './tool.ts'
+import { MOST_HITTERS } from './limits.ts'
+import { type AnswerContext, CannotAnswer } from './tool.ts'
 
 /** The input that names a hitter. */
 export const HITTER_INPUT = z
@@ -34,11 +35,4 @@ export function findHitter({ snapshot: { hitters }, club }: AnswerContext, named
     )
   }
   return hitter
-}
-
-function hittersNamed(hitters: Hitter[], named: string): Hitter[] {
-  if (/^\d+$/.test(named)) return hitters.filter(({ mlbam_id }) => mlbam_id === Number(named))
-  if (!searchesForName(named)) return []
-  const exact = hitters.filter(({ name }) => isFullName(name, named))
-  return exact.length > 0 ? exact : hitters.filter(({ name }) => matchesName(name, named))
 }

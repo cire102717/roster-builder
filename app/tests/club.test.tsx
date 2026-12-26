@@ -61,10 +61,10 @@ const COMMITTED_CLUB_MENTIONS = committedClubs()
   ])
   .map((mention) => new RegExp(`(?<![\\w#])${mention}(?!\\w)`, 'i'))
 
-const PAGES = ['/', '/methodology', '/sources', '/design']
+const PAGES = ['/', '/methodology', '/sources', '/design', '/connector']
 
 test.each(PAGES)("%s shows nothing of any committed club when it's served for the fake one", async (path) => {
-  renderRoute(path, SNAPSHOT_WITHOUT_DATA, FAKE_CLUB)
+  renderRoute(path, SNAPSHOT_WITHOUT_DATA, FAKE_CLUB, FAKE_POOL, null, true)
   await screen.findByRole('heading', { level: 1 })
 
   const page = document.documentElement.outerHTML

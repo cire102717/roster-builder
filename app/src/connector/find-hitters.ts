@@ -14,7 +14,8 @@ import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { FLAG_NAMES } from '../upside-flags.ts'
 import { assumptionsInput, readAssumptions } from './assumptions-input.ts'
 import { HITTER, hitterOf, projectionOf, rulesFor, SALARY_IN_2027, salaryIn2027, statusOf, VALUE, valueOf } from './hitter-parts.ts'
-import { type AnswerContext, MOST_HITTERS, registerTool } from './tool.ts'
+import { MOST_HITTERS } from './limits.ts'
+import { type AnswerContext, registerTool } from './tool.ts'
 
 const WAR = 'Projected WAR (approx.)'
 

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, test } from './deployment.ts'
+import { expect, servesConnector, test } from './deployment.ts'
 import { TAB_STOPS } from './tab-stops.ts'
 
 // WCAG 2.1 levels A and AA. AA includes text contrast of at least 4.5:1 (1.4.3).
@@ -12,7 +12,16 @@ const FOUR_HITTERS = '665742,592450,660271,677951'
 
 // Pages held to WCAG AA. /design shows every color pair in use, so axe measures each one
 // as the browser renders it. The comparison is checked empty, and with four hitters.
-const ACCESSIBLE_PAGES = ['/', '/methodology', '/sources', '/design', '/brief/0', '/compare', `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`]
+const ACCESSIBLE_PAGES = [
+  '/',
+  '/methodology',
+  '/sources',
+  '/design',
+  '/brief/0',
+  '/compare',
+  `/compare?shortlist=${FOUR_HITTERS}&compare=${FOUR_HITTERS}`,
+  ...(servesConnector ? ['/connector'] : []),
+]
 
 for (const path of ACCESSIBLE_PAGES) {
   test(`${path} meets WCAG AA, contrast included`, async ({ page }) => {

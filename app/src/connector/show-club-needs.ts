@@ -12,7 +12,8 @@ import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { assumptionsInput, readAssumptions } from './assumptions-input.ts'
 import { FOUND, foundOf } from './find-hitters.ts'
 import { REPORT, reportsOf, rulesFor } from './hitter-parts.ts'
-import { type AnswerContext, MOST_HITTERS, registerTool } from './tool.ts'
+import { MOST_HITTERS } from './limits.ts'
+import { type AnswerContext, registerTool } from './tool.ts'
 
 const AT_NEED = FOUND.extend({
   upgrade: z

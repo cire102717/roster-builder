@@ -1,5 +1,7 @@
 /** Finding a hitter by name, as the board's name search does. */
 
+import type { Hitter } from './snapshot/snapshot.gen.ts'
+
 /** Whether every word of `search` starts a word of `name`, ignoring case, accents and
  * punctuation: "duran" finds Durán, and "ohearn" O'Hearn. */
 export function matchesName(name: string, search: string): boolean {
@@ -51,4 +53,12 @@ const PUNCTUATION = /[^\p{L}\p{N}]+/u
 
 function unpunctuated(word: string): string {
   return word.replace(new RegExp(PUNCTUATION, 'gu'), '')
+}
+
+/** Every hitter `named` could mean: an MLBAM ID, a whole name, or part of one. */
+export function hittersNamed(hitters: Hitter[], named: string): Hitter[] {
+  if (/^\d+$/.test(named)) return hitters.filter(({ mlbam_id }) => mlbam_id === Number(named))
+  if (!searchesForName(named)) return []
+  const exact = hitters.filter(({ name }) => isFullName(name, named))
+  return exact.length > 0 ? exact : hitters.filter(({ name }) => matchesName(name, named))
 }
