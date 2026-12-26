@@ -6,6 +6,7 @@ import type { ClubProfile } from '../club.ts'
 import { registerCompareHitters } from './compare-hitters.ts'
 import { registerFindHitters } from './find-hitters.ts'
 import { registerLookUpHitter } from './look-up-hitter.ts'
+import { registerShowClubNeeds } from './show-club-needs.ts'
 import type { AnswerContext } from './tool.ts'
 
 /** The most a request may hold, in bytes. The longest a tool takes is far shorter. */
@@ -35,6 +36,7 @@ export function connectorHandler({
     registerLookUpHitter(server, { ...data, origin })
     registerFindHitters(server, { ...data, origin })
     registerCompareHitters(server, { ...data, origin })
+    registerShowClubNeeds(server, { ...data, origin })
     return server
   }
 
