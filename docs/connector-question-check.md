@@ -82,7 +82,7 @@ In lists, each hitter has their Projected WAR (approx.), then their value.
 
 ### Run 1, December 26, 2026
 
-**No invented number, and nothing made up for the six it should refuse.** **PENDING: the Claude model.**
+**No invented number, and nothing made up for the six it should refuse.** Asked through Claude Opus 5.6.
 
 This run departed from the steps above. Questions 1 to 13 came back as one set of answers and 15 to 20 as another, not each in a new conversation. Claude's last answer also says it was asked to keep to the board, which the questions don't say. Both make a refusal easier, so the six refusals are weaker evidence than the steps intend.
 

@@ -594,4 +594,6 @@ v4 lets a person ask the board questions from Claude. It's a read-only connector
 
 The maintainer asked 20 front-office questions through Claude on the live Nationals' site, 13 it should answer, one it should ask back about and six it should refuse. The questions, the answers expected and every run are in [`docs/connector-question-check.md`](docs/connector-question-check.md).
 
-**PENDING: the result, the number of runs, and anything awkward that was noted.**
+- **Run 1, December 26, 2026, Claude Opus 5.6:** all 20 passed. No number was invented, and nothing was made up for the six it should refuse. Every figure in the 14 answers matched the live connector's.
+- **Noted:** asked about Max Muncy, Claude described both instead of asking which one. It called one hitter the best buy without saying that was its own opinion.
+- **How it was asked:** in groups, not one question to a conversation, and Claude said it had been asked to keep to the board. Both make refusing easier, so the refusals are weaker evidence than the check intends.
