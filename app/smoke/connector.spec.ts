@@ -44,10 +44,11 @@ test('the connector answers on a site that serves it, and is not found on one th
   expect(new URL(answer.board_url).origin).toBe(originOf(baseURL))
 })
 
-test('the setup page and its footer link are on a site that serves the connector, and only there', async ({ page, baseURL }) => {
+test('the setup page and the links to it are on a site that serves the connector, and only there', async ({ page, baseURL }) => {
   await page.goto('/')
   const link = page.getByRole('contentinfo').getByRole('link', { name: 'Connect an AI assistant' })
   await expect(link).toHaveCount(servesConnector ? 1 : 0)
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Ask in Claude' })).toHaveCount(servesConnector ? 1 : 0)
 
   const response = await page.goto('/connector')
   expect(response!.status()).toBe(servesConnector ? 200 : 404)

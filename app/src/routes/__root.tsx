@@ -43,9 +43,9 @@ function RootLayout() {
     <>
       {/* The club's colors frame the page. The club is named in text, never with a logo. */}
       <header className="frame border-b-4 border-club-accent">
-        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-4 py-3 sm:px-8 print:px-0">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 px-4 py-3 sm:gap-x-8 sm:px-8 print:px-0">
           <p className="my-0 type-subsection">{club.name}</p>
-          <nav aria-label="Site" className="flex gap-6 print:hidden">
+          <nav aria-label="Site" className="flex gap-6 max-sm:order-1 max-sm:w-full print:hidden">
             {/* Link marks the current page's link with aria-current="page". The underline and
                 weight show it to sighted users. */}
             <Link to="/" className={NAV_LINK_CLASSES}>
@@ -58,6 +58,15 @@ function RootLayout() {
               Data &amp; Sources
             </Link>
           </nav>
+          {/* In space the header already has: its far end, or beside the club's name on a phone. */}
+          {connector && (
+            <Link
+              to="/connector"
+              className="ml-auto rounded-md border border-current px-2.5 py-0.5 type-small font-semibold no-underline hover:underline aria-[current=page]:underline print:hidden"
+            >
+              Ask in Claude
+            </Link>
+          )}
         </div>
       </header>
       <Outlet />
