@@ -1,19 +1,8 @@
+import { estimatedControlRule, NO_CONTRACT, optionText, salaryRuns } from '../contract-text.ts'
 import { dollars, LIST, seasonSpan } from '../format.ts'
-import type { Contract, ContractOption, GuaranteedSeason, Hitter } from '../snapshot/snapshot.gen.ts'
+import type { Contract, Hitter } from '../snapshot/snapshot.gen.ts'
 import { Citations } from './citation.tsx'
 import { Badge } from './ui/badge.tsx'
-
-/** What shows for a hitter with no contract, wherever their contract, surplus value or break-even salary would. */
-export const NO_CONTRACT = 'No contract on file'
-
-/** How each kind of option is named. A vesting option counts as a club option, but it's named
- * as what it is. */
-const OPTION_NAMES: Record<ContractOption['kind'], string> = {
-  club: 'Club option',
-  player: 'Player option',
-  mutual: 'Mutual option',
-  vesting: 'Vesting option',
-}
 
 /**
  * A hitter's contract, as their contract row gives it (ADR-0002): their team as of the lockout
@@ -88,11 +77,9 @@ function Status({ terms }: { terms: Contract['terms'] }) {
         </>
       )
     case 'estimated team control':
-      // The rule is ADR-0002's: the debut year plus six.
       return (
         <>
-          Team control through {terms.last_season} <Badge>Estimated</Badge>: their MLB debut year, {terms.debut}, plus
-          six, because no report states when it ends
+          Team control through {terms.last_season} <Badge>Estimated</Badge>: {estimatedControlRule(terms)}
         </>
       )
     case 'guaranteed contract':
@@ -126,32 +113,15 @@ function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind
             <td>{dollars(salary)} a year</td>
           </tr>
         ))}
-        {terms.options.map(({ season, kind, price, buyout }) => (
-          <tr key={season}>
-            <th scope="row">{season}</th>
+        {terms.options.map((option) => (
+          <tr key={option.season}>
+            <th scope="row">{option.season}</th>
             <td>
-              {OPTION_NAMES[kind]}: {dollars(price)}, or a {dollars(buyout)} buyout
+              {optionText(option)}
             </td>
           </tr>
         ))}
       </tbody>
     </table>
   )
-}
-
-/** A run of consecutive guaranteed seasons at the same salary, from its first season to its last. */
-type SalaryRun = { first: number; last: number; dollars: number }
-
-/** The guaranteed seasons as runs of consecutive seasons at the same salary. A contract row's
- * guaranteed seasons follow one another, so a run ends only where the salary changes. */
-function salaryRuns(salaries: GuaranteedSeason[]): SalaryRun[] {
-  return salaries.reduce<SalaryRun[]>((found, { season, dollars: salary }) => {
-    const run = found[found.length - 1]
-    if (run?.dollars === salary) {
-      run.last = season
-    } else {
-      found.push({ first: season, last: season, dollars: salary })
-    }
-    return found
-  }, [])
 }

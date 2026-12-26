@@ -1,6 +1,6 @@
 import { dollars } from '../format.ts'
 import type { CostIn2027, PayrollFitReading } from '../hitter-valuation.ts'
-import { FIRST_SEASON_VALUED, type OptionDecision } from '../valuation.ts'
+import { leavingText } from '../valuation-text.ts'
 import { Badge } from './ui/badge.tsx'
 
 /** Each basis of a 2027 cost, in the order the comparison's total lists them: how a cell or lead
@@ -26,12 +26,4 @@ export function SalaryIn2027({ reading }: { reading: PayrollFitReading }) {
       {dollars(reading.cost.dollars)} <Badge variant={variant}>{badge}</Badge>
     </>
   )
-}
-
-/** Why a hitter doesn't play 2027 under their contract, from the option rule's `decision`: it
- * declines their option on 2027, or has them take the opt-out after 2026. */
-export function leavingText(decision: OptionDecision): string {
-  const why =
-    decision.kind === 'opt-out' ? `opt-out after ${FIRST_SEASON_VALUED - 1} taken` : `${decision.kind} option declined`
-  return `Doesn't play ${FIRST_SEASON_VALUED}: ${why}`
 }
