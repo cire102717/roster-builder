@@ -11,13 +11,14 @@ import { deployedClub, expect, test } from './deployment.ts'
 
 const UNAVAILABLE = 'Briefs are unavailable on this site.'
 
-test('Briefs are all on, or all off, and off for a club that has none', async ({ page }) => {
+test('Briefs are on for a club that has them, and off for one that has none', async ({ page }) => {
   await page.goto('/brief/0')
   await page.waitForLoadState('networkidle')
   const off = await page.getByText(UNAVAILABLE).isVisible()
 
   const file = new URL(`../../data/clubs/${deployedClub().abbreviation}/${BRIEFS_FILE}`, import.meta.url)
-  if (!existsSync(fileURLToPath(file))) expect(off).toBe(true)
+  const hasBriefs = existsSync(fileURLToPath(file))
+  expect(off, hasBriefs ? `Set SHOW_BRIEFS=1 on the club's Vercel project, then redeploy.` : undefined).toBe(!hasBriefs)
 
   await page.goto('/methodology')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
