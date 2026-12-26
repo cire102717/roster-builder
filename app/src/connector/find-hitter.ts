@@ -3,11 +3,11 @@
 import { isFullName, matchesName, searchesForName } from '../name-search.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
-import { type Board, CannotAnswer, MOST_HITTERS } from './tool.ts'
+import { type AnswerContext, CannotAnswer, MOST_HITTERS } from './tool.ts'
 
 /** The hitter `named` names: their MLBAM ID, their full name, or part of it that no other hitter's
  * name matches. Names match as the board's name search matches them. */
-export function findHitter({ snapshot: { hitters }, club }: Board, named: string): Hitter {
+export function findHitter({ snapshot: { hitters }, club }: AnswerContext, named: string): Hitter {
   const found = hittersNamed(hitters, named.trim())
   const [hitter] = found
   if (hitter === undefined) {

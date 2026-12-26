@@ -99,6 +99,11 @@ test('switched off, the address is not found, whatever is sent', async () => {
   }
 })
 
+test.each(['/MCP', '/mcp/', '/%6dcp'])('%s is not found: the rate limit covers only /mcp as written', async (path) => {
+  const request = new Request(new URL(path, ADDRESS), initialize())
+  expect((await connector()(request)).status).toBe(404)
+})
+
 test.each([FAKE_CLUB, OTHER_CLUB])('the connector names its club, $name, and tells the assistant not to fill gaps', async (club) => {
   const response = await connector({ club })(initialize())
   // No session, so nothing is kept between requests.

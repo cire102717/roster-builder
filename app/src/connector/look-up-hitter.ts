@@ -10,13 +10,15 @@ import { writeSearch } from '../shared-link.ts'
 import type { Hitter } from '../snapshot/snapshot.gen.ts'
 import { shownTeam } from '../teams.ts'
 import { findHitter } from './find-hitter.ts'
-import { type Board, CannotAnswer, registerTool } from './tool.ts'
+import { type AnswerContext, CannotAnswer, registerTool } from './tool.ts'
 
 const HITTER = z.object({
   mlbam_id: z.number(),
   name: z.string(),
   position: z.string().describe('Primary position.'),
-  team: z.string(),
+  team: z
+    .string()
+    .describe("A target's team as of the lockout, or anyone else's in the latest season. It may have changed since the data was built."),
 })
 
 const PROJECTION = z.object({
@@ -39,12 +41,12 @@ const PROJECTION = z.object({
     .describe(`Whether reliability is below ${LOW_RELIABILITY}, which the board marks as low. If so, say it.`),
 })
 
-export function registerLookUpHitter(server: McpServer, board: Board): void {
-  registerTool(server, board, {
+export function registerLookUpHitter(server: McpServer, context: AnswerContext): void {
+  registerTool(server, context, {
     name: 'look_up_hitter',
     title: 'Look up a hitter',
     description:
-      `Gets one hitter's projection for the coming season, with its reliability, from the ${board.club.name} acquisition board. ` +
+      `Gets one hitter's projection for the coming season, with its reliability, from the ${context.club.name} acquisition board. ` +
       'Covers major league hitters only, not pitchers.',
     input: z.object({
       hitter: z
@@ -54,22 +56,22 @@ export function registerLookUpHitter(server: McpServer, board: Board): void {
     }),
     data: { hitter: HITTER, projection: PROJECTION },
     answer({ hitter: named }) {
-      const hitter = findHitter(board, named)
+      const hitter = findHitter(context, named)
       return {
         data: {
           hitter: {
             mlbam_id: hitter.mlbam_id,
             name: hitter.name,
             position: hitter.position,
-            team: shownTeam(hitter, board.club.abbreviation),
+            team: shownTeam(hitter, context.club.abbreviation),
           },
-          projection: projectionOf(hitter, firstProjectedSeason(board.snapshot.season)),
+          projection: projectionOf(hitter, firstProjectedSeason(context.snapshot.season)),
         },
         rules: [
-          `Projection and reliability: Marcel, a published projection method, worked out by this board: ${board.origin}/methodology#marcel`,
-          `Projected WAR (approx.): this board's own approximation: ${board.origin}/methodology#war`,
+          `Projection and reliability: Marcel, a published projection method, worked out by this board: ${context.origin}/methodology#marcel`,
+          `Projected WAR (approx.): this board's own approximation: ${context.origin}/methodology#war`,
         ],
-        boardPath: boardPathTo(hitter, board),
+        boardPath: boardPathTo(hitter, context),
       }
     },
   })
@@ -97,7 +99,7 @@ function projectionOf(hitter: Hitter, season: number): z.input<typeof PROJECTION
 }
 
 /** The board with only `hitter`'s name searched for, listing every hitter if they aren't a target. */
-function boardPathTo(hitter: Hitter, { pool }: Board): string {
+function boardPathTo(hitter: Hitter, { pool }: AnswerContext): string {
   const search: BoardLink = { q: hitter.name, all: pool.targets.includes(hitter.mlbam_id) ? undefined : true }
   return `/${writeSearch(search)}`
 }

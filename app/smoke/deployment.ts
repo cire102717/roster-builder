@@ -24,7 +24,7 @@ export const SECURITY_HEADERS = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 } as const
 
-/** The pages the smoke tests visit. Add each new route here. */
+/** The pages the smoke tests visit. Add each new page here. */
 export const PAGES = [
   { path: '/', heading: 'Acquisition board' },
   { path: '/methodology', heading: 'Methodology' },

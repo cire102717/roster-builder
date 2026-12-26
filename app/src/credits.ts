@@ -22,6 +22,16 @@ export const SAVANT = {
   copyright: '© MLB Advanced Media, L.P.',
 } as const
 
+/** The credits every page's footer gives, as lines of text, for a snapshot whose latest season is
+ * `season`. The footer (routes/__root.tsx) words them the same, with links: change both together. */
+export function creditLines(season: number): string[] {
+  return [
+    `Stats adapted from the ${LAHMAN.name}, ${LAHMAN.copyright}, used under ${LAHMAN.license.name} (${LAHMAN.license.url}): ${LAHMAN.url}`,
+    `Player IDs from the ${CHADWICK.name}, used under ${CHADWICK.license.name} (${CHADWICK.license.url}): ${CHADWICK.url}`,
+    `${season} stats, and every season's fielding and baserunning run values, from ${SAVANT.name}, ${SAVANT.copyright}: ${SAVANT.url}`,
+  ]
+}
+
 /** The notice that the site isn't affiliated with MLB or the club it's served for. */
 export function notAffiliated(club: ClubProfile): string {
   return `Non-commercial; not affiliated with MLB or the ${club.name}.`

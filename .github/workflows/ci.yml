@@ -95,7 +95,7 @@ jobs:
       # bundles/, and its whole build into
       # builds/, under the club's abbreviation: the next build empties .output. Those with Briefs
       # on go into briefs-on/.
-      - name: Build the app for each club, with Briefs off and on
+      - name: Build the app for each club, with Briefs and the connector off and on
         run: |
           build() {
             echo "::group::The build for $1, into $2"

@@ -334,7 +334,7 @@ gh api 'repos/{owner}/{repo}/deployments?per_page=100' --jq '[.[] | select(.crea
 
 The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers and runs the Routing Middleware access gate. They check fifteen things:
 
-- Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
+- Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new page to `PAGES`.
 - Every page loads Public Sans from the deployment's own origin without requesting a font from another origin, renders the board's title, board cells, player card and comparison in it, sets tabular figures in every numeric column on screen and printed, and ships `OFL.txt` beside the font files (`smoke/fonts.spec.ts`).
 - The frame names the club the deployment is for, read from that club's profile.
 - At 1440×900, the board's header row and at least its first five hitters show on the first screen without scrolling, for each club.

@@ -74,7 +74,7 @@ test('writeClubFrame writes only the chosen club name and colors', () => {
 })
 
 /** What `virtual:club` is for the club folder `folder`, as the plugin writes it. */
-function moduleFor(folder: string, withBriefs: boolean, withConnector = false): string {
+function moduleFor(folder: string, { withBriefs = false, withConnector = false } = {}): string {
   const load = clubModule(folder, { withBriefs, withConnector }).load as (id: string) => string
   return load.call({ addWatchFile: () => {} } as never, '\0virtual:club')
 }
@@ -84,26 +84,26 @@ test('the club module holds no Briefs unless they are switched on, though the cl
   writeFileSync(join(folder, 'pool.json'), '{}')
   writeFileSync(join(folder, 'briefs.json'), JSON.stringify({ club: 'RIV', briefs: ['prose'] }))
 
-  expect(moduleFor(folder, false)).toContain('export const briefs = null')
-  expect(moduleFor(folder, false)).not.toContain('prose')
-  expect(moduleFor(folder, true)).toContain('prose')
+  expect(moduleFor(folder)).toContain('export const briefs = null')
+  expect(moduleFor(folder)).not.toContain('prose')
+  expect(moduleFor(folder, { withBriefs: true })).toContain('prose')
 })
 
 test("switching Briefs on fails for a club with none, or with another club's", () => {
   const folder = join(clubsDir('RIV'), 'RIV')
   writeFileSync(join(folder, 'pool.json'), '{}')
-  expect(() => moduleFor(folder, true)).toThrow('SHOW_BRIEFS is 1, but RIV has no briefs.json')
+  expect(() => moduleFor(folder, { withBriefs: true })).toThrow('SHOW_BRIEFS is 1, but RIV has no briefs.json')
 
   writeFileSync(join(folder, 'briefs.json'), JSON.stringify({ club: 'BAY', briefs: [] }))
-  expect(() => moduleFor(folder, true)).toThrow("RIV's briefs.json is for BAY")
+  expect(() => moduleFor(folder, { withBriefs: true })).toThrow("RIV's briefs.json is for BAY")
 })
 
 test('the club module says whether the connector is switched on', () => {
   const folder = join(clubsDir('RIV'), 'RIV')
   writeFileSync(join(folder, 'pool.json'), '{}')
 
-  expect(moduleFor(folder, false)).toContain('export const connector = false')
-  expect(moduleFor(folder, false, true)).toContain('export const connector = true')
+  expect(moduleFor(folder)).toContain('export const connector = false')
+  expect(moduleFor(folder, { withConnector: true })).toContain('export const connector = true')
 })
 
 test('only SHOW_CONNECTOR=1 switches the connector on, and a value that reads as a mistake fails', () => {

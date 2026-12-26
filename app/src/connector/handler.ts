@@ -4,17 +4,21 @@
 import { createMcpHandler, McpServer, originValidationResponse } from '@modelcontextprotocol/server'
 import type { ClubProfile } from '../club.ts'
 import { registerLookUpHitter } from './look-up-hitter.ts'
-import type { Board } from './tool.ts'
+import type { AnswerContext } from './tool.ts'
 
 /** The most a request may hold, in bytes. The longest a tool takes is far shorter. */
 const MOST_BYTES = 64 * 1024
+
+/** The connector's one address. The router also sends it /MCP, /mcp/ and /%6dcp, which the
+ * firewall's rate limit, set on this path, might not cover. */
+const PATH = '/mcp'
 
 /** What answers a request at the connector's address: not found when it's switched off. */
 export function connectorHandler({
   on,
   ...data
-}: { on: boolean } & Omit<Board, 'origin'>): (request: Request) => Promise<Response> {
-  if (!on) return async () => new Response('Not found', { status: 404 })
+}: { on: boolean } & Omit<AnswerContext, 'origin'>): (request: Request) => Promise<Response> {
+  if (!on) return async () => notFound()
   const { club } = data
 
   function serve(origin: string): McpServer {
@@ -38,10 +42,17 @@ export function connectorHandler({
     logger: { debug() {}, warn() {} },
   })
 
-  return async (request) =>
+  return async (request) => {
+    const { hostname, pathname } = new URL(request.url)
+    if (pathname !== PATH) return notFound()
     // A browser sends Origin with a page's request. Only the site's own pages may use it; an
     // assistant's servers send none.
-    originValidationResponse(request, [new URL(request.url).hostname]) ?? handler.fetch(request)
+    return originValidationResponse(request, [hostname]) ?? handler.fetch(request)
+  }
+}
+
+function notFound(): Response {
+  return new Response('Not found', { status: 404 })
 }
 
 /** What the connector tells an assistant about using it. */

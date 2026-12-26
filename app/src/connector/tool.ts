@@ -4,12 +4,12 @@
 import type { McpServer, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import type { ClubProfile, Pool } from '../club.ts'
-import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
+import { creditLines, notAffiliated } from '../credits.ts'
 import { day } from '../format.ts'
 import type { Snapshot } from '../snapshot/snapshot.gen.ts'
 
 /** What the connector answers from: the data the board shows, for the club it's prepared for. */
-export interface Board {
+export interface AnswerContext {
   snapshot: Snapshot
   club: ClubProfile
   pool: Pool
@@ -33,17 +33,8 @@ const PROVENANCE = {
   board_url: z.string().describe('The same view on the board, to check the answer against.'),
 }
 
-/** The credits for the stats and IDs behind every number on the board, as the site's footer gives them. */
-function credits({ season }: Snapshot): string[] {
-  return [
-    `Stats adapted from the ${LAHMAN.name}, ${LAHMAN.copyright}, used under ${LAHMAN.license.name} (${LAHMAN.license.url}): ${LAHMAN.url}`,
-    `Player IDs from the ${CHADWICK.name}, used under ${CHADWICK.license.name} (${CHADWICK.license.url}): ${CHADWICK.url}`,
-    `${season} stats, and every season's fielding and baserunning run values, from ${SAVANT.name}, ${SAVANT.copyright}: ${SAVANT.url}`,
-  ]
-}
-
 /** A tool's own part of an answer. */
-interface Found<Data> {
+interface ToolAnswer<Data> {
   data: Data
   /** The rule behind each kind of number in `data`. The credits are added to them. */
   rules: string[]
@@ -51,21 +42,21 @@ interface Found<Data> {
   boardPath: string
 }
 
-/** Registers a read-only tool that answers from `board`. `answer` returns the tool's data, or throws
+/** Registers a read-only tool that answers from `context`. `answer` returns the tool's data, or throws
  * CannotAnswer. Any other error is a fault, whose detail reaches neither the assistant nor the log. */
 export function registerTool<Input extends z.ZodObject, Data extends z.ZodRawShape>(
   server: McpServer,
-  board: Board,
+  context: AnswerContext,
   tool: {
     name: string
     title: string
     description: string
     input: Input
     data: Data
-    answer: (input: z.infer<Input>) => Found<z.input<z.ZodObject<Data>>>
+    answer: (input: z.infer<Input>) => ToolAnswer<z.input<z.ZodObject<Data>>>
   },
 ): void {
-  const { snapshot, club, origin } = board
+  const { snapshot, club, origin } = context
   const outputSchema = z.object({ ...tool.data, ...PROVENANCE })
   server.registerTool(
     tool.name,
@@ -83,7 +74,7 @@ export function registerTool<Input extends z.ZodObject, Data extends z.ZodRawSha
         const answer = outputSchema.parse({
           ...data,
           club: club.name,
-          sources: [...rules, ...credits(snapshot)],
+          sources: [...rules, ...creditLines(snapshot.season)],
           data_built: `${day(snapshot.built_at)} (UTC)`,
           notice: notAffiliated(club),
           board_url: origin + boardPath,
