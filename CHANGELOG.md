@@ -394,3 +394,182 @@ v2.1 is v2 with every finding from round 2 fixed, and what's been merged since. 
 - **One season named as itself:** a hitter valued over one season reads "Valued 2027", not "Valued 2027–27", and so would a competitive window of one season (#146). That's 8 of the Nationals' targets and 4 of the Tigers'.
 
 Real feedback on v2.1 is recorded under v2's "Real feedback", above, with the build each reviewer saw.
+
+## v3: development (#200)
+
+v3 adds what could make a hitter better: upside flags, the Statcast metrics behind them, and an Acquisition & Development Brief for every target. It's tagged `v3`, on the same two sites: the Washington Nationals' at <https://roster-builder-six.vercel.app> and the Detroit Tigers' at <https://roster-builder-det.vercel.app>. Its data was built on December 24, 2026, at schema v16. The backtest is unchanged: Marcel's error is .0296, against .0477 for 2025 repeated and .0424 for the 2023–25 average.
+
+- **Upside flags:** two rules mark regulars whose Statcast metrics run ahead of their results, xwOBA ahead of wOBA and hard contact on the ground (#192, #193, #195). The thresholds were set from the 2026 regulars alone, and flag 18 of 317.
+- **The flag backtest:** flagged on their 2025 metrics, 56.8% of 37 hitters beat their 2026 projection, against 44.5% of the 191 with no flag. xwOBA ahead of wOBA did better, at 65.2% of 23. Hard contact on the ground did little better than no flag, at 46.7% of 15, and on average those hitters fell short of their projection. The groups are small and cover one season, so it's a first look, not proof.
+- **The pools:** flagged regulars join them whatever their position (#194). The Nationals have 82 targets and the Tigers 63, with 116 contract rows between them.
+- **Briefs:** each target has a one-page Brief written for the club, with the case for and against and what to work on (#197 to #199). Claude writes them offline, and every number has to match a fact it cites or the Brief isn't shown. All 145 are published and none is blocked: 119 on the first try and 26 on the retry, for about $5.00. The maintainer approved them. The sites call no model.
+- **The board and the player card,** redesigned since v2.1: the needs guide (#165), one row of filters (#182), and a player card that leads with value (#176, #186). The needs guide, the board and the methodology's tables fit a phone (#180, #185).
+- **Trade reports:** the needs guide names only free agents and hitters a cited report puts in trade talks (#172 to #174).
+- **Arbitration estimates** are lower, at 12%, 19% and 32% of market value, from FanGraphs' studies (#187).
+- **Access:** the live sites are open to everyone. Previews ask for a passphrase (#196, #208).
+- **Secrets:** every commit is scanned for them (#214).
+
+### Round 3: simulated persona reviews
+
+**These reviews are simulated.** No person did them. Claude, an AI assistant, played each persona against production on December 26, 2026, driving the sites from a Playwright script, and the findings are its own. Real feedback is recorded separately, below.
+
+**The flow.** Each persona repeated round 2's flow, then went on to what v3 adds. The Hitting Coordinator didn't read percentiles this time, so their first part isn't comparable with round 2's 141.5 s.
+
+**How it's timed.** As in round 2, with the same operator times. The model times operating the board, not reading or deciding, so these times are lower bounds.
+
+| Persona | Set up as | Round 2's flow | Round 2's time | What v3 adds | Time in all |
+| --- | --- | --- | --- | --- | --- |
+| AGM | Mouse, 1440×900 | 85.3 s | 117.8 s | The top choice's Brief: 14.1 s | 99.4 s |
+| Pro Scouting Director | Keyboard only, 1440×900 | 104.3 s | 114.9 s | A Brief and its first citation: 10.2 s | 114.5 s |
+| Hitting Coordinator | Mouse, 1280×800 | 86.6 s, without the percentiles | 141.5 s | Three flagged hitters' cards and Briefs: 50.4 s | 137.0 s |
+| AGM, on the Tigers' site | Mouse, 1440×900 | 86.4 s | 117.8 s | The top choice's Brief: 11.9 s | 98.3 s |
+
+<details>
+<summary>Each run, step by step</summary>
+
+Operators: M, prepare; P, point; B, click (pressed and released, 0.1 s each); H, move a hand; K, keystroke; R, the page getting ready. Two pointing actions before a step's M are a scroll.
+
+**AGM, 99.4 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.90 |
+| Check Fits payroll room | M P BB | 2.65 |
+| Click Surplus value | M P BB | 2.65 |
+| Pin hitter 1 to 6 | M P BB, 6 times | 15.90 |
+| Pin hitter 7, scrolling down first | P P M P BB | 4.85 |
+| Pin hitter 8 to 20 | M P BB, 13 times | 34.45 |
+| Click Compare the shortlist | P P M P BB | 4.85 |
+| Choose 1 | P P M P BB | 4.85 |
+| Choose 2 | M P BB | 2.65 |
+| Choose 3 | M P BB | 2.65 |
+| Choose 4 | M P BB | 2.65 |
+| Read the comparison table, then contracts | M M | 2.70 |
+| Scroll to the trends and read | P P M | 3.55 |
+| Back to the shortlist | M P BB | 2.65 |
+| Click the top choice | M P BB | 2.65 |
+| Click Open Brief | P P M P BB | 4.85 |
+| Read the Brief | M | 1.35 |
+| Back to the board | M P BB | 2.65 |
+
+**Pro Scouting Director, 114.5 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.96 |
+| Tab to Status (14) | M 14 K | 5.27 |
+| Type U for Under contract | M K | 1.63 |
+| Tab to Skip to hitters (10), Enter | M 11 K | 4.43 |
+| Bobby Witt: pin, Tab 2 to the card, read, 3 PageDowns, back, down | M 3 K M M K M K M K M 3 K K | 10.90 |
+| Gabriel Moreno: pin, Tab 2 to the card, read, 3 PageDowns, back, down | M 3 K M M K M K M K M 3 K K | 10.90 |
+| Shohei Ohtani: pin, Tab 2 to the card, read, 3 PageDowns, back, down | M 3 K M M K M K M K M 3 K K | 10.90 |
+| Pin the 4th to the 20th | M, 4 K, 17 times, and 16 K | 46.47 |
+| Tab to Compare the shortlist (2), Enter | M 3 K | 2.19 |
+| Tab to the first hitter (2), check | M 3 K | 2.19 |
+| Tab to the next, check | M KK | 1.91 |
+| Tab to the next, check | M KK | 1.91 |
+| Read the comparison table | M | 1.35 |
+| PageDown through the rest (2) | M K M K | 3.26 |
+| Tab to the first Brief (18), Enter | M 19 K | 6.67 |
+| Read the Brief | M | 1.35 |
+| Tab to the first citation (2), open | M 3 K | 2.19 |
+
+**Hitting Coordinator, 137.0 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 0.55 |
+| Click All hitters | M P BB | 2.65 |
+| Click Maximum age | M P BB | 2.65 |
+| Type 26 | H KK | 0.96 |
+| Click Minimum 2026 PA | H M P BB | 3.05 |
+| Type 250 | H 3 K | 1.24 |
+| Click wOBA | P P H M P BB | 5.25 |
+| Pin hitter 1, scrolling down first | P P M P BB | 4.85 |
+| Pin hitter 2 to 3 | M P BB, 2 times | 5.30 |
+| Pin hitter 4, scrolling down first | P P M P BB | 4.85 |
+| Pin hitter 5 to 20 | M P BB, 16 times | 42.40 |
+| Click Compare the shortlist | M P BB | 2.65 |
+| Choose 1 | M P BB | 2.65 |
+| Choose 2 | M P BB | 2.65 |
+| Read the table | M | 1.35 |
+| Scroll to trends and read | P P M | 3.55 |
+| New question: which targets could we improve? Back to the board | M P BB | 2.65 |
+| Check Flagged | M P BB | 2.65 |
+| Open card 1 | M P BB | 2.65 |
+| Read its flags, Contact & swing | P P M | 3.55 |
+| Open Brief | P P M P BB | 4.85 |
+| Read the development focus areas | M | 1.35 |
+| Back to the board | M P BB | 2.65 |
+| Open card 2 | M P BB | 2.65 |
+| Read its flags, Contact & swing | P P M | 3.55 |
+| Open Brief | P P M P BB | 4.85 |
+| Read the development focus areas | M | 1.35 |
+| Back to the board | M P BB | 2.65 |
+| Open card 3 | M P BB | 2.65 |
+| Read its flags, Contact & swing | P P M | 3.55 |
+| Open Brief | P P M P BB | 4.85 |
+| Read the development focus areas | M | 1.35 |
+| Back to the board | M P BB | 2.65 |
+
+**AGM on the Tigers' site, 98.3 s**
+
+| Step | Operators | Seconds |
+| --- | --- | --- |
+| The page is ready | R, measured | 1.97 |
+| Check Fits payroll room | M P BB | 2.65 |
+| Click Surplus value | M P BB | 2.65 |
+| Pin hitter 1 to 10 | M P BB, 10 times | 26.50 |
+| Pin hitter 11, scrolling down first | P P M P BB | 4.85 |
+| Pin hitter 12 to 20 | M P BB, 9 times | 23.85 |
+| Click Compare the shortlist | P P M P BB | 4.85 |
+| Choose 1 | P P M P BB | 4.85 |
+| Choose 2 | M P BB | 2.65 |
+| Choose 3 | M P BB | 2.65 |
+| Choose 4 | M P BB | 2.65 |
+| Read the comparison table, then contracts | M M | 2.70 |
+| Scroll to the trends and read | P P M | 3.55 |
+| Back to the shortlist | M P BB | 2.65 |
+| Click the top choice | M P BB | 2.65 |
+| Click Open Brief | M P BB | 2.65 |
+| Read the Brief | M | 1.35 |
+| Back to the board | M P BB | 2.65 |
+
+</details>
+
+#### AGM
+
+- **What worked:** pinning 20 hitters took one scroll, where round 2 took 18. Back to the shortlist kept the order by surplus value. The top choice's Brief was one click from the player card, and prints on one page.
+- **What it found:**
+  - Opened, the assumptions panel pushed the hitters far down the page, so a change couldn't be watched as it was made (#225).
+  - Some Briefs contradicted themselves in their citations, such as "Fits payroll room: Does not fit payroll room". 48 of the 145 had one (#223).
+
+#### Pro Scouting Director
+
+- **What worked:** the whole flow runs from the keyboard, and Compare the shortlist is two Tabs from the player card. A Brief's citations open from the keyboard too.
+- **What it found:** every Brief cited sources by internal names, such as "Club pool (ADR-0009)", which mean nothing to a front office (#224).
+
+#### Hitting Coordinator
+
+- **What worked:** Flagged took the Nationals' 82 targets to 16. Each Brief's development focus areas were on the first screen, and going back kept the filter.
+- **What it found:**
+  - Some Briefs asked a hitter to improve what he already does well. At least 15 told one to chase less who already chased less than the median regular's 30.0% (#222).
+  - At 1280×800, the reasons for a hitter's flags were below the player card's first screen, for all three opened (#226).
+
+**What changed because of it:** all five findings are fixed in v3.
+
+- **Development advice compares a hitter with the median regular (#222).** The fact sheet gives the median of 11 Statcast rates, and the prompt asks for improvement only where he's worse. All 145 Briefs were written again, and each suggestion that cites a median was checked against it: none asks a hitter to fix what he already does better.
+- **Citations read plainly (#223, #224).** Their labels no longer contradict their values, and their sources are ones a reader can recognize, such as "Baseball Savant Statcast, 2026".
+- **The assumptions open across the page (#225),** so one scroll shows them with the first hitters.
+- **Upside flags sit under the hitter's name (#226).** All three hitters' reasons now show without scrolling.
+
+The same runs on the live sites after the fixes took 96.8 s for the AGM, 114.0 s for the Pro Scouting Director, 136.9 s for the Hitting Coordinator, and 95.0 s for the AGM on the Tigers' site. The fixes were for what a reader sees, not for speed, and part of each difference is how fast the page loaded.
+
+### Real feedback
+
+From the maintainer, on v3 before its release, on December 26, 2026:
+
+- **Too much text on the screen.** Repeated and distracting text came off the board and the player card (#220).
+- **The assumption controls collided with each other.** The panel chose its columns from the window's width rather than its own. It now uses its own, and a smoke test checks it at seven widths (#221).
+
+Feedback from other people on v3 is recorded here, apart from the simulated reviews.

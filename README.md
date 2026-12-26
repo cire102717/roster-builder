@@ -5,9 +5,9 @@
 - Washington Nationals: https://roster-builder-six.vercel.app
 - Detroit Tigers: https://roster-builder-det.vercel.app
 
-## What's next
+## Releases
 
-The board ships in three releases. v1 and v2 are live, and the current build is [v2.1](https://github.com/cire102717/roster-builder/releases/tag/v2.1). v3 follows. The [requirements](docs/requirements.md) set out all three; the [master spec](https://github.com/cire102717/roster-builder/issues/2) covers v1 and v2, and the [v3 spec](https://github.com/cire102717/roster-builder/issues/190) sets out v3. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
+The board ships in three releases. All three are live, and the current build is [v3](https://github.com/cire102717/roster-builder/releases/tag/v3). The [requirements](docs/requirements.md) set out all three; the [master spec](https://github.com/cire102717/roster-builder/issues/2) covers v1 and v2, and the [v3 spec](https://github.com/cire102717/roster-builder/issues/190) sets out v3. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
 
 - **v1: projections, live.** Every hitter's 2027 projection with its reliability, their Projected WAR (approx.), and the backtest that shows Marcel beating simple baselines.
 - **v2: value, live.** Contracts, and what each target is worth against them, for each club's pool of hitters who fill a positional need or carry an upside flag: 82 for the Nationals and 63 for the Tigers.
@@ -15,9 +15,9 @@ The board ships in three releases. v1 and v2 are live, and the current build is 
   - Each target gets a surplus value over their contract. Each free agent gets a break-even salary instead of a guess at what they'll sign for.
   - Whatever the next CBA could change, such as the minimum salary and the price of a win, is an assumption the AGM can change. Changing one recalculates the board at once, and the link carries it.
   - A shortlist, a comparison of two to four hitters on shared scales, and five-season trends on the player card complete the five-minute test: from every hitter to a shortlist of 20 to a comparison, in under five minutes.
-- **v3: development, next.**
-  - Upside flags mark regulars whose underlying Statcast metrics run ahead of their results (xwOBA ahead of wOBA, or hard contact on the ground). Thresholds are calibrated on 2026 regulars to flag roughly 15–30 hitters without looking at backtest outcomes, each flag lists the facts that triggered it, and the 2025→2026 flag backtest hit rate is published whatever it turns out to be.
-  - The Brief is one printable page per target, tailored to the club, written ahead of time offline by Claude and committed in reviewed `data:` PRs behind a build-time flag (`SHOW_BRIEFS=1`, default off) until verified live. The deployed site makes zero runtime model calls. Each Brief makes the case for and against, and names two or three development focus areas.
+- **v3: development, live.**
+  - Upside flags mark regulars whose underlying Statcast metrics run ahead of their results (xwOBA ahead of wOBA, or hard contact on the ground). Thresholds are calibrated on 2026 regulars to flag roughly 15–30 hitters without looking at backtest outcomes, each flag lists the facts that triggered it, and the 2025→2026 flag backtest hit rate is published whatever it turned out to be.
+  - The Brief is one printable page per target, tailored to the club, written ahead of time offline by Claude and committed in reviewed `data:` PRs behind a build-time flag (`SHOW_BRIEFS=1`, default off), which is on for both clubs. The deployed site makes zero runtime model calls. Both clubs' targets all have one, 145 in all. Each Brief makes the case for and against, and names two or three development focus areas.
   - Every number in a Brief cites a fact, and a Blocked Brief that fails the citation check after one retry is committed with no prose and never shown. Each ends with what it can't tell you: scouting looks, medicals and makeup.
   - An access gate in Vercel Routing Middleware (`ACCESS_PASSPHRASE`), paired with `robots.txt` / `noindex` and edge rate limiting, gates preview deployments while production live sites stay open to everyone—a light barrier against casual visits, spam, and indexing on previews, not confidentiality, because the repo is public.
 
