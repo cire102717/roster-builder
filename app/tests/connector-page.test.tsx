@@ -40,7 +40,7 @@ async function openPage() {
 
 test('the header and the footer of every page link to the page', async () => {
   renderRoute('/sources', SNAPSHOT_WITHOUT_DATA, FAKE_CLUB, FAKE_POOL, null, true)
-  const featured = within(await screen.findByRole('banner')).getByRole('link', { name: 'Connect Claude' })
+  const featured = within(await screen.findByRole('banner')).getByRole('link', { name: 'Ask the board' })
   expect(featured.getAttribute('href')).toBe('/connector')
   expect(featured.getAttribute('aria-current')).toBeNull()
   const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Connect an AI assistant' })

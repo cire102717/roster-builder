@@ -64,7 +64,7 @@ function RootLayout() {
               to="/connector"
               className="ml-auto rounded-md border border-current px-2 py-0.5 sm:px-2.5 type-small font-semibold no-underline hover:underline aria-[current=page]:underline print:hidden"
             >
-              Connect Claude
+              Ask the board
             </Link>
           )}
         </div>
