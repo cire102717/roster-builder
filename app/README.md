@@ -254,6 +254,7 @@ With `SHOW_CONNECTOR=1`, the site serves a read-only MCP server at `/mcp`, so a 
 - `src/connector/look-up-hitter.ts` is the first tool. The caller says which parts of a hitter it wants: `projection`, `contract_and_value` or `development`. If the board lacks one of them, the whole request fails and says what's missing.
 - `src/connector/hitter-parts.ts` builds those parts from the board's own modules, as each new tool should, with dollar amounts as the board writes them. Development is for regulars only, as on the player card.
 - `src/connector/find-hitters.ts` searches the board. It passes the choices to the board's own `listHitters`, so its hitters and their order are the board's. It gives at most 25, and counts the hitters it couldn't check or rank.
+- `src/connector/compare-hitters.ts` gives the same parts for two to four hitters, as the lookup does, and links to the comparison. If the board lacks a part for any of them, the whole request fails and names each one.
 - `src/connector/assumptions-input.ts` takes the assumptions, by the names a link gives them, and refuses a value outside the board's limits.
 
 The log holds only a tool's name and whether it worked, never what was asked for: `{"connector":"look_up_hitter","worked":true}`.
