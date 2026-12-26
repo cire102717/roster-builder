@@ -419,7 +419,7 @@ for (const width of [360, 640, 768, 1024, 1280, 1440, 1920]) {
 
 test("on a 1280×800 laptop, a flagged hitter's card says why without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/?flagged=true')
+  await page.goto('/?flagged=1')
   await page.waitForLoadState('networkidle')
   const flags = page.getByRole('region', { name: 'Player card' }).getByRole('region', { name: 'Upside flags' })
   await expect(flags).toBeInViewport({ ratio: 1 })
