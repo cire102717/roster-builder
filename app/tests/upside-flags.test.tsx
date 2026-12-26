@@ -144,7 +144,8 @@ test("a flagged hitter's player card lists each flag with the facts that set it 
   const card = screen.getByRole('region', { name: 'Player card' })
   const flags = within(card).getByRole('region', { name: 'Upside flags' })
   expect(within(flags).getAllByRole('listitem').map((item) => item.textContent)).toEqual([AHEAD_TEXT, GROUND_TEXT])
-  // Right under the lead, before the percentiles.
+  // Above the value and 2027 lines, so a laptop shows why they're flagged without scrolling.
+  expect(flags.compareDocumentPosition(within(card).getByText('Reliability:')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(within(card).getAllByRole('heading', { level: 3 }).slice(0, 3).map((each) => each.textContent)).toEqual([
     'Upside flags', 'Profile', 'Contact & swing (Statcast)',
   ])

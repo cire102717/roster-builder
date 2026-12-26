@@ -416,3 +416,23 @@ for (const width of [360, 640, 768, 1024, 1280, 1440, 1920]) {
     expect(problems).toEqual([])
   })
 }
+
+test("on a 1280×800 laptop, a flagged hitter's card says why without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/?flagged=true')
+  await page.waitForLoadState('networkidle')
+  const flags = page.getByRole('region', { name: 'Player card' }).getByRole('region', { name: 'Upside flags' })
+  await expect(flags).toBeInViewport({ ratio: 1 })
+})
+
+test('on a 1440×900 laptop, the open assumptions panel and the first hitters fit on one screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const summary = page.locator('summary', { hasText: 'Assumptions' })
+  await summary.click()
+  const fifth = page.getByRole('button', { name: /^Pin / }).nth(4)
+  const top = (await summary.boundingBox())!.y
+  const row = (await fifth.boundingBox())!
+  expect(row.y + row.height - top).toBeLessThan(900)
+})
