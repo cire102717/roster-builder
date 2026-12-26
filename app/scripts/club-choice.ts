@@ -80,12 +80,22 @@ function nameTheClubs(clubs: string[]): string {
   return `The clubs are ${new Intl.ListFormat('en').format(clubs)}.`
 }
 
-/** Whether the build shows Briefs, from SHOW_BRIEFS: only when it's 1. A value that looks like an attempt to switch
- * them on fails, rather than leaving them off without a word. */
+/** Whether the build shows Briefs, from SHOW_BRIEFS. */
 export function showBriefs(flag: string | undefined): boolean {
+  return isOn('SHOW_BRIEFS', 'Briefs', flag)
+}
+
+/** Whether the build serves the connector, from SHOW_CONNECTOR. */
+export function showConnector(flag: string | undefined): boolean {
+  return isOn('SHOW_CONNECTOR', 'the connector', flag)
+}
+
+/** Whether the switch `name`, which shows `what`, is on: only when it's 1. A value that looks like an attempt to
+ * switch it on fails, rather than leaving it off without a word. */
+function isOn(name: string, what: string, flag: string | undefined): boolean {
   if (flag === '1') return true
   if (flag === undefined || flag === '' || flag === '0') return false
-  throw new Error(`SHOW_BRIEFS is "${flag}". Set it to 1 to show Briefs, or leave it unset.`)
+  throw new Error(`${name} is "${flag}". Set it to 1 to show ${what}, or leave it unset.`)
 }
 
 /** The club's Briefs in `folder`, as its file writes them. A site that shows Briefs needs its own club's. */
@@ -103,8 +113,12 @@ const CLUB_MODULE = 'virtual:club'
 
 /** A Vite plugin serving `virtual:club`, the one module the app reads its club from: the club
  * profile, the pool and, if `withBriefs`, the Briefs in `folder`, and no other club's. Without
- * them, `briefs` is null, so the build holds none. The dev server reloads it when one changes. */
-export function clubModule(folder: string, withBriefs: boolean): Plugin {
+ * them, `briefs` is null, so the build holds none. `connector` is `withConnector`. The dev server
+ * reloads it when a file changes. */
+export function clubModule(
+  folder: string,
+  { withBriefs, withConnector }: { withBriefs: boolean; withConnector: boolean },
+): Plugin {
   const profile = join(folder, PROFILE_FILE)
   const pool = join(folder, POOL_FILE)
   return {
@@ -121,6 +135,7 @@ export function clubModule(folder: string, withBriefs: boolean): Plugin {
         `export const profile = ${readFileSync(profile, 'utf8')}`,
         `export const pool = ${readFileSync(pool, 'utf8')}`,
         `export const briefs = ${withBriefs ? readClubBriefs(folder) : 'null'}`,
+        `export const connector = ${withConnector}`,
       ].join('\n')
     },
   }

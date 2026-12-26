@@ -7,6 +7,17 @@ export function matchesName(name: string, search: string): boolean {
   return searchWords(search).every((word) => words.some((part) => part.startsWith(word)))
 }
 
+/** Whether `search` is the whole of `name`, ignoring what `matchesName` ignores. */
+export function isFullName(name: string, search: string): boolean {
+  return searchWords(name).join(' ') === searchWords(search).join(' ')
+}
+
+/** Whether `search` has anything to find a name by: a letter or a digit. Without one,
+ * `matchesName` matches every name. */
+export function searchesForName(search: string): boolean {
+  return searchWords(search).length > 0
+}
+
 /** The words a name can be found by. Each word counts whole and in parts, so "Crow-Armstrong"
  * is "crowarmstrong", "crow" and "armstrong". A run of initials also counts as one word:
  * "J. T." is "jt". */

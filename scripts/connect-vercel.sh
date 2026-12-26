@@ -186,14 +186,15 @@ finish() {
 # usage: scripts/connect-vercel.sh <club abbreviation>, e.g. WSH
 #
 # Each club has its own Vercel project, listed in app/vercel-projects.json. The
-# wizard sets CLUB (Production and Preview) and ACCESS_PASSPHRASE (Preview only)
-# on the club's project, turns on the Vercel Firewall rate-limiting rule, and
+# wizard sets CLUB and SHOW_CONNECTOR (Production and Preview) and
+# ACCESS_PASSPHRASE (Preview only) on the club's project, turns on the Vercel Firewall
+# rate-limiting rule, and
 # stores two GitHub Actions secrets:
 # VERCEL_AUTOMATION_BYPASS_SECRET_<abbreviation> and ACCESS_PASSPHRASE_<abbreviation>,
 # which .github/workflows/smoke.yml reads. Nothing is written to disk.
 # ──────────────────────────────────────────────────────────────────────────
 
-TOTAL_STAGES=8
+TOTAL_STAGES=9
 
 # Nothing is saved on this machine, so there are no earlier values to offer.
 ENV_FILE=/dev/null
@@ -292,6 +293,22 @@ note "It isn't a secret, so it doesn't need to be marked sensitive. A change app
 note "to the next deploy, not to the ones already built."
 pause "Press Enter once CLUB is $CLUB for Production and Preview."
 
+stage "Switch the connector on or off"
+say "SHOW_CONNECTOR=1 builds the site with the connector, which answers AI assistants"
+say "at /mcp (ADR-0013). It's off unless this is set. In v4 only the Nationals' site has one."
+# Whether the smoke tests expect the connector on the club's site.
+CONNECTOR_EXPECTED=$(jq -r --arg club "$CLUB" '.projects[] | select(.club == $club) | .connector' app/vercel-projects.json)
+CONNECTOR=false
+step "In the project, open Settings, then Environment Variables."
+if confirm "Should the $CLUB_NAME site serve the connector?"; then
+  CONNECTOR=true
+  step "Add SHOW_CONNECTOR with the value 1, for Production and Preview, and save."
+else
+  step "If SHOW_CONNECTOR is there, remove it."
+fi
+note "It isn't a secret. A change applies to the next deploy, not to the ones already built."
+pause "Press Enter once SHOW_CONNECTOR is right."
+
 stage "Keep previews private"
 step "In the project, open Settings, then Deployment Protection."
 step "Under Vercel Authentication, make sure it's enabled with Standard Protection."
@@ -350,12 +367,16 @@ prompt_and_store_secret \
   "Paste the access passphrase (input is hidden):" \
   "Nothing was pasted, so no access passphrase was stored. Run the wizard again when you have it."
 say "Next, turn on a Vercel Firewall rate-limiting rule at the edge to curb brute-force"
-say "attempts against the access prompt (Hobby allows one Fixed Window rule)."
+say "attempts against the access prompt and heavy use of the connector. Hobby allows one"
+say "rate-limiting rule for each project, so one rule covers both."
 step "In the project, open Firewall, then Configure, and choose + New Rule."
-step "Create a Rate Limit rule (Fixed Window) targeting Request Path equals /_access"
-step "(or POST /_access) — for example, 20 requests per 60 seconds per IP with action"
-step "Deny (429) — and save."
-note "Scope the rule to /_access rather than all paths: the Playwright smoke suite opens"
+step "Create a Rate Limit rule (Fixed Window) where Request Path is any of /_access and"
+step "/mcp: 60 requests per 60 seconds, counted by IP address, with action Deny (429)."
+step "Save it. If there's a rule for /_access already, change that one."
+note "If \"is any of\" isn't offered, use two Request Path equals conditions joined by OR."
+note "If one rule can't cover both, give it to /mcp: the passphrase only guards previews of"
+note "public data (ADR-0013)."
+note "Scope the rule to those two paths rather than all paths: the Playwright smoke suite opens"
 note "fresh uncached browser contexts and sends hundreds of asset requests a minute from"
 note "one runner IP, which would trip a low site-wide limit."
 step "Publish the firewall changes."
@@ -381,7 +402,7 @@ SMOKE_NAMES_PASSPHRASE=$(grep -cwF "secrets.$PASSPHRASE_SECRET_NAME" .github/wor
 if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 || "$SMOKE_NAMES_PASSPHRASE" == 0 ]]; then
   say "Next: tell the smoke tests about the $CLUB_NAME site."
   if [[ -z "$PROJECT" ]]; then
-    step "Add the project to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\" }."
+    step "Add the project to app/vercel-projects.json: { \"project\": \"<its name>\", \"club\": \"$CLUB\", \"connector\": $CONNECTOR }."
   fi
   if [[ "$SMOKE_NAMES_SECRET" == 0 ]]; then
     step "In .github/workflows/smoke.yml, give $SECRET_NAME a line in the smoke step."
@@ -389,6 +410,11 @@ if [[ -z "$PROJECT" || "$SMOKE_NAMES_SECRET" == 0 || "$SMOKE_NAMES_PASSPHRASE" =
   if [[ "$SMOKE_NAMES_PASSPHRASE" == 0 ]]; then
     step "In .github/workflows/smoke.yml, give $PASSPHRASE_SECRET_NAME a line in the smoke step."
   fi
+  printf '\n'
+fi
+if [[ -n "$PROJECT" && "$CONNECTOR" != "$CONNECTOR_EXPECTED" ]]; then
+  say "Next: set \"connector\" to $CONNECTOR for $CLUB in app/vercel-projects.json, which the smoke"
+  say "tests check the site against."
   printf '\n'
 fi
 # Only the Nationals' smoke result is required, as the Smoke tests status smoke.yml posts.

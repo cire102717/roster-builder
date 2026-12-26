@@ -36,6 +36,8 @@ One deployment serves one club (ADR-0010). Each club has a folder in `data/clubs
 
 `SHOW_BRIEFS=1` builds the site with the club's Briefs, `briefs.json` in its folder (ADR-0007). It's off by default: `virtual:club` then gives `briefs` as null, so the build holds none, no link to one appears, and `/brief/$playerId` says Briefs are unavailable. With it on, the build stops if the club has no `briefs.json`, or has another club's, and any value but `1`, `0` or nothing stops it too. Switch it on for a club's Vercel project, for Production and Preview, once the club's first reviewed Briefs are merged: from then on the smoke tests fail without it. To see the page before then, copy `data/fixtures/sample-briefs.json` to `data/clubs/WSH/briefs.json`, run `SHOW_BRIEFS=1 CLUB=WSH pnpm dev`, open `/brief/606466`, and delete the copy afterwards.
 
+`SHOW_CONNECTOR=1` builds the site with [the connector](#the-connector). It's off by default, and any value but `1`, `0` or nothing stops the build.
+
 - `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `LAD`. A hitter whose team on the board is the club's is marked "(ours)": a target's team as of the lockout, from their contract row, or anyone else's 2026 team. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
 
 The situation, which the board shows beside the needs guide:
@@ -243,15 +245,32 @@ bash scripts/guard-club.test.sh builds/WSH
 bash scripts/guard-club.sh builds/WSH
 ```
 
+## The connector
+
+With `SHOW_CONNECTOR=1`, the site serves a read-only MCP server at `/mcp`, so a person can ask the board questions from an AI assistant (ADR-0013). Without it, that address is not found. It uses the official SDK, `@modelcontextprotocol/server`, needs no login or secret, makes no model calls and keeps nothing between requests.
+
+- `src/routes/mcp.ts` passes requests to `src/connector/handler.ts`, which checks the switch and the `Origin`, and starts a server for each request.
+- `src/connector/tool.ts` holds what every tool shares. `registerTool` marks a tool read-only, adds the club, sources, credits, data date, notice and board link to its answer, and writes the log line. A tool throws `CannotAnswer` for a request it can't answer, and its message goes to the assistant. Any other error is a fault, and the assistant gets a plain message without its detail.
+- `src/connector/look-up-hitter.ts` is the first tool. It takes its numbers from the board's own modules, as each new tool should.
+
+The log holds only a tool's name and whether it worked, never what was asked for: `{"connector":"look_up_hitter","worked":true}`.
+
+`tests/connector.test.ts` sends requests to the handler, with a made-up club and snapshot. To try it by hand, run `SHOW_CONNECTOR=1 CLUB=WSH pnpm dev`, then in another terminal:
+
+```
+curl -s localhost:3000/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look_up_hitter","arguments":{"hitter":"James Wood"}}}'
+```
+
 ## Deployment
 
-The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Production deployments are open to everyone. Previews require a Vercel login (Deployment Protection) and sit behind the access gate (see [Access gate](#access-gate)). Each club's site is a Vercel project of its own, and `vercel-projects.json` lists each project with its club. Every project deploys every commit, so a PR gets a preview of each club's site. To connect a club's site, run `scripts/connect-vercel.sh <club>` from the repo root, with the club's abbreviation, such as `WSH`. It refuses a club with no club profile. It walks you through the Vercel dashboard, sets `CLUB` for production and preview and `ACCESS_PASSPHRASE` for preview only, turns on the Vercel Firewall rate-limiting rule, and stores the project's bypass secret and access passphrase for the smoke tests.
+The app is deployed on Vercel's Hobby plan, with `app` as the project's root directory. Merges to `main` deploy to production, and every PR gets a preview. Production deployments are open to everyone. Previews require a Vercel login (Deployment Protection) and sit behind the access gate (see [Access gate](#access-gate)). Each club's site is a Vercel project of its own, and `vercel-projects.json` lists each project with its club and whether its site serves the connector. Every project deploys every commit, so a PR gets a preview of each club's site. To connect a club's site, run `scripts/connect-vercel.sh <club>` from the repo root, with the club's abbreviation, such as `WSH`. It refuses a club with no club profile. It walks you through the Vercel dashboard, sets `CLUB` and `SHOW_CONNECTOR` for production and preview and `ACCESS_PASSPHRASE` for preview only, turns on the Vercel Firewall rate-limiting rule, and stores the project's bypass secret and access passphrase for the smoke tests.
 
 Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself. `public/robots.txt` disallows all crawlers (`Disallow: /`).
 
 ### Builds with Briefs
 
-CI builds each club twice, with `SHOW_BRIEFS` off and with it on, so a change that breaks the site with Briefs fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
+CI builds each club twice, with `SHOW_BRIEFS` and `SHOW_CONNECTOR` off and with both on, so a change that breaks the site with either fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
 
 `sample-briefs.sh` writes into `data/clubs/`. If you run it yourself, delete the sample `briefs.json` files afterwards.
 
@@ -279,7 +298,7 @@ All passphrase and cookie checks use constant-time comparison. Unauthenticated r
    ```
    read -rs ACCESS_PASSPHRASE && printf '%s' "$ACCESS_PASSPHRASE" | gh secret set ACCESS_PASSPHRASE_WSH && unset ACCESS_PASSPHRASE
    ```
-4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge targeting `/_access` (Hobby allows one Fixed Window rule; for example, 20 requests per 60 seconds per IP → Deny 429). Scope it to `/_access` rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
+4. In the club's Vercel project, enable a Vercel Firewall rate-limiting rule at the edge where Request Path is any of `/_access` and `/mcp` (60 requests per 60 seconds per IP → Deny 429). Hobby allows one rate-limiting rule for each project, so one covers the passphrase prompt and the connector. If it can't, give it to `/mcp` (ADR-0013). Scope it to those two rather than all paths so the Playwright smoke suite's uncached browser contexts don't trip it.
 
 **Changing (rotating) the passphrase:**
 
@@ -313,7 +332,7 @@ gh api 'repos/{owner}/{repo}/deployments?per_page=100' --jq '[.[] | select(.crea
 
 ## Smoke tests
 
-The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers and runs the Routing Middleware access gate. They check fourteen things:
+The smoke tests in `smoke/` run with Playwright against a real deployment, never against a local server, because only Vercel serves the security headers and runs the Routing Middleware access gate. They check fifteen things:
 
 - Every page in `PAGES` (`smoke/deployment.ts`) loads without errors. Add each new route to `PAGES`.
 - Every page loads Public Sans from the deployment's own origin without requesting a font from another origin, renders the board's title, board cells, player card and comparison in it, sets tabular figures in every numeric column on screen and printed, and ships `OFL.txt` beside the font files (`smoke/fonts.spec.ts`).
@@ -328,6 +347,7 @@ The smoke tests in `smoke/` run with Playwright against a real deployment, never
 - A preview turns away visitors who don't have a Vercel login.
 - Every page in `ACCESSIBLE_PAGES` (`smoke/accessibility.spec.ts`) meets WCAG 2.1 AA by axe-core's checks, with contrast axe can't measure counted as a failure, and can be used entirely by keyboard: Tab reaches every control in reading order, each with a visible focus state. That's the board, the methodology page, the Data & Sources page, the design page, the Brief page's notice, and the comparison, empty and with four hitters. On the board, moving through the hitters by keyboard never hides the focused one under the board's header, and moving through the column headers, either way and however far the board is scrolled sideways, never hides the focused one under the pinned Hitter column. Both hold with the page's own text spacing and with the wider spacing WCAG 1.4.12 lets a reader set. A click on a header half under the Hitter column still sorts by it. The board's Skip to hitters link, at the end of the board's title bar, shows only while it has focus, and Enter on it moves focus to the hitter on the player card without changing the board's link. The design page shows every color pair in use, so axe measures each one as the browser renders it.
 - Briefs are on for a club with a `briefs.json`, and off for one without (`smoke/brief.spec.ts`), so a deployment that misses `SHOW_BRIEFS` fails. With them on, a published one opens from its hitter's card, passes axe and prints on one page. Either way, on `/design`'s longest Brief, citation chips open by pointer and keyboard and stay on a phone's screen, and it prints on one upright Letter or A4 page.
+- The connector answers on a site `vercel-projects.json` says serves it, and isn't found on one it says doesn't, so change that file along with a project's `SHOW_CONNECTOR`. On previews the access gate covers it (`smoke/connector.spec.ts`).
 - The board, the player card and the comparison print cleanly (`smoke/print.spec.ts`). Each is laid out as Chromium prints it, on the narrower of US Letter and A4, inside the print stylesheet's half-inch margins: the board across the page (960px), the card and the comparison upright (697px). A printout leaves out every control, and keeps where the club stands (the needs guide above the board with payroll room and the competitive window beside it, each naming its sources, since paper can't follow a link), the changed assumptions, any notice about the link, and a line naming the filters set. The board's percentile cells print their numbers only, without bars, and every column fits across the landscape page, all hitters included, in both views. Nothing runs past the page or hides in a box that scrolls. The board's printed pages are turned across the page and the card's upright, read from the page sizes in the PDF Chromium prints. No row, chart, or hitter's contract or trend on the comparison can be split by a page, and none is taller than one, so none has to be. Printed in black and white, against the paper, every line of text keeps 4.5:1, and every chart mark, badge outline and notice edge 3:1. A printout leaves backgrounds off, except the player card's percentile bars' fills, which are data. Rules in the border color are decorative and left out. Contrast is a ratio of luminance, so it holds in grey.
 
 In CI, `.github/workflows/smoke.yml` runs them whenever Vercel reports that a deployment has finished, for previews and production alike. Each deployment's results show up as its club's smoke check on the PR, named by its abbreviation: **Smoke tests (WSH)** for the Nationals and **Smoke tests (DET)** for the Tigers. A failed deployment fails its club's check. None of these checks is required. Every deployment runs the workflow on the same commit, and GitHub only counts the newest run's checks toward a merge, so a Tigers run that started later would hide the Nationals' check. Instead, the workflow's last job posts the Nationals' result as the commit status **Smoke tests**, which the ruleset requires. A status keeps its latest value, and no other club's run posts it.

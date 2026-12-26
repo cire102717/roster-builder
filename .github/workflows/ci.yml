@@ -91,7 +91,8 @@ jobs:
       - name: Give each club without Briefs a sample
         run: bash scripts/sample-briefs.sh
       # A deployment serves one club, so the app is built once per club folder, with Briefs off
-      # and then on. Each club's client bundle is copied into bundles/, and its whole build into
+      # and then on, when the connector is on too. Each club's client bundle is copied into
+      # bundles/, and its whole build into
       # builds/, under the club's abbreviation: the next build empties .output. Those with Briefs
       # on go into briefs-on/.
       - name: Build the app for each club, with Briefs off and on
@@ -107,7 +108,7 @@ jobs:
           for folder in ../data/clubs/*/; do
             club=$(basename "$folder")
             build "$club" .
-            SHOW_BRIEFS=1 build "$club" briefs-on
+            SHOW_BRIEFS=1 SHOW_CONNECTOR=1 build "$club" briefs-on
           done
       # The next two steps run in the gitleaks image, from the repo root, because
       # defaults.run doesn't apply to them. app/README.md#bundle-scan explains the scan.
