@@ -10,7 +10,7 @@ import {
   type ValuationAssumptions,
   type ValuedSeason,
 } from '../valuation.ts'
-import { salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
+import { salaryRule, statusName } from '../valuation-text.ts'
 import { ScrollTable } from './scroll-table.tsx'
 import { Badge } from './ui/badge.tsx'
 
@@ -44,7 +44,7 @@ export function ValueBySeason({
     return (
       <section aria-labelledby={headingId} className="print:break-inside-avoid">
         <h3 id={headingId}>Value by season</h3>
-        <ScrollTable caption="Projected WAR (approx.) by season" className="w-full type-small">
+        <ScrollTable caption="Projected WAR (approx.) by season" captionClassName="sr-only" className="w-full type-small">
           <thead>
             <tr>
               <th scope="col">Season</th>
@@ -77,7 +77,7 @@ export function ValueBySeason({
     return (
       <section aria-labelledby={headingId} className="print:break-inside-avoid">
         <h3 id={headingId}>Value by season</h3>
-        <ScrollTable caption="Market value by season" className="w-full type-small">
+        <ScrollTable caption="Market value by season" captionClassName="sr-only" className="w-full type-small">
           <thead>
             <tr>
               <th scope="col">Season</th>
@@ -116,24 +116,22 @@ export function ValueBySeason({
   const owed = teamControl ? 'team control' : 'the contract'
   const owedThrough = lastSeasonOwed(hitter) ?? last
   const cutShort = owedThrough > last && !leaves(seasons[seasons.length - 1]!.option)
+  // A contract's salaries are all sourced and team control's all estimated, so sourced is said once.
+  const sourced = seasons.some(({ salary }) => salary.basis === 'sourced')
   const bySeason = new Map<number, ValuedSeason>(seasons.map((season) => [season.season, season]))
 
   return (
     <section aria-labelledby={headingId} className="print:break-inside-avoid">
       <h3 id={headingId}>Value by season</h3>
-      <p className="type-small">
-        Valued {seasonSpan(first, last)},{' '}
-        {cutShort ? `the most the valuation covers; ${owed} runs through ${owedThrough}` : `through the end of ${owed}`}
-        {teamControl?.estimated && (
-          <>
-            {' '}
-            <Badge>Estimated</Badge>
-          </>
-        )}
-      </p>
-      <p className="type-small text-muted-foreground">{WHAT_A_TRADE_COSTS}</p>
+      {/* The lead gives the seasons valued, so this shows only when the valuation stops short. */}
+      {cutShort && (
+        <p className="type-small">
+          Valued {seasonSpan(first, last)}, the most the valuation covers; {owed} runs through {owedThrough}
+        </p>
+      )}
       <ScrollTable
         caption="Surplus value by season"
+        captionClassName="sr-only"
         className="w-full type-small [&_td]:px-0.5! [&_th]:px-0.5! [&_td:last-child]:pr-0! [&_th:first-child]:pl-0! [&_th:last-child]:pr-0!"
       >
         <thead>
@@ -141,7 +139,17 @@ export function ValueBySeason({
             <th scope="col">Season</th>
             <th scope="col">Projected WAR (approx.)</th>
             <th scope="col">Market value</th>
-            <th scope="col">Salary</th>
+            <th scope="col">
+              Salary
+              {sourced && (
+                <>
+                  {' '}
+                  <Badge variant="neutral" className="h-4 px-1.5 py-0">
+                    Sourced
+                  </Badge>
+                </>
+              )}
+            </th>
             <th scope="col">Surplus in {first}'s dollars</th>
           </tr>
         </thead>
@@ -167,27 +175,35 @@ export function ValueBySeason({
                 </tr>
               )
             }
+            const details = seasonDetails(detail, first)
             return (
               <Fragment key={season.season}>
-                <tr>
-                  <th scope="row" className="border-b-0 whitespace-nowrap">
+                <tr className={details.length > 0 ? '[&>*]:border-b-0' : undefined}>
+                  <th scope="row" className="whitespace-nowrap">
                     {season.season}
                   </th>
-                  <td className="border-b-0 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     <WarBar war={season.war} scale={scale} maxRem={1.5} />
                     {season.war.toFixed(1)}
                   </td>
-                  <td className="border-b-0 whitespace-nowrap">{dollars(detail.marketValue)}</td>
-                  <td className="border-b-0 whitespace-nowrap">{dollars(detail.salary.dollars)}</td>
-                  <td className="border-b-0 whitespace-nowrap">{dollars(detail.presentValue)}</td>
+                  <td className="whitespace-nowrap">{dollars(detail.marketValue)}</td>
+                  <td className="whitespace-nowrap">{dollars(detail.salary.dollars)}</td>
+                  <td className="whitespace-nowrap">{dollars(detail.presentValue)}</td>
                 </tr>
-                <tr>
-                  <td aria-hidden="true" className="sticky left-0 z-[1] bg-background pt-0 pb-1.5 print:static" />
-                  <td aria-hidden="true" className="pt-0 pb-1.5" />
-                  <td colSpan={3} className="pt-0 pb-1.5 text-left type-label leading-snug text-muted-foreground">
-                    <SeasonDetail season={detail} first={first} />
-                  </td>
-                </tr>
+                {details.length > 0 && (
+                  <tr>
+                    <td aria-hidden="true" className="sticky left-0 z-[1] bg-background pt-0 pb-1.5 print:static" />
+                    <td aria-hidden="true" className="pt-0 pb-1.5" />
+                    <td colSpan={3} className="pt-0 pb-1.5 text-left type-label leading-snug text-muted-foreground">
+                      {details.map((part, index) => (
+                        <Fragment key={index}>
+                          {index > 0 && ' · '}
+                          {part}
+                        </Fragment>
+                      ))}
+                    </td>
+                  </tr>
+                )}
               </Fragment>
             )
           }}
@@ -201,6 +217,11 @@ export function ValueBySeason({
           </tr>
         </tfoot>
       </ScrollTable>
+      {surplusValue > 0 && (
+        <p className="type-small text-muted-foreground">
+          Expect their team to want about this much back in a trade.
+        </p>
+      )}
     </section>
   )
 }
@@ -231,22 +252,15 @@ function NotValuedCell() {
   )
 }
 
-/** The second line under a valued season's row: its salary basis badge, rule or status (option
- * decision and why, buyout, nothing owed), and, after 2027, its surplus in that season's dollars. */
-function SeasonDetail({ season, first }: { season: ValuedSeason; first: number }) {
+/** What the second line under a valued season's row says: an estimated salary's badge and rule, an
+ * option's price or buyout and the decision on it, nothing owed, and, after 2027, its surplus in that
+ * season's dollars. A sourced salary in 2027 has nothing to add. */
+function seasonDetails(season: ValuedSeason, first: number): ReactNode[] {
   const { salary, status, option } = season
   const parts: ReactNode[] = []
 
   if (salary.basis === 'sourced') {
-    const label = status === 'option year' ? (leaves(option) ? 'Buyout' : 'Option price') : undefined
-    parts.push(
-      <span key="basis">
-        <Badge variant="neutral" className="align-middle">
-          Sourced
-        </Badge>
-        {label && <> {label}</>}
-      </span>,
-    )
+    if (status === 'option year') parts.push(<span key="basis">{leaves(option) ? 'Buyout' : 'Option price'}</span>)
   } else if (salary.basis === 'estimated') {
     parts.push(
       <span key="basis">
@@ -271,16 +285,7 @@ function SeasonDetail({ season, first }: { season: ValuedSeason; first: number }
     )
   }
 
-  return (
-    <>
-      {parts.map((part, index) => (
-        <Fragment key={index}>
-          {index > 0 && ' · '}
-          {part}
-        </Fragment>
-      ))}
-    </>
-  )
+  return parts
 }
 
 /** The option rule's decision on a season, and why, as a sentence: whether an option is

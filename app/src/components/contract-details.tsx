@@ -19,7 +19,8 @@ const OPTION_NAMES: Record<ContractOption['kind'], string> = {
  * A hitter's contract, as their contract row gives it (ADR-0002): their team as of the lockout
  * and their status, each with the reports it's taken from, plus their curated current-offseason
  * trade report when one is on file (ADR-0011). A guaranteed contract states each salary once, for
- * its run of seasons: its reported average annual value, badged as sourced. Then come its options.
+ * its run of seasons: its reported average annual value. Then come its options, all badged as sourced
+ * on the column's heading.
  * Team control no report states is badged as estimated, with the rule it's worked out by. A hitter
  * with no contract isn't any club's target. `label` heads it and names it. Printed, a page never
  * ends inside it.
@@ -104,7 +105,7 @@ function Status({ terms }: { terms: Contract['terms'] }) {
 }
 
 /** Each run of guaranteed seasons at the same salary, its seasons as a range and its salary a
- * year, badged as sourced, then each option. The Status line above cites the contract's reports,
+ * year, then each option, badged as sourced once, on the column's heading. The Status line above cites the contract's reports,
  * so the table doesn't again. */
 function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind: 'guaranteed contract' }> }) {
   return (
@@ -113,16 +114,16 @@ function GuaranteedSeasons({ terms }: { terms: Extract<Contract['terms'], { kind
       <thead>
         <tr>
           <th scope="col">Season</th>
-          <th scope="col">Salary</th>
+          <th scope="col">
+            Salary <Badge variant="neutral">Sourced</Badge>
+          </th>
         </tr>
       </thead>
       <tbody>
         {salaryRuns(terms.salaries).map(({ first, last, dollars: salary }) => (
           <tr key={first}>
             <th scope="row">{seasonSpan(first, last)}</th>
-            <td>
-              {dollars(salary)} a year <Badge variant="neutral">Sourced</Badge>
-            </td>
+            <td>{dollars(salary)} a year</td>
           </tr>
         ))}
         {terms.options.map(({ season, kind, price, buyout }) => (

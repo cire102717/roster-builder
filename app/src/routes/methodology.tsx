@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type Assumption, type Basis, DEFAULT_VALUATION, defaultAssumptions, shownRange, shownValue } from '../assumptions.ts'
 import type { Briefs, ClubProfile, Pool } from '../club.ts'
-import { Citation, Citations } from '../components/citation.tsx'
+import { Citation, Citations, sourcesLabel } from '../components/citation.tsx'
 import { ScrollTable } from '../components/scroll-table.tsx'
 import { baseballDecimal, dollars, LIST, seasonSpan } from '../format.ts'
 import { lastSeasonOwed } from '../hitter-valuation.ts'
@@ -103,6 +103,12 @@ function Methodology() {
       <section aria-labelledby="pool">
         <h2 id="pool">Positional needs and the pool</h2>
         <NeedsAndPool snapshot={snapshot} club={club} pool={pool} />
+      </section>
+
+      {/* The board's competitive window links here, and its payroll room to Default assumptions below. */}
+      <section aria-labelledby="competitive-window">
+        <h2 id="competitive-window">Competitive window</h2>
+        <CompetitiveWindow window={club.competitive_window} />
       </section>
 
       <section aria-labelledby="upside-flags">
@@ -353,9 +359,11 @@ function AssumptionsTable({ club }: { club: ClubProfile }) {
         </tr>
       </thead>
       <tbody>
-        {Object.values<Assumption>(defaultAssumptions(club)).map((assumption) => (
-          <tr key={assumption.label}>
-            <th scope="row">{assumption.label}</th>
+        {Object.entries<Assumption>(defaultAssumptions(club)).map(([key, assumption]) => (
+          <tr key={key}>
+            <th scope="row" id={key === 'payrollRoom' ? 'payroll-room' : undefined}>
+              {assumption.label}
+            </th>
             <td>{shownValue(assumption)}</td>
             <td className="text-left">
               <BasisOf basis={assumption.basis} />
@@ -418,6 +426,21 @@ function NeedsAndPool({ snapshot, club, pool }: { snapshot: Snapshot; club: Club
       <p>
         The needs rest on the club's {season} roster. Its moves since the {season} season aren't in the snapshot, so a
         need it has filled since still shows, and one it has opened since doesn't.
+      </p>
+    </>
+  )
+}
+
+/** The club's competitive window, why it's read that way and the reports it rests on. */
+function CompetitiveWindow({ window }: { window: ClubProfile['competitive_window'] }) {
+  return (
+    <>
+      <p>
+        {seasonSpan(window.first_season, window.last_season)}, our reading of the club's public statements.{' '}
+        {window.reason}
+      </p>
+      <p>
+        {sourcesLabel(window.sources)}: <Citations sources={window.sources} />.
       </p>
     </>
   )

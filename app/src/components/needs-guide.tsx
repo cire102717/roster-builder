@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { dollars, medianOfTenths } from '../format.ts'
 import type { ContractFact, GuideFreeAgent, NeedsGuideRow } from '../needs-guide.ts'
 import type { Position } from '../positions.ts'
-import { WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
 import { sourceYearSummary } from './citation.tsx'
 import { ScrollTable } from './scroll-table.tsx'
 import { Badge } from './ui/badge.tsx'
@@ -32,8 +31,7 @@ export interface NeedsGuideDisplayRow {
 }
 
 /** The needs guide opening the board: one row per positional need, widest gap first, followed by
- * the positional-need definition, what a trade costs relative to surplus value, and the scope of
- * the reported-market column. */
+ * which hitters its last column lists. The methodology page says what a positional need is. */
 export function NeedsGuide({
   rows,
   clubName,
@@ -74,16 +72,13 @@ export function NeedsGuide({
   return (
     <div className="min-w-0">
       <NeedsGuideTable
-        caption={`Needs guide for the ${clubName}, by ${projectedSeason} Projected WAR (approx.)`}
+        caption={`Positional needs, by ${projectedSeason} Projected WAR (approx.)`}
         rows={displayRows}
         payrollRoomText={payrollRoomText}
         positionLink={positionLink}
       />
       <p className="mt-1 mb-0 type-small leading-snug text-muted-foreground">
-        A positional need is a position where the club's best {projectedSeason} Projected WAR (approx.) is below the
-        median of regulars there. Where the club has no hitter, its best is 0, replacement level. {WHAT_A_TRADE_COSTS}{' '}
-        Free agents &amp; in trade talks lists only free agents and targets with cited current-offseason trade reports;
-        an unlisted target isn't untouchable, just not cited here.
+        Lists only free agents and targets with a cited trade report. Others aren't untouchable.
       </p>
     </div>
   )

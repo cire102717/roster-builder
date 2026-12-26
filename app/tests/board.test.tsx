@@ -194,7 +194,7 @@ const NEEDS: Pool = {
 test("the board opens with the needs guide for each of the club's positional needs, with its best there against the regulars' median", async () => {
   await openBoard(SAMPLE, NEEDS)
   const needs = screen.getByRole('table', {
-    name: 'Needs guide for the Riverton Otters, by 2027 Projected WAR (approx.)',
+    name: 'Positional needs, by 2027 Projected WAR (approx.)',
   })
 
   // A median can fall halfway between two tenths. C's gap is 1.25 (1.3 to one decimal) and RF's is
@@ -212,71 +212,36 @@ test("the board opens with the needs guide for each of the club's positional nee
   ])
 })
 
-test("the board shows the club's payroll room and competitive window as figures with their sources' publishers and dates, each linking to its full entry after the board", async () => {
-  const board = await openBoard(SAMPLE)
+test("the board shows the club's payroll room and competitive window as figures, each with one link to its reasons and sources on the methodology page, and names the sources on paper", async () => {
+  await openBoard(SAMPLE)
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
-  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  // The full entries follow the board in the document.
-  expect(board.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
-  // Each figure shows its label, its prominent figure linked to its full entry's heading, and
-  // its sources' publishers and dates without the full article headlines.
+  // The sources' publishers and dates are for a printout, which can't follow the link.
   expect(termsOf(situation)).toEqual({
     'Payroll room for 2027':
-      '$42.5M Sources: Riverton Gazette, November 20, 2026; River Valley Sports, November 28, 2026.',
+      '$42.5M Sources for payroll roomSources: Riverton Gazette, November 20, 2026; River Valley Sports, November 28, 2026.',
     'Competitive window, our reading':
-      '2028–31 Sources: Riverton Gazette, September 30, 2026; River Valley Sports, August 14, 2026.',
+      '2028–31 Sources for the competitive windowSources: Riverton Gazette, September 30, 2026; River Valley Sports, August 14, 2026.',
   })
-  const payrollLink = within(situation).getByRole('link', { name: '$42.5M' })
-  const windowLink = within(situation).getByRole('link', { name: '2028–31' })
-  expect(payrollLink.getAttribute('href')).toBe('#payroll-room')
-  expect(windowLink.getAttribute('href')).toBe('#competitive-window')
-  expect(within(situation).queryByRole('link', { name: 'Otters have room to add a bat' })).toBeNull()
-  expect(within(situation).queryByRole('link', { name: 'Otters prospects on the doorstep' })).toBeNull()
-
-  // Each link targets the heading of its full entry after the board.
-  const payrollHeading = within(details).getByRole('heading', { level: 3, name: 'Payroll room for 2027' })
-  const windowHeading = within(details).getByRole('heading', { level: 3, name: 'Competitive window' })
-  expect(payrollHeading.id).toBe('payroll-room')
-  expect(windowHeading.id).toBe('competitive-window')
+  for (const line of within(situation).getAllByText(/^Sources: /)) {
+    expect(line.className).toContain('hidden')
+    expect(line.className).toContain('print:block')
+  }
+  const link = (name: string) => within(situation).getByRole('link', { name }).getAttribute('href')
+  expect(link('Sources for payroll room')).toBe('/methodology#payroll-room')
+  expect(link('Sources for the competitive window')).toBe('/methodology#competitive-window')
+  // The reasons are on the methodology page, not here.
+  expect(screen.queryByText(/The Gazette reports the club will hold its payroll/)).toBeNull()
+  expect(screen.queryByText(/our reading of the club's public statements/)).toBeNull()
 })
 
-test("the full entries after the board hold each figure's reason, how it's read, and every source's headline, publisher, date and link", async () => {
+test('the count and sort line shows only while a filter is on, but screen readers and a printout always get it', async () => {
   await openBoard(SAMPLE)
-  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
+  expect(screen.getByRole('status').className).toContain('sr-only print:not-sr-only')
+  cleanup()
 
-  // Payroll room: figure, reason and both linked reports from FAKE_CLUB.
-  expect(details.textContent).toContain(
-    '$42.5M. The Gazette reports the club will hold its payroll and spend what comes off the books, less the closer ' +
-      'it signed before the lockout.',
-  )
-  expect(details.textContent).toContain(
-    'Sources: Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
-      '(River Valley Sports, November 28, 2026).',
-  )
-  expect(within(details).getByRole('link', { name: 'Otters have room to add a bat' }).getAttribute('href')).toBe(
-    'https://gazette.example/otters-room',
-  )
-  expect(within(details).getByRole('link', { name: 'Otters sign a closer' }).getAttribute('href')).toBe(
-    'https://rivervalley.example/otters-closer',
-  )
-
-  // Competitive window: span, reading label, reason and both linked reports from FAKE_CLUB.
-  expect(details.textContent).toContain(
-    "2028–31, our reading of the club's public statements. Its best young hitters reach the majors in 2028, and " +
-      'its ace is signed through 2031.',
-  )
-  expect(details.textContent).toContain(
-    'Sources: Otters prospects on the doorstep (Riverton Gazette, September 30, 2026); Otters lock up their ace ' +
-      '(River Valley Sports, August 14, 2026).',
-  )
-  expect(within(details).getByRole('link', { name: 'Otters prospects on the doorstep' }).getAttribute('href')).toBe(
-    'https://gazette.example/otters-prospects',
-  )
-  expect(within(details).getByRole('link', { name: 'Otters lock up their ace' }).getAttribute('href')).toBe(
-    'https://rivervalley.example/otters-ace',
-  )
+  await openBoardAt('/?minPa=1', SAMPLE)
+  expect(screen.getByRole('status').className).not.toContain('sr-only')
 })
 
 // The fake club, with a competitive window of one season. A club profile may have one: it's only
@@ -294,16 +259,14 @@ const ONE_SEASON_WINDOW: ClubProfile = {
 test('the board names a competitive window of one season as that season alone, rather than a span of it', async () => {
   await openBoardFor(ONE_SEASON_WINDOW, SAMPLE)
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
-  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  expect(within(situation).getByRole('link', { name: '2028' }).getAttribute('href')).toBe('#competitive-window')
-  expect(details.textContent).toContain("2028, our reading of the club's public statements. ")
+  expect(within(situation).getByText('2028')).toBeTruthy()
 })
 
 test('with no positional needs, the board says the club has none, rather than showing an empty table', async () => {
   await openBoard(SAMPLE)
 
-  expect(screen.queryByRole('table', { name: /^Needs guide/ })).toBeNull()
+  expect(screen.queryByRole('table', { name: /^Positional needs/ })).toBeNull()
   expect(screen.getByText('The Riverton Otters have no positional needs.')).toBeTruthy()
 })
 
@@ -1153,7 +1116,7 @@ function cardValueBySeason() {
 // How a citation of one of tests/contracts.ts's reports reads.
 const cited = (slug: string) => `Report: ${slug} (The Daily Example, December 1, 2026)`
 
-test("the player card shows a guaranteed contract: the team as of the lockout, its reports cited once, its seasons at one salary as one row badged as sourced, the options and the opt-outs", async () => {
+test("the player card shows a guaranteed contract: the team as of the lockout, its reports cited once, its seasons at one salary as one row, all badged as sourced once, the options and the opt-outs", async () => {
   await openBoard(abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000, [2027])))
   const contract = cardContract()
 
@@ -1163,8 +1126,8 @@ test("the player card shows a guaranteed contract: the team as of the lockout, i
     'Opt-outs': 'After 2027',
   })
   expect(rowsOf(within(contract).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
-    { Season: '2027–28', Salary: '$20.0M a year Sourced' },
-    { Season: '2029', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
+    { Season: '2027–28', 'Salary Sourced': '$20.0M a year' },
+    { Season: '2029', 'Salary Sourced': 'Club option: $22.0M, or a $2.0M buyout' },
   ])
   // The Status line cites the contract's report, and nothing else in the section does.
   const links = within(contract).getAllByRole('link', { name: 'Report: signs-extension' })
@@ -1187,10 +1150,10 @@ test('the player card gives a guaranteed contract whose salary changes one row f
   )
 
   expect(rowsOf(within(cardContract()).getByRole('table', { name: 'Guaranteed seasons and options' }))).toEqual([
-    { Season: '2027–28', Salary: '$10.0M a year Sourced' },
-    { Season: '2029', Salary: '$15.0M a year Sourced' },
-    { Season: '2030', Salary: '$10.0M a year Sourced' },
-    { Season: '2031', Salary: 'Club option: $22.0M, or a $2.0M buyout' },
+    { Season: '2027–28', 'Salary Sourced': '$10.0M a year' },
+    { Season: '2029', 'Salary Sourced': '$15.0M a year' },
+    { Season: '2030', 'Salary Sourced': '$10.0M a year' },
+    { Season: '2031', 'Salary Sourced': 'Club option: $22.0M, or a $2.0M buyout' },
   ])
 })
 
@@ -1250,9 +1213,8 @@ test('Value by season merges Projected WAR (approx.) with estimated team control
   const valueSection = cardValueBySeason()
 
   expect(within(valueSection).getByRole('heading', { level: 3 }).textContent).toBe('Value by season')
-  const horizon = within(valueSection).getByText(/^Valued /)
-  expect(horizon.textContent).toBe('Valued 2027–30, through the end of team control Estimated')
-  expect(within(horizon).getByText('Estimated').getAttribute('data-slot')).toBe('badge')
+  // The lead already gives the seasons valued, and that team control is estimated.
+  expect(within(valueSection).queryByText(/^Valued /)).toBeNull()
 
   const table = within(valueSection).getByRole('table', { name: 'Surplus value by season' })
   const rows = rowsOf(table)
@@ -1314,29 +1276,28 @@ test('Value by season heads a competitive window of one season with that season 
   ])
 })
 
-test("Value by season of a guaranteed contract badges each sourced salary and puts a declined club option's buyout and decision on its second line", async () => {
+test("Value by season of a guaranteed contract badges its salaries as sourced once and puts a declined club option's buyout and decision on its second line", async () => {
   // Abrams at 1.0 Projected WAR (approx.) a season on $40M for 2027, with a $22M club option for
   // 2028 and a $2M buyout: 2027 surplus −$28.77M, 2028 buyout −$1.905M in 2027$ → −$30.67M.
   await openBoard(abramsUnder(guaranteed('NYY', [2027], 40_000_000), [1.0]))
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
   const valueSection = cardValueBySeason()
 
-  expect(within(valueSection).getByText(/^Valued /).textContent).toBe('Valued 2027–28, through the end of the contract')
+  expect(within(valueSection).queryByText(/^Valued /)).toBeNull()
   const table = within(valueSection).getByRole('table', { name: 'Surplus value by season' })
   const rows = rowsOf(table)
   expect(rows.find((row) => row.Season === '2027')).toEqual({
-    Season: '2027', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.23M', Salary: '$40.0M', [SURPLUS]: '−$28.77M',
+    Season: '2027', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.23M', 'Salary Sourced': '$40.0M', [SURPLUS]: '−$28.77M',
   })
   expect(rows.find((row) => row.Season === '2028')).toEqual({
-    Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', Salary: '$2.0M', [SURPLUS]: '−$1.9M',
+    Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', 'Salary Sourced': '$2.0M', [SURPLUS]: '−$1.9M',
   })
   expect(rows.find((row) => row.Season === 'Total')?.[SURPLUS]).toBe('−$30.67M')
-  expect(within(table).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual([
-    'neutral',
-    'neutral',
-  ])
+  expect(within(table).getAllByText('Sourced').map((badge) => badge.getAttribute('data-variant'))).toEqual(['neutral'])
+  // 2027 has nothing to add, so it gets no second line.
+  expect(shownRows(table)).toContain('2027, 1.0, $11.23M, $40.0M, −$28.77M')
   expect(table.textContent).toContain(
-    "Sourced Buyout · Market value not counted · Club option declined: market value is below the price minus the buyout. The $2.0M buyout counts. · −$2.0M in 2028's dollars",
+    "Buyout · Market value not counted · Club option declined: market value is below the price minus the buyout. The $2.0M buyout counts. · −$2.0M in 2028's dollars",
   )
   // Seasons after the declined option (2029–32) still show as projected, marked Not valued.
   expect(spokenRows(table)).toContain('2029, 1.0, Not valued, Not valued, Not valued')
@@ -1353,23 +1314,31 @@ test('a contract longer than the valuation horizon says Value by season stops at
   expect(rowsOf(table).filter((row) => /^\d{4}$/.test(row.Season ?? '')).at(-1)?.Season).toBe('2032')
 })
 
-test('Value by season names a valuation horizon of one season as that season alone, rather than a span of it', async () => {
+test("the player card's lead names a valuation horizon of one season as that season alone, rather than a span of it", async () => {
   await openBoard(abramsUnder(guaranteedWith('NYY', { seasons: [2027], dollars: 20_000_000 })))
 
-  expect(within(cardValueBySeason()).getByText(/^Valued /).textContent).toBe('Valued 2027, through the end of the contract')
+  const card = screen.getByRole('region', { name: 'Player card' })
+  expect(within(card).getByText(/^Surplus value, 2027/).textContent).toBe('Surplus value, 2027, in 2027 dollars')
 })
 
-test("under the seasons it covers, Value by season says the hitter's team would want about their surplus value back in a trade, which a free agent doesn't", async () => {
-  await openBoard(abramsUnder(teamControl('WSH', 2030)))
-  const sentence =
-    'Surplus value is what a hitter is worth over their salary to any team, their own included, so their team ' +
-    'would want about as much back in a trade.'
+test("under its total, Value by season says to expect the hitter's team to want about as much back in a trade, but not for a free agent or when there's no surplus", async () => {
+  const sentence = 'Expect their team to want about this much back in a trade.'
+  await openBoard(abramsUnder(teamControl('SEA', 2030)))
 
-  expect(within(cardValueBySeason()).getByText(/^Valued /).nextElementSibling?.textContent).toBe(sentence)
+  const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
+  const said = within(cardValueBySeason()).getByText(sentence)
+  expect(table.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  cleanup()
+
+  // $40M for a season worth $11.23M: no team would want that back.
+  await openBoard(abramsUnder(guaranteed('NYY', [2027], 40_000_000), [1.0]))
+  fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
+  expect(within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })).toBeTruthy()
+  expect(screen.queryByText(sentence)).toBeNull()
   cleanup()
 
   await openBoard(abramsUnder(freeAgent()))
-  expect(within(screen.getByRole('region', { name: 'Player card' })).queryByText(sentence)).toBeNull()
+  expect(screen.queryByText(sentence)).toBeNull()
 })
 
 test("Value by season gives every option rule decision, and why, on that season's second line: club, player, mutual and vesting options, and opt-outs", async () => {
@@ -1413,8 +1382,8 @@ test("an exercised option's second line says Option price, as a declined one's s
   fireEvent.click(screen.getByRole('button', { name: 'CJ Abrams' }))
   const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
-  expect(rowsOf(table).find((row) => row.Season === '2028')?.Salary).toBe('$8.0M')
-  expect(table.textContent).toContain('Sourced Option price')
+  expect(rowsOf(table).find((row) => row.Season === '2028')?.['Salary Sourced']).toBe('$8.0M')
+  expect(table.textContent).toContain('Option price')
 })
 
 test('a season he leaves with nothing owed, by a declined option without a buyout or an opt-out, says so on its second line', async () => {
@@ -1431,7 +1400,7 @@ test('a season he leaves with nothing owed, by a declined option without a buyou
     const table = within(cardValueBySeason()).getByRole('table', { name: 'Surplus value by season' })
 
     expect(rowsOf(table).find((row) => row.Season === '2028')).toEqual({
-      Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', Salary: '$0', [SURPLUS]: '$0',
+      Season: '2028', [WAR_BY_SEASON]: '1.0', 'Market value': '$11.79M', 'Salary Sourced': '$0', [SURPLUS]: '$0',
     })
     expect(table.textContent).toContain("Nothing owed · Market value not counted")
     cleanup()
@@ -1658,8 +1627,8 @@ test("Tab moves from the top of the page through the figures, the assumptions su
     'Board',
     'Methodology',
     'Data & Sources',
-    '$42.5M',
-    '2028–31',
+    'Sources for payroll room',
+    'Sources for the competitive window',
     'Assumptions',
     'Search by name',
     'All (3)',
@@ -1725,7 +1694,7 @@ test('from the hitter on the player card, two Tabs, past their pin, reach Compar
 test('Tab moves from the board hitter to the second Compare the shortlist, then through the player card in reading order (Pin, then contract citations)', async () => {
   // Abrams on a guaranteed contract with a trade report: the lead, Profile and Value by season
   // have no links, so Tab hits Pin first inside the card, then Contract's citations (team, status,
-  // trade talks), then leaves the card for the full club-situation entries.
+  // trade talks), then leaves the card for the footer.
   const base = abramsUnder(guaranteed('NYY', [2027, 2028], 20_000_000))
   const snapshot: Snapshot = {
     ...base,
@@ -1751,7 +1720,7 @@ test('Tab moves from the board hitter to the second Compare the shortlist, then 
     'Report: signs-extension',
     'Report: abreu-trade-talks',
     'Outfield market notes',
-    'Otters have room to add a bat',
+    'Lahman Baseball Database',
   ])
   cleanup()
 
@@ -1769,7 +1738,7 @@ test('Tab moves from the board hitter to the second Compare the shortlist, then 
     'Pin CJ Abrams',
     'Compare the shortlist',
     'Pin CJ Abrams',
-    'Otters have room to add a bat',
+    'Lahman Baseball Database',
   ])
 })
 
@@ -2229,11 +2198,11 @@ test("the Savant credit follows the snapshot's season", async () => {
   expect(screen.getByRole('contentinfo').textContent).toContain("2027 stats, and every season's fielding")
 })
 
-test('the board says when its data was built and which schema version it uses', async () => {
+test('the board says when its data was built', async () => {
   // Late evening of November 30 in Washington, but already December 1 in UTC.
   await openBoard({ ...SAMPLE, built_at: '2026-12-01T02:30:00Z' })
 
-  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC) · schema v16')
+  expect(screen.getByRole('contentinfo').textContent).toContain('Data built December 1, 2026 (UTC)')
 })
 
 test('the board credits the Lahman Baseball Database under its license', async () => {

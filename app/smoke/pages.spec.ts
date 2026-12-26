@@ -135,21 +135,21 @@ test('on a 1280×800 laptop, pinning, sorting and filtering leave the page where
   expect(scrolled).toBeGreaterThan(0)
   const rows = board.getByRole('row')
   // The hitters pinned below start below the first screen.
-  for (const row of [rows.nth(7), rows.nth(8)]) expect(await pageTop(row)).toBeGreaterThan(800)
+  for (const row of [rows.nth(10), rows.nth(11)]) expect(await pageTop(row)).toBeGreaterThan(800)
 
   // Each change is checked once the board is drawn after it: the router would scroll the page
   // after drawing it, not as soon as the link changes.
   // A pin by mouse.
-  const mousePin = rows.nth(7).getByRole('button', { name: /^Pin / })
+  const mousePin = rows.nth(10).getByRole('button', { name: /^Pin / })
   await mousePin.click()
   await expect(mousePin).toHaveAttribute('aria-pressed', 'true')
   expect(await scrollY(page)).toBe(scrolled)
 
   // A pin by keyboard: a hitter's name clicked, which puts them on the player card and makes their
   // row's pin a Tab stop, then Tab to that pin, and Space.
-  await rows.nth(8).getByRole('rowheader').getByRole('button').click()
+  await rows.nth(11).getByRole('rowheader').getByRole('button').click()
   await page.keyboard.press('Tab')
-  const keyboardPin = rows.nth(8).getByRole('button', { name: /^Pin / })
+  const keyboardPin = rows.nth(11).getByRole('button', { name: /^Pin / })
   await expect(keyboardPin).toBeFocused()
   await page.keyboard.press('Space')
   await expect(keyboardPin).toHaveAttribute('aria-pressed', 'true')
@@ -191,7 +191,7 @@ for (const width of [360, 390]) {
 
     // The column of names keeps 15rem, the width it's laid out for on a phone, rather than being
     // squeezed to a word a line beside the figures.
-    const guide = page.getByRole('table', { name: /^Needs guide for the / })
+    const guide = page.getByRole('table', { name: /^Positional needs, by / })
     const names = guide.getByRole('columnheader', { name: 'Free agents & in trade talks' })
     expect.soft((await names.boundingBox())!.width).toBeGreaterThanOrEqual(15 * 16)
 

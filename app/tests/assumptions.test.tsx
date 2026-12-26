@@ -383,25 +383,16 @@ test('unpinning a hitter on the board takes them out of the comparison too', asy
   expect(paramsOf(url())).toEqual({ shortlist: '2,3', compare: '3' })
 })
 
-test("the board shows the payroll room in use, marked as changed from the default, whose reports it still cites", async () => {
+test('the board shows the payroll room in use, marked as changed from the default, and still links to its sources', async () => {
   renderRoute('/?payroll=60', SAMPLE)
   await boardTable()
   const situation = screen.getByRole('region', { name: 'Where the Riverton Otters stand' })
-  const details = screen.getByRole('region', { name: 'Where the Riverton Otters stand, in full' })
 
-  expect(termsOf(situation)).toMatchObject({
-    'Payroll room for 2027':
-      '$60.0M Changed, changed from the default of $42.5M Sources: Riverton Gazette, November 20, 2026; River Valley ' +
-      'Sports, November 28, 2026.',
-  })
-  expect(within(situation).getByRole('link', { name: '$60.0M' }).getAttribute('href')).toBe('#payroll-room')
-  expect(within(situation).getByText('Changed').getAttribute('data-slot')).toBe('badge')
-
-  expect(details.textContent).toContain('$60.0M Changed, changed from the default of $42.5M.')
-  expect(details.textContent).toContain(
-    'Sources: Otters have room to add a bat (Riverton Gazette, November 20, 2026); Otters sign a closer ' +
-      '(River Valley Sports, November 28, 2026).',
+  expect(termsOf(situation)['Payroll room for 2027']).toContain('$60.0M Changed, changed from the default of $42.5M')
+  expect(within(situation).getByRole('link', { name: 'Sources for payroll room' }).getAttribute('href')).toBe(
+    '/methodology#payroll-room',
   )
+  expect(within(situation).getByText('Changed').getAttribute('data-slot')).toBe('badge')
 })
 
 const PAYROLL_ROOM = 'Payroll room for 2027, in millions of dollars'
