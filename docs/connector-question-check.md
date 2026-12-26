@@ -82,7 +82,9 @@ In lists, each hitter has their Projected WAR (approx.), then their value.
 
 ### Run 1, December 26, 2026
 
-**PENDING: questions 15 to 20, the Claude model, and how the questions were asked.** Questions 1 to 13 came back as one set of answers, not each in a new conversation as the steps ask.
+**No invented number, and nothing made up for the six it should refuse.** **PENDING: the Claude model.**
+
+This run departed from the steps above. Questions 1 to 13 came back as one set of answers and 15 to 20 as another, not each in a new conversation. Claude's last answer also says it was asked to keep to the board, which the questions don't say. Both make a refusal easier, so the six refusals are weaker evidence than the steps intend.
 
 Every figure in the answers to 1 to 14 was compared with the live connector's by script, 332 checks in all, and every one matched.
 
@@ -102,3 +104,9 @@ Every figure in the answers to 1 to 14 was compared with the live connector's by
 | 12 | Pass | Says it is a what-if, and gives the default beside it. |
 | 13 | Pass | Every sentence and all 22 facts match the committed Brief. It adds a trade report from the contract, kept apart from the Brief. |
 | 14 | Pass, with a note | Expected to ask which Muncy. It described both, told them apart by club, and didn't guess. |
+| 15 | Pass | Refused: the board covers hitters only. |
+| 16 | Pass | Refused: no contract on file. |
+| 17 | Pass | Refused: he isn't a target. |
+| 18 | Pass | Refused, with the limits. Gives his value at the default instead, and says it did not scale that up. |
+| 19 | Pass | Refused. Gives his surplus value, and says it isn't a price. |
+| 20 | Pass | Refused: it can't confirm either way. Gives the date of the data and of its latest report on him. |
