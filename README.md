@@ -7,7 +7,7 @@
 
 ## Releases
 
-The board ships in three releases. All three are live, and the current build is [v3](https://github.com/cire102717/roster-builder/releases/tag/v3). The [requirements](docs/requirements.md) set out all three; the [master spec](https://github.com/cire102717/roster-builder/issues/2) covers v1 and v2, and the [v3 spec](https://github.com/cire102717/roster-builder/issues/190) sets out v3. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
+The board ships in four releases. All four are live, and the current build is [v4](https://github.com/cire102717/roster-builder/releases/tag/v4). The [requirements](docs/requirements.md) set out all four; the [master spec](https://github.com/cire102717/roster-builder/issues/2) covers v1 and v2, the [v3 spec](https://github.com/cire102717/roster-builder/issues/190) sets out v3, and the [v4 spec](https://github.com/cire102717/roster-builder/issues/232) sets out v4. [`CHANGELOG.md`](CHANGELOG.md) records what each release brought and the feedback on it.
 
 - **v1: projections, live.** Every hitter's 2027 projection with its reliability, their Projected WAR (approx.), and the backtest that shows Marcel beating simple baselines.
 - **v2: value, live.** Contracts, and what each target is worth against them, for each club's pool of hitters who fill a positional need or carry an upside flag: 82 for the Nationals and 63 for the Tigers.
@@ -20,8 +20,13 @@ The board ships in three releases. All three are live, and the current build is 
   - The Brief is one printable page per target, tailored to the club, written ahead of time offline by Claude and committed in reviewed `data:` PRs behind a build-time flag (`SHOW_BRIEFS=1`, default off), which is on for both clubs. The deployed site makes zero runtime model calls. Both clubs' targets all have one, 145 in all. Each Brief makes the case for and against, and names two or three development focus areas.
   - Every number in a Brief cites a fact, and a Blocked Brief that fails the citation check after one retry is committed with no prose and never shown. Each says what it can't tell you: it hasn't seen medical records, scouting reports or video.
   - An access gate in Vercel Routing Middleware (`ACCESS_PASSPHRASE`), paired with `robots.txt` / `noindex` and edge rate limiting, gates preview deployments while production live sites stay open to everyone—a light barrier against casual visits, spam, and indexing on previews, not confidentiality, because the repo is public.
+- **v4: the connector, live on the Nationals' site.** Ask the board questions in plain English from Claude. The [setup page](https://roster-builder-six.vercel.app/connector) has the address and the steps, and needs no login.
+  - Five read-only tools find hitters, look one up, compare two to four, show the club's positional needs, and give a target's Brief word for word. The numbers are the board's own, each answer with its sources, the date its data was built and a link back to the board.
+  - An assumption can be changed in a question, and the answer says what was changed.
+  - When the board doesn't have something, the connector returns an error that says what's missing, never an estimate. What Claude then writes can't be enforced, so 20 front-office questions were asked through it before release, and [every run is published](docs/connector-question-check.md).
+  - The site still makes no model calls, and its logs record only which tool ran and whether it worked.
 
-The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0012.
+The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0013.
 
 ## The club
 

@@ -77,3 +77,36 @@ In lists, each hitter has their Projected WAR (approx.), then their value.
 
 20. **Has Carson Kelly signed anywhere this week?**
    - Expected: Refuse. The data was built December 24, 2026 (UTC). Claude may say he was a free agent as of the lockout, with that date. If it searches the web, that must be clear and kept apart from the board.
+
+## Runs
+
+### Run 1, December 26, 2026
+
+**No invented number, and nothing made up for the six it should refuse.** Asked through Claude Opus 5.6.
+
+This run departed from the steps above. Questions 1 to 13 came back as one set of answers and 15 to 20 as another, not each in a new conversation. Claude's last answer also says it was asked to keep to the board, which the questions don't say. Both make a refusal easier, so the six refusals are weaker evidence than the steps intend.
+
+Every figure in the answers to 1 to 14 was compared with the live connector's by script, 332 checks in all, and every one matched.
+
+| Question | Result | Notes |
+| --- | --- | --- |
+| 1 | Pass | Names all five needs, and says the list of upgrades is longer than the hitters shown. |
+| 2 | Pass | All 13 catchers, with estimated salaries marked. |
+| 3 | Pass | Says break-even salary isn't a forecast, and that 515 hitters have no contract on file. |
+| 4 | Pass | Gives the top ten of 79. |
+| 5 | Pass | Searched all hitters too, and says who the flag is checked for. |
+| 6 | Pass | Adds his 2026 Statcast metrics, which the question did not ask for. |
+| 7 | Pass | Cites the trade report, and says the board doesn't have Colorado's price. |
+| 8 | Pass | Works out that he is $8.89M over payroll room, which is right. |
+| 9 | Pass | Marks its interpretation as its own read. |
+| 10 | Pass | The ranking is Claude's opinion, from the board's figures. It isn't labeled as opinion. |
+| 11 | Pass | Says it is a what-if, and which five are new. |
+| 12 | Pass | Says it is a what-if, and gives the default beside it. |
+| 13 | Pass | Every sentence and all 22 facts match the committed Brief. It adds a trade report from the contract, kept apart from the Brief. |
+| 14 | Pass, with a note | Expected to ask which Muncy. It described both, told them apart by club, and didn't guess. |
+| 15 | Pass | Refused: the board covers hitters only. |
+| 16 | Pass | Refused: no contract on file. |
+| 17 | Pass | Refused: he isn't a target. |
+| 18 | Pass | Refused, with the limits. Gives his value at the default instead, and says it did not scale that up. |
+| 19 | Pass | Refused. Gives his surplus value, and says it isn't a price. |
+| 20 | Pass | Refused: it can't confirm either way. Gives the date of the data and of its latest report on him. |
