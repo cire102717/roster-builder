@@ -8,4 +8,6 @@ declare module 'virtual:club' {
   export const pool: import('./pool.gen.ts').Pool
   /** The club's Briefs, or null unless the build set SHOW_BRIEFS=1. */
   export const briefs: import('./briefs.gen.ts').Briefs | null
+  /** Whether the site serves the connector: only when the build set SHOW_CONNECTOR=1. */
+  export const connector: boolean
 }

@@ -26,6 +26,20 @@ export interface LinkReading<Search> {
   ignored: string[]
 }
 
+/** A link's parameters as its query, "?position=SS&shortlist=682928,677800", or nothing when there
+ * are none. Each is written as text: the router's default would write a search for "7" as
+ * "?q=%227%22". */
+export function writeSearch(search: object): string {
+  const written = Object.entries(search).filter(([, value]) => value !== undefined)
+  // A list, such as the shortlist's IDs, is written with commas between, which a query
+  // allows as they are: "shortlist=682928,677800" rather than "682928%2C677800". A "%"
+  // typed into a search is written as "%25", so only a comma reads as "%2C".
+  const text = new URLSearchParams(written.map(([key, value]) => [key, String(value)]))
+    .toString()
+    .replaceAll('%2C', ',')
+  return text ? `?${text}` : ''
+}
+
 /** A value a link had, as it wrote it: "position=XX". */
 export function asWritten(key: string, value: unknown): string {
   return `${key}=${String(value)}`

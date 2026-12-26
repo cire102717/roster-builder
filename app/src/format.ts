@@ -6,6 +6,8 @@ export function baseballDecimal(value: number, digits: number): string {
 }
 
 /** A whole number, rounded as Tango's published projections are: a half goes to the even number. */
+export function whole(value: number): number
+export function whole(value: number | undefined): number | undefined
 export function whole(value: number | undefined): number | undefined {
   if (value === undefined) {
     return undefined

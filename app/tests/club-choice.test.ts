@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'vitest'
-import { chooseClub, clubModule, showBriefs, writeClubFrame } from '../scripts/club-choice.ts'
+import { chooseClub, clubModule, showBriefs, showConnector, writeClubFrame } from '../scripts/club-choice.ts'
 import { FAKE_CLUB } from './fake-club.ts'
 
 const made: string[] = []
@@ -74,8 +74,8 @@ test('writeClubFrame writes only the chosen club name and colors', () => {
 })
 
 /** What `virtual:club` is for the club folder `folder`, as the plugin writes it. */
-function moduleFor(folder: string, withBriefs: boolean): string {
-  const load = clubModule(folder, withBriefs).load as (id: string) => string
+function moduleFor(folder: string, { withBriefs = false, withConnector = false } = {}): string {
+  const load = clubModule(folder, { withBriefs, withConnector }).load as (id: string) => string
   return load.call({ addWatchFile: () => {} } as never, '\0virtual:club')
 }
 
@@ -84,18 +84,34 @@ test('the club module holds no Briefs unless they are switched on, though the cl
   writeFileSync(join(folder, 'pool.json'), '{}')
   writeFileSync(join(folder, 'briefs.json'), JSON.stringify({ club: 'RIV', briefs: ['prose'] }))
 
-  expect(moduleFor(folder, false)).toContain('export const briefs = null')
-  expect(moduleFor(folder, false)).not.toContain('prose')
-  expect(moduleFor(folder, true)).toContain('prose')
+  expect(moduleFor(folder)).toContain('export const briefs = null')
+  expect(moduleFor(folder)).not.toContain('prose')
+  expect(moduleFor(folder, { withBriefs: true })).toContain('prose')
 })
 
 test("switching Briefs on fails for a club with none, or with another club's", () => {
   const folder = join(clubsDir('RIV'), 'RIV')
   writeFileSync(join(folder, 'pool.json'), '{}')
-  expect(() => moduleFor(folder, true)).toThrow('SHOW_BRIEFS is 1, but RIV has no briefs.json')
+  expect(() => moduleFor(folder, { withBriefs: true })).toThrow('SHOW_BRIEFS is 1, but RIV has no briefs.json')
 
   writeFileSync(join(folder, 'briefs.json'), JSON.stringify({ club: 'BAY', briefs: [] }))
-  expect(() => moduleFor(folder, true)).toThrow("RIV's briefs.json is for BAY")
+  expect(() => moduleFor(folder, { withBriefs: true })).toThrow("RIV's briefs.json is for BAY")
+})
+
+test('the club module says whether the connector is switched on', () => {
+  const folder = join(clubsDir('RIV'), 'RIV')
+  writeFileSync(join(folder, 'pool.json'), '{}')
+
+  expect(moduleFor(folder)).toContain('export const connector = false')
+  expect(moduleFor(folder, { withConnector: true })).toContain('export const connector = true')
+})
+
+test('only SHOW_CONNECTOR=1 switches the connector on, and a value that reads as a mistake fails', () => {
+  expect(showConnector('1')).toBe(true)
+  for (const off of [undefined, '', '0']) expect(showConnector(off)).toBe(false)
+  expect(() => showConnector('true')).toThrow(
+    'SHOW_CONNECTOR is "true". Set it to 1 to show the connector, or leave it unset.',
+  )
 })
 
 test('only SHOW_BRIEFS=1 switches Briefs on, and a value that reads as a mistake fails', () => {

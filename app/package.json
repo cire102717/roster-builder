@@ -15,6 +15,7 @@
     "smoke": "playwright test"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "class-variance-authority": "0.7.1",
@@ -23,7 +24,8 @@
     "d3-shape": "3.2.1",
     "nitro": "3.0.261103-rc",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

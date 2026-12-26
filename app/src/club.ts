@@ -1,4 +1,4 @@
-import { briefs, pool, profile } from 'virtual:club'
+import { briefs, connector, pool, profile } from 'virtual:club'
 import type { Briefs } from './briefs.gen.ts'
 import type { ClubProfile } from './club.gen.ts'
 import type { Pool } from './pool.gen.ts'
@@ -20,3 +20,6 @@ export const deploymentPool: Pool = pool
 
 /** That club's Briefs, or null when the site was built without them (SHOW_BRIEFS). */
 export const deploymentBriefs: Briefs | null = briefs
+
+/** Whether the site serves the connector (SHOW_CONNECTOR). */
+export const deploymentConnector: boolean = connector
