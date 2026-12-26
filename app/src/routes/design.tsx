@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { BriefBody, briefTitle } from '../components/brief-page.tsx'
+import { briefTitle } from '../brief-text.ts'
+import { BriefBody } from '../components/brief-page.tsx'
 import { ButtonChoices } from '../components/button-choices.tsx'
 import { GUIDE_POSITION_LINK, type NeedsGuideDisplayRow, NeedsGuideTable } from '../components/needs-guide.tsx'
 import { BoardPercentileCell, PlayerCardPercentileBar } from '../components/percentile-bar.tsx'
