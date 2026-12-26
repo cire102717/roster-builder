@@ -4,7 +4,7 @@
 import type { McpServer, StandardSchemaWithJSON } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { type AssumptionsInUse, shownInUse, shownValue } from '../assumptions.ts'
-import type { ClubProfile, Pool } from '../club.ts'
+import type { Briefs, ClubProfile, Pool } from '../club.ts'
 import { creditLines, notAffiliated } from '../credits.ts'
 import { day } from '../format.ts'
 import type { Snapshot } from '../snapshot/snapshot.gen.ts'
@@ -14,6 +14,8 @@ export interface AnswerContext {
   snapshot: Snapshot
   club: ClubProfile
   pool: Pool
+  /** The club's Briefs, or null on a site built without them. */
+  briefs: Briefs | null
   /** The site's own origin, which every link in an answer starts with. */
   origin: string
 }

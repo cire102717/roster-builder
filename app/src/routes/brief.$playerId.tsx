@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { BoardLink } from '../board-link.ts'
-import { BriefBody, briefTitle } from '../components/brief-page.tsx'
+import { BRIEF_BLOCKED, BRIEFS_UNAVAILABLE, briefTitle, noBriefText } from '../brief-text.ts'
+import { BriefBody } from '../components/brief-page.tsx'
 import { projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { wholeNumber } from '../shared-link.ts'
@@ -32,7 +33,7 @@ function BriefRoute() {
     </main>
   )
 
-  if (briefs === null) return page(briefTitle(), <p>Briefs are unavailable on this site.</p>)
+  if (briefs === null) return page(briefTitle(), <p>{BRIEFS_UNAVAILABLE}</p>)
 
   const id = wholeNumber(playerId)
   const hitter = snapshot.hitters.find(({ mlbam_id }) => mlbam_id === id)
@@ -44,16 +45,14 @@ function BriefRoute() {
   if (brief === undefined) {
     return page(
       title,
-      <p>
-        There's no Brief for {hitter.name}. Briefs are written ahead of time, and only for the club's targets.
-      </p>,
+      <p>{noBriefText(hitter.name)}</p>,
     )
   }
   if (brief.status === 'blocked') {
     return page(
       title,
       <p>
-        This Brief was blocked. It failed the citation check twice, so its text was thrown away. The player card has {hitter.name}'s figures.
+        This Brief was blocked. {BRIEF_BLOCKED} The player card has {hitter.name}'s figures.
       </p>,
     )
   }

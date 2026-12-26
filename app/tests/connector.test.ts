@@ -3,7 +3,8 @@
 
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { ClubProfile, Pool } from '../src/club.ts'
+import type { PublishedBrief } from '../src/briefs.gen.ts'
+import type { Briefs, ClubProfile, Pool } from '../src/club.ts'
 import { connectorHandler } from '../src/connector/handler.ts'
 import type { Contract, Hitter, Snapshot, StatcastSeason, UpsideFlag } from '../src/snapshot/snapshot.gen.ts'
 import { estimatedTeamControl, freeAgent, guaranteed, guaranteedWith, report, teamControl } from './contracts.ts'
@@ -44,8 +45,9 @@ function connector({
   snapshot = SNAPSHOT,
   club = FAKE_CLUB,
   pool = everyoneTargeted(snapshot),
-}: { on?: boolean; snapshot?: Snapshot; club?: ClubProfile; pool?: Pool } = {}) {
-  return connectorHandler({ on, snapshot, club, pool })
+  briefs = null,
+}: { on?: boolean; snapshot?: Snapshot; club?: ClubProfile; pool?: Pool; briefs?: Briefs | null } = {}) {
+  return connectorHandler({ on, snapshot, club, pool, briefs })
 }
 
 function post(body: unknown, headers: Record<string, string> = {}): Request {
@@ -143,7 +145,7 @@ test('a client on the 2026 protocol, which sends no handshake, is answered too',
 
 test('the lookup is marked read-only and declares what it takes and returns', async () => {
   const { result } = await send(connector(), 'tools/list')
-  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters', 'compare_hitters', 'show_club_needs'])
+  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters', 'compare_hitters', 'show_club_needs', 'get_brief'])
   const [tool] = result.tools
   expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   expect(tool.inputSchema.required).toEqual(['hitter', 'parts'])
@@ -1003,4 +1005,160 @@ test('a club with no positional needs says so', async () => {
 test("the club's needs refuse an assumption outside its limits, and log only the tool", async () => {
   expect((await needsResult({ assumptions: { perWar: 51 } }, NEEDS_SNAPSHOT, NEEDS_POOL)).content[0].text).toMatch(/from 1 to 50/)
   expect(logged).toEqual([[JSON.stringify({ connector: 'show_club_needs', worked: false })]])
+})
+
+// A hitter's Brief (#239).
+
+const BRIEFED = hitter('Pía Published', { position: '3B' })
+const BLOCKED = hitter('Blake Blocked')
+const NO_BRIEF = hitter('Nico Nobrief')
+const OFF_POOL = hitter('Otto Offpool')
+const BRIEF_SNAPSHOT = snapshotOf(BRIEFED, BLOCKED, NO_BRIEF, OFF_POOL)
+const BRIEF_POOL: Pool = { positional_needs: [], targets: [BRIEFED, BLOCKED, NO_BRIEF].map(({ mlbam_id }) => mlbam_id) }
+
+const PUBLISHED: PublishedBrief = {
+  status: 'published', mlbam_id: BRIEFED.mlbam_id, name: BRIEFED.name, input_hash: 'a'.repeat(64), attempts: 1,
+  input_tokens: 1400, output_tokens: 380,
+  // Spacing, markup and symbols that anything but a straight copy would change.
+  summary: { text: 'Projects for  3.0 Projected WAR (approx.) — “worth” a look.', fact_ids: ['war'] },
+  case_for: [
+    { text: 'Fits the $42.50M room.', fact_ids: ['room', 'war'] },
+    { text: 'A <b>bold</b> **claim** & more.', fact_ids: ['war'] },
+  ],
+  case_against: [
+    { text: 'The asking price is high.', fact_ids: ['talks'] },
+    { text: 'The projection could be wrong.', fact_ids: ['war'] },
+  ],
+  development_focus_areas: [
+    { area: 'Lift the ball', text: 'More fly balls.', fact_ids: ['war'] },
+    { area: 'Chase less', text: 'Fewer chases.', fact_ids: ['talks', 'room'] },
+  ],
+  facts: [
+    { id: 'room', label: 'Payroll room', value: 42_500_000, unit: 'dollars', display: '$42.50M', source: 'Club profile', source_url: null },
+    { id: 'talks', label: 'Trade report', value: 'listening', unit: 'text', display: 'Listening on offers', source: 'Bay Times', source_url: 'https://www.example.com/listening' },
+    { id: 'war', label: '2027 Projected WAR (approx.)', value: 3, unit: 'war', display: '3.0', source: 'Snapshot (Marcel projection)', source_url: null },
+  ],
+}
+const BRIEFS: Briefs = {
+  schema_version: 1, club: FAKE_CLUB.abbreviation, generated_at: '2026-12-20T12:00:00Z',
+  snapshot_built_at: BRIEF_SNAPSHOT.built_at, prompt_version: 'v7', model_id: 'test.model-1',
+  stats: { published: 2, passed_first_try: 2, retried: 0, blocked: 1, input_tokens: 5830, output_tokens: 1560 },
+  briefs: [
+    PUBLISHED,
+    {
+      status: 'blocked', mlbam_id: BLOCKED.mlbam_id, name: BLOCKED.name, input_hash: 'b'.repeat(64), attempts: 2,
+      input_tokens: 3030, output_tokens: 800, failure_reasons: ['ungrounded_number'],
+    },
+    { ...PUBLISHED, mlbam_id: OFF_POOL.mlbam_id, name: OFF_POOL.name },
+  ],
+}
+
+async function briefResult(named: string, briefs: Briefs | null = BRIEFS, asked: object = {}) {
+  const handler = connector({ snapshot: BRIEF_SNAPSHOT, pool: BRIEF_POOL, briefs })
+  return (await send(handler, 'tools/call', { name: 'get_brief', arguments: { hitter: named, ...asked } })).result
+}
+
+async function briefOf(named: string, briefs?: Briefs) {
+  const result = await briefResult(named, briefs)
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+  return result.structuredContent
+}
+
+async function briefError(named: string, briefs?: Briefs | null): Promise<string> {
+  const result = await briefResult(named, briefs)
+  expect(result.isError).toBe(true)
+  expect(result.structuredContent).toBeUndefined()
+  expect(result.content).toHaveLength(1)
+  return result.content[0].text
+}
+
+/** The text of the page at `link`, once its heading is up. */
+async function briefPageAt(link: string, briefs: Briefs): Promise<string> {
+  renderRoute(new URL(link).pathname, BRIEF_SNAPSHOT, FAKE_CLUB, BRIEF_POOL, briefs)
+  await screen.findByRole('heading', { level: 1, name: /Published/ })
+  return screen.getByRole('main').textContent!
+}
+
+test("a Brief's text is exactly the committed text, each claim with the facts it cites", async () => {
+  const { brief, hitter: who } = await briefOf('pia published')
+  expect(who).toMatchObject({ mlbam_id: BRIEFED.mlbam_id, name: 'Pía Published' })
+  const cited = (claim: { facts: number[] }) => claim.facts.map((n) => brief.facts.find(({ number }: { number: number }) => number === n).label)
+  const labels = (ids: string[]) => ids.map((id) => PUBLISHED.facts.find((fact) => fact.id === id)!.label)
+  for (const [given, committed] of [
+    [[brief.summary], [PUBLISHED.summary]],
+    [brief.case_for, PUBLISHED.case_for],
+    [brief.case_against, PUBLISHED.case_against],
+    [brief.development_focus_areas, PUBLISHED.development_focus_areas],
+  ]) {
+    expect(given.map(({ text }: { text: string }) => text)).toEqual(committed.map(({ text }: { text: string }) => text))
+    expect(given.map(cited)).toEqual(committed.map(({ fact_ids }: { fact_ids: string[] }) => labels(fact_ids)))
+  }
+  expect(brief.development_focus_areas.map(({ area }: { area: string }) => area)).toEqual(['Lift the ball', 'Chase less'])
+  // Numbered as the page numbers them, in the order the Brief first cites them.
+  expect(brief.facts).toEqual([
+    { number: 1, label: '2027 Projected WAR (approx.)', value: '3.0', source: 'Snapshot (Marcel projection)' },
+    { number: 2, label: 'Payroll room', value: '$42.50M', source: 'Club profile' },
+    { number: 3, label: 'Trade report', value: 'Listening on offers', source: 'Bay Times', url: 'https://www.example.com/listening' },
+  ])
+})
+
+test("a Brief is labeled as written by AI at the defaults, in the Brief page's words, and links to that page", async () => {
+  const { brief, board_url, assumptions_changed } = await briefOf(String(BRIEFED.mlbam_id))
+  expect(brief.label).toBe('Written by AI, at the default assumptions.')
+  expect(assumptions_changed).toEqual([])
+  expect(board_url).toBe(`https://board.example/brief/${BRIEFED.mlbam_id}`)
+  const page = await briefPageAt(board_url, BRIEFS)
+  expect(brief.title).toBe('Pía Published: Acquisition & Development Brief')
+  for (const text of [brief.title, brief.written, brief.cannot_tell_you]) expect(page).toContain(text)
+  expect(brief.written).toContain('Written for the Riverton Otters on December 20, 2026')
+  expect(brief.cannot_tell_you).toContain("It hasn't seen medical records")
+  for (const { number, label, value, source } of brief.facts) expect(page).toContain(`[${number}] ${label}: ${value}. ${source}`)
+})
+
+test('a Brief from an older snapshot says the data has been rebuilt since, as its page does', async () => {
+  const older = { ...BRIEFS, snapshot_built_at: '2026-12-01T00:00:00Z' }
+  const { brief, board_url } = await briefOf('Pía Published', older)
+  expect(brief.written).toContain('has been rebuilt since')
+  expect(await briefPageAt(board_url, older)).toContain(brief.written)
+})
+
+test('a blocked Brief is an error that says so and holds none of its content', async () => {
+  const text = await briefError('Blake Blocked')
+  expect(text).toMatch(/Blake Blocked.*was blocked.*failed the citation check twice/)
+  expect(text).not.toMatch(/ungrounded|bbbb|3030/)
+})
+
+test('a hitter who is not a target, and a target with no Brief, are different errors', async () => {
+  // Otto has one in the file, but he's no target.
+  expect(await briefError('Otto Offpool')).toMatch(/Otto Offpool isn't one of the club's targets/)
+  const text = await briefError('Nico Nobrief')
+  expect(text).toMatch(/There's no Brief for Nico Nobrief/)
+  expect(text).not.toMatch(/isn't one of/)
+})
+
+test('a site with Briefs turned off says they are unavailable, whoever is asked for', async () => {
+  for (const name of ['Pía Published', 'Blake Blocked', 'Otto Offpool', 'Nobody Atall']) {
+    expect(await briefError(name, null)).toContain('Briefs are unavailable on this site.')
+  }
+})
+
+test('a Brief finds its hitter as the lookup does', async () => {
+  expect(await briefError('Paul Skenes')).toContain('covers hitters only')
+  const handler = connector({ briefs: BRIEFS })
+  const { result } = await send(handler, 'tools/call', { name: 'get_brief', arguments: { hitter: 'Max Muncy' } })
+  expect(result.content[0].text).toContain('"Max Muncy" matches 2 hitters')
+})
+
+test('a Brief takes no assumptions', async () => {
+  expect((await briefResult('Pía Published', BRIEFS, { assumptions: { perWar: 9 } })).isError).toBe(true)
+  const { result } = await send(connector(), 'tools/list')
+  const tool = result.tools.find(({ name }: { name: string }) => name === 'get_brief')
+  expect(Object.keys(tool.inputSchema.properties)).toEqual(['hitter'])
+  expect(tool.annotations.readOnlyHint).toBe(true)
+})
+
+test('a Brief logs only the tool and whether it worked', async () => {
+  await briefOf('Pía Published')
+  await briefError('Blake Blocked')
+  expect(logged).toEqual([true, false].map((worked) => [JSON.stringify({ connector: 'get_brief', worked })]))
 })

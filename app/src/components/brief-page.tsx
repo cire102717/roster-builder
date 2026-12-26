@@ -1,16 +1,8 @@
 import { type ReactNode, useId } from 'react'
-import type { Claim, Fact, PublishedBrief } from '../briefs.gen.ts'
-import type { Briefs, ClubProfile } from '../club.ts'
-import { day } from '../format.ts'
+import { type BriefRun, numberedFacts, WHAT_A_BRIEF_CANT_TELL_YOU, writtenText } from '../brief-text.ts'
+import type { Claim, PublishedBrief } from '../briefs.gen.ts'
+import type { ClubProfile } from '../club.ts'
 import { CitationChip } from './citation-chip.tsx'
-
-/** What a Brief's page is headed, for `name` if it's about someone. */
-export function briefTitle(name?: string): string {
-  return name === undefined ? 'Acquisition & Development Brief' : `${name}: Acquisition & Development Brief`
-}
-
-/** What a Brief's header says of the file it's from. */
-export type BriefRun = Pick<Briefs, 'generated_at' | 'snapshot_built_at'>
 
 /**
  * A published Brief under its heading, as its page shows and prints it, on one page. The header, the notice and the
@@ -59,11 +51,7 @@ export function BriefBody({
     <div className="print:text-[0.6875rem] print:leading-tight">
       <p className="my-0 text-muted-foreground">{who}</p>
       <p className="mt-1 mb-0 max-w-[70ch] type-small text-muted-foreground print:max-w-none print:text-[0.6875rem] print:leading-tight">
-        Written for the {club.name} on {day(run.generated_at)}, from data built {day(run.snapshot_built_at)}. Every
-        dollar figure is at the default assumptions, with the club's default payroll room: changes made on the board
-        don't change it.
-        {run.snapshot_built_at !== snapshotBuiltAt &&
-          ` The board's data has been rebuilt since, on ${day(snapshotBuiltAt)}, so its figures may differ.`}
+        {writtenText(run, club, snapshotBuiltAt)}
       </p>
       {section(
         'Summary',
@@ -87,11 +75,7 @@ export function BriefBody({
       )}
       {section(
         "What this Brief can't tell you",
-        <p className="my-0 print:max-w-none">
-          It knows only the facts it cites. It hasn't seen medical records, scouting reports or video, and doesn't
-          know what the player wants or what their team would ask in a trade. The projections are estimates. A language
-          model wrote the claims: a check matched each number to a cited fact, but the reasoning is for you to judge.
-        </p>,
+        <p className="my-0 print:max-w-none">{WHAT_A_BRIEF_CANT_TELL_YOU}</p>,
       )}
       {section(
         'Facts & sources',
@@ -131,12 +115,4 @@ function BriefSection({
       {children}
     </section>
   )
-}
-
-/** The facts `brief` cites, in the order it first cites them, which is how they're numbered. The citation check has
- * made sure each cited ID is among the Brief's facts. */
-function numberedFacts(brief: PublishedBrief): Fact[] {
-  const cited = [brief.summary, ...brief.case_for, ...brief.case_against, ...brief.development_focus_areas]
-  const ids = new Set(cited.flatMap((claim) => claim.fact_ids))
-  return [...ids].map((id) => brief.facts.find((fact) => fact.id === id)!)
 }
