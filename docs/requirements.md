@@ -28,7 +28,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 
 **v2: value.** The pool, contracts, surplus value, break-even salary for free agents, filters, the assumptions panel, player cards, trends and the comparison view. In v2 the pool is hitters with at least 250 PA in 2026 who aren't on the club and project at least a win better than the club's best at a position it needs.
 
-**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline by Claude and committed in a reviewed `data:` PR behind a build-time flag until verified live, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
+**v3: development.** Statcast metrics and two upside flags on the board (calibrated on 2026 regulars rather than backtest outcomes), with flagged regulars added to each club's pool in a reviewed refresh alongside their contract rows. Development focus areas, and the Acquisition & Development Brief: one printable page per target tailored to the club, written offline by Claude and committed in a reviewed `data:` PR behind a build-time flag, stating what it can't tell you. An access gate in Vercel Routing Middleware for previews, with live sites open to everyone.
 
 **Out of scope:**
 - Pitchers.
@@ -42,7 +42,7 @@ The question this board answers: **which hitters can we acquire at a fair cost w
 - **Contract data.** No clean public source exists, so contracts are curated by hand for the pool only, and every row is cited and reviewed. Free agents have no contract during the lockout, so the board shows what each one is worth per year rather than guessing what they'll sign for.
 - **Lockout uncertainty.** Every number that depends on the next CBA is an adjustable assumption, defaulting to 2026 values. Changing one recalculates the board instantly, and a shared link carries the assumptions with it.
 - **Keeping the AI honest.** Every Brief is generated offline, can only state numbers it can cite from a deterministic fact sheet, and is put through the citation check before merging. If it fails twice, a Blocked Brief is committed with no prose and never shown.
-- **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated AWS account with a budget of about $20 a month.
+- **Cost.** Offline Brief generation is the only part that costs money to run. The live deployments make zero model calls; the offline command enforces hard per-run Brief and dollar limits (`--max-briefs`, `--max-cost-usd`) inside a dedicated Claude Console workspace with a spend limit of about $20 a month.
 - **Preview access gate.** Preview deployments sit behind an access gate in Vercel Routing Middleware with `robots.txt`, `noindex`, and edge rate limiting—a light barrier against casual visits, spam, and indexing, not confidentiality, since the repository is public. Production deployments stay open to everyone.
 
 ## Risks

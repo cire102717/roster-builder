@@ -231,7 +231,7 @@ An upside flag marks a regular, a hitter with at least 250 PA in the latest seas
 
 The thresholds were set from the 2026 regulars' metrics alone, to flag about 15 to 30 of them. They flag 18 of 317. They were committed before the flag backtest was first run, and its result is no reason to change them. A flag that needs a metric Savant left blank isn't raised.
 
-In the snapshot, each hitter's `upside_flags` lists the facts that set each flag off, and `statcast` holds their metrics for the latest season, whether or not they're a regular. `upside_flag_thresholds` holds the thresholds. The clubs' pools don't use the flags yet (#194).
+In the snapshot, each hitter's `upside_flags` lists the facts that set each flag off, and `statcast` holds their metrics for the latest season, whether or not they're a regular. `upside_flag_thresholds` holds the thresholds. Flagged regulars join each club's pool, whatever their position (#194).
 
 ### The flag backtest
 
@@ -254,7 +254,7 @@ An Acquisition & Development Brief is checked before it's published ([ADR-0007](
 - **Another club's name:** the full name, nickname, city or abbreviation of any other club in `data/clubs/`. A club with no folder there isn't caught, and neither is a short form its name doesn't contain, such as "Nats".
 - **Markup**, a missing section, a claim with no citation or an unknown fact ID, and a Brief too long for one page.
 
-It can't tell whether a correct number is described correctly, such as a strikeout rate called a walk rate. Whoever reviews the Briefs has to.
+It can't tell whether a correct number is described correctly, such as a strikeout rate called a walk rate, or whether the advice is sound. The fact sheet gives the median regular beside each Statcast rate, so that development advice targets what a hitter does worse, but only the prompt asks for that. Whoever reviews the Briefs has to check both.
 
 ### The evaluation set
 
