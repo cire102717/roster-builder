@@ -143,7 +143,7 @@ test('a client on the 2026 protocol, which sends no handshake, is answered too',
 
 test('the lookup is marked read-only and declares what it takes and returns', async () => {
   const { result } = await send(connector(), 'tools/list')
-  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter'])
+  expect(result.tools.map(({ name }: { name: string }) => name)).toEqual(['look_up_hitter', 'find_hitters'])
   const [tool] = result.tools
   expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   expect(tool.inputSchema.required).toEqual(['hitter', 'parts'])
@@ -592,4 +592,169 @@ test('the lookup tells the assistant each assumption, its unit, default and limi
   expect(properties.payroll.description).toBe(
     'Payroll room for 2027, in millions of dollars: a number from 0 to 500. The default is 42.5.',
   )
+})
+
+// Finding hitters (#236).
+
+const withFlag = (each: Hitter): Hitter => ({ ...each, statcast: STATCAST, upside_flags: [AHEAD] })
+const seeker = (name: string, position: Hitter['position'], age: number, war: number, contract: Contract | null, pa = 600) =>
+  projectedThrough2032(hitter(name, { position, projected: { age, war }, contract, latest: { pa } }))
+
+const YOUNG = withFlag(seeker('Yan Young', 'C', 25, 2, teamControl('SEA', 2030)))
+const CATCHER = seeker('Cam Catcher', 'C', 29, 3, guaranteed('LAD', [2027, 2028], 5_000_000))
+const COSTLY = seeker('Cole Costly', 'C', 28, 5, guaranteed('NYY', [2027, 2028], 90_000_000))
+const OLDER = seeker('Ollie Older', 'C', 30, 4, guaranteed('SF', [2027], 5_000_000))
+const AGENT = seeker('Abe Agent', 'C', 27, 2.5, freeAgent())
+const LESSER_AGENT = seeker('Les Agent', 'SS', 33, 1, freeAgent())
+const UNKNOWN = seeker('Uri Unknown', 'C', 26, 1.5, null)
+const UNKNOWN_OLD = seeker('Ugo Unknown', 'C', 35, 1.4, null)
+const BENCH = seeker('Ben Bench', 'SS', 26, 0.5, null, 100)
+const FIND_SNAPSHOT = snapshotOf(YOUNG, CATCHER, COSTLY, OLDER, AGENT, LESSER_AGENT, UNKNOWN, UNKNOWN_OLD, BENCH)
+const TARGETS_ONLY: Pool = {
+  positional_needs: [],
+  targets: [YOUNG, CATCHER, COSTLY, OLDER, AGENT, LESSER_AGENT].map(({ mlbam_id }) => mlbam_id),
+}
+
+async function findResult(asked: object, handler = connector({ snapshot: FIND_SNAPSHOT, pool: TARGETS_ONLY })) {
+  return (await send(handler, 'tools/call', { name: 'find_hitters', arguments: asked })).result
+}
+
+async function find(asked: object, handler?: ReturnType<typeof connector>) {
+  const result = await findResult(asked, handler)
+  expect(result.isError, JSON.stringify(result.content)).toBeFalsy()
+  return result.structuredContent
+}
+
+const namesIn = ({ hitters }: { hitters: { name: string }[] }) => hitters.map(({ name }) => name)
+
+/** The hitters the board lists at `link`, in order. */
+async function boardAt(link: string): Promise<string[]> {
+  const { pathname, search } = new URL(link)
+  const { unmount } = renderRoute(pathname + search, FIND_SNAPSHOT, FAKE_CLUB, TARGETS_ONLY)
+  const rows = rowsOf(await screen.findByRole('table', { name: /^Hitters/ }))
+  unmount()
+  return rows.map(({ Hitter: cell }) => FIND_SNAPSHOT.hitters.find(({ name }) => cell?.includes(name))!.name)
+}
+
+test('catchers under 30 who fit payroll room are found, best first', async () => {
+  const answer = await find({ position: 'C', max_age: 29, fits_payroll_room: true })
+  expect(namesIn(answer)).toEqual(['Cam Catcher', 'Abe Agent', 'Yan Young'])
+  expect(answer).toMatchObject({ matched: 3, summary: "3 of the club's targets match, listed by Projected WAR (approx.), highest first." })
+})
+
+test.each([
+  {},
+  { search: 'all hitters' },
+  { search: 'all hitters', position: 'C', min_age: 26, max_age: 30 },
+  { upside_flag: true },
+  { fits_payroll_room: true },
+  { search: 'all hitters', fits_payroll_room: true, assumptions: { payroll: 100, perWar: 5 } },
+  { order_by: 'surplus value' },
+  { search: 'all hitters', order_by: 'surplus value', assumptions: { perWar: 20 } },
+  { search: 'all hitters', order_by: 'break-even salary' },
+])('the hitters found for %o, and their order, are the ones the linked board lists', async (asked) => {
+  const answer = await find(asked)
+  expect(answer.hitters.length).toBeGreaterThan(0)
+  expect(namesIn(answer)).toEqual(await boardAt(answer.board_url))
+})
+
+test('changed assumptions change who fits, are listed, and are in the link', async () => {
+  expect(namesIn(await find({ fits_payroll_room: true }))).not.toContain('Cole Costly')
+  const answer = await find({ fits_payroll_room: true, assumptions: { payroll: 100 } })
+  expect(namesIn(answer)).toContain('Cole Costly')
+  expect(answer.assumptions_changed).toEqual([{ assumption: 'Payroll room for 2027', in_use: '$100.0M', default: '$42.5M' }])
+  expect(new URL(answer.board_url).searchParams.get('payroll')).toBe('100')
+})
+
+test('ordering by one value measure leaves out and counts the hitters with the other', async () => {
+  const surplus = await find({ order_by: 'surplus value' })
+  expect(new Set(surplus.hitters.map((each: { value: { measure: string } }) => each.value.measure))).toEqual(new Set(['surplus value']))
+  expect(surplus.left_out).toEqual([{ hitters: 2, reason: expect.stringMatching(/free agents.*break-even salary/i) }])
+
+  const breakEven = await find({ order_by: 'break-even salary' })
+  expect(namesIn(breakEven)).toEqual(['Abe Agent', 'Les Agent'])
+  expect(breakEven.left_out).toEqual([{ hitters: 4, reason: expect.stringMatching(/under contract.*surplus value/i) }])
+})
+
+test('hitters who cannot be checked are left out and counted, unless another filter rules them out', async () => {
+  const fits = await find({ search: 'all hitters', position: 'C', max_age: 29, fits_payroll_room: true })
+  expect(namesIn(fits)).not.toContain('Uri Unknown')
+  // Ugo Unknown has no contract either, but is too old whatever they'd cost.
+  expect(fits.left_out).toEqual([{ hitters: 1, reason: expect.stringMatching(/no contract on file/i) }])
+
+  const flagged = await find({ search: 'all hitters', upside_flag: true })
+  expect(namesIn(flagged)).toEqual(['Yan Young'])
+  expect(flagged.left_out).toEqual([{ hitters: 1, reason: expect.stringMatching(/regulars/) }])
+
+  expect((await find({ search: 'all hitters' })).left_out).toEqual([])
+})
+
+test('a hitter who cannot be checked in two ways is counted once', async () => {
+  const { left_out } = await find({ search: 'all hitters', position: 'SS', upside_flag: true, fits_payroll_room: true })
+  expect(left_out.reduce((sum: number, { hitters }: { hitters: number }) => sum + hitters, 0)).toBe(1)
+})
+
+test('a hitter who cannot be checked one way but fails another is ruled out, not counted', async () => {
+  // Too few PA to be checked for upside flags, and too costly in any case.
+  const costlyBench = seeker('Bo Bench', 'C', 27, 1, guaranteed('NYY', [2027], 90_000_000), 100)
+  const cheapBench = seeker('Bea Bench', 'C', 27, 1, guaranteed('NYY', [2027], 1_000_000), 100)
+  const answer = await find({ upside_flag: true, fits_payroll_room: true }, connector({ snapshot: snapshotOf(costlyBench, cheapBench) }))
+  expect(answer).toMatchObject({ matched: 0, left_out: [{ hitters: 1, reason: expect.stringMatching(/regulars/) }] })
+})
+
+test('a search that matches no one says so, and is not an error', async () => {
+  const answer = await find({ position: '1B' })
+  expect(answer).toMatchObject({ hitters: [], matched: 0, summary: "None of the club's targets match." })
+  expect(await find({ search: 'all hitters', position: 'SS', fits_payroll_room: true, max_age: 27 })).toMatchObject({
+    matched: 0,
+    left_out: [{ hitters: 1 }],
+  })
+})
+
+test('at most 25 hitters are given, with how many matched and a request to narrow the search', async () => {
+  const many = (count: number) =>
+    connector({ snapshot: snapshotOf(...Array.from({ length: count }, (_, i) => seeker(`Hitter ${i}`, 'C', 27, i / 10, freeAgent()))) })
+  const over = await find({}, many(26))
+  expect(over.hitters).toHaveLength(25)
+  expect(over.hitters[0].name).toBe('Hitter 25')
+  expect(over.matched).toBe(26)
+  expect(over.summary).toMatch(/^26 .*first 25.*narrow/i)
+  const exactly = await find({}, many(25))
+  expect(exactly.hitters).toHaveLength(25)
+  expect(exactly.summary).not.toMatch(/narrow/i)
+})
+
+test('each hitter found has the numbers the lookup gives', async () => {
+  const handler = connector({ snapshot: FIND_SNAPSHOT, pool: TARGETS_ONLY })
+  const { hitters } = await find({ search: 'all hitters' }, handler)
+  for (const found of hitters) {
+    const parts = found.name.includes('Unknown') || found.name === 'Ben Bench' ? ['projection'] : ['projection', 'contract_and_value']
+    const looked = (await lookUp(String(found.mlbam_id), handler, { parts })).structuredContent
+    expect(found).toMatchObject({ ...looked.hitter, age: looked.projection.age, projected_war_approx: looked.projection.projected_war_approx })
+    if (parts.length === 1) {
+      expect(found.contract_status).toBe('No contract on file')
+      expect(found).not.toHaveProperty('value')
+      continue
+    }
+    const { contract, salary_2027, payroll_fit, value } = looked.contract_and_value
+    expect(found.contract_status).toBe(contract.status)
+    expect(found.salary_2027).toEqual(salary_2027)
+    expect(found.fits_payroll_room).toBe(payroll_fit.fits)
+    expect(found.value).toEqual({ measure: value.measure, amount: value.amount })
+  }
+  const flagsOf = (name: string) => hitters.find((each: { name: string }) => each.name === name).upside_flags
+  expect(flagsOf('Yan Young')).toEqual(['xwOBA ahead of wOBA'])
+  expect(flagsOf('Cam Catcher')).toEqual([])
+  // Not a regular, so there's nothing to say either way.
+  expect(flagsOf('Ben Bench')).toBeUndefined()
+})
+
+test.each([{ position: 'P' }, { order_by: 'salary' }, { max_age: 29.5 }, { team: 'LAD' }, { assumptions: { payroll: 501 } }])(
+  'a search for %o, which the board cannot do, is refused',
+  async (asked) => expect((await findResult(asked)).isError).toBe(true),
+)
+
+test('a search logs only the tool and whether it worked', async () => {
+  await find({ position: 'C', assumptions: { payroll: 100 } })
+  expect(logged).toEqual([[JSON.stringify({ connector: 'find_hitters', worked: true })]])
 })

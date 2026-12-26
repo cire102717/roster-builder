@@ -12,6 +12,7 @@ import { firstProjectedSeason, isLowReliability, LOW_RELIABILITY } from '../marc
 import { isRegular, REGULAR_MIN_PA } from '../percentiles.ts'
 import type { Citation, Contract, Hitter, ProjectedSeason } from '../snapshot/snapshot.gen.ts'
 import { statcastFacts } from '../statcast-text.ts'
+import { FREE_AGENT, OURS, shownTeam, UNKNOWN_TEAM } from '../teams.ts'
 import { FLAG_NAMES, flagFacts } from '../upside-flags.ts'
 import type { Valuation, ValuationAssumptions } from '../valuation.ts'
 import { decisionText, leavingText, salaryRule, statusName, WHAT_A_TRADE_COSTS } from '../valuation-text.ts'
@@ -31,6 +32,19 @@ export const PARTS_INPUT = z
       '"contract_and_value": the contract, 2027 salary, payroll fit, and surplus value or break-even salary. ' +
       '"development": upside flags and Statcast metrics, which the board has for regulars only.',
   )
+
+/** Who a hitter is, which every answer about one gives. */
+export const HITTER = z.object({
+  mlbam_id: z.number(),
+  name: z.string(),
+  position: z.string().describe('Primary position.'),
+  team: z
+    .string()
+    .describe(
+      `Team as of the lockout for a hitter whose contract the board has on file, or "${FREE_AGENT}". For anyone else, their ` +
+        `team at the end of the latest season, or "${UNKNOWN_TEAM}". "${OURS}" marks the club's own. It may have changed since.`,
+    ),
+})
 
 const PROJECTION = z.object({
   season: z.number().describe('The season projected.'),
@@ -60,6 +74,34 @@ const REPORT = z.object({
   published: z.string().describe('The day it was published. Give it with any fact the report supports.'),
 })
 
+export const SALARY_IN_2027 = z.object({
+  amount: z.string().optional().describe("Left out if they don't play 2027 under the contract."),
+  basis: z
+    .enum(['sourced', 'estimated', 'break-even', 'none'])
+    .describe(
+      '"sourced" from the contract; "estimated" by `rule`; "break-even" for a free agent, who has no salary yet, so ' +
+        'payroll fit counts their break-even salary, or the minimum salary if that\'s higher; or "none", for the reason in `rule`. ' +
+        'Say which.',
+    ),
+  rule: z.string().optional(),
+})
+
+export const VALUE = z.object({
+  measure: z
+    .enum(['surplus value', 'break-even salary'])
+    .describe(
+      'Two different measures: always name which, and never rank or compare one against the other. Surplus value is ' +
+        'market value minus salary over `seasons`, in 2027 dollars. Break-even salary is the highest yearly salary ' +
+        `at which a free agent's surplus value is zero. ${WHAT_A_TRADE_COSTS}`,
+    ),
+  amount: z.string().describe('In total for surplus value; a year for a break-even salary.'),
+  seasons: z.string().describe('The seasons valued, which may stop before the contract does.'),
+  contract_length: z.string().optional().describe('For a break-even salary: the contract length assumed.'),
+  market_value: z.string().describe('Over those seasons, in 2027 dollars.'),
+  salary: z.string().optional().describe('For surplus value: over those seasons, in 2027 dollars.'),
+  option_decisions: z.array(z.string()).optional().describe('How the board assumes each option or opt-out goes.'),
+})
+
 const CONTRACT_AND_VALUE = z.object({
   contract: z.object({
     team_as_of_lockout: z.string().describe('"None" for a free agent.'),
@@ -70,36 +112,12 @@ const CONTRACT_AND_VALUE = z.object({
     trade_talks: z.string().optional().describe('What reports say of their team trading them.'),
     reports: z.array(REPORT).describe('The public reports the contract facts come from.'),
   }),
-  salary_2027: z.object({
-    amount: z.string().optional().describe("Left out if they don't play 2027 under the contract."),
-    basis: z
-      .enum(['sourced', 'estimated', 'break-even', 'none'])
-      .describe(
-        '"sourced" from the contract; "estimated" by `rule`; "break-even" for a free agent, who has no salary yet, so ' +
-          'payroll fit counts their break-even salary, or the minimum salary if that\'s higher; or "none", for the reason in `rule`. ' +
-          'Say which.',
-      ),
-    rule: z.string().optional(),
-  }),
+  salary_2027: SALARY_IN_2027,
   payroll_fit: z.object({
     fits: z.boolean().describe('Whether the 2027 salary is within payroll room. False if there is none.'),
     payroll_room: z.string().describe("The club's payroll room in use."),
   }),
-  value: z.object({
-    measure: z
-      .enum(['surplus value', 'break-even salary'])
-      .describe(
-        'Two different measures: always name which, and never rank or compare one against the other. Surplus value is ' +
-          'market value minus salary over `seasons`, in 2027 dollars. Break-even salary is the highest yearly salary ' +
-          `at which a free agent's surplus value is zero. ${WHAT_A_TRADE_COSTS}`,
-      ),
-    amount: z.string().describe('In total for surplus value; a year for a break-even salary.'),
-    seasons: z.string().describe('The seasons valued, which may stop before the contract does.'),
-    contract_length: z.string().optional().describe('For a break-even salary: the contract length assumed.'),
-    market_value: z.string().describe('Over those seasons, in 2027 dollars.'),
-    salary: z.string().optional().describe('For surplus value: over those seasons, in 2027 dollars.'),
-    option_decisions: z.array(z.string()).optional().describe('How the board assumes each option or opt-out goes.'),
-  }),
+  value: VALUE,
 })
 
 const DEVELOPMENT = z.object({
@@ -144,7 +162,7 @@ export function partsOf(
 }
 
 /** The rule or source behind each number in `part`. */
-function rulesFor(part: Part, { origin, snapshot }: AnswerContext): string[] {
+export function rulesFor(part: Part, { origin, snapshot }: AnswerContext): string[] {
   switch (part) {
     case 'projection':
       return [
@@ -165,6 +183,16 @@ function rulesFor(part: Part, { origin, snapshot }: AnswerContext): string[] {
   }
 }
 
+/** Who `hitter` is, with their team as the board shows it. */
+export function hitterOf(hitter: Hitter, { club }: AnswerContext): z.input<typeof HITTER> {
+  return {
+    mlbam_id: hitter.mlbam_id,
+    name: hitter.name,
+    position: hitter.position,
+    team: shownTeam(hitter, club.abbreviation),
+  }
+}
+
 /** The hitter's line for the first projected season. */
 function firstProjectionOf(hitter: Hitter, { snapshot }: AnswerContext): ProjectedSeason {
   const season = firstProjectedSeason(snapshot.season)
@@ -174,7 +202,7 @@ function firstProjectionOf(hitter: Hitter, { snapshot }: AnswerContext): Project
 }
 
 /** The hitter's projection, each number rounded as the board writes it. */
-function projectionOf(hitter: Hitter, context: AnswerContext): z.input<typeof PROJECTION> {
+export function projectionOf(hitter: Hitter, context: AnswerContext): z.input<typeof PROJECTION> {
   const line = firstProjectionOf(hitter, context)
   const { reliability } = hitter.projection
   return {
@@ -241,7 +269,7 @@ function contractOf(
   }
 }
 
-function statusOf(terms: Contract['terms']): string {
+export function statusOf(terms: Contract['terms']): string {
   switch (terms.kind) {
     case 'free agent':
       return 'Free agent'
@@ -269,7 +297,7 @@ function reportsOf(cited: [Report['supports'][number], Citation[]][]): Report[] 
   return [...reports.values()]
 }
 
-function salaryIn2027(
+export function salaryIn2027(
   valued: Valuation,
   assumptions: ValuationAssumptions,
 ): z.input<typeof CONTRACT_AND_VALUE>['salary_2027'] {
@@ -284,7 +312,7 @@ function salaryIn2027(
   }
 }
 
-function valueOf(valued: Valuation): z.input<typeof CONTRACT_AND_VALUE>['value'] {
+export function valueOf(valued: Valuation): z.input<typeof CONTRACT_AND_VALUE>['value'] {
   const shared = {
     measure: valued.measure,
     seasons: seasonSpan(valued.seasons[0]!.season, valued.seasons.at(-1)!.season),
