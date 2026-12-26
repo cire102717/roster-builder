@@ -90,7 +90,8 @@ export const test = base.extend({
     const origin = originOf(baseURL)
     // route.continue would keep the added headers on every redirect, wherever it
     // leads. Fetching without following redirects hands any redirect back to the
-    // browser, so its next request is routed, and checked against the origin, afresh.
+    // browser, which follows it without this route or its headers. A preview answers that
+    // with its login page, so load an address that doesn't redirect: ?flagged=1, not =true.
     await context.route(
       (url) => url.origin === origin,
       async (route) => {

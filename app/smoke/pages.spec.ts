@@ -385,3 +385,54 @@ function scrollY(page: Page) {
 function pageTop(element: Locator) {
   return element.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 }
+
+for (const width of [360, 640, 768, 1024, 1280, 1440, 1920]) {
+  test(`at ${width}px wide, the open assumptions panel's controls stay inside it and off each other`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await page.locator('summary', { hasText: 'Assumptions' }).click()
+    const panel = page.getByRole('group', { name: 'Assumptions', exact: true })
+    await expect(panel.getByRole('spinbutton')).not.toHaveCount(0)
+
+    const problems = await panel.evaluate((element) => {
+      const edge = element.getBoundingClientRect().right
+      const parts = [...element.querySelectorAll('label, input, button, input ~ span')].map((part) => ({
+        name: `${part.tagName} ${part.textContent || part.id}`,
+        box: part.getBoundingClientRect(),
+      }))
+      return parts.flatMap(({ name, box }, index) => [
+        ...(box.right > edge + 1 ? [`${name} passes the panel's edge`] : []),
+        ...parts
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 &&
+              Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1,
+          )
+          .map((other) => `${name} overlaps ${other.name}`),
+      ])
+    })
+    expect(problems).toEqual([])
+  })
+}
+
+test("on a 1280×800 laptop, a flagged hitter's card says why without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/?flagged=1')
+  await page.waitForLoadState('networkidle')
+  const flags = page.getByRole('region', { name: 'Player card' }).getByRole('region', { name: 'Upside flags' })
+  await expect(flags).toBeInViewport({ ratio: 1 })
+})
+
+test('on a 1440×900 laptop, the open assumptions panel and the first hitters fit on one screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const summary = page.locator('summary', { hasText: 'Assumptions' })
+  await summary.click()
+  const fifth = page.getByRole('button', { name: /^Pin / }).nth(4)
+  const top = (await summary.boundingBox())!.y
+  const row = (await fifth.boundingBox())!
+  expect(row.y + row.height - top).toBeLessThan(900)
+})

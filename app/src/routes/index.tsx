@@ -291,14 +291,15 @@ function Board() {
             {at}
           </Link>
         )}
-      >
-        <AssumptionsPanel
-          assumptions={inUse.assumptions}
-          onChange={(param, value) => update({ [param]: value })}
-          onReset={resetAssumptions}
-          summaryRef={assumptionsSummary}
-        />
-      </ClubSituation>
+      />
+      {/* Across the page rather than in the figures' column, so opening it moves the hitters down as
+          little as it can. */}
+      <AssumptionsPanel
+        assumptions={inUse.assumptions}
+        onChange={(param, value) => update({ [param]: value })}
+        onReset={resetAssumptions}
+        summaryRef={assumptionsSummary}
+      />
       {/* The seven filters, in two groups that wrap as a whole: which hitters, by name, position,
           status and upside flags, and limits, by payroll fit, age and PA. The list they filter is on the board's
           title bar. */}
@@ -646,23 +647,20 @@ function Board() {
 }
 
 /** Where the club stands: its needs guide beside its payroll room in use and competitive window
- * as prominent figures, each linking to its reasons and sources on the methodology page, with the
- * assumptions panel (`children`) under the figures. On narrow screens, the guide stacks above the
- * figures. */
+ * as prominent figures, each linking to its reasons and sources on the methodology page. On
+ * narrow screens, the guide stacks above the figures. */
 function ClubSituation({
   club,
   guideRows,
   projectedSeason,
   payrollRoom,
   positionLink,
-  children,
 }: {
   club: ClubProfile
   guideRows: NeedsGuideRow[]
   projectedSeason: number
   payrollRoom: AssumptionsInUse['assumptions']['payrollRoom']
   positionLink: (position: Position) => ReactNode
-  children: ReactNode
 }) {
   const competitiveWindow = club.competitive_window
   return (
@@ -718,7 +716,6 @@ function ClubSituation({
               </dd>
             </div>
           </dl>
-          <div className="mt-2.5">{children}</div>
         </div>
       </div>
     </section>

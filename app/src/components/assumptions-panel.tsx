@@ -32,14 +32,15 @@ export function AssumptionsPanel({
 }) {
   const all = Object.values<AssumptionInUse>(assumptions)
   return (
-    <details className="mb-4 print:hidden">
+    <details className="mb-2.5 print:hidden">
       <summary ref={summaryRef} className="type-small w-fit cursor-pointer font-medium">
         Assumptions
       </summary>
       {/* The boxes, then the reset under them, rather than in a row as a fieldset's choices are. */}
-      <fieldset className="mt-2 mb-0 flex-col items-start gap-3">
+      <fieldset className="@container mt-2 mb-0 w-full min-w-0 flex-col items-start gap-3">
         <legend className="sr-only">Assumptions</legend>
-        <div className="grid w-full gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+        {/* As many columns as the panel has room for. */}
+        <div className="grid w-full gap-x-6 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5">
           {all.map((assumption) => (
             <AssumptionBox key={assumption.param} assumption={assumption} onChange={onChange} />
           ))}
@@ -81,27 +82,29 @@ function AssumptionBox({
       <label htmlFor={id} className="type-small font-medium">
         {assumption.label}, in {assumption.unit}
       </label>
-      <input
-        id={id}
-        type="number"
-        inputMode="decimal"
-        min={min}
-        max={max}
-        step={stepOf(assumption)}
-        className="w-32"
-        value={typed ?? assumption.inUse}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? `${id}-default ${id}-accepts` : `${id}-default`}
-        onChange={(event) => {
-          setTyped(event.target.value)
-          const value = acceptedValue(assumption, event.target.value)
-          if (value !== undefined) onChange(assumption.param, value)
-        }}
-        onBlur={() => setTyped(null)}
-      />
-      <span id={`${id}-default`} className="type-small text-muted-foreground">
-        Default: {shownValue(assumption)}
-      </span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={min}
+          max={max}
+          step={stepOf(assumption)}
+          className="w-28"
+          value={typed ?? assumption.inUse}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `${id}-default ${id}-accepts` : `${id}-default`}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            const value = acceptedValue(assumption, event.target.value)
+            if (value !== undefined) onChange(assumption.param, value)
+          }}
+          onBlur={() => setTyped(null)}
+        />
+        <span id={`${id}-default`} className="type-small text-muted-foreground">
+          Default: {shownValue(assumption)}
+        </span>
+      </div>
       {invalid && (
         <span id={`${id}-accepts`} className="type-small">
           {acceptsText(assumption)}
