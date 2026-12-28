@@ -3,7 +3,8 @@
 `refresh-snapshot` rebuilds the snapshot and the pools and opens them as a `data:` PR, once CI
 has passed on it.
 `eval-briefs` runs the Brief evaluation set, against recorded responses or the live model.
-`generate-briefs` writes a club's Briefs with the live model."""
+`generate-briefs` writes a club's Briefs with the live model.
+`eval-connector` lists the question check's questions for a club's connector."""
 
 import argparse
 from collections.abc import Callable
@@ -18,9 +19,11 @@ from roster_pipeline import claude_api
 from roster_pipeline.brief_client import BriefModelClient, ModelUnavailable, RecordedModelClient
 from roster_pipeline.brief_cost import MAX_RUN_USD, Budget
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
+from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
+from roster_pipeline.connector_questions import ClubData, format_questions, generate_questions
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
@@ -195,6 +198,29 @@ def generate_briefs_command() -> None:
     if run.stopped:
         sys.exit(f"The run stopped early. {run.stopped} The finished Briefs are saved, and running "
                  f"this again carries on.{UNCOUNTED}")
+
+
+def eval_connector() -> None:
+    parser = argparse.ArgumentParser(
+        prog="eval-connector",
+        description="The question check: what an AI assistant should answer from a club's "
+                    "connector, and what it must refuse.",
+    )
+    parser.add_argument("--club", required=True,
+                        help="club abbreviation whose connector to check")
+    parser.add_argument("--list", action="store_true", dest="list_only", required=True,
+                        help="list the questions and what's expected of each, without a model")
+    args = parser.parse_args()
+
+    club, clubs, snapshot, pool = _club_inputs(args.club)
+    others = [ClubData(other, read_pool(DATA, other.abbreviation), _briefs_of(other))
+              for other in clubs if other.abbreviation != club.abbreviation]
+    made = generate_questions(snapshot, ClubData(club, pool, _briefs_of(club)), others)
+    print(format_questions(made, snapshot))
+
+
+def _briefs_of(club: ClubProfile) -> Briefs | None:
+    return read_briefs(briefs_file(DATA, club.abbreviation))
 
 
 def _print_now(line: str) -> None:
