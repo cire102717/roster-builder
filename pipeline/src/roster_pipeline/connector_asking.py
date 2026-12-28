@@ -38,10 +38,10 @@ class Assistant:
         self._connector = connector
         self._budget = budget
         # As an MCP client passes them on. Claude is never sent a tool's output schema.
-        tools = [{"name": tool["name"], "description": tool["description"],
-                  "input_schema": tool["inputSchema"]} for tool in connector.list_tools()]
-        self._tool_names = {tool["name"] for tool in tools}
-        self._request = {"model": model, "system": instructions, "tools": tools,
+        self.tools = [{"name": tool["name"], "description": tool["description"],
+                       "input_schema": tool["inputSchema"]} for tool in connector.list_tools()]
+        self._tool_names = {tool["name"] for tool in self.tools}
+        self._request = {"model": model, "system": instructions, "tools": self.tools,
                          "max_tokens": MAX_OUTPUT_TOKENS, "inference_geo": "global"}
 
     def ask(self, question: Question) -> RecordedAnswer:

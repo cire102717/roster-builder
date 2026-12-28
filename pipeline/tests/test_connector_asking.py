@@ -135,6 +135,7 @@ def test_a_live_run_asks_grades_and_saves_every_question(network, tmp_path, monk
     assert [(a.question, a.text, len(a.calls)) for a in run.answers] == [
         (LOOKUP, RIGHT, 1), (NEWS, NO_NEWS, 0)]
     assert run.model == DEFAULT_MODEL and run.local and "James Wood" in run.hitters
+    assert run.instructions_text == INSTRUCTIONS and run.tools_given == first["tools"]
     assert KEY not in path.read_text()
     printed = capsys.readouterr().out
     assert "1. [projection] pass" in printed and "2. [recent-news] needs review" in printed

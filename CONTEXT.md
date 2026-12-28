@@ -113,7 +113,7 @@ One case in the question check: what the assistant is asked about one club, with
 _Avoid_: prompt, test case
 
 **Recorded run**:
-One pass through the question check for one club, saved with each answer and the connector results it rests on, so it can be graded again without asking an assistant.
+One pass through the question check for one club, saved with what the assistant was told, each answer and the connector results it rests on, so it can be graded again without asking an assistant.
 _Avoid_: transcript, log
 
 **Worked number**:

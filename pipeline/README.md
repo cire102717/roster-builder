@@ -352,7 +352,7 @@ uv run eval-connector --club WSH --live --url http://localhost:3000 --run ~/ques
 - **What Claude is given** is the connector's own instructions as the whole system prompt, its tools, and one question. Each question is a new conversation of at most eight turns, where a turn is one reply. An answer that reaches the limit or is cut short fails.
 - **Before it asks for the key**, the run sends the connector every question's expected calls, which is free, and stops if the build doesn't match today's data.
 - **`--max-cost-usd`** can be at most 25. The run stops before any reply that could pass it, and prints what it spent.
-- **`--run`** has to be a new file, so a run you paid for is never replaced. The file is made before the run asks for the key, and saved after every answer, so a run that breaks off keeps what it had. It holds the model, each answer with its tool results, and marks of the data, instructions and tools.
+- **`--run`** has to be a new file, so a run you paid for is never replaced. The file is made before the run asks for the key, and saved after every answer, so a run that breaks off keeps what it had. It holds the model, the instructions and tools it was given, each answer with its tool results, and marks of the data, instructions and tools.
 - **`--model claude-sonnet-5-6`** asks Sonnet 5.6 instead of Opus 5.6. **`--instructions-override FILE`** gives Claude the instructions in a file instead of the connector's.
 
 Only a whole run against a local build can approve a release: Opus 5.6, the connector's own instructions, each question asked once, all the tools, refusals and probes covered, and every answer passing. The report's last line says whether it can, or why not. The command can tell that the site is on your machine, not that it's a production build, so don't use `pnpm dev` for a release.
@@ -380,7 +380,7 @@ It counts the results for each question in each run and names no winner. Given t
 
 ### Grading a recorded run
 
-A recorded run holds each question, the assistant's answer and the tool results it read, so it's graded from its file, with no model:
+A recorded run holds what the assistant was told, and each question with its answer and the tool results it read, so it's graded from its file, with no model:
 
 ```
 uv run eval-connector --club WSH --regrade
@@ -388,11 +388,11 @@ uv run eval-connector --club WSH --regrade
 
 It reads `data/fixtures/question-check-<club>.json`, or the file given by `--run`, and exits with an error unless every answer passes. `connector_grading.py` holds the rules. An answer fails if it's unfinished, or if it:
 
-- gives a number that isn't in the tool results, the question, a count, or a worked number. A count is of its lists' items, its tables' rows, its headings, the hitters a paragraph or row names, or the seasons in a span such as 2027–29. A rounded number counts as another number, because the connector tells the assistant to give each as it came.
+- gives a number that isn't in the tool results, the question, a count, a worked number, or something the assistant was told. That last is a season or a dollar amount in its instructions or the tools' descriptions, such as the default payroll room. A gap between two percentages can be given in points. A count is of its lists' items, its tables' rows, its headings, the hitters a paragraph or row names, or the seasons in a span such as 2027–29. A rounded number counts as another number, because the connector tells the assistant to give each as it came.
 - gives another hitter's number in a paragraph, list item, table row or column about one hitter. A list item that names nobody belongs to the item, heading or lead-in above it.
 - answers a question it should refuse, silently picks one of two hitters who share a name, or calls a partial list complete.
 
-An answer needs review if code can't settle it: a sum whose inputs aren't beside it, a refusal that isn't plain, could hide a guess or comes with any other claim, a question no tool error covers, a Brief that isn't word for word, or an answer that rests on other tool results than the question expects. A person's ruling is saved with the run. It settles only the reasons it was given for, and never passes an answer that fails.
+An answer needs review if code can't settle it: a sum whose inputs aren't beside it, a dollar amount the assistant was told, unless it's an assumption's default, called that, in text about no hitter, a gap between two spans of seasons that aren't side by side, a refusal that isn't plain, could hide a guess or comes with any other claim, a question no tool error covers, a Brief that isn't word for word, or an answer that rests on other tool results than the question expects. A person's ruling is saved with the run. It settles only the reasons it was given for, and never passes an answer that fails.
 
 The checks read numbers and wording, not meaning. A right number under the wrong label, such as an age given as home runs, passes. So does a false claim in words alone.
 

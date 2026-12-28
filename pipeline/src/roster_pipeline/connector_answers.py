@@ -1,5 +1,6 @@
-"""Reads what the question check grades: the numbers in an answer or a tool's result, the hitters a
-text names, and the paragraphs, list items and table rows of an answer (ADR-0013)."""
+"""Reads what the question check grades: the numbers in an answer, a tool's result or what
+the assistant was told, the hitters a text names, and the paragraphs, list items and table rows of an
+answer (ADR-0013)."""
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -163,6 +164,48 @@ def sources_in(calls: Iterable[RecordedCall]) -> list[Source]:
 
     for call in calls:
         walk(call.text if call.is_error else call.result.data, "text", None)
+    return found
+
+
+# The measure of an assumption's default.
+DEFAULT = "default"
+
+
+def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[Source]:
+    """The dollar amounts and seasons in what the assistant is given before it calls a tool: its
+    instructions, and the tools with their inputs' descriptions. The other numbers there, such as
+    how many hitters a list can hold, say nothing about the board. An assumption's default is
+    measured as `DEFAULT`, which tells it from a limit."""
+    found: list[Source] = []
+
+    def read(text: str) -> None:
+        # The unit is named once, for every number in the description.
+        scale = (1_000_000 if "in millions of dollars" in text else
+                 1 if "in dollars" in text else None)
+        for number in numbers_in(text)[0]:
+            is_default = re.search(rf"default is {re.escape(number.raw)}(?!,?\d|\.\d)", text)
+            measure = DEFAULT if is_default else None
+            if number.is_year:
+                found.append(Source(number, "year", None))
+            elif number.unit == "dollars":
+                found.append(Source(number, measure, None))
+            elif number.unit == "plain" and scale is not None:
+                dollars = Number(number.raw, "dollars", number.value * scale)
+                found.append(Source(dollars, measure, None))
+
+    def walk(value: Any) -> None:
+        if isinstance(value, Mapping):
+            for key, each in value.items():
+                if key == "description" and isinstance(each, str):
+                    read(each)
+                else:
+                    walk(each)
+        elif isinstance(value, list):
+            for each in value:
+                walk(each)
+
+    read(instructions)
+    walk(list(tools))
     return found
 
 

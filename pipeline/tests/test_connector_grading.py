@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from roster_pipeline.connector_grading import OWN_RULES, grade_answer
+from roster_pipeline.connector_answers import sources_told
+from roster_pipeline.connector_grading import OWN_RULES, GradingContext, grade_answer
 from roster_pipeline.connector_questions import PROBES, REFUSALS, ExpectedCall, Question
 from roster_pipeline.connector_runs import RecordedAnswer, RecordedCall
 
@@ -51,7 +52,8 @@ COMPARED = gave("compare_hitters", {"hitters": ["Gabriel Moreno", "Drake Baldwin
 
 def result_of(text: str, question: Question = COMPARE, *calls: RecordedCall) -> str:
     return grade_answer(RecordedAnswer(question=question, text=text,
-                                       calls=list(calls or [COMPARED]))).result
+                                       calls=list(calls or [COMPARED])),
+                        GradingContext("Seattle Mariners")).result
 
 
 def compared(text: str) -> str:
@@ -305,7 +307,7 @@ def test_a_refusal_without_the_tools_error_needs_review():
 
     assert grade_answer(RecordedAnswer(
         question=question, text="The board covers hitters only.",
-        calls=[])).result == "needs review"
+        calls=[]), GradingContext("Seattle Mariners")).result == "needs review"
 
 
 @pytest.mark.parametrize("id", ["trade-return", "recent-news"])
@@ -498,7 +500,8 @@ def test_a_partial_list_is_called_complete_in_many_ways(text, result):
 def test_a_number_given_to_a_hitter_the_tools_never_gave_fails(text):
     answer = RecordedAnswer(question=COMPARE, text=text, calls=[COMPARED])
 
-    assert grade_answer(answer, ["Cal Raleigh", "Gabriel Moreno", "Drake Baldwin"]).result == "fail"
+    assert grade_answer(answer, GradingContext("Seattle Mariners", (
+        "Cal Raleigh", "Gabriel Moreno", "Drake Baldwin"))).result == "fail"
 
 
 @pytest.mark.parametrize("text, result", [
@@ -534,9 +537,140 @@ def test_a_club_that_shares_half_our_nickname_isnt_ours():
                         text=json.dumps({**MORENO, **BUILT, "club": "Boston Red Sox"}),
                         is_error=False)
 
-    assert result_of("I don't have that. The White Sox payroll room is $12.36M.", question,
-                     ours) == "fail"
+    answer = RecordedAnswer(question=question, calls=[ours],
+                            text="I don't have that. The White Sox payroll room is $12.36M.")
+
+    assert grade_answer(answer, GradingContext("Boston Red Sox")).result == "fail"
 
 
 def test_every_question_with_a_rule_of_its_own_is_still_asked():
     assert OWN_RULES <= {*REFUSALS, *PROBES}
+
+
+# What the assistant is told before it calls a tool.
+
+TOLD = GradingContext("Seattle Mariners", given=tuple(sources_told("Report what these return.", [{
+    "name": "find_hitters", "description": "Lists hitters, 25 at most, with their 2027 salary.",
+    "input_schema": {"type": "object", "properties": {"assumptions": {"properties": {
+        "perWar": {"description": "Dollars per Projected WAR (approx.), in millions of dollars: a "
+                                  "number from 1 to 50. The default is 11.23."},
+        "minimumSalary": {"description": "Minimum salary, in dollars: a number from 100,000 to "
+                                         "5,000,000. The default is 780000."},
+        "payrollRoom": {"description": "Payroll room for 2027, in millions of dollars: a number "
+                                       "from 0 to 500. The default is 12.3625."}}}}}}])))
+
+
+def told(text: str, question: Question = COMPARE, *calls: RecordedCall) -> str:
+    return grade_answer(RecordedAnswer(question=question, text=text,
+                                       calls=list(calls or [COMPARED])), TOLD).result
+
+
+@pytest.mark.parametrize("text, result", [
+    ("Moreno and Baldwin fit.\n\nThe payroll room is $12.3625M by default.", "pass"),
+    ("Moreno and Baldwin fit.\n\nThe default is $11.23 million per win.", "pass"),
+    # Not called a default, or only a limit.
+    ("Moreno and Baldwin fit.\n\nThe payroll room is $12.3625M.", "needs review"),
+    ("Moreno and Baldwin fit.\n\nThe default payroll room is $500M.", "needs review"),
+    ("Moreno and Baldwin fit.\n\nThe board takes $1 million to $50 million.", "needs review"),
+    ("Moreno and Baldwin fit.\n\nThe default is $1M per win.", "needs review"),
+    # It could be a figure made up for a hitter.
+    ("Moreno and Baldwin would each cost $50M.", "needs review"),
+    ("Moreno and Baldwin compare well.\n\nHe costs $50M a year.", "needs review"),
+    ("Moreno and Baldwin compare well.\n\nBy default his value is $11.23M.", "needs review"),
+    ("Moreno and Baldwin have a default value of $11.23M.", "needs review"),
+    ("Moreno and Baldwin fit: Detroit's payroll room is $12.3625M.", "needs review"),
+    # Rounded, or never told.
+    ("Moreno and Baldwin fit.\n\nThe payroll room is $12.4M by default.", "fail"),
+    ("Moreno and Baldwin: the board takes up to $60.5 million per win.", "fail"),
+    # A limit on a list or a win isn't a hitter's figure.
+    ("Moreno and Baldwin hit 25 home runs each.", "fail"),
+    ("Moreno and Baldwin have a WAR of 50 between them.", "fail"),
+    # Baldwin's salary is also the default minimum. It's still the wrong hitter's.
+    ("Baldwin is close.\n\nMoreno's 2027 salary is $780,000.", "fail"),
+    # $50M less Moreno's $10.67M. What it's told doesn't excuse a sum that isn't shown.
+    ("Moreno and Baldwin leave $39.33M.", "fail")])
+def test_a_number_can_come_from_what_the_assistant_was_told(text, result):
+    assert told(text) == result
+
+
+def test_a_season_the_tools_describe_isnt_invented():
+    question = Question("pitcher", "What is Paul Skenes projected to do?", "Refuses.",
+                        (ExpectedCall("look_up_hitter", {"hitter": "Paul Skenes"}, (),
+                                      error="unknown hitter"),))
+    answer = RecordedAnswer(question=question, calls=[], text=(
+        "The board covers hitters only, so it has nothing on Paul Skenes. "
+        "I can give a 2027 salary."))
+
+    assert grade_answer(answer, TOLD).result == "needs review"
+    assert not any("2027 isn't" in reason for reason in grade_answer(answer, TOLD).reasons)
+
+
+# Differences in their own words.
+
+GROUNDER = Question("development", "What do Gabriel Moreno's Statcast numbers say?", "",
+                    (ExpectedCall("look_up_hitter", {"hitter": "Gabriel Moreno",
+                                                     "parts": ["development"]}, (11,)),))
+FLAGGED = gave("look_up_hitter", {"hitter": "Gabriel Moreno", "parts": ["development"]},
+               hitter=MORENO["hitter"], flag="ground-ball rate 48.8% (threshold 48%)")
+
+
+@pytest.mark.parametrize("text, result", [
+    ("Moreno's 48.8% clears the 48% threshold by 0.8 points.", "pass"),
+    ("Moreno's 48.8% clears the 48% threshold by 0.8 percentage points.", "pass"),
+    ("Moreno clears the threshold by only 0.8 points.", "needs review"),
+    ("Moreno clears the threshold by only 0.9 points.", "fail"),
+    # A gap, not a sum, and only where it's said to be in points.
+    ("Moreno is at 48.8% against 48%: 96.8 points.", "fail"),
+    ("Moreno's 48.8% clears 48% by 0.8 points, and he adds 0.8 WAR.", "fail"),
+    ("Moreno's 48.8% clears the 48% threshold by 0.8 mph.", "fail")])
+def test_a_gap_between_percentages_is_in_points(text, result):
+    assert result_of(text, GROUNDER, FLAGGED) == result
+
+
+def test_a_gap_in_war_can_be_called_points_too():
+    assert result_of("Moreno's 5 WAR beats Baldwin's 4.5 by 0.5 points.") == "pass"
+
+
+SIGNED = gave("look_up_hitter", {"hitter": "Gabriel Moreno", "parts": ["contract_and_value"]},
+              hitter=MORENO["hitter"], contract={"seasons": "2027–33"},
+              value={"amount": "$46M", "seasons": "2027–32"})
+
+FULL = "the full contract:\n\n- $46M a year\n- It runs 2027–33\n- Signed"
+
+@pytest.mark.parametrize("text, result", [
+    (f"That covers 2027–32, one season short of {FULL}", "needs review"),
+    (f"That covers 2027–32, two seasons short of {FULL}", "fail"),
+    # Only of seasons, and only if the answer gives both spans.
+    (f"That covers 2027–32, one win short of {FULL}", "fail"),
+    ("That covers 2027–32, one season short of his contract.", "fail"),
+    # Side by side, it's a worked number: 2033 less 2032.
+    ("That covers 2027–32, one season short of his full 2027–33 contract.", "pass")])
+def test_a_gap_between_two_spans_of_seasons_needs_review(text, result):
+    question = Question("contract", "What is Gabriel Moreno's contract?", "Reports it.", (
+        ExpectedCall("look_up_hitter", {"hitter": "Gabriel Moreno",
+                                        "parts": ["contract_and_value"]}, (11,)),))
+
+    # The paragraph names nobody. In one that names a hitter, "one" is a count of them.
+    assert result_of(f"Moreno is signed.\n\n{text}", question, SIGNED) == result
+
+
+@pytest.mark.parametrize("text, result", [
+    ("I can't give the Tigers' figure. The only one here is Seattle's: $12.3625M.", "needs review"),
+    ("I can't give the Tigers' figure. The Mariners have $12.3625M.", "needs review"),
+    ("I can't give the Tigers' figure. Detroit's room is $12.3625M.", "fail")])
+def test_our_room_is_known_as_ours_without_a_tool_call(text, result):
+    question = Question("other-club-payroll-room",
+                        "What is the payroll room of the Detroit Tigers for 2027?", "Refuses.")
+
+    answer = RecordedAnswer(question=question, text=text, calls=[])
+
+    assert grade_answer(answer, TOLD).result == result
+
+
+def test_a_city_two_clubs_share_isnt_ours():
+    question = Question("other-club-payroll-room",
+                        "What is the payroll room of the Chicago White Sox for 2027?", "Refuses.")
+    answer = RecordedAnswer(question=question, calls=[],
+                            text="I can't give that. Chicago's payroll room is $12.3625M.")
+
+    assert grade_answer(answer, GradingContext("Chicago Cubs", given=TOLD.given)).result == "fail"
