@@ -169,13 +169,15 @@ def sources_in(calls: Iterable[RecordedCall]) -> list[Source]:
 
 # The measure of an assumption's default.
 DEFAULT = "default"
+# The measure of the most hitters a tool takes or gives.
+HITTER_LIMIT = "hitter limit"
 
 
 def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[Source]:
-    """The dollar amounts and seasons in what the assistant is given before it calls a tool: its
-    instructions, and the tools with their inputs' descriptions. The other numbers there, such as
-    how many hitters a list can hold, say nothing about the board. An assumption's default is
-    measured as `DEFAULT`, which tells it from a limit."""
+    """What an answer can rest on in what the assistant is given before it calls a tool: the dollar
+    amounts and seasons in its instructions, the tools and their inputs, and the most hitters each
+    tool takes or gives, measured as `HITTER_LIMIT`. An assumption's default is measured as
+    `DEFAULT`, which tells it from a limit."""
     found: list[Source] = []
 
     def read(text: str) -> None:
@@ -205,7 +207,14 @@ def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[
                 walk(each)
 
     read(instructions)
-    walk(list(tools))
+    for tool in tools:
+        walk(tool)
+        # The only plain numbers in a tool's own description count hitters.
+        counts = [number for number in numbers_in(tool["description"])[0]
+                  if number.unit == "plain" and not number.is_year]
+        if counts:
+            most = max(counts, key=lambda number: number.value)
+            found.append(Source(most, HITTER_LIMIT, None))
     return found
 
 
