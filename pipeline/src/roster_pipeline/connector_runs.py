@@ -53,6 +53,8 @@ class RecordedAnswer(_Recorded):
     question: Question
     text: str
     calls: list[RecordedCall]
+    # Why there's no whole answer, or None if there is one.
+    unfinished: str | None = None
     ruling: Ruling | None = None
 
 
@@ -64,11 +66,22 @@ class RecordedRun(_Recorded):
     model: str
     # Each changes when what it marks does: see `data_mark` and `connector_marks`.
     data: str
+    # The connector's own, whatever the model was given.
     instructions: str
     tools: str
     # The name of every hitter on the board, so a number given to one no tool gave can be told.
     hitters: list[str]
+    # Whether the connector was on this machine.
+    local: bool
+    # The instructions the model was given in place of the connector's, if it was.
+    instructions_override: str | None = None
+    # Why the run ended before its last question, if it did.
+    stopped: str | None = None
     answers: list[RecordedAnswer]
+
+    @property
+    def questions(self) -> list[Question]:
+        return [answer.question for answer in self.answers]
 
 
 @dataclass(frozen=True)
@@ -86,6 +99,13 @@ def run_file(data_dir: Path, abbreviation: str) -> Path:
 
 def read_run(path: Path) -> RecordedRun:
     return RecordedRun.model_validate_json(path.read_text())
+
+
+def write_run(run: RecordedRun, path: Path) -> None:
+    """Writes `run` whole or not at all, so a run that's cut off can't spoil the file."""
+    partial = path.with_name(f"{path.name}.tmp")
+    partial.write_text(run.model_dump_json(indent=2) + "\n")
+    partial.replace(path)
 
 
 def connector_marks(instructions: str, tools: Sequence[Mapping[str, Any]]) -> ConnectorMarks:
@@ -109,13 +129,30 @@ def _mark(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def why_it_never_counts(run: RecordedRun) -> list[str]:
+    """What about the way `run` was made keeps it from approving a release, a line for each."""
+    reasons = {f"it stopped early: {run.stopped}": run.stopped is not None,
+               "it didn't use a local build": not run.local,
+               "it gave the model other instructions": run.instructions_override is not None,
+               "it asks a question more than once": len(_asked(run)) != len(run.answers)}
+    return [reason for reason, applies in reasons.items() if applies]
+
+
+def _asked(run: RecordedRun) -> list[Question]:
+    """Each question once, in the order they were first asked."""
+    return list({question.id: question for question in run.questions}.values())
+
+
 def whats_stale(run: RecordedRun, made: QuestionSet, data: str,
                 connector: ConnectorMarks | None) -> list[str]:
     """What has changed since `run`, a line for each. Any of them stops it counting for a release.
     `made` and `data` are today's. Without `connector`, whether it changed isn't known."""
+    asked, today = _asked(run), list(made.questions)
+    if run.stopped is not None:
+        # It never got to the rest.
+        today = today[:len(asked)]
     changed = {"the data has changed": run.data != data,
-               "the questions have changed":
-                   [answer.question for answer in run.answers] != list(made.questions),
+               "the questions have changed": asked != today,
                f"the model was {run.model}, and the default is {DEFAULT_MODEL}":
                    run.model != DEFAULT_MODEL}
     if connector is not None:

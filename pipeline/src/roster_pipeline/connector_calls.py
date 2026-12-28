@@ -1,11 +1,12 @@
 """Compares what a connector's tool gave back with what a question expects of the call: the
 hitters, the counts and why it refused. No figure on the board is checked here (ADR-0013)."""
 
+from collections.abc import Iterable
 import re
 from typing import Any
 
-from roster_pipeline.connector_client import ToolResult
-from roster_pipeline.connector_questions import ErrorType, ExpectedCall, Tool
+from roster_pipeline.connector_client import ConnectorClient, ToolResult
+from roster_pipeline.connector_questions import ErrorType, ExpectedCall, Question, Tool
 
 # The connector's own wording for each refusal (`app/src/connector/`, and `NO_CONTRACT` in
 # `app/src/contract-text.ts`).
@@ -16,6 +17,13 @@ _ERROR_WORDING: dict[ErrorType, str] = {
     "not a target": r" isn't one of the club's targets",
     "outside the limits": r"^The board doesn't accept that value",
 }
+
+
+def unexpected_results(connector: ConnectorClient, questions: Iterable[Question]) -> list[str]:
+    """How the connector's results for the questions' expected calls differ from what's expected, a
+    line for each. Any means it isn't serving the data the questions were written from."""
+    return [f"[{question.id}] {difference}" for question in questions for call in question.calls
+            for difference in differences(call, connector.call_tool(call.tool, call.arguments))]
 
 
 def differences(call: ExpectedCall, result: ToolResult) -> list[str]:

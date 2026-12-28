@@ -1,4 +1,4 @@
-"""What Briefs cost, and the limit on what a run may spend."""
+"""What Briefs cost, and the limit on what a live run may spend."""
 
 from dataclasses import dataclass
 import json
@@ -51,7 +51,7 @@ def _prompt_bytes(fact_sheet: FactSheet) -> int:
 
 
 class Budget:
-    """What a run may spend. A Brief starts only if its worst case fits in what's left."""
+    """What a run may spend. Nothing is started unless its worst case fits in what's left."""
 
     def __init__(self, max_usd: float, prices: Prices) -> None:
         self.max_usd = max_usd
@@ -59,7 +59,10 @@ class Budget:
         self.spent = 0.0
 
     def allows(self, fact_sheet: FactSheet) -> bool:
-        return self.spent + self.prices.worst_case(fact_sheet) <= self.max_usd
+        return self.covers(self.prices.worst_case(fact_sheet))
+
+    def covers(self, usd: float) -> bool:
+        return self.spent + usd <= self.max_usd
 
     def record(self, input_tokens: int, output_tokens: int) -> None:
         self.spent += self.prices.cost(input_tokens, output_tokens)

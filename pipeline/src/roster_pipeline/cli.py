@@ -4,11 +4,12 @@
 has passed on it.
 `eval-briefs` runs the Brief evaluation set, against recorded responses or the live model.
 `generate-briefs` writes a club's Briefs with the live model.
-`eval-connector` lists the question check's questions for a club's connector, or grades a recorded
-run of them."""
+`eval-connector` lists the question check's questions for a club's connector, or asks a live model
+them and grades its answers."""
 
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 import subprocess
 import os
 import sys
@@ -17,19 +18,24 @@ from pathlib import Path
 
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline import claude_api
-from roster_pipeline.brief_client import BriefModelClient, ModelUnavailable, RecordedModelClient
+from roster_pipeline.brief_client import ModelUnavailable, RecordedModelClient
 from roster_pipeline.brief_cost import MAX_RUN_USD, Budget
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
-from roster_pipeline.connector_questions import (ClubData, QuestionSet, format_questions,
+from roster_pipeline.connector_asking import PRICES, Assistant, ask_all
+from roster_pipeline.connector_questions import (ClubData, Question, QuestionSet, format_questions,
                                                  generate_questions)
+from roster_pipeline.connector_calls import unexpected_results
 from roster_pipeline.connector_client import ConnectorClient, ConnectorError
+from roster_pipeline.connector_compare import (format_comparison, repeated,
+                                               why_not_comparable, why_unlike)
 from roster_pipeline.connector_grading import format_run, grade_run
-from roster_pipeline.connector_runs import (RecordedRun, data_mark, marks_of, read_run,
-                                            run_file, whats_stale)
+from roster_pipeline.connector_runs import (DEFAULT_MODEL, RecordedAnswer, RecordedRun, data_mark,
+                                            marks_of, read_run, run_file, whats_stale, write_run)
+from roster_pipeline.connector_review import review
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
@@ -217,15 +223,39 @@ def eval_connector() -> None:
     doing = parser.add_mutually_exclusive_group(required=True)
     doing.add_argument("--list", action="store_true", dest="list_only",
                        help="list the questions and what's expected of each, without a model")
+    doing.add_argument("--live", action="store_true",
+                       help="ask Claude each question once, which costs money, then grade the "
+                            "answers and save the run")
     doing.add_argument("--regrade", action="store_true",
                        help="grade a recorded run from its file, without a model")
+    doing.add_argument("--review", action="store_true",
+                       help="rule on each answer in a recorded run that needs review")
+    doing.add_argument("--compare", type=Path, nargs="*", metavar="RUN",
+                       help="ask each question three times, which costs money, and set the run "
+                            "beside the earlier one given, if any. Given two, compare them "
+                            "without a model")
     parser.add_argument("--run", type=Path,
-                        help="the recorded run to grade (default: "
-                             "data/fixtures/question-check-<club>.json)")
+                        help="the recorded run's file. A live run needs a new one to save "
+                             "to. Otherwise the default is data/fixtures/question-check-<club>.json")
     parser.add_argument("--url",
-                        help="the site whose connector to compare with the one the run asked. "
-                             "Without it, the run can't approve a release")
+                        help="the site whose connector to ask, or to compare with the one a "
+                             "recorded run asked. Without it, a recorded run can't approve a "
+                             "release")
+    parser.add_argument("--model", choices=list(PRICES),
+                        help=f"the model a live run asks (default: {DEFAULT_MODEL}, the only one "
+                             "that can approve a release)")
+    parser.add_argument("--instructions-override", type=Path, metavar="FILE",
+                        help="give the model the instructions in this file in a live run, in "
+                             "place of the connector's. The run never counts for a release")
+    _cost_limit_argument(parser)
     args = parser.parse_args()
+    if args.compare is not None and len(args.compare) > 2:
+        parser.error("--compare takes at most two runs")
+    asking = args.live or (args.compare is not None and len(args.compare) < 2)
+    if not asking and (args.model or args.instructions_override):
+        parser.error("--model and --instructions-override are for a live run")
+    if asking and None in (args.url, args.run, args.max_cost_usd):
+        parser.error("a live run needs --url, --run and --max-cost-usd")
 
     club, clubs, snapshot, pool = _club_inputs(args.club)
     others = [ClubData(other, read_pool(DATA, other.abbreviation), _briefs_of(other))
@@ -234,17 +264,119 @@ def eval_connector() -> None:
     if args.list_only:
         print(format_questions(made, snapshot))
         return
+    earlier = [(path.name, _recorded_run(path, club)) for path in args.compare or ()]
+    for name, run in earlier:
+        if why := why_not_comparable(run):
+            sys.exit(f"{name} can't be compared: {why}.")
+    if len(earlier) == 2:
+        _compare_saved(earlier)
+        return
+    if args.review and not sys.stdin.isatty():
+        sys.exit("Run --review in a terminal window: it asks for your rulings.")
+    if asking:
+        questions = made.questions if args.live else repeated(made.questions)
+        for name, run in earlier:
+            if why := why_unlike(run, data_mark(DATA, club.abbreviation), questions):
+                sys.exit(f"{name} can't be compared: {why}.")
+        with _reserved(args.run):
+            run = _ask_live(args, made, questions, snapshot)
+    else:
+        path = args.run or run_file(DATA, club.abbreviation)
+        run = _recorded_run(path, club)
+        if args.review:
+            run = review(run, save=lambda run: write_run(run, path))
+    graded = grade_run(run)
+    print(format_run(run, graded, _unfit(run, made, club, args.url)))
+    if args.compare is not None and not run.stopped:
+        if earlier:
+            print("\n" + format_comparison([*earlier, (args.run.name, run)]))
+        # A comparison is there to be read. It has no result to pass or fail.
+        return
+    if graded.result != "pass" or run.stopped:
+        sys.exit(1)
 
-    path = args.run or run_file(DATA, club.abbreviation)
+
+def _ask_live(args: argparse.Namespace, made: QuestionSet, questions: Sequence[Question],
+              snapshot: Snapshot) -> RecordedRun:
+    """Asks Claude `questions`, which are `made`'s, and saves the run. All that can be
+    checked for free comes first."""
+    _refuse_in_ci()
+    override = None
+    if args.instructions_override is not None:
+        try:
+            override = args.instructions_override.read_text().strip()
+        except (OSError, UnicodeDecodeError) as error:
+            sys.exit(f"Couldn't read {args.instructions_override}: {error}")
+        if not override:
+            sys.exit(f"{args.instructions_override} has no instructions in it.")
+    try:
+        connector = ConnectorClient(args.url, made.club)
+        marks = marks_of(connector)
+        if wrong := unexpected_results(connector, made.questions):
+            sys.exit("The connector doesn't give what today's data should. Build the site again, "
+                     "with Briefs on.\n" + "\n".join(wrong))
+    except ConnectorError as error:
+        sys.exit(str(error))
+    for skip in made.skipped:
+        print(f"Skipped {skip.id}: {skip.reason}")
+    if made.missing:
+        print(f"This run won't be able to approve a release. Missing: {', '.join(made.missing)}.")
+    model = args.model or DEFAULT_MODEL
+    budget = Budget(args.max_cost_usd, PRICES[model])
+    assistant = Assistant(_live_client(), connector, model=model,
+                          instructions=override or connector.instructions, budget=budget)
+    count = 0
+
+    def ask(question: Question) -> RecordedAnswer:
+        nonlocal count
+        count += 1
+        answer = assistant.ask(question)
+        _print_now(f"{count} of {len(questions)} [{question.id}]: tool calls: {len(answer.calls)} "
+                   f"(${budget.spent:.2f} so far)")
+        return answer
+
+    run = ask_all(
+        RecordedRun(club=made.club.abbreviation, model=model,
+                    data=data_mark(DATA, made.club.abbreviation), instructions=marks.instructions,
+                    tools=marks.tools, hitters=[hitter.name for hitter in snapshot.hitters],
+                    local=connector.is_local, instructions_override=override, answers=[]),
+        questions, ask, save=lambda run: write_run(run, args.run))
+    print(f"Saved to {args.run}" if run.answers else "No question was answered, so nothing was saved")
+    print(f"Cost: ${budget.spent:.2f}{UNCOUNTED if run.stopped else ''}\n")
+    return run
+
+
+def _compare_saved(runs: Sequence[tuple[str, RecordedRun]]) -> None:
+    (_, first), (name, second) = runs
+    if why := why_unlike(second, first.data, first.questions):
+        sys.exit(f"{name} can't be compared: {why}.")
+    print(format_comparison(runs))
+
+
+@contextmanager
+def _reserved(path: Path) -> Iterator[None]:
+    """Holds `path` for a run about to be paid for, so it's known that the run can be saved there and
+    won't replace another. Lets it go if nothing is saved."""
+    try:
+        path.touch(exist_ok=False)
+    except FileExistsError:
+        sys.exit(f"There's already a run at {path}. Give --run a new file.")
+    except OSError as error:
+        sys.exit(f"Can't save a run at {path}: {error.strerror}.")
+    try:
+        yield
+    finally:
+        if path.stat().st_size == 0:
+            path.unlink()
+
+
+def _recorded_run(path: Path, club: ClubProfile) -> RecordedRun:
     if not path.exists():
         sys.exit(f"There's no recorded run at {path}")
     run = read_run(path)
     if run.club != club.abbreviation:
         sys.exit(f"{path} is a run for {run.club}, not {club.abbreviation}")
-    graded = grade_run(run)
-    print(format_run(run, graded, _unfit(run, made, club, args.url)))
-    if graded.result != "pass":
-        sys.exit(1)
+    return run
 
 
 def _unfit(run: RecordedRun, made: QuestionSet, club: ClubProfile, url: str | None) -> list[str]:
@@ -307,10 +439,14 @@ def _run_limit(text: str) -> float:
     return limit
 
 
-def _live_client() -> BriefModelClient:
-    """The client for a run that costs money, which a person has to start and sign in to."""
+def _refuse_in_ci() -> None:
     if os.environ.get("CI"):
         sys.exit("Live model calls never run in CI.")
+
+
+def _live_client() -> claude_api.ClaudeApiClient:
+    """The client for a run that costs money, which a person has to start and sign in to."""
+    _refuse_in_ci()
     try:
         return claude_api.connect()
     except ModelUnavailable as error:
