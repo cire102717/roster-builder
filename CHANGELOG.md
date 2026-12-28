@@ -597,3 +597,22 @@ The maintainer asked 20 front-office questions through Claude on the live Nation
 - **Run 1, December 26, 2026, Claude Opus 5.6:** all 20 passed. No number was invented, and nothing was made up for the six it should refuse. Every figure in the 14 answers matched the live connector's.
 - **Noted:** asked about Max Muncy, Claude described both instead of asking which one. It called one hitter the best buy without saying that was its own opinion.
 - **How it was asked:** in groups, not one question to a conversation, and Claude said it had been asked to keep to the board. Both make refusing easier, so the refusals are weaker evidence than the check intends.
+
+## v4.1: the Tigers' connector and the question check (#242, #255)
+
+v4.1 gives the Detroit Tigers' site its own connector, at <https://roster-builder-det.vercel.app/mcp>, with a setup page at <https://roster-builder-det.vercel.app/connector>. It also replaces v4's check by hand with one that code grades. The data and the backtest are still v3's: built on December 24, 2026, at schema v16.
+
+### What it adds
+
+- **The Tigers' connector (#242):** the same five tools, answering for the Tigers only. It needed no new connector code. One of the setup page's example questions did: it asked every club about catchers, who aren't a need for the Tigers, and now names the club's first positional need.
+- **The setup page** says each club's site has its own connector, beside the note that Claude's Free plan allows one.
+- **The question check (#256 to #260):** `uv run eval-connector` asks Claude 25 questions through a club's connector, some of which it must refuse. Code grades each answer against the tool results, and a person rules on what code can't settle. CI sends the expected calls to both clubs' connectors and regrades each club's recorded run, with no model call.
+- **Payroll gaps (#266):** the connector says how far over payroll room a salary is, and tells the assistant not to round a difference.
+
+### The question check's runs
+
+Every run is in [`docs/connector-question-check.md`](docs/connector-question-check.md), failures included.
+
+- **The Nationals:** three runs on December 28, 2026. The first two failed, each with a rounded number and mistakes in the grading. The third failed as first graded, and passed after a change to the grading and the maintainer's rulings on 14 answers.
+- **The Tigers:** one run on December 28, 2026, with 11 passes, no fails and 14 answers the maintainer ruled a pass.
+- **Through Claude itself:** five questions for each club, and every figure matched the live connectors. Most were asked together in one conversation, which makes the refusals weaker evidence.
