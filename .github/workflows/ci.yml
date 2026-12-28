@@ -146,6 +146,17 @@ jobs:
         run: |
           bash scripts/each-bundle.sh scripts/has-briefs.sh briefs-on/builds
           bash scripts/each-bundle.sh scripts/guard-club.sh briefs-on/builds
+      # The question check's expected calls, sent to each build's connector. The Tigers' is on in
+      # these builds only: vercel-projects.json says which sites serve one. No model is called.
+      # pipeline/README.md#the-question-check explains it.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.4"
+      - name: Send the question check's expected calls to each club's connector
+        working-directory: pipeline
+        run: |
+          uv sync --locked
+          uv run pytest wire
 
   workflows:
     name: Workflow audit
