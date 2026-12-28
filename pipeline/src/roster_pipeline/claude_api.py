@@ -1,5 +1,5 @@
-"""The live Brief model: Claude, called through the Claude API with Anthropic's SDK (ADR-0007). Used
-only from a person's machine.
+"""Claude, called through the Claude API with Anthropic's SDK: the live Brief model (ADR-0007), and
+the model the question check asks (ADR-0013). Used only from a person's machine.
 
 The SDK's defaults are tightened. The key is typed at a hidden prompt for each run, so it's never in
 a file, the environment or a command. The SDK's own retries and redirects are off, and no
@@ -59,7 +59,7 @@ def build_request(fact_sheet: FactSheet, retry_feedback: Sequence[str] | None = 
 
 
 class ClaudeApiClient:
-    """The `BriefModelClient` that calls the Claude API, through an `anthropic.Anthropic`."""
+    """Calls the Claude API, through an `anthropic.Anthropic`. It's a `BriefModelClient`."""
 
     model_id = MODEL_ID
 
@@ -77,18 +77,18 @@ class ClaudeApiClient:
 
     def generate(self, fact_sheet: FactSheet, *,
                  retry_feedback: Sequence[str] | None = None) -> ModelResponse:
-        reply = self._send(build_request(fact_sheet, retry_feedback))
+        reply = self.send(build_request(fact_sheet, retry_feedback))
         draft, problem = _read_draft(reply)
         return ModelResponse(draft=draft, model_id=MODEL_ID, input_tokens=reply.usage.input_tokens,
                              output_tokens=reply.usage.output_tokens, raw_error=problem)
 
-    def _send(self, request: dict) -> anthropic.types.Message:
+    def send(self, request: dict) -> anthropic.types.Message:
         """Anthropic's reply, waiting and trying again only while it turns requests away before the
         model runs, which costs nothing. Any other error stops the run: the request may have been
         billed, so it isn't sent twice."""
         for wait in (*WAITS_SECONDS, None):
             try:
-                return _checked(self._api.messages.create(**request))
+                return _checked(self._api.messages.create(**request), request["model"])
             # A ValueError is a reply that isn't JSON.
             except (anthropic.AnthropicError, ValueError) as error:
                 if wait is None or getattr(error, "status_code", None) not in BUSY:
@@ -97,15 +97,15 @@ class ClaudeApiClient:
         raise AssertionError("unreachable: the last try returns or raises")
 
 
-def _checked(reply: object) -> anthropic.types.Message:
-    """`reply`, if it's a whole message from the model asked for. The SDK doesn't check either."""
+def _checked(reply: object, model: str) -> anthropic.types.Message:
+    """`reply`, if it's a whole message from `model`. The SDK doesn't check either."""
     try:
         anthropic.types.Message.model_validate(reply.model_dump(warnings=False))
     except (AttributeError, ValidationError):
         raise ModelUnavailable("The reply wasn't a message, and may have been billed.") from None
-    # Another model would have other prices, and the Brief would name the wrong one.
-    if not re.fullmatch(rf"{re.escape(MODEL_ID)}(-\d{{8}})?", reply.model):
-        raise ModelUnavailable(f"The reply came from {reply.model!r}, not {MODEL_ID}, and may have "
+    # Another model would have other prices, and what's saved would name the wrong one.
+    if not re.fullmatch(rf"{re.escape(model)}(-\d{{8}})?", reply.model):
+        raise ModelUnavailable(f"The reply came from {reply.model!r}, not {model}, and may have "
                                "been billed.")
     return reply
 

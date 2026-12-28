@@ -322,7 +322,7 @@ Trade reports and club notes reach the model inside a `<fact_sheet>` block that 
 
 ## The question check
 
-The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). `eval-connector` lists the questions, and grades a recorded run of them. Asking them of a live model comes with #259.
+The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). `eval-connector` lists the questions, asks Claude them, and grades the answers.
 
 ```
 uv run eval-connector --club WSH --list
@@ -332,6 +332,52 @@ uv run eval-connector --club WSH --list
 
 A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all five probes, which a release needs, or names what's missing.
 
+### Asking Claude
+
+A live run costs money, so a person starts it, on their own machine and never in CI. Set up a key as for [Briefs](#writing-the-briefs). The run asks for it and hides it as you paste, and the same client sends it, so [its protections](#how-the-live-client-is-locked-down) for the key, the environment, charges and errors apply. What differs is what's sent: the connector's instructions and tools, the questions, and the tools' results. Claude's only tools are the connector's, which only read the board. No key is saved with the run. The prices are in `connector_asking.py`, to check whenever a model changes.
+
+Build the club's site from `app/` and serve it:
+
+```
+CLUB=WSH SHOW_BRIEFS=1 SHOW_CONNECTOR=1 pnpm build
+PORT=3000 node .output/server/index.mjs
+```
+
+Then, in another terminal window, from `pipeline/`:
+
+```
+uv run eval-connector --club WSH --live --url http://localhost:3000 --run ~/question-check-wsh.json --max-cost-usd 10
+```
+
+- **What Claude is given** is the connector's own instructions as the whole system prompt, its tools, and one question. Each question is a new conversation of at most eight turns, where a turn is one reply. An answer that reaches the limit or is cut short fails.
+- **Before it asks for the key**, the run sends the connector every question's expected calls, which is free, and stops if the build doesn't match today's data.
+- **`--max-cost-usd`** can be at most 25. The run stops before any reply that could pass it, and prints what it spent.
+- **`--run`** has to be a new file, so a run you paid for is never replaced. The file is made before the run asks for the key, and saved after every answer, so a run that breaks off keeps what it had. It holds the model, each answer with its tool results, and marks of the data, instructions and tools.
+- **`--model claude-sonnet-5-6`** asks Sonnet 5.6 instead of Opus 5.6. **`--instructions-override FILE`** gives Claude the instructions in a file instead of the connector's.
+
+Only a whole run against a local build can approve a release: Opus 5.6, the connector's own instructions, each question asked once, all the tools, refusals and probes covered, and every answer passing. The report's last line says whether it can, or why not. The command can tell that the site is on your machine, not that it's a production build, so don't use `pnpm dev` for a release.
+
+### Ruling on answers
+
+`--review` shows each answer that needs review, with the reasons, and saves your ruling and note with the run. It needs a real terminal window, because it waits for you to type. Skip an answer to leave it for later. A run with a ruling missing can't approve a release.
+
+```
+uv run eval-connector --club WSH --review --run ~/question-check-wsh.json --url http://localhost:3000
+```
+
+`--url` compares the connector with the one the run asked. Without it, the report can't approve a release. Once a run can, copy it to `data/fixtures/question-check-<club>.json`. Every release run is listed in [`docs/connector-question-check.md`](../docs/connector-question-check.md), failures included.
+
+### Comparing two runs
+
+To judge a change before making it, ask with and without it. `--compare` asks each question three times, so it costs about three times as much, and needs the same options as `--live`. Give it an earlier comparison to set the new one beside:
+
+```
+uv run eval-connector --club WSH --compare --url http://localhost:3000 --run ~/before.json --max-cost-usd 20
+uv run eval-connector --club WSH --compare ~/before.json --instructions-override ~/shorter.txt --url http://localhost:3000 --run ~/after.json --max-cost-usd 20
+```
+
+It counts the results for each question in each run and names no winner. Given two files, it compares them without a model. It refuses runs on different data or questions, before anything is spent. A comparison never counts for a release.
+
 ### Grading a recorded run
 
 A recorded run holds each question, the assistant's answer and the tool results it read, so it's graded from its file, with no model:
@@ -340,7 +386,7 @@ A recorded run holds each question, the assistant's answer and the tool results 
 uv run eval-connector --club WSH --regrade
 ```
 
-It reads `data/fixtures/question-check-<club>.json`, or the file given by `--run`, and exits with an error unless every answer passes. `connector_grading.py` holds the rules. An answer fails if it:
+It reads `data/fixtures/question-check-<club>.json`, or the file given by `--run`, and exits with an error unless every answer passes. `connector_grading.py` holds the rules. An answer fails if it's unfinished, or if it:
 
 - gives a number that isn't in the tool results, the question, a count, or a worked number. A count is of its lists' items, its tables' rows, its headings, the hitters a paragraph or row names, or the seasons in a span such as 2027–29. A rounded number counts as another number, because the connector tells the assistant to give each as it came.
 - gives another hitter's number in a paragraph, list item, table row or column about one hitter. A list item that names nobody belongs to the item, heading or lead-in above it.

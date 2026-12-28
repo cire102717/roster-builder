@@ -32,7 +32,8 @@ def answer(question: Question, text: str, ruling: Ruling | None = None) -> Recor
 
 def run(*answers: RecordedAnswer, model: str = DEFAULT_MODEL) -> RecordedRun:
     return RecordedRun(club="SEA", model=model, data="data", instructions=CONNECTOR.instructions,
-                       tools=CONNECTOR.tools, hitters=["Cal Raleigh", "Gabriel Moreno"], answers=list(answers))
+                       tools=CONNECTOR.tools, hitters=["Cal Raleigh", "Gabriel Moreno"], local=True,
+                       answers=list(answers))
 
 
 RIGHT = answer(LOOKUP, "Moreno projects for 5 WAR.")

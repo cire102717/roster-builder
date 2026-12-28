@@ -14,7 +14,8 @@ from roster_pipeline.connector_answers import (Answer, Block, Hitters, Number, P
 from roster_pipeline.connector_calls import differences
 from roster_pipeline.connector_questions import (MOST_HITTERS, ErrorType, ExpectedCall,
                                                  whats_missing)
-from roster_pipeline.connector_runs import RecordedAnswer, RecordedCall, RecordedRun
+from roster_pipeline.connector_runs import (RecordedAnswer, RecordedCall, RecordedRun,
+                                            why_it_never_counts)
 
 Result = Literal["pass", "fail", "needs review"]
 
@@ -73,15 +74,22 @@ def format_run(run: RecordedRun, graded: RunGrade, unfit: list[str]) -> str:
                       for result in ("pass", "fail", "needs review"))
     lines += ["", f"Result: {graded.result} ({tally})"]
     missing = whats_missing([answer.question for answer in run.answers])
-    unfit = [*unfit, *([f"it doesn't cover {', '.join(missing)}"] if missing else []),
+    unfit = [*why_it_never_counts(run), *unfit, *([f"it doesn't cover {', '.join(missing)}"] if missing else []),
              *(["not every answer passes"] if graded.result != "pass" else [])]
-    return "\n".join([*lines, f"Can't approve a release: {'; '.join(unfit)}." if unfit
-                      else "Can approve a release."])
+    return printable("\n".join([*lines, f"Can't approve a release: {'; '.join(unfit)}." if unfit
+                                else "Can approve a release."]))
+
+
+def printable(text: str) -> str:
+    """`text`, which may quote an answer, without anything that could control the terminal."""
+    return "".join(c if c.isprintable() or c == "\n" else " " for c in text)
 
 
 def grade_answer(answer: RecordedAnswer, on_the_board: Iterable[str] = ()) -> Grade:
     """The grade of `answer`, from its text and its tool results. `on_the_board` names the board's
     hitters, so that one no tool gave anything on can be recognized."""
+    if answer.unfinished is not None:
+        return Grade("fail", (f"There's no whole answer: {answer.unfinished}.",))
     asked_for = [name for call in answer.question.calls for name in names_asked_for(call.arguments)]
     hitters = Hitters(answer.calls, asked_for, on_the_board)
     findings = [*_numbers(answer, hitters), *_reply(answer, hitters)]

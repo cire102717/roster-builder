@@ -38,6 +38,7 @@ class ConnectorClient:
                  transport: httpx2.BaseTransport | None = None) -> None:
         self._url = f"{url.rstrip('/')}/mcp"
         _refuse_other_addresses(self._url)
+        self.is_local = httpx2.URL(self._url).host == "localhost"
         given = {} if transport is None else {"transport": transport}
         # A redirect or a proxy set on this machine would send requests to an unchecked address.
         self._http = anthropic.DefaultHttpxClient(
@@ -95,12 +96,18 @@ def _read_event(text: str) -> dict[str, Any]:
 
 
 def _refuse_other_addresses(address: str) -> None:
+    without_secrets = True
     try:
         url = httpx2.URL(address)
+        without_secrets = not (url.userinfo or url.query)
         allowed = url.scheme in ("http", "https") and (
             url.host == "localhost" or url.host.endswith(".vercel.app"))
     except httpx2.InvalidURL:
         allowed = False
+    if not without_secrets:
+        # Errors repeat the address, and a recorded run keeps them.
+        raise ConnectorError("Give the site's address alone, such as http://localhost:3000, "
+                             "without a sign-in or a query.")
     if not allowed:
         raise ConnectorError(f"Won't connect to {address}. The question check connects only to "
                              "http://localhost or a *.vercel.app site.")
