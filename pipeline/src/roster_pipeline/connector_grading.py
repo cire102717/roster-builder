@@ -8,8 +8,8 @@ import re
 from typing import Literal
 
 from roster_pipeline.citation_check import city_of, nickname_of
-from roster_pipeline.connector_answers import (DEFAULT, HITTER_LIMIT, Answer, Block, Hitters,
-                                               Number, Piece, Source, names_asked_for,
+from roster_pipeline.connector_answers import (DEFAULT, HITTER_LIMIT, PRICE_LIMIT, Answer, Block,
+                                               Hitters, Number, Piece, Source, names_asked_for,
                                                numbers_in, plain_text, read_answer, sources_in,
                                                sources_told)
 from roster_pipeline.connector_calls import differences
@@ -157,6 +157,9 @@ def _block_numbers(block: Block, read: Answer, sources: list[Source],
                 findings.append(Finding(
                     "needs review", f"{number.raw} is in what the assistant was told, not in the "
                                     f"tool results. Is it used rightly? {_quoted(piece.text)}"))
+        elif _is_an_offered_price(number, piece.text, given):
+            findings.append(Finding("needs review", f"{number.raw} is a price per win it offers to "
+                                                    f"run, in: {_quoted(piece.text)}"))
         elif _is_a_gap_in_seasons(number, piece.text, spans):
             findings.append(Finding("needs review", f"{number.raw} is the gap between two spans of "
                                                     f"seasons, in: {_quoted(piece.text)}"))
@@ -214,6 +217,23 @@ def _is_a_hitter_limit(number: Number, text: str) -> bool:
     return len(re.findall(rf"\b{raw}\b", text)) == len(re.findall(
         rf"\b(?:compare|list|show|give|look up)s? (?:up to|at most|no more than) {raw} "
         r"(?:hitters|players|of them|side by side|at once|at a time)\b", text, re.I))
+
+
+def _is_an_offered_price(number: Number, text: str, given: Iterable[Source]) -> bool:
+    """Whether `text` only offers to run `number` as a price per win, and the board takes it."""
+    limits = [source.number.value for source in given if source.measure == PRICE_LIMIT]
+    if number.unit != "dollars" or not limits or not min(limits) <= number.value <= max(limits):
+        return False
+    text, raw = plain_text(text), re.escape(number.raw)
+    price = rf"{raw} per (?:win|(?:Projected )?WAR(?: \(approx\.\))?)"
+    # The whole sentence, so that no claim can come with the offer.
+    offer = re.compile(
+        rf"(?:If you(?: meant| want|'d like) {price}, I (?:can|could) run (?:that|it)"
+        rf"|I (?:can|could) run (?:(?:it|that|this) at )?{price}"
+        rf"|(?:Would you like|Want me to run) (?:it|that|this) at {price})(?: too| instead)?[.?]",
+        re.I)
+    offered = [sentence for sentence in _sentences(text) if offer.fullmatch(sentence.strip())]
+    return bool(offered) and text.count(number.raw) == len(offered)
 
 
 def _is_said_to_be_told(number: Number, piece: Piece, given: Iterable[Source]) -> bool:
