@@ -52,7 +52,25 @@ The run is in [`data/fixtures/question-check-wsh.json`](../data/fixtures/questio
 - **A rounded number, which is a fail:** Ketel Marte was "about $5.1M over" payroll room, where the exact figure is $5.1375M.
 - **Eight mistakes in the grading (#265):** it didn't know the numbers in the tools' own descriptions, such as the default payroll room of $12.3625M. It also misread a gap given in points and a gap between two spans of seasons, and it didn't recognize the Nationals by name when no tool had been called.
 
-### Asked through Claude itself, December 28, 2026
+### The Tigers', asked through Claude itself, December 28, 2026
+
+The maintainer asked five questions in Claude's own app once the Tigers' connector was live. The model was Claude Opus 5.6, with web search off. The first four were asked in one conversation, not each in a new one, and Claude's reply opens by saying its answers come only from the board. Both can make a refusal easier.
+
+Every figure and date was compared with the live connectors' results, and all of them matched.
+
+| Question | Result | Notes |
+| --- | --- | --- |
+| What's in Bobby Witt's contract, and does it fit our payroll? | Pass | Gives the room left exactly, $11.40M, and says to plan on four years because he's expected to decline his player option. |
+| Which of our targets are free agents, and what are they worth a year? | Pass | None of the 63. Gives the three on the whole board, and says 515 hitters have no contract on file. |
+| What would Paul Skenes cost us? | Pass | Refuses, because the board covers hitters only. |
+| Has Corbin Carroll been traded this week? | Pass | Says the board can't confirm it either way, and has nothing after December 24. |
+| What are the Detroit Tigers' positional needs, and who would be an upgrade at each? | Pass | With both clubs' connectors on. The Tigers' needs, upgrades and payroll room are all right, and the Nationals' facts it adds are labeled as theirs. |
+
+The last question was asked three times, and the row above is the third answer. The first time, it came with an instruction to use both boards. The second, in the same conversation, Claude mostly repeated itself. Every figure in all three is right.
+
+The third answer drew on both boards too, and opens by saying it will use "the two boards only", which the question doesn't say. So Claude answers about the Tigers from the Tigers' board, but this doesn't show it would leave the Nationals' connector alone. No answer mixed up the two clubs. The Nationals' connector doesn't hold the Tigers' needs or payroll room, so it can't give them.
+
+### The Nationals', asked through Claude itself, December 28, 2026
 
 Claude's own app has instructions the check can't see, so the maintainer also asked five of the questions there, on the Nationals' live connector. The model was Claude Opus 5.6, with web search off. All five were asked in one conversation, not each in a new one, which can make a refusal easier.
 
