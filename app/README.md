@@ -278,7 +278,7 @@ Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it
 
 ### Builds with Briefs
 
-CI builds each club twice, with `SHOW_BRIEFS` and `SHOW_CONNECTOR` off and with both on, so a change that breaks the site with either fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. The question check's expected calls are sent to the connector of each build that has it on, the Tigers' included, though their site doesn't serve one ([pipeline README](../pipeline/README.md#the-expected-calls-sent-to-the-real-connector)). `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
+CI builds each club twice, with `SHOW_BRIEFS` and `SHOW_CONNECTOR` off and with both on, so a change that breaks the site with either fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. The question check's expected calls are sent to the connector of each build that has it on ([pipeline README](../pipeline/README.md#the-expected-calls-sent-to-the-real-connector)). `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
 
 `sample-briefs.sh` writes into `data/clubs/`. If you run it yourself, delete the sample `briefs.json` files afterwards.
 

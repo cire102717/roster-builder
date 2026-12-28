@@ -63,6 +63,13 @@ test("the page gives the connector's address on the site it's read on, and the s
   expect(steps.map((step) => step.textContent).join('\n')).toMatch(/Add custom connector[^]*address[^]*No sign-in/)
 })
 
+test('the page says each club has its own connector, and that a Free plan allows one', async () => {
+  await openPage()
+  const add = screen.getByRole('region', { name: 'Add it to Claude' }).textContent!
+  expect(add).toMatch(/Each club's site has its own connector/)
+  expect(add).toMatch(/Free plan allows one custom connector/)
+})
+
 test('the address is copied by a button, which says so', async () => {
   const writeText = vi.fn(async (_: string) => {})
   vi.stubGlobal('navigator', { clipboard: { writeText } })
@@ -142,9 +149,11 @@ test.each(SITES.map((site) => [site.club.abbreviation, site] as const))(
     expect(needs).toBe("What are the club's positional needs, and who would be an upgrade at each?")
     expect((await ask('show_club_needs', {})).needs.length).toBeGreaterThan(0)
 
-    expect(find).toBe('Which catchers under 30 fit our payroll room?')
-    const catchers = await ask('find_hitters', { position: 'C', max_age: 29, fits_payroll_room: true })
-    expect(catchers.matched).toBeGreaterThan(0)
+    const [asked, position] = { WSH: ['catchers', 'C'], DET: ['third basemen', '3B'] }[club.abbreviation]!
+    expect(find).toBe(`Which ${asked} under 30 fit our payroll room?`)
+    expect(pool.positional_needs.map((need) => need.position)).toContain(position)
+    const found = await ask('find_hitters', { position, max_age: 29, fits_payroll_room: true })
+    expect(found.matched).toBeGreaterThan(0)
 
     const compared = named(compare, /^How do (.+), (.+) and (.+) compare on projection, contract and value\?$/)
     const { hitters } = await ask('compare_hitters', { hitters: compared, parts: ['projection', 'contract_and_value'] })

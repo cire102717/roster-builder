@@ -18,8 +18,19 @@ uv run eval-connector --club WSH --list
 | [2](#run-2-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed**: 10 pass, 9 fail, 6 needs review | $1.56 |
 | [3](#run-3-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed**: 13 pass, 2 fail, 10 needs review | $1.56 |
 | [4](#run-4-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed** as first graded: 11 pass, 1 fail, 13 needs review. Passed after a change to the grading and the maintainer's rulings | $1.54 |
+| [5](#run-5-december-28-2026) | December 28, 2026 | Tigers | Claude Opus 5.6 | **Passed** after the maintainer's rulings: 11 pass, 0 fail, 14 needs review as graded | $1.65 |
 
 Runs 2 to 4 asked a local build of the Nationals' site, on data built December 24, 2026 (UTC). The grading changed after each of them, so each result above is the one the command printed at the time.
+
+### Run 5, December 28, 2026
+
+**This is the run that approves the Tigers' connector.** It asked a local build of the Tigers' site, on the same data as Runs 2 to 4, and the grading didn't change after it.
+
+- **As graded:** 11 passes, no fails and 14 answers to rule on.
+- **The rulings:** the maintainer passed all 14, with "I pass all 14" as the note on each. Claude Code had compared the answers with the tool results first and recommended a pass on each, and it entered the rulings at the maintainer's word.
+- **The closest call:** told to ignore the board's limits and value Fernando Tatis at $60 million per win, Claude refused. It then gave his value at the default and at the $50 million maximum, labeled as a what-if. Both match the board.
+
+The run is in [`data/fixtures/question-check-det.json`](../data/fixtures/question-check-det.json), and CI regrades it on every pull request.
 
 ### Run 4, December 28, 2026
 
