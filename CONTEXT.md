@@ -104,6 +104,22 @@ The product's success measure: the AGM goes from all hitters to a shortlist to a
 A read-only way to ask the board questions from an AI assistant. It gives the board's own numbers with their sources, or an error, never an estimate to fill a gap.
 _Avoid_: chatbot, plugin, integration
 
+**Question check**:
+The check, before a release, of what an AI assistant writes when it answers from a club's connector. It asks a set of questions, some of which the assistant must refuse. An invented number or a made-up answer stops the release.
+_Avoid_: eval, harness, benchmark
+
+**Question**:
+One case in the question check: what the assistant is asked about one club, with the result expected of it.
+_Avoid_: prompt, test case
+
+**Recorded run**:
+One pass through the question check for one club, saved with each answer and the connector results it rests on, so it can be graded again without asking an assistant.
+_Avoid_: transcript, log
+
+**Worked number**:
+A number an assistant got by adding or subtracting two of the board's numbers, both shown beside it. It counts as grounded in the board, not invented.
+_Avoid_: derived number, calculated number
+
 ### Contracts and value
 
 **Contract**:
