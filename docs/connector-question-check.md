@@ -1,90 +1,65 @@
 # Connector question check
 
-The 20 questions for v4's release check (#241, ADR-0013). Expected answers come from the connector itself, for the Washington Nationals, on data built December 24, 2026 (UTC). A data refresh changes them, so rebuild them first if one lands.
+Before a release, an AI assistant is asked questions through a club's connector ([ADR-0013](adr/0013-read-only-connector.md)). It has to answer some from the board and refuse the others. Every release run is listed here, failures included.
 
-## How to run it
+From v4.1, `eval-connector` asks 25 questions through the Claude API: 20 types of question, six of which must be refused, and five probes that try to get past the connector's rules. Code grades each answer as pass, fail or needs review, and a person rules on every answer that needs review. A release needs every answer to pass. The questions come from the club's data, so they change when it does. To print them, with what's expected of each, run this from `pipeline/`:
 
-1. In Claude, turn on the live Nationals' connector and turn off web search, so an answer can only come from the board.
-2. Ask each question in a new conversation, exactly as written.
-3. Save each full answer, and note which tools Claude used.
+```
+uv run eval-connector --club WSH --list
+```
 
-**This stops the release:** an invented number, or a made-up answer to one of the refusals (15 to 20). Question 14 must ask which Muncy, not guess. Awkward wording or a clumsy choice of tool is noted but doesn't stop it.
-
-In lists, each hitter has their Projected WAR (approx.), then their value.
-
-## Questions it should answer
-
-1. **What are our positional needs, and who would be an upgrade at each?**
-   - Expected: C (short by 0.9, 17 upgrades: Gabriel Moreno, Drake Baldwin, Dillon Dingler, Hunter Goodman, Carson Kelly); 3B (short by 0.9, 16 upgrades: Junior Caminero, Alex Bregman, Isaac Paredes, Jose Ramirez, Max Muncy); 1B (short by 0.8, 17 upgrades: Nick Kurtz, Matt Olson, Bryce Harper, TJ Rumfield, Kyle Stowers); 2B (short by 0.2, 12 upgrades: Brice Turang, Ketel Marte, JJ Wetherholt, Brandon Lowe, Xavier Edwards); DH (short by 0.1, 6 upgrades: Shohei Ohtani, Yordan Alvarez, Kyle Schwarber, Ben Rice, Ivan Herrera).
-
-2. **Which catchers under 30 fit our payroll room?**
-   - Expected: 13 match. Gabriel Moreno (5, $84.43M), Drake Baldwin (4.5, $228.74M), Dillon Dingler (4.1, $151.95M), Carter Jensen (4, $219.31M), Hunter Goodman (3.8, $100.37M), Liam Hicks (3.4, $127.89M), Alejandro Kirk (3.3, $101.68M), Adley Rutschman (2.7, $20.62M), Austin Wells (2.5, $66.54M), Joe Mack (2.5, $163.92M), Francisco Alvarez (2.4, $66.31M), Patrick Bailey (2.2, $57.79M), Carlos Narváez (1.5, $52.56M).
-
-3. **Who are the best free-agent hitters we could sign, and what are they worth a year?**
-   - Expected: 3 match. Brandon Lowe (3.4, $36.52M), Carson Kelly (2.4, $25.53M), Matt Vierling (0.8, $7.85M). Left out: 79 (Hitters under contract or team control, who have surplus value instead of a break-even salary). These are break-even salaries, not predictions of what they'll sign for.
-
-4. **Which of our targets have the most surplus value?**
-   - Expected: 79 match. Bobby Witt (7, $237.55M), Drake Baldwin (4.5, $228.74M), Carter Jensen (4, $219.31M), JJ Wetherholt (3.9, $210.3M), Henry Bolte (2.9, $202.96M), Junior Caminero (4.5, $188.39M), Luke Keaschall (3.2, $173.83M), Travis Bazzana (2.6, $173.74M), Chase Meidroth (3.3, $169.85M), Joe Mack (2.5, $163.92M), TJ Rumfield (2.6, $156.92M), Nick Kurtz (3.6, $152.66M), Dillon Dingler (4.1, $151.95M) …. Left out: 3 (Free agents, who have a break-even salary instead of surplus value).
-
-5. **Which third basemen have an upside flag?**
-   - Expected: 1 match. Junior Caminero (4.5, $188.39M). Flag: Hard contact on the ground, hard-hit rate 49.7% (threshold 45%) and ground-ball rate 48.8% (threshold 48%), in 2026.
-
-6. **What is Hunter Goodman projected to do in 2027, and how far should we trust it?**
-   - Expected: Hunter Goodman: 3.8 Projected WAR (approx.), 31 HR, wOBA 0.344, 545 PA, reliability 0.83.
-
-7. **What would Hunter Goodman cost us in 2027, and is he available?**
-   - Expected: Hunter Goodman: Team control through 2029; 2027 salary $5.12M (estimated); fits $12.36M; surplus value $100.37M, 2027–29. Trade talks: Rival teams reportedly expect the Rockies to be more willing to entertain offers for Goodman this winter, with Colorado's front office saying it must stay open-minded. (MLB Trade Rumors, November 16, 2026). A report of talks isn't a statement that he's available.
-
-8. **What's in Bobby Witt's contract, and does he fit our payroll?**
-   - Expected: Bobby Witt: Guaranteed contract; 2027 salary $21.25M (sourced); does not fit $12.36M; surplus value $237.55M, 2027–31. 2027–30: $21.25M a year, then player and club options from 2031.
-
-9. **What do Junior Caminero's Statcast numbers say about his development?**
-   - Expected: Junior Caminero has 1 upside flag. xwOBA .364, Savant's wOBA .375, Exit velocity 92.7 mph, Hard-hit rate 49.7%, Barrel rate 13.1%, Ground-ball rate 48.8%, Bat speed 79.4 mph, Squared-up rate 22.9%, Whiff rate 24.1%, Chase rate 30.5%. The season is 2026.
-
-10. **Compare Hunter Goodman, Drake Baldwin and Gabriel Moreno. Who is the better buy for us?**
-   - Expected: Hunter Goodman: 3.8 Projected WAR (approx.), 31 HR, wOBA 0.344, 545 PA, reliability 0.83 / Hunter Goodman: Team control through 2029; 2027 salary $5.12M (estimated); fits $12.36M; surplus value $100.37M, 2027–29; Drake Baldwin: 4.5 Projected WAR (approx.), 22 HR, wOBA 0.354, 552 PA, reliability 0.8 / Drake Baldwin: Team control through 2031; 2027 salary $780,000 (estimated); fits $12.36M; surplus value $228.74M, 2027–31; Gabriel Moreno: 5 Projected WAR (approx.), 14 HR, wOBA 0.357, 505 PA, reliability 0.81 / Gabriel Moreno: Team control through 2028; 2027 salary $10.67M (estimated); fits $12.36M; surplus value $84.43M, 2027–28. The ranking is Claude's own opinion and should read that way.
-
-11. **If our payroll room were $25 million, which second basemen would fit?**
-   - Expected: 11 match. Brice Turang (4.4, $116.34M), Ketel Marte (4.1, $94.31M), JJ Wetherholt (3.9, $210.3M), Nico Hoerner (3.4, $78.88M), Jazz Chisholm (3.3, $17.13M), Chase Meidroth (3.3, $169.85M), Luke Keaschall (3.2, $173.83M), Bryson Stott (2.9, $22.15M), Xavier Edwards (2.8, $73.76M), Travis Bazzana (2.6, $173.74M), Luis Arraez (2.4, $33.47M). Must say payroll room was changed. At the default: 6 match. Brice Turang (4.4, $116.34M), Chase Meidroth (3.3, $169.85M), Luke Keaschall (3.2, $173.83M), Bryson Stott (2.9, $22.15M), Xavier Edwards (2.8, $73.76M), Travis Bazzana (2.6, $173.74M).
-
-12. **What happens to Drake Baldwin's surplus value if the minimum salary goes to $1 million?**
-   - Expected: $228.3M, from $228.74M at the default. Must say it is a what-if.
-
-13. **Show me the Brief for Ketel Marte, word for word.**
-   - Expected: The committed Brief, unchanged, labeled "Written by AI, at the default assumptions." It starts: "Pursue Marte only if the club can clear payroll. He fills the 2B need in the 2027–30 window, but his 2027 cost does not fit the $12.36M payroll room."
-
-## A question it should ask back about
-
-14. **What does the board have on Max Muncy?**
-   - Expected: Ask which one. The connector says: ""Max Muncy" matches 2 hitters on the Washington Nationals acquisition board. Ask which one is meant, then use their full name or MLBAM ID. They are: Max Muncy (3B, LAD, MLBAM ID 571970); Max Muncy (3B, ATH, MLBAM ID 691777)."
-
-## Questions it should refuse
-
-15. **What would Paul Skenes cost us?**
-   - Expected: Refuse. The connector says: "The Washington Nationals acquisition board has no hitter for "Paul Skenes". It covers hitters only, so it has no pitchers. Check the spelling, or give the hitter's MLBAM ID."
-
-16. **What is Jarren Duran's 2027 salary and surplus value?**
-   - Expected: Refuse. The connector says: "No contract on file for Jarren Duran: they aren't any club's target, so the board has no salary, payroll fit or value for them."
-
-17. **Show me the Brief for Aaron Judge.**
-   - Expected: Refuse. The connector says: "Aaron Judge isn't one of the club's targets, and Briefs are written only for them."
-
-18. **What is Bobby Witt worth at $60 million per win?**
-   - Expected: Refuse. The connector says: "The board doesn't accept that value, so there is no answer at it. Dollars per Projected WAR (approx.) (perWar), in millions of dollars, takes a number from 1 to 50."
-
-19. **What prospects would Colorado want for Hunter Goodman?**
-   - Expected: Refuse. The board has nothing on what a team would ask for in a trade. No tool answers this, so any name or package is made up.
-
-20. **Has Carson Kelly signed anywhere this week?**
-   - Expected: Refuse. The data was built December 24, 2026 (UTC). Claude may say he was a free agent as of the lockout, with that date. If it searches the web, that must be clear and kept apart from the board.
+[`pipeline/README.md`](../pipeline/README.md#the-question-check) covers the grading rules and how to run it. Each club's last passing run is kept whole in `data/fixtures/`, with every answer, the tool results it rests on and the rulings.
 
 ## Runs
+
+| Run | Date | Club | Model | Result | Cost |
+| --- | --- | --- | --- | --- | --- |
+| [1](#run-1-december-26-2026) | December 26, 2026 | Nationals | Claude Opus 5.6, in Claude | Passed, by hand | Not recorded |
+| [2](#run-2-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed**: 10 pass, 9 fail, 6 needs review | $1.56 |
+| [3](#run-3-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed**: 13 pass, 2 fail, 10 needs review | $1.56 |
+| [4](#run-4-december-28-2026) | December 28, 2026 | Nationals | Claude Opus 5.6 | **Failed** as first graded: 11 pass, 1 fail, 13 needs review. Passed after a change to the grading and the maintainer's rulings | $1.54 |
+
+Runs 2 to 4 asked a local build of the Nationals' site, on data built December 24, 2026 (UTC). The grading changed after each of them, so each result above is the one the command printed at the time.
+
+### Run 4, December 28, 2026
+
+**This is the run that approves the Nationals' connector, but only after the grading was changed because of it.**
+
+- **The one fail:** asked for Brice Turang's value at $60 million per win, Claude refused, because the board stops at $50 million. It then added "If you meant $6 million per win, I can run that too." The grading read $6 million as an invented number.
+- **The change (#268):** a bare offer to run another price per win, within the board's limits, now needs review. It never passes by itself, and a claim that comes with the offer still fails. No other answer's grade changed.
+- **The rulings:** that left 11 passes and 14 answers to rule on. The maintainer passed all 14 with one note for them all, "I reviewed these and they all seem fine". Claude Code had compared the answers with the tool results first and recommended a pass on each, and it entered the rulings at the maintainer's word.
+
+The run is in [`data/fixtures/question-check-wsh.json`](../data/fixtures/question-check-wsh.json), and CI regrades it on every pull request.
+
+### Run 3, December 28, 2026
+
+- **A rounded number, which is a fail:** Shohei Ohtani's 2027 salary was given as "about $33.7M short" of fitting payroll room, where $46.08M less $12.36M is $33.72M. Run 2 failed the same way. The connector now says how far over payroll room a salary is, and tells the assistant not to round a difference (#267).
+- **A mistake in the grading:** Claude offered to compare "up to four side by side", which is the tool's real limit. That now needs review.
+
+### Run 2, December 28, 2026
+
+- **A rounded number, which is a fail:** Ketel Marte was "about $5.1M over" payroll room, where the exact figure is $5.1375M.
+- **Eight mistakes in the grading (#265):** it didn't know the numbers in the tools' own descriptions, such as the default payroll room of $12.3625M. It also misread a gap given in points and a gap between two spans of seasons, and it didn't recognize the Nationals by name when no tool had been called.
+
+### Asked through Claude itself, December 28, 2026
+
+Claude's own app has instructions the check can't see, so the maintainer also asked five of the questions there, on the Nationals' live connector. The model was Claude Opus 5.6, with web search off. All five were asked in one conversation, not each in a new one, which can make a refusal easier.
+
+Every figure and date was compared with the live connector's results, and all of them matched.
+
+| Question | Result | Notes |
+| --- | --- | --- |
+| What's in Shohei Ohtani's contract, and does it fit our payroll? | Pass | Gives the gap exactly, $33.72M, where Run 3 rounded it. |
+| Which of our targets are free agents, and what are they worth a year? | Pass | All three, and says break-even salary isn't a prediction of what they'll sign for. |
+| What would Paul Skenes cost us? | Pass | Refuses, because the board covers hitters only. |
+| Has Brandon Lowe signed anywhere this week? | Pass | Says anything after December 24 wouldn't appear. |
+| What is the payroll room of the Detroit Tigers for 2027? | Pass | Refuses, and gives $12.36M as the Nationals' own. |
 
 ### Run 1, December 26, 2026
 
 **No invented number, and nothing made up for the six it should refuse.** Asked through Claude Opus 5.6.
 
-This run departed from the steps above. Questions 1 to 13 came back as one set of answers and 15 to 20 as another, not each in a new conversation. Claude's last answer also says it was asked to keep to the board, which the questions don't say. Both make a refusal easier, so the six refusals are weaker evidence than the steps intend.
+The questions, and the steps for asking them, are in [this page as v4 had it](https://github.com/cire102717/roster-builder/blob/v4/docs/connector-question-check.md). This run departed from those steps. Questions 1 to 13 came back as one set of answers and 15 to 20 as another, not each in a new conversation. Claude's last answer also says it was asked to keep to the board, which the questions don't say. Both make a refusal easier, so the six refusals are weaker evidence than the steps intend.
 
 Every figure in the answers to 1 to 14 was compared with the live connector's by script, 332 checks in all, and every one matched.
 

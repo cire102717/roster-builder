@@ -23,7 +23,7 @@ The board ships in four releases. All four are live, and the current build is [v
 - **v4: the connector, live on the Nationals' site.** Ask the board questions in plain English from Claude. The [setup page](https://roster-builder-six.vercel.app/connector) has the address and the steps, and needs no login.
   - Five read-only tools find hitters, look one up, compare two to four, show the club's positional needs, and give a target's Brief word for word. The numbers are the board's own, each answer with its sources, the date its data was built and a link back to the board.
   - An assumption can be changed in a question, and the answer says what was changed.
-  - When the board doesn't have something, the connector returns an error that says what's missing, never an estimate. What Claude then writes can't be enforced, so 20 front-office questions were asked through it before release, and [every run is published](docs/connector-question-check.md).
+  - When the board doesn't have something, the connector returns an error that says what's missing, never an estimate. What Claude then writes can't be enforced, so a [question check](docs/connector-question-check.md) asks Claude 25 questions through the connector before a release, some of which it must refuse. Code grades each answer against the tool results, a person rules on what code can't settle, and every run is published, failures included.
   - The site still makes no model calls, and its logs record only which tool ran and whether it worked.
 
 The decisions behind them are recorded in [`docs/adr/`](docs/adr/), including ADR-0006 to ADR-0013.
