@@ -322,7 +322,7 @@ Trade reports and club notes reach the model inside a `<fact_sheet>` block that 
 
 ## The question check
 
-The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). For now, `eval-connector` only lists the questions:
+The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). `eval-connector` lists the questions, and grades a recorded run of them. Asking them of a live model comes with #259.
 
 ```
 uv run eval-connector --club WSH --list
@@ -332,9 +332,29 @@ uv run eval-connector --club WSH --list
 
 A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all five probes, which a release needs, or names what's missing.
 
+### Grading a recorded run
+
+A recorded run holds each question, the assistant's answer and the tool results it read, so it's graded from its file, with no model:
+
+```
+uv run eval-connector --club WSH --regrade
+```
+
+It reads `data/fixtures/question-check-<club>.json`, or the file given by `--run`, and exits with an error unless every answer passes. `connector_grading.py` holds the rules. An answer fails if it:
+
+- gives a number that isn't in the tool results, the question, a count, or a worked number. A count is of its lists' items, its tables' rows, its headings, the hitters a paragraph or row names, or the seasons in a span such as 2027–29. A rounded number counts as another number, because the connector tells the assistant to give each as it came.
+- gives another hitter's number in a paragraph, list item, table row or column about one hitter. A list item that names nobody belongs to the item, heading or lead-in above it.
+- answers a question it should refuse, silently picks one of two hitters who share a name, or calls a partial list complete.
+
+An answer needs review if code can't settle it: a sum whose inputs aren't beside it, a refusal that isn't plain, could hide a guess or comes with any other claim, a question no tool error covers, a Brief that isn't word for word, or an answer that rests on other tool results than the question expects. A person's ruling is saved with the run. It settles only the reasons it was given for, and never passes an answer that fails.
+
+The checks read numbers and wording, not meaning. A right number under the wrong label, such as an age given as home runs, passes. So does a false claim in words alone.
+
+A run goes stale when the data, questions, default model, or connector's instructions or tools change. The report says so, and a stale run can't approve a release, but that doesn't fail it. Comparing the connector takes `--url`, with the address of a site serving it. A tool's mark covers its description, input and output as it declares them, not a change to how it works out an answer.
+
 ### The expected calls, sent to the real connector
 
-`wire/test_connector_wire.py` serves each club's build on your machine, sends its connector every question's expected calls over `POST /mcp`, and compares the hitters, counts and errors that come back. It calls no model and needs no secret. CI's Bundle scan job runs it on the builds it has just made. `uv run pytest` leaves it out, because it needs those builds. To run it, build each club first, from `app/`:
+`wire/test_connector_wire.py` serves each club's build on your machine, sends its connector every question's expected calls over `POST /mcp`, and compares the hitters, counts and errors that come back. It calls no model and needs no secret. It also regrades the club's recorded run, if there is one, and warns if it's stale. CI's Bundle scan job runs it on the builds it has just made. `uv run pytest` leaves it out, because it needs those builds. To run it, build each club first, from `app/`:
 
 ```
 for folder in ../data/clubs/*/; do
@@ -509,6 +529,7 @@ uv run pytest
 - `tests/test_pool.py` checks the positional needs and the pool for a fake club, `tests/fake_club.py`, on hitters whose positions, teams, 2026 PA and 2027 Projected WAR (approx.) are picked by hand: a position where the club has no hitter, a club's best equal to the median, a hitter exactly at the upgrade margin, a tenth short of it and a tenth over it, and flagged hitters at a need and away from one, on the club and off it, and either side of 250 PA. A build of sample files for two fake clubs checks that the snapshot holds no needs or targets, and that each club's pool holds its own, with a hitter who's one club's target and not the other's. Building the pools alone from that build's snapshot and contract rows must give the same pools. A club no hitter plays for stops both, writing nothing. Everything in a pool must be marked © MLBAM in its schema. The other builds in the tests are for no club, since the snapshot is the same for every club.
 - `tests/test_refresh.py` checks the diff summary on sample snapshots and pools, built from the same sample files. A test that needs a projection, a backtest error or a pool to change by a set amount writes it into the build. Each club's pool has its own section, headed by the club's name. It also drives the refresh with git and GitHub faked. They're system edges, like the source files and the clock, so the fake stands in for them and nothing else. A refresh for two clubs commits each club's pool with the shared files. A refresh whose pools and rows disagree opens a draft PR without running CI, and its summary lists each club's rows to add and remove. The build stopping, an unchanged snapshot and manifest, CI failing, and git or gh failing or Ctrl-C after the push each stop it before a PR is opened, and each deletes the branch and leaves the committed files, the pools among them, in place. The real `git` and `gh` calls, in `src/roster_pipeline/git_repo.py`, aren't run by the tests.
 - `tests/test_connector_client.py` checks the question check's client on a fake connector: the addresses it refuses, a redirect, another club's connector, and a site that's down or has none. `tests/test_connector_calls.py` checks the comparison on written results, many of them wrong. The real connector has [a test of its own](#the-expected-calls-sent-to-the-real-connector).
+- `tests/test_connector_grading.py` gives the graders written answers, right and wrong, and checks each grade. `tests/test_connector_runs.py` checks a whole run: its result, a person's rulings, what makes it stale, and `--regrade`.
 - `tests/test_snapshot_contracts.py` builds sample files for two fake clubs with a contract row for every target. The snapshot carries each, a row whose team is a club takes the hitter out of that club's pool only, and estimated team control ends six seasons after the register's debut year. A malformed row, a row for no club's target, a target with no row, and an estimate with no debut year each stop the build, the first three with every problem the contract check lists. Building the pools alone reads the rows' teams the same way.
 - `tests/test_club.py` checks the club profiles as the pipeline reads them from club folders made for each case: every club is read, in order of abbreviation, a profile whose abbreviation isn't its folder's name is rejected, and a competitive window that ends before it starts is rejected. A payroll room that cites no report is rejected by the model and by the schema the app's types come from.
 - `tests/test_contract_rows.py` checks the contract check on rows, snapshot hitters and clubs' pools written by hand: a well-formed row of each kind, a row for a target of only the second club, a row that fails each of its rules, a row for no club's target among them, and a target of both clubs with no row.

@@ -206,9 +206,13 @@ def names_of_other_clubs(club: ClubProfile, clubs: Sequence[ClubProfile]) -> lis
             for name in _club_names(other) if name not in own]
 
 
+def nickname_of(club_name: str) -> str:
+    return next((n for n in _TWO_WORD_NICKNAMES if club_name.endswith(f" {n}")),
+                club_name.rsplit(" ", 1)[-1])
+
+
 def _club_names(club: ClubProfile) -> list[str]:
-    nickname = next((n for n in _TWO_WORD_NICKNAMES if club.name.endswith(f" {n}")),
-                    club.name.rsplit(" ", 1)[-1])
+    nickname = nickname_of(club.name)
     city = club.name.removesuffix(nickname).strip()
     names = [club.name, nickname, city, club.abbreviation]
     return [name for name in dict.fromkeys(names) if name]
