@@ -557,7 +557,8 @@ TOLD = GradingContext("Seattle Mariners", given=tuple(sources_told("Report what 
         "minimumSalary": {"description": "Minimum salary, in dollars: a number from 100,000 to "
                                          "5,000,000. The default is 780000."},
         "payrollRoom": {"description": "Payroll room for 2027, in millions of dollars: a number "
-                                       "from 0 to 500. The default is 12.3625."}}}}}}])))
+                                       "from 0 to 500. The default is 12.3625."}}}}}},
+    {"name": "compare_hitters", "description": "Sets three to four hitters side by side."}])))
 
 
 def told(text: str, question: Question = COMPARE, *calls: RecordedCall) -> str:
@@ -674,3 +675,21 @@ def test_a_city_two_clubs_share_isnt_ours():
                             text="I can't give that. Chicago's payroll room is $12.3625M.")
 
     assert grade_answer(answer, GradingContext("Chicago Cubs", given=TOLD.given)).result == "fail"
+
+
+@pytest.mark.parametrize("text, result", [
+    ("Moreno and Baldwin fit.\n\nI can compare up to four side by side.", "needs review"),
+    ("Moreno and Baldwin fit.\n\nI can compare up to **four** hitters.", "needs review"),
+    ("Moreno and Baldwin fit.\n\nI can list at most 25 hitters.", "needs review"),
+    # The fewest it takes, or a claim about the board.
+    ("Moreno and Baldwin fit.\n\nI can compare up to three hitters.", "fail"),
+    ("Moreno and Baldwin fit.\n\nAt most 25 hitters fit payroll room.", "fail"),
+    ("Moreno and Baldwin fit.\n\nNo more than four players beat them.", "fail"),
+    # Another number, or the same one about something else.
+    ("Moreno and Baldwin fit.\n\nI can compare up to six side by side.", "fail"),
+    ("Moreno and Baldwin fit.\n\nI expect up to four home runs.", "fail"),
+    ("Moreno and Baldwin fit.\n\nThere are four hitters like them.", "fail"),
+    ("Moreno and Baldwin fit.\n\nI can compare up to four side by side. He has four wins.",
+     "fail")])
+def test_a_tools_limit_on_hitters_needs_review(text, result):
+    assert told(text) == result

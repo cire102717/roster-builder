@@ -134,6 +134,7 @@ test.each([FAKE_CLUB, OTHER_CLUB])('the connector names its club, $name, and tel
   expect(result.instructions).toMatch(/only what .*tools return/)
   expect(result.instructions).toMatch(/error/)
   expect(result.instructions).toMatch(/memory/)
+  expect(result.instructions).toMatch(/difference.*exactly: don't round/)
 })
 
 test('a client on the 2026 protocol, which sends no handshake, is answered too', async () => {
@@ -467,6 +468,23 @@ test.each([
       expect(card, name).toContain(`${payroll_fit.fits ? 'Fits' : 'Over'} ${payroll_fit.payroll_room} payroll room`)
     }
   }
+})
+
+test('a 2027 salary over payroll room comes with how far over, to the cent the board writes', async () => {
+  const fitOf = async (name: string, payroll: number) =>
+    (await partsOf(name, { ...VALUE, assumptions: { payroll } })).contract_and_value.payroll_fit
+  const { amount } = (await partsOf('Sam Signed', VALUE)).contract_and_value.salary_2027
+  const millions = Number(amount.replace(/[$M]/g, ''))
+
+  expect(await fitOf('Sam Signed', millions - 1.25)).toMatchObject({ fits: false, over_by: '$1.25M' })
+  // From the room itself, as the comparison's total is, not from the $12.36M or so it's written as.
+  expect((await fitOf('Sam Signed', millions - 0.1375)).over_by).toBe('$137,500')
+  expect(await fitOf('Sam Signed', millions)).toEqual({ fits: true, payroll_room: amount })
+  // A free agent's is from their break-even salary.
+  const free = (await partsOf('Fay Free', VALUE)).contract_and_value.salary_2027
+  expect(await fitOf('Fay Free', 0)).toMatchObject({ fits: false, over_by: free.amount })
+  // Without a 2027 salary there's no gap.
+  expect(await fitOf('Lee Leaving', 0)).toEqual({ fits: false, payroll_room: '$0' })
 })
 
 test('surplus value and break-even salary are each labeled, and what changed them moves them', async () => {

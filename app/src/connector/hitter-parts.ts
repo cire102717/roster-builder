@@ -5,8 +5,8 @@ import { z } from 'zod'
 import type { AssumptionsInUse } from '../assumptions.ts'
 import { estimatedControlRule, NO_CONTRACT, optionText, salaryRuns } from '../contract-text.ts'
 import { SAVANT } from '../credits.ts'
-import { day, dollars, LIST, reliabilityText, seasonSpan, whole, years } from '../format.ts'
-import { fitsPayrollRoom, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
+import { day, dollars, LIST, reliabilityText, roundedAsWritten, seasonSpan, whole, years } from '../format.ts'
+import { costIn2027, fitsPayrollRoom, payrollFitReading, valuationOf } from '../hitter-valuation.ts'
 import { projectedLine } from '../lines.ts'
 import { firstProjectedSeason, isLowReliability, LOW_RELIABILITY } from '../marcel.ts'
 import { isRegular, REGULAR_MIN_PA } from '../percentiles.ts'
@@ -116,6 +116,7 @@ const CONTRACT_AND_VALUE = z.object({
   payroll_fit: z.object({
     fits: z.boolean().describe('Whether the 2027 salary is within payroll room. False if there is none.'),
     payroll_room: z.string().describe("The club's payroll room in use."),
+    over_by: z.string().optional().describe('How far the 2027 salary is over payroll room. Left out if it fits or there is none.'),
   }),
   value: VALUE,
 })
@@ -231,10 +232,7 @@ function contractAndValueOf(
   return {
     contract: contractOf(hitter.contract, hitter.trade_report),
     salary_2027: salaryIn2027(valued, assumptions),
-    payroll_fit: {
-      fits: fitsPayrollRoom(valued, assumptions, payrollRoomDollars),
-      payroll_room: dollars(payrollRoomDollars),
-    },
+    payroll_fit: payrollFitOf(valued, assumptions, payrollRoomDollars),
     value: valueOf(valued),
   }
 }
@@ -288,6 +286,20 @@ export function reportsOf(cited: [Report['supports'][number], Citation[]][]): Re
     }
   }
   return [...reports.values()]
+}
+
+function payrollFitOf(
+  valued: Valuation,
+  assumptions: ValuationAssumptions,
+  payrollRoomDollars: number,
+): z.input<typeof CONTRACT_AND_VALUE>['payroll_fit'] {
+  const fits = fitsPayrollRoom(valued, assumptions, payrollRoomDollars)
+  const payroll_room = dollars(payrollRoomDollars)
+  const cost = costIn2027(valued, assumptions)?.dollars
+  if (fits || cost === undefined) return { fits, payroll_room }
+  // From the salary as written, as the comparison works out its total, unless that rounds down to within payroll room.
+  const asWritten = roundedAsWritten(cost) - payrollRoomDollars
+  return { fits, payroll_room, over_by: dollars(asWritten > 0 ? asWritten : cost - payrollRoomDollars) }
 }
 
 export function salaryIn2027(

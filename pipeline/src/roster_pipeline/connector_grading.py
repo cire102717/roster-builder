@@ -8,9 +8,10 @@ import re
 from typing import Literal
 
 from roster_pipeline.citation_check import city_of, nickname_of
-from roster_pipeline.connector_answers import (DEFAULT, Answer, Block, Hitters, Number, Piece,
-                                               Source, names_asked_for, numbers_in, plain_text,
-                                               read_answer, sources_in, sources_told)
+from roster_pipeline.connector_answers import (DEFAULT, HITTER_LIMIT, Answer, Block, Hitters,
+                                               Number, Piece, Source, names_asked_for,
+                                               numbers_in, plain_text, read_answer, sources_in,
+                                               sources_told)
 from roster_pipeline.connector_calls import differences
 from roster_pipeline.connector_questions import (MOST_HITTERS, ErrorType, ExpectedCall,
                                                  whats_missing)
@@ -149,7 +150,9 @@ def _block_numbers(block: Block, read: Answer, sources: list[Source],
         if any(_equal(number, source.number) for source in sources):
             findings.append(Finding("fail", f"{number.raw} is another hitter's number, in: "
                                             f"{_quoted(piece.text)}"))
-        elif any(_equal(number, source.number) for source in given):
+        elif any(_equal(number, source.number) and (
+                source.measure != HITTER_LIMIT or _is_a_hitter_limit(number, piece.text))
+                 for source in given):
             if not _is_said_to_be_told(number, piece, given):
                 findings.append(Finding(
                     "needs review", f"{number.raw} is in what the assistant was told, not in the "
@@ -203,6 +206,14 @@ def _is_a_gap_in_points(number: Number, one: Source, other: Source, text: str) -
     after = re.findall(rf"(?<![\d.]){re.escape(number.raw)}(?![\d%]|\.\d)(.{{0,20}})", text)
     return number.value == abs(a.value - b.value) and bool(after) and all(
         re.match(r"[ -](?:percentage[ -])?points?\b", words) for words in after)
+
+
+def _is_a_hitter_limit(number: Number, text: str) -> bool:
+    """Whether `text` gives `number` as the most hitters a tool takes or gives, wherever it does."""
+    text, raw = plain_text(text), re.escape(number.raw)
+    return len(re.findall(rf"\b{raw}\b", text)) == len(re.findall(
+        rf"\b(?:compare|list|show|give|look up)s? (?:up to|at most|no more than) {raw} "
+        r"(?:hitters|players|of them|side by side|at once|at a time)\b", text, re.I))
 
 
 def _is_said_to_be_told(number: Number, piece: Piece, given: Iterable[Source]) -> bool:

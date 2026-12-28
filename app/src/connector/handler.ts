@@ -65,7 +65,7 @@ function notFound(): Response {
 function instructionsFor(club: ClubProfile): string {
   return [
     `This is the ${club.name} acquisition board: projections, contracts and values for the hitters the club could acquire.`,
-    'Report only what these tools return. Give each number as it came, with its source, the date the data was built and the link to the board.',
+    'Report only what these tools return. Give each number as it came, with its source, the date the data was built and the link to the board. If you work out a difference between two of them, give it exactly: don\'t round it.',
     "If a tool returns an error, pass it on: say what's missing. Don't fill the gap from memory, from another source or with an estimate.",
     "If an answer lists changed assumptions, say it's a what-if and what was changed.",
     "The board covers hitters only. It has nothing on pitchers, and nothing newer than the date its data was built.",
