@@ -2,6 +2,6 @@
   "scope": "cire102717",
   "projects": [
     { "project": "roster-builder", "club": "WSH", "connector": true },
-    { "project": "roster-builder-det", "club": "DET", "connector": false }
+    { "project": "roster-builder-det", "club": "DET", "connector": true }
   ]
 }

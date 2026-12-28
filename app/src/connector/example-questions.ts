@@ -5,18 +5,34 @@ import { valuationOf } from '../hitter-valuation.ts'
 import { projectedLine } from '../lines.ts'
 import { firstProjectedSeason } from '../marcel.ts'
 import { hittersNamed } from '../name-search.ts'
+import type { Position } from '../positions.ts'
 import type { Hitter, Snapshot } from '../snapshot/snapshot.gen.ts'
 
-/** Questions to try first, one for each tool. The hitters they name come from the club's own targets, so a
- * refresh can't leave a question the connector would refuse. A question with no hitter to name is left out. */
+/** The hitters at each position, as a question names them. */
+const PLAYERS_AT: Record<Position, string> = {
+  C: 'catchers',
+  '1B': 'first basemen',
+  '2B': 'second basemen',
+  '3B': 'third basemen',
+  SS: 'shortstops',
+  LF: 'left fielders',
+  CF: 'center fielders',
+  RF: 'right fielders',
+  DH: 'designated hitters',
+}
+
+/** Questions to try first, one for each tool. The position they name is the club's first positional need, and
+ * the hitters come from its own targets, so a refresh can't leave a question the connector would refuse. A
+ * question with no position or hitter to name is left out. */
 export function exampleQuestions(site: { snapshot: Snapshot; pool: Pool; briefs: Briefs | null }): string[] {
   const best = hittersToName(site)
+  const [need] = site.pool.positional_needs
   const [first, second, third] = best.map(({ name }) => name)
   // A guaranteed contract's salaries don't follow the minimum salary, so asking about one would show no change.
   const moved = best.find((hitter) => surplusAt(hitter, 1_000_000) !== surplusAt(hitter))?.name
   return [
     "What are the club's positional needs, and who would be an upgrade at each?",
-    'Which catchers under 30 fit our payroll room?',
+    ...(need ? [`Which ${PLAYERS_AT[need.position]} under 30 fit our payroll room?`] : []),
     ...(first && second && third ? [`How do ${first}, ${second} and ${third} compare on projection, contract and value?`] : []),
     ...(moved ? [`What would ${moved}'s surplus value be if the minimum salary were $1 million?`] : []),
     ...(first && site.briefs ? [`Show me the Brief for ${first}, word for word.`] : []),

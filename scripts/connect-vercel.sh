@@ -295,7 +295,7 @@ pause "Press Enter once CLUB is $CLUB for Production and Preview."
 
 stage "Switch the connector on or off"
 say "SHOW_CONNECTOR=1 builds the site with the connector, which answers AI assistants"
-say "at /mcp (ADR-0013). It's off unless this is set. In v4 only the Nationals' site has one."
+say "at /mcp (ADR-0013). It's off unless this is set."
 # Whether the smoke tests expect the connector on the club's site.
 CONNECTOR_EXPECTED=$(jq -r --arg club "$CLUB" '.projects[] | select(.club == $club) | .connector' app/vercel-projects.json)
 CONNECTOR=false

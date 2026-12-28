@@ -45,8 +45,8 @@ function ConnectorSetup() {
         </ol>
         <p>
           On a Team or Enterprise plan, an owner adds it once in the organization's settings, and then each member
-          connects to it from the connectors page. A Free plan allows one custom connector. If Claude's screens have
-          changed, follow{' '}
+          connects to it from the connectors page. Each club's site has its own connector, which answers only for that
+          club, and a Free plan allows one custom connector. If Claude's screens have changed, follow{' '}
           <a href="https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp">
             Claude's own instructions
           </a>
