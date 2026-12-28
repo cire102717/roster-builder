@@ -171,13 +171,15 @@ def sources_in(calls: Iterable[RecordedCall]) -> list[Source]:
 DEFAULT = "default"
 # The measure of the most hitters a tool takes or gives.
 HITTER_LIMIT = "hitter limit"
+# The measure of the least and the most the board takes as dollars per Projected WAR.
+PRICE_LIMIT = "price limit"
 
 
 def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[Source]:
     """What an answer can rest on in what the assistant is given before it calls a tool: the dollar
     amounts and seasons in its instructions, the tools and their inputs, and the most hitters each
     tool takes or gives, measured as `HITTER_LIMIT`. An assumption's default is measured as
-    `DEFAULT`, which tells it from a limit."""
+    `DEFAULT`, which tells it from a limit, and the limits on a win's price as `PRICE_LIMIT`."""
     found: list[Source] = []
 
     def read(text: str) -> None:
@@ -186,7 +188,8 @@ def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[
                  1 if "in dollars" in text else None)
         for number in numbers_in(text)[0]:
             is_default = re.search(rf"default is {re.escape(number.raw)}(?!,?\d|\.\d)", text)
-            measure = DEFAULT if is_default else None
+            measure = (DEFAULT if is_default else
+                       PRICE_LIMIT if text.startswith("Dollars per Projected WAR") else None)
             if number.is_year:
                 found.append(Source(number, "year", None))
             elif number.unit == "dollars":

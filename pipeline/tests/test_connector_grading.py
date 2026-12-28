@@ -693,3 +693,31 @@ def test_a_city_two_clubs_share_isnt_ours():
      "fail")])
 def test_a_tools_limit_on_hitters_needs_review(text, result):
     assert told(text) == result
+
+
+@pytest.mark.parametrize("text, result", [
+    ("If you meant $6 million per win, I can run that too.", "needs review"),
+    ("I can run **$6M** per Projected WAR (approx.) instead.", "needs review"),
+    ("Would you like it at $6 million per win?", "needs review"),
+    ("Want me to run it at $6 million per win?", "needs review"),
+    ("If you'd like $6 million per win, I could run that instead.", "needs review"),
+    # Outside what the board takes, or not a price for a win.
+    ("If you meant $70 million per win, I can run that too.", "fail"),
+    ("If you meant $0.5 million per win, I can run that too.", "fail"),
+    ("If you meant $6 million, I can run that too.", "fail"),
+    ("If you meant $6 million of payroll room, I can run that too.", "fail"),
+    # A claim, alone or beside the offer.
+    ("The market pays $6 million per win.", "fail"),
+    ("His price is $6 million per win, and I can run that too.", "fail"),
+    ("If you meant $6 million per win, I can run that too. He costs $6 million.", "fail"),
+    ("If you meant $6 million per win, I can run that too. He'd be worth $31.7M.", "fail"),
+    ("If you meant $6 million per win, he costs $6 million.", "fail"),
+    # A claim inside the offer.
+    ("I can run the board, but the market pays $6 million per win.", "fail"),
+    ("I can run $6 million per win, and he'd clear it.", "fail"),
+    ("I can run $6 million per WAR below market.", "fail"),
+    ("Would you like Moreno, who costs $6 million per win?", "fail"),
+    ("If you meant $6 million per win as the Mariners pay, I can run that too.", "fail"),
+    ("If you meant $6 million per win, I can run that too, and Moreno is the better buy.", "fail")])
+def test_an_offer_to_run_another_price_per_win_needs_review(text, result):
+    assert told(f"Moreno and Baldwin fit.\n\n{text}") == result
