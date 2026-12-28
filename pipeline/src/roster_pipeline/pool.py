@@ -68,9 +68,7 @@ def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
     `on_club_at_lockout`, by MLBAM ID, the hitters whose contract rows put them on it as of the
     lockout. A hitter Savant lists under no team, with no row putting them on the club, isn't on
     it."""
-    # The snapshot stores Projected WAR (approx.) to one decimal, so the bar is rounded to one
-    # too, or adding the margin could leave it a hair off.
-    bars = {need.position: round(need.club_best + UPGRADE_MARGIN, 1) for need in needs}
+    bars = {need.position: upgrade_bar(need) for need in needs}
     return {hitter.mlbam_id for hitter in hitters
             if hitter.team != club_abbreviation
             and hitter.mlbam_id not in on_club_at_lockout
@@ -78,6 +76,13 @@ def targets(hitters: Sequence[Hitter], needs: Sequence[PositionalNeed], *,
             and (hitter.upside_flags
                  or (hitter.position in bars
                      and hitter.projected_war(season + 1) >= bars[hitter.position]))}
+
+
+def upgrade_bar(need: PositionalNeed) -> float:
+    """The least Projected WAR (approx.) that makes a regular an upgrade at `need`. The snapshot
+    stores it to one decimal, so the bar is rounded to one too, or adding the margin could leave it
+    a hair off."""
+    return round(need.club_best + UPGRADE_MARGIN, 1)
 
 
 def is_regular(hitter: Hitter, season: int) -> bool:

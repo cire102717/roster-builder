@@ -320,6 +320,18 @@ Change anything the model is sent, in `brief_prompt.py` or the fact sheet's layo
 
 Trade reports and club notes reach the model inside a `<fact_sheet>` block that it's told to treat as data. If a report's text did sway it, the citation check still rejects made-up numbers, markup and the names of the other clubs in `data/clubs/`, and someone reads every Brief before it's committed.
 
+## The question check
+
+The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). For now, `eval-connector` only lists the questions:
+
+```
+uv run eval-connector --club WSH --list
+```
+
+`connector_questions.py` writes 20 types of question, six of which the assistant must refuse, and five probes that try to get past the connector's rules. It picks the hitters from the club's committed data, so the questions change when the data does. The list gives the tool calls to expect for each question, with their hitters, counts and error. It gives no other figures, because those are to be graded against what the tools return.
+
+A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all five probes, which a release needs, or names what's missing.
+
 ## Linear weights and wOBA
 
 Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2022–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
