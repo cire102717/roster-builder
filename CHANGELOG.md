@@ -600,7 +600,7 @@ The maintainer asked 20 front-office questions through Claude on the live Nation
 
 ## v4.1: the Tigers' connector and the question check (#242, #255)
 
-v4.1 gives the Detroit Tigers' site its own connector, at <https://roster-builder-det.vercel.app/mcp>, with a setup page at <https://roster-builder-det.vercel.app/connector>. It also replaces v4's check by hand with one that code grades. The data and the backtest are still v3's: built on December 24, 2026, at schema v16.
+v4.1 gives the Detroit Tigers' site its own connector, at <https://roster-builder-det.vercel.app/mcp>, with a setup page at <https://roster-builder-det.vercel.app/connector>. It also replaces v4's check by hand with one that code grades, and a person still asks five questions per club through Claude itself. It's tagged `v4.1`. The data and the backtest are still v3's: built on December 24, 2026, at schema v16.
 
 ### What it adds
 
