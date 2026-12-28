@@ -592,7 +592,7 @@ v4 lets a person ask the board questions from Claude. It's a read-only connector
 
 ### The question check
 
-The maintainer asked 20 front-office questions through Claude on the live Nationals' site, 13 it should answer, one it should ask back about and six it should refuse. The questions, the answers expected and every run are in [`docs/connector-question-check.md`](docs/connector-question-check.md).
+The maintainer asked 20 front-office questions through Claude on the live Nationals' site, 13 it should answer, one it should ask back about and six it should refuse. The questions, the answers expected and every run are in [`docs/connector-question-check.md`](https://github.com/cire102717/roster-builder/blob/v4/docs/connector-question-check.md).
 
 - **Run 1, December 26, 2026, Claude Opus 5.6:** all 20 passed. No number was invented, and nothing was made up for the six it should refuse. Every figure in the 14 answers matched the live connector's.
 - **Noted:** asked about Max Muncy, Claude described both instead of asking which one. It called one hitter the best buy without saying that was its own opinion.
