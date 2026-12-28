@@ -1,5 +1,5 @@
-"""A recorded run of the question check: one club's questions, what the assistant answered, and the
-tool results each answer rests on (ADR-0013). It holds all that grading needs."""
+"""A recorded run of the question check: one club's questions, what the assistant was told and
+answered, and the tool results each answer rests on (ADR-0013). It holds all that grading needs."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -63,10 +63,15 @@ class RecordedRun(_Recorded):
 
     # The club's abbreviation.
     club: str
+    club_name: str
     model: str
     # Each changes when what it marks does: see `data_mark` and `connector_marks`.
     data: str
-    # The connector's own, whatever the model was given.
+    # The connector's instructions, which the assistant was given unless there's an override, and
+    # the tools as it was given them. Its answers can rest on both.
+    instructions_text: str
+    tools_given: list[dict[str, Any]]
+    # Marks of the connector's own, whatever the model was given.
     instructions: str
     tools: str
     # The name of every hitter on the board, so a number given to one no tool gave can be told.

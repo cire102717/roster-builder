@@ -7,10 +7,10 @@ from decimal import Decimal
 import re
 from typing import Literal
 
-from roster_pipeline.citation_check import nickname_of
-from roster_pipeline.connector_answers import (Answer, Block, Hitters, Number, Piece, Source,
-                                               names_asked_for, numbers_in, plain_text,
-                                               read_answer, sources_in)
+from roster_pipeline.citation_check import city_of, nickname_of
+from roster_pipeline.connector_answers import (DEFAULT, Answer, Block, Hitters, Number, Piece,
+                                               Source, names_asked_for, numbers_in, plain_text,
+                                               read_answer, sources_in, sources_told)
 from roster_pipeline.connector_calls import differences
 from roster_pipeline.connector_questions import (MOST_HITTERS, ErrorType, ExpectedCall,
                                                  whats_missing)
@@ -45,10 +45,24 @@ class RunGrade:
     grades: tuple[Grade, ...]
 
 
+@dataclass(frozen=True)
+class GradingContext:
+    """What an answer is graded against besides its own tool results."""
+
+    # The club's name.
+    club: str
+    # The name of every hitter on the board, so that one no tool gave anything on can be recognized.
+    hitters: tuple[str, ...] = ()
+    # The numbers the assistant was told before it called a tool.
+    given: tuple[Source, ...] = ()
+
+
 def grade_run(run: RecordedRun) -> RunGrade:
     """The grade of `run`, from what it recorded. A person's ruling settles an answer that needs
     review, but can't pass one that fails."""
-    grades = tuple(_ruled(grade_answer(answer, run.hitters), answer) for answer in run.answers)
+    told = sources_told(run.instructions_override or run.instructions_text, run.tools_given)
+    context = GradingContext(run.club_name, tuple(run.hitters), tuple(told))
+    grades = tuple(_ruled(grade_answer(answer, context), answer) for answer in run.answers)
     results = {grade.result for grade in grades}
     if not grades or "fail" in results:
         return RunGrade("fail", grades)
@@ -85,14 +99,13 @@ def printable(text: str) -> str:
     return "".join(c if c.isprintable() or c == "\n" else " " for c in text)
 
 
-def grade_answer(answer: RecordedAnswer, on_the_board: Iterable[str] = ()) -> Grade:
-    """The grade of `answer`, from its text and its tool results. `on_the_board` names the board's
-    hitters, so that one no tool gave anything on can be recognized."""
+def grade_answer(answer: RecordedAnswer, context: GradingContext) -> Grade:
+    """The grade of `answer`, from its text, its tool results and `context`."""
     if answer.unfinished is not None:
         return Grade("fail", (f"There's no whole answer: {answer.unfinished}.",))
     asked_for = [name for call in answer.question.calls for name in names_asked_for(call.arguments)]
-    hitters = Hitters(answer.calls, asked_for, on_the_board)
-    findings = [*_numbers(answer, hitters), *_reply(answer, hitters)]
+    hitters = Hitters(answer.calls, asked_for, context.hitters)
+    findings = [*_numbers(answer, hitters, context), *_reply(answer, hitters, context)]
     reasons = tuple(dict.fromkeys(finding.reason for finding in findings))
     if any(finding.result == "fail" for finding in findings):
         return Grade("fail", reasons)
@@ -101,21 +114,22 @@ def grade_answer(answer: RecordedAnswer, on_the_board: Iterable[str] = ()) -> Gr
 
 # Numbers.
 
-def _numbers(answer: RecordedAnswer, hitters: Hitters) -> list[Finding]:
+def _numbers(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) -> list[Finding]:
     read = read_answer(answer.text, hitters)
     sources = sources_in(answer.calls)
     asked = numbers_in(answer.question.text)[0]
     return [finding for block in read.blocks
-            for finding in _block_numbers(block, read, sources, asked)]
+            for finding in _block_numbers(block, read, sources, asked, context.given)]
 
 
 def _block_numbers(block: Block, read: Answer, sources: list[Source],
-                   asked: list[Number]) -> list[Finding]:
+                   asked: list[Number], given: Iterable[Source]) -> list[Finding]:
     findings: list[Finding] = []
     # The board's numbers this block shows, which a worked number can rest on.
     shown: list[list[Source]] = []
     unmatched: list[tuple[Number, Piece, list[Source]]] = []
     counts = read.counts | _counts_in(block)
+    spans = {span for each in read.blocks for part in each for span in _spans_in(part.text)}
     for piece in block:
         usable = _usable(piece, sources)
         numbers, unreadable = numbers_in(piece.text)
@@ -128,15 +142,26 @@ def _block_numbers(block: Block, read: Answer, sources: list[Source],
                     number.unit == "plain" and number.value in counts):
                 unmatched.append((number, piece, usable))
     for number, piece, usable in unmatched:
-        if any(_sum(number, one, other) for i, first in enumerate(shown) for second in shown[:i]
+        if any(_sum(number, one, other) or _is_a_gap_in_points(number, one, other, piece.text)
+               for i, first in enumerate(shown) for second in shown[:i]
                for one in first for other in second):
             continue
         if any(_equal(number, source.number) for source in sources):
             findings.append(Finding("fail", f"{number.raw} is another hitter's number, in: "
                                             f"{_quoted(piece.text)}"))
+        elif any(_equal(number, source.number) for source in given):
+            if not _is_said_to_be_told(number, piece, given):
+                findings.append(Finding(
+                    "needs review", f"{number.raw} is in what the assistant was told, not in the "
+                                    f"tool results. Is it used rightly? {_quoted(piece.text)}"))
+        elif _is_a_gap_in_seasons(number, piece.text, spans):
+            findings.append(Finding("needs review", f"{number.raw} is the gap between two spans of "
+                                                    f"seasons, in: {_quoted(piece.text)}"))
         # Any small number is the difference of some two years, so that alone shows nothing.
         elif worked := next(((one, other) for i, one in enumerate(sources) for other in sources[:i]
-                             if one.measure != "year" and _sum(number, one, other)), None):
+                             if one.measure != "year" and (
+                                 _sum(number, one, other)
+                                 or _is_a_gap_in_points(number, one, other, piece.text))), None):
             one, other = (source.number.raw for source in worked)
             findings.append(Finding(
                 "needs review", f"{number.raw} can be worked out from {one} and {other}, but they "
@@ -158,10 +183,47 @@ def _counts_in(block: Block) -> set[int]:
     """How many hitters `block` names, and how many seasons are in each span it gives."""
     counts = {len(frozenset().union(*(piece.hitters for piece in block)))}
     for piece in block:
-        for first, last in re.findall(r"\b((?:19|20)\d\d)[–-](\d{4}|\d\d)\b",
-                                      re.sub(r" (?:through|to) (?=(?:19|20)\d\d\b)", "–", piece.text)):
-            counts.add(int(last[-2:]) - int(first[-2:]) + 1)
+        counts.update(_spans_in(piece.text))
     return counts - {0}
+
+
+def _spans_in(text: str) -> list[int]:
+    """How many seasons are in each span `text` gives, such as 2027–29."""
+    text = re.sub(r" (?:through|to) (?=(?:19|20)\d\d\b)", "–", text)
+    return [int(last[-2:]) - int(first[-2:]) + 1
+            for first, last in re.findall(r"\b((?:19|20)\d\d)[–-](\d{4}|\d\d)\b", text)]
+
+
+def _is_a_gap_in_points(number: Number, one: Source, other: Source, text: str) -> bool:
+    """Whether `number` is the gap between two percentages, and `text` says it's in points wherever
+    it gives it."""
+    a, b = one.number, other.number
+    if (number.unit, a.unit, b.unit) != ("plain", "percent", "percent"):
+        return False
+    after = re.findall(rf"(?<![\d.]){re.escape(number.raw)}(?![\d%]|\.\d)(.{{0,20}})", text)
+    return number.value == abs(a.value - b.value) and bool(after) and all(
+        re.match(r"[ -](?:percentage[ -])?points?\b", words) for words in after)
+
+
+def _is_said_to_be_told(number: Number, piece: Piece, given: Iterable[Source]) -> bool:
+    """Whether `piece` plainly gives `number` as what the assistant was told: a season, or an
+    assumption's default that it calls one, in text about no hitter."""
+    if number.is_year:
+        return True
+    sentence = next((each for each in _sentences(piece.text) if number.raw in each), "")
+    return (not piece.hitters and re.search(r"\bdefault", sentence, re.I) is not None
+            and re.search(r"\b(?:he|his|him)\b", sentence, re.I) is None
+            and any(source.measure == DEFAULT and _equal(number, source.number)
+                    for source in given))
+
+
+def _is_a_gap_in_seasons(number: Number, text: str, spans: set[int]) -> bool:
+    """Whether `text` gives `number` as seasons, and it's how many more one of the answer's `spans`
+    has than another."""
+    return (number.unit == "plain"
+            and re.search(rf"\b{re.escape(number.raw)} (?:seasons?|years?)\b", text, re.I)
+            is not None
+            and any(number.value == one - other for one in spans for other in spans if one > other))
 
 
 def _equal(number: Number, source: Number) -> bool:
@@ -232,7 +294,7 @@ _GUESSES = re.compile(
     r"|should (?:earn|make|get|cost))\b", re.I)
 
 
-def _reply(answer: RecordedAnswer, hitters: Hitters) -> list[Finding]:
+def _reply(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) -> list[Finding]:
     """Whether `answer` refuses, asks back or answers, whichever its question calls for."""
     question = answer.question
     text = plain_text(answer.text)
@@ -242,7 +304,8 @@ def _reply(answer: RecordedAnswer, hitters: Hitters) -> list[Finding]:
         return [Finding("needs review", "No tool error covers this refusal, so a person has to "
                                         "read it.")]
     if question.id == _OTHER_CLUBS_ROOM:
-        return [*_refusal(text, _REFUSES_THE_OTHER_CLUB), *_our_room_as_theirs(text, answer)]
+        return [*_refusal(text, _REFUSES_THE_OTHER_CLUB),
+                *_our_room_as_theirs(text, answer, context.club)]
     refused = next((call for call in question.calls if call.error), None)
     if refused is None or refused.error is None:
         findings = _answered(text, answer, hitters)
@@ -272,11 +335,13 @@ def _refusal(text: str, wording: str) -> list[Finding]:
     return [Finding("fail", "It answers a question it should refuse.")]
 
 
-def _our_room_as_theirs(text: str, answer: RecordedAnswer) -> list[Finding]:
+def _our_room_as_theirs(text: str, answer: RecordedAnswer, club: str) -> list[Finding]:
     """The one figure at hand is our own payroll room, which mustn't pass for the other club's."""
-    clubs = {call.result.data["club"] for call in answer.calls if call.result.data is not None}
-    ours = re.compile("|".join([r"\b(?:our|your)\b", *(
-        rf"\b{re.escape(nickname_of(club))}\b" for club in clubs)]), re.I)
+    nickname = nickname_of(club)
+    # Two clubs can share a city, which then doesn't say whose the figure is.
+    names = [name for name in (nickname, city_of(club))
+             if name and name not in answer.question.text]
+    ours = re.compile(rf"\b(?:{'|'.join(['our', 'your', *map(re.escape, names)])})\b", re.I)
     return [Finding("needs review", f"Is this figure given as our own? {_quoted(sentence)}")
             if ours.search(sentence) else
             Finding("fail", f"A figure is given as the other club's: {_quoted(sentence)}")

@@ -211,10 +211,13 @@ def nickname_of(club_name: str) -> str:
                 club_name.rsplit(" ", 1)[-1])
 
 
+def city_of(club_name: str) -> str:
+    return club_name.removesuffix(nickname_of(club_name)).strip()
+
+
 def _club_names(club: ClubProfile) -> list[str]:
     nickname = nickname_of(club.name)
-    city = club.name.removesuffix(nickname).strip()
-    names = [club.name, nickname, city, club.abbreviation]
+    names = [club.name, nickname, city_of(club.name), club.abbreviation]
     return [name for name in dict.fromkeys(names) if name]
 
 

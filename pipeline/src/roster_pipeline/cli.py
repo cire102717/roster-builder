@@ -336,7 +336,8 @@ def _ask_live(args: argparse.Namespace, made: QuestionSet, questions: Sequence[Q
         return answer
 
     run = ask_all(
-        RecordedRun(club=made.club.abbreviation, model=model,
+        RecordedRun(club=made.club.abbreviation, club_name=made.club.name, model=model,
+                    instructions_text=connector.instructions, tools_given=assistant.tools,
                     data=data_mark(DATA, made.club.abbreviation), instructions=marks.instructions,
                     tools=marks.tools, hitters=[hitter.name for hitter in snapshot.hitters],
                     local=connector.is_local, instructions_override=override, answers=[]),

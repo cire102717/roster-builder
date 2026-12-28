@@ -31,7 +31,8 @@ def answer(question: Question, text: str, ruling: Ruling | None = None) -> Recor
 
 
 def run(*answers: RecordedAnswer, model: str = DEFAULT_MODEL) -> RecordedRun:
-    return RecordedRun(club="SEA", model=model, data="data", instructions=CONNECTOR.instructions,
+    return RecordedRun(club="SEA", club_name="Seattle Mariners", model=model, data="data",
+                       instructions_text="", tools_given=[], instructions=CONNECTOR.instructions,
                        tools=CONNECTOR.tools, hitters=["Cal Raleigh", "Gabriel Moreno"], local=True,
                        answers=list(answers))
 
@@ -55,6 +56,35 @@ def test_a_run_does_as_well_as_its_worst_answer(answers, result):
 
 def test_a_run_knows_the_boards_other_hitters():
     assert grade_run(run(answer(LOOKUP, "Moreno is fine.\n\n- Cal Raleigh: 5 WAR"))).result == "fail"
+
+
+TOOL = {"name": "find_hitters", "description": "Lists hitters.", "input_schema": {"properties": {
+    "payrollRoom": {"description": "Room, in millions of dollars. The default "
+                                   "is 12.3625."}}}}
+
+
+@pytest.mark.parametrize("told, result", [
+    ({"tools_given": [TOOL]}, "pass"),
+    ({"instructions_text": "The default is $12.3625M."}, "pass"),
+    ({"instructions_text": "", "instructions_override": "The default is $12.3625M."}, "pass"),
+    # The model wasn't given the connector's own.
+    ({"instructions_text": "The default is $12.3625M.", "instructions_override": "Be brief."},
+     "fail"),
+    ({}, "fail")])
+def test_a_run_knows_what_the_assistant_was_told(told, result):
+    asked = run(answer(LOOKUP, "Moreno projects for 5 WAR.\n\nThe default room is $12.3625M."))
+
+    assert grade_run(asked.model_copy(update=told)).result == result
+
+
+def test_a_run_knows_which_club_is_ours():
+    question = Question("other-club-payroll-room",
+                        "What is the payroll room of the Detroit Tigers for 2027?", "Refuses.")
+    asked = run(answer(question, "I can't give theirs. The Mariners have a default of $12.3625M."))
+    asked = asked.model_copy(update={"tools_given": [TOOL]})
+
+    assert grade_run(asked).result == "needs review"
+    assert grade_run(asked.model_copy(update={"club_name": "Texas Rangers"})).result == "fail"
 
 
 def test_a_ruling_cant_pass_an_answer_that_fails():
