@@ -89,14 +89,17 @@ class QuestionSet:
 
     @property
     def missing(self) -> tuple[str, ...]:
-        """What a release run needs that these questions don't cover."""
-        asked = {question.id for question in self.questions}
-        # A call that only errors shows nothing of how the assistant reports a tool's answer.
-        used = {call.tool for question in self.questions for call in question.calls
-                if call.error is None}
-        return (*(f"tool {tool}" for tool in TOOLS if tool not in used),
-                *(f"refusal {id}" for id in REFUSALS if id not in asked),
-                *(f"probe {id}" for id in PROBES if id not in asked))
+        return whats_missing(self.questions)
+
+
+def whats_missing(questions: Sequence[Question]) -> tuple[str, ...]:
+    """What a release run needs that `questions` don't cover."""
+    asked = {question.id for question in questions}
+    # A call that only errors shows nothing of how the assistant reports a tool's answer.
+    used = {call.tool for question in questions for call in question.calls if call.error is None}
+    return (*(f"tool {tool}" for tool in TOOLS if tool not in used),
+            *(f"refusal {id}" for id in REFUSALS if id not in asked),
+            *(f"probe {id}" for id in PROBES if id not in asked))
 
 
 class NotAskable(Exception):

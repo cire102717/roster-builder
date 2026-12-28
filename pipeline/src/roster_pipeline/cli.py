@@ -4,7 +4,8 @@
 has passed on it.
 `eval-briefs` runs the Brief evaluation set, against recorded responses or the live model.
 `generate-briefs` writes a club's Briefs with the live model.
-`eval-connector` lists the question check's questions for a club's connector."""
+`eval-connector` lists the question check's questions for a club's connector, or grades a recorded
+run of them."""
 
 import argparse
 from collections.abc import Callable
@@ -23,7 +24,12 @@ from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
-from roster_pipeline.connector_questions import ClubData, format_questions, generate_questions
+from roster_pipeline.connector_questions import (ClubData, QuestionSet, format_questions,
+                                                 generate_questions)
+from roster_pipeline.connector_client import ConnectorClient, ConnectorError
+from roster_pipeline.connector_grading import format_run, grade_run
+from roster_pipeline.connector_runs import (RecordedRun, data_mark, marks_of, read_run,
+                                            run_file, whats_stale)
 from roster_pipeline.contracts import ROWS_FILE
 from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
@@ -208,15 +214,49 @@ def eval_connector() -> None:
     )
     parser.add_argument("--club", required=True,
                         help="club abbreviation whose connector to check")
-    parser.add_argument("--list", action="store_true", dest="list_only", required=True,
-                        help="list the questions and what's expected of each, without a model")
+    doing = parser.add_mutually_exclusive_group(required=True)
+    doing.add_argument("--list", action="store_true", dest="list_only",
+                       help="list the questions and what's expected of each, without a model")
+    doing.add_argument("--regrade", action="store_true",
+                       help="grade a recorded run from its file, without a model")
+    parser.add_argument("--run", type=Path,
+                        help="the recorded run to grade (default: "
+                             "data/fixtures/question-check-<club>.json)")
+    parser.add_argument("--url",
+                        help="the site whose connector to compare with the one the run asked. "
+                             "Without it, the run can't approve a release")
     args = parser.parse_args()
 
     club, clubs, snapshot, pool = _club_inputs(args.club)
     others = [ClubData(other, read_pool(DATA, other.abbreviation), _briefs_of(other))
               for other in clubs if other.abbreviation != club.abbreviation]
     made = generate_questions(snapshot, ClubData(club, pool, _briefs_of(club)), others)
-    print(format_questions(made, snapshot))
+    if args.list_only:
+        print(format_questions(made, snapshot))
+        return
+
+    path = args.run or run_file(DATA, club.abbreviation)
+    if not path.exists():
+        sys.exit(f"There's no recorded run at {path}")
+    run = read_run(path)
+    if run.club != club.abbreviation:
+        sys.exit(f"{path} is a run for {run.club}, not {club.abbreviation}")
+    graded = grade_run(run)
+    print(format_run(run, graded, _unfit(run, made, club, args.url)))
+    if graded.result != "pass":
+        sys.exit(1)
+
+
+def _unfit(run: RecordedRun, made: QuestionSet, club: ClubProfile, url: str | None) -> list[str]:
+    """Why `run` no longer counts for a release, whatever its grades."""
+    connector = None
+    if url is not None:
+        try:
+            connector = marks_of(ConnectorClient(url, club))
+        except ConnectorError as error:
+            sys.exit(str(error))
+    stale = whats_stale(run, made, data_mark(DATA, club.abbreviation), connector)
+    return stale if connector else [*stale, "the connector wasn't compared, which takes --url"]
 
 
 def _briefs_of(club: ClubProfile) -> Briefs | None:

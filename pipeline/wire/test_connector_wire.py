@@ -1,4 +1,5 @@
-"""Sends each question's expected calls to every club's real connector, without a model.
+"""Sends each question's expected calls to every club's real connector, and grades each club's
+recorded run again, without a model.
 
 CI's Bundle scan job runs this on the builds it has just made with the connector on. It's outside
 `tests/` because it needs those builds: without one, it fails rather than skips."""
@@ -10,13 +11,16 @@ from pathlib import Path
 import socket
 import subprocess
 import time
+import warnings
 
 import pytest
 
 from roster_pipeline.clubs import briefs_file, read_clubs, read_pool
 from roster_pipeline.connector_calls import differences
 from roster_pipeline.connector_client import ConnectorClient, ConnectorError
+from roster_pipeline.connector_grading import format_run, grade_run
 from roster_pipeline.connector_questions import TOOLS, ClubData, generate_questions
+from roster_pipeline.connector_runs import data_mark, marks_of, read_run, run_file, whats_stale
 from roster_pipeline.generate import read_briefs
 from roster_pipeline.models import Snapshot
 
@@ -95,3 +99,25 @@ def test_every_expected_call_gets_the_answer_expected(site):
 
     assert calls
     assert not wrong, "\n".join(wrong)
+
+
+def test_a_recorded_run_still_passes(site):
+    """It's graded against the results saved in it. One gone stale is only warned about."""
+    abbreviation, url = site
+    path = run_file(DATA, abbreviation)
+    if not path.exists():
+        pytest.skip(f"{abbreviation} has no recorded run")
+    data = CLUBS[abbreviation]
+    others = [other for other in CLUBS.values() if other is not data]
+    client = ConnectorClient(url, data.club)
+    run = read_run(path)
+
+    stale = whats_stale(run, generate_questions(SNAPSHOT, data, others),
+                        data_mark(DATA, abbreviation),
+                        marks_of(client))
+    if stale:
+        warnings.warn(f"{abbreviation}'s recorded run is stale: {'; '.join(stale)}.")
+    graded = grade_run(run)
+
+    assert run.club == abbreviation
+    assert graded.result == "pass", format_run(run, graded, stale)
