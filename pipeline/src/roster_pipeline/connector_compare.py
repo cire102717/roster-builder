@@ -37,11 +37,13 @@ def why_unlike(run: RecordedRun, data: str, questions: Sequence[Question]) -> st
 
 def format_comparison(runs: Sequence[tuple[str, RecordedRun]]) -> str:
     """How each question did in the two runs, each given with its name. They must be comparable."""
+    any_verified = any(run.verified for _, run in runs)
     lines = []
     for letter, (name, run) in zip("AB", runs):
         given = ("the connector's instructions" if run.instructions_override is None
                  else "other instructions")
-        lines.append(f"{letter}: {name}, {run.model}, {given}")
+        mode = (", verified" if run.verified else ", unverified") if any_verified else ""
+        lines.append(f"{letter}: {name}, {run.model}, {given}{mode}")
     (_, first), (_, second) = runs
     lines += [f"The connector's {what} differ between them." for what, differ in (
         ("instructions", first.instructions != second.instructions),
@@ -55,7 +57,16 @@ def format_comparison(runs: Sequence[tuple[str, RecordedRun]]) -> str:
     lines.append("")
     lines += [f"[{id}]  {_side_by_side([tally[id] for tally in tallies])}" for id in tallies[0]]
     totals = [sum(tally.values(), Counter()) for tally in tallies]
-    return "\n".join([*lines, "", f"All answers  {_side_by_side(totals)}"])
+    lines += ["", f"All answers  {_side_by_side(totals)}"]
+    if any_verified:
+        summary = "  ".join(
+            f"{letter} caught {sum(a.verifier_catches for a in run.answers)}, "
+            f"recovered {sum(a.verifier_recovered for a in run.answers)}"
+            for letter, (_, run) in zip("AB", runs)
+            if run.verified
+        )
+        lines.append(f"Verifier: {summary}")
+    return "\n".join(lines)
 
 
 def _side_by_side(tallies: Sequence[Counter[str]]) -> str:

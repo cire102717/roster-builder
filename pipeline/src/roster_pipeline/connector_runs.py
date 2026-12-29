@@ -56,6 +56,8 @@ class RecordedAnswer(_Recorded):
     # Why there's no whole answer, or None if there is one.
     unfinished: str | None = None
     ruling: Ruling | None = None
+    verifier_catches: int = 0
+    verifier_recovered: bool = False
 
 
 class RecordedRun(_Recorded):
@@ -78,6 +80,8 @@ class RecordedRun(_Recorded):
     hitters: list[str]
     # Whether the connector was on this machine.
     local: bool
+    # Whether the run used the verifier-gated agent harness (`--verified`, ADR-0014).
+    verified: bool = False
     # The instructions the model was given in place of the connector's, if it was.
     instructions_override: str | None = None
     # Why the run ended before its last question, if it did.
@@ -138,6 +142,7 @@ def why_it_never_counts(run: RecordedRun) -> list[str]:
     """What about the way `run` was made keeps it from approving a release, a line for each."""
     reasons = {f"it stopped early: {run.stopped}": run.stopped is not None,
                "it didn't use a local build": not run.local,
+               "it used the runtime verifier": run.verified,
                "it gave the model other instructions": run.instructions_override is not None,
                "it asks a question more than once": len(_asked(run)) != len(run.answers)}
     return [reason for reason, applies in reasons.items() if applies]

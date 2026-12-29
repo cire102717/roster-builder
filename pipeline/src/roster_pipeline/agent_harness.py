@@ -26,6 +26,7 @@ from roster_pipeline.model_runner import (
     TurnRequest,
     UserMessage,
 )
+from roster_pipeline.runtime_verifier import RuntimeVerifier, VerificationResult
 from roster_pipeline.trace import (
     BlockedReason,
     CompactionEvent,
@@ -34,6 +35,7 @@ from roster_pipeline.trace import (
     TraceStopReason,
     TraceToolCall,
     TraceTurn,
+    VerifierEvent,
     write_trace,
 )
 
@@ -66,18 +68,25 @@ class AgentHarness:
         *,
         instructions: str,
         limits: HarnessLimits | None = None,
+        verifier: RuntimeVerifier | None = None,
+        tools: Sequence[ToolSpec] | None = None,
     ) -> None:
         self._runner = runner
         self._connector = connector
         self._instructions = instructions
         self._limits = limits or HarnessLimits()
-        self._tool_specs = tuple(
-            ToolSpec(
-                name=tool["name"],
-                description=tool["description"],
-                input_schema=tool["inputSchema"],
+        self._verifier = verifier
+        self._tool_specs = (
+            tuple(tools)
+            if tools is not None
+            else tuple(
+                ToolSpec(
+                    name=tool["name"],
+                    description=tool["description"],
+                    input_schema=tool["inputSchema"],
+                )
+                for tool in connector.list_tools()
             )
-            for tool in connector.list_tools()
         )
         self._tool_names = {tool.name for tool in self._tool_specs}
 
@@ -90,7 +99,8 @@ class AgentHarness:
     ) -> Trace:
         """Runs `task` through the model and connector until completion or a hard limit."""
         messages: list[Message] = [UserMessage(task)]
-        texts: list[str] = []
+        draft_texts: list[str] = []
+        verified_text = ""
         turns: list[TraceTurn] = []
         # Every connector response is deterministic against a static snapshot (transient HTTP
         # errors raise ConnectorError, not ToolResult(is_error=True)), so caching all connector
@@ -99,8 +109,10 @@ class AgentHarness:
         call_tools: dict[str, str] = {}
         inspected_calls: set[str] = set()
         attempted_calls = 0
+        verifier_attempts = 0
 
         def snapshot(stop_reason: TraceStopReason, stop_detail: str | None = None) -> Trace:
+            final_text = verified_text if self._verifier is not None else "\n\n".join(draft_texts)
             trace = Trace(
                 task=task,
                 model=self._runner.model,
@@ -108,7 +120,7 @@ class AgentHarness:
                 instructions=self._instructions,
                 limits=self._limits,
                 turns=list(turns),
-                final_text="\n\n".join(texts),
+                final_text=final_text,
                 stop_reason=stop_reason,
                 stop_detail=stop_detail,
                 total_input_tokens=sum(turn.input_tokens for turn in turns),
@@ -141,14 +153,55 @@ class AgentHarness:
 
                 turn_cost = budget.prices.cost(reply.usage.input_tokens, reply.usage.output_tokens)
                 if reply.text:
-                    texts.append(reply.text)
+                    draft_texts.append(reply.text)
 
                 if reply.stop_reason != "tool_use" or not reply.tool_calls:
-                    turns.append(_record_turn(turn_index, reply, turn_cost, tool_calls=[]))
                     cut_detail = _why_cut_short(reply)
                     if cut_detail is not None:
+                        turns.append(_record_turn(turn_index, reply, turn_cost, tool_calls=[]))
                         return snapshot("cut_short", cut_detail)
-                    return snapshot("completed")
+                    if self._verifier is None:
+                        turns.append(_record_turn(turn_index, reply, turn_cost, tool_calls=[]))
+                        return snapshot("completed")
+                    verifier_attempts += 1
+                    candidate = "\n\n".join(draft_texts)
+                    collected = [call for turn in turns for call in turn.tool_calls]
+                    verification, event = self.post_draft(
+                        draft=candidate,
+                        calls=collected,
+                        attempt=verifier_attempts,
+                    )
+                    turns.append(
+                        _record_turn(
+                            turn_index,
+                            reply,
+                            turn_cost,
+                            tool_calls=[],
+                            verifier_event=event,
+                        )
+                    )
+                    if verification.ok:
+                        verified_text = candidate
+                        return snapshot("completed")
+                    draft_texts.clear()
+                    if verifier_attempts > self._limits.max_verifier_retries:
+                        codes = ", ".join(dict.fromkeys(v.code for v in verification.violations))
+                        return snapshot(
+                            "verifier_failed",
+                            f"Runtime verifier rejected the draft after {verifier_attempts} "
+                            f"attempts ({codes}).",
+                        )
+                    if turn_index == self._limits.max_turns:
+                        return snapshot(
+                            "max_turns",
+                            f"Reached the limit of {self._limits.max_turns} turns before passing "
+                            "the runtime verifier.",
+                        )
+                    messages.append(reply.assistant_message)
+                    messages.append(UserMessage(verification.format_feedback()))
+                    if trace_path is not None:
+                        snapshot("interrupted", "Run in progress.")
+                    continue
 
                 if turn_index == self._limits.max_turns:
                     turns.append(_record_turn(turn_index, reply, turn_cost, tool_calls=[]))
@@ -361,6 +414,23 @@ class AgentHarness:
                 messages[idx] = ToolResultsMessage(outputs=tuple(updated_outputs))
         return recorded, events
 
+    def post_draft(
+        self,
+        *,
+        draft: str,
+        calls: Sequence[TraceToolCall],
+        attempt: int,
+    ) -> tuple[VerificationResult, VerifierEvent]:
+        """Runs the configured `RuntimeVerifier` on a candidate final draft and packages the
+        `VerifierEvent` for the trace."""
+        assert self._verifier is not None
+        result = self._verifier.verify(draft, calls)
+        return result, VerifierEvent(
+            attempt=attempt,
+            passed=result.ok,
+            violations=list(result.violations),
+        )
+
 
 def compact_tool_payload(raw_text: str) -> tuple[str, tuple[str, ...]]:
     """Deterministically trims top-level boilerplate (`sources`, `notice`), verbose report metadata
@@ -493,6 +563,7 @@ def _record_turn(
     *,
     tool_calls: Sequence[TraceToolCall],
     compactions: Sequence[CompactionEvent] = (),
+    verifier_event: VerifierEvent | None = None,
 ) -> TraceTurn:
     return TraceTurn(
         turn_index=turn_index,
@@ -506,6 +577,7 @@ def _record_turn(
         model_echo=reply.model_echo,
         tool_calls=list(tool_calls),
         compactions=list(compactions),
+        verifier_event=verifier_event,
     )
 
 

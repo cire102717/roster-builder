@@ -285,6 +285,7 @@ def test_an_answer_cant_control_the_terminal(network, tmp_path, monkeypatch, cap
     (["--live", "--max-cost-usd", "26"], "above the most"),
     (["--regrade", "--instructions-override", "x"], "--instructions-override"),
     (["--regrade", "--model", "claude-sonnet-5-6"], "--model"),
+    (["--regrade", "--verified"], "--verified"),
     (["--live", "--model", "not-a-model"], "claude-sonnet-5-6"),
     (["--compare", "a", "b", "c"], "two")])
 def test_the_command_refuses_settings_that_dont_fit(network, monkeypatch, capsys, args, message):
@@ -674,3 +675,96 @@ def test_assistant_depends_only_on_model_runner_protocol(monkeypatch):
     assert answer.unfinished is None
     assert len(runner.requests) == 1
     assert runner.requests[0].instructions == INSTRUCTIONS
+
+
+# --- Verified mode (`--verified`) through AgentHarness + RuntimeVerifier -------------------------
+
+
+def test_eval_connector_verified_repairs_invented_number_mid_flight_and_compares_side_by_side(
+        one_type, tmp_path, monkeypatch, capsys):
+    unverified_path = tmp_path / "unverified.json"
+    verified_path = tmp_path / "verified.json"
+
+    # Unverified comparison (3x): draft 1 invents 9 WAR -> fails on all 3 attempts.
+    one_type.replies = [looks_up(), says("Moreno projects for 9 WAR.")] * 3
+    assert compare(monkeypatch, unverified_path) == 0
+    capsys.readouterr()
+
+    # Verified comparison (3x): each attempt first invents 9 WAR, gets <verifier_feedback>, then
+    # corrects to 5 WAR -> passes all 3 attempts and records catches/recoveries!
+    one_type.replies = [
+        looks_up(),
+        says("Moreno projects for 9 WAR."),
+        says(RIGHT),
+    ] * 3
+    assert compare(monkeypatch, verified_path, "--verified", earlier=(unverified_path,)) == 0
+
+    printed = capsys.readouterr().out
+    assert "A: unverified.json, claude-opus-5-6" in printed
+    assert "B: verified.json, claude-opus-5-6" in printed and "verified" in printed
+    assert "[projection]  A: 3 fail  B: 3 pass" in printed
+    assert "Verifier: B caught 3, recovered 3" in printed
+
+    verified_run = read_run(verified_path)
+    assert verified_run.verified is True
+    assert all(a.verifier_catches == 1 and a.verifier_recovered is True for a in verified_run.answers)
+    assert all(a.text == RIGHT for a in verified_run.answers)
+
+
+def test_eval_connector_verified_fails_closed_when_repairs_exhausted_and_never_approves_release(
+        one_type, tmp_path, monkeypatch, capsys):
+    # Exhausts 1 initial + 2 verifier retries (3 bad drafts) -> fails closed with empty text.
+    one_type.replies = [
+        looks_up(),
+        says("Moreno projects for 9 WAR."),
+        says("Moreno projects for 8 WAR."),
+        says("Moreno projects for 7 WAR."),
+    ]
+    path = tmp_path / "verified-fail.json"
+
+    assert live(monkeypatch, path, "--verified") == 1
+
+    run = read_run(path)
+    assert run.verified is True
+    assert run.answers[0].text == ""
+    assert run.answers[0].unfinished is not None
+    assert "invented_number" in run.answers[0].unfinished
+    assert run.answers[0].verifier_catches == 3
+    assert run.answers[0].verifier_recovered is False
+    printed = capsys.readouterr().out
+    assert "1. [projection] fail" in printed
+    assert "it used the runtime verifier" in printed
+
+
+def test_eval_connector_verified_single_pass_still_cannot_approve_connector_release(
+        one_type, tmp_path, monkeypatch, capsys):
+    one_type.replies = [looks_up(), says(RIGHT)]
+    path = tmp_path / "verified-pass.json"
+
+    assert live(monkeypatch, path, "--verified") == 0
+
+    printed = capsys.readouterr().out
+    assert "Result: pass" in printed
+    assert "Can't approve a release: it used the runtime verifier" in printed
+
+
+def test_eval_connector_verified_lists_tools_once_and_filters_blocked_calls_consistently(
+        one_type, tmp_path, monkeypatch):
+    # Turn 1 calls look_up_hitter, turn 2 attempts a duplicate call (blocked by pre_tool_use),
+    # turn 3 gives the right answer.
+    one_type.replies = [looks_up(), looks_up(), says(RIGHT)] * 3
+    path = tmp_path / "verified-dedup.json"
+
+    assert compare(monkeypatch, path, "--verified") == 0
+
+    # Blocked duplicate calls are filtered out of RecordedAnswer.calls consistently with
+    # QuestionCheckVerifier so offline grading sees the exact same calls.
+    run = read_run(path)
+    assert all(len(a.calls) == 1 and not a.calls[0].is_error for a in run.answers)
+    # tools/list ran only once inside VerifiedAssistant (plus marks_of before and _unfit after),
+    # never re-fetched per question across the 3 repeated asks.
+    list_calls = [
+        req for req in one_type.connector.requests
+        if json.loads(req.content)["method"] == "tools/list"
+    ]
+    assert len(list_calls) == 3
