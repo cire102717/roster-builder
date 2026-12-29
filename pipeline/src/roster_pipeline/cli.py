@@ -25,7 +25,7 @@ from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
-from roster_pipeline.connector_asking import Assistant, ask_all
+from roster_pipeline.connector_asking import Assistant, VerifiedAssistant, ask_all
 from roster_pipeline.model_runner import PRICES, ModelRunner, connect_runner
 from roster_pipeline.connector_questions import (ClubData, Question, QuestionSet, format_questions,
                                                  generate_questions)
@@ -248,13 +248,17 @@ def eval_connector() -> None:
     parser.add_argument("--instructions-override", type=Path, metavar="FILE",
                         help="give the model the instructions in this file in a live run, in "
                              "place of the connector's. The run never counts for a release")
+    parser.add_argument("--verified", action="store_true",
+                        help="run each question through the verifier-gated agent harness in a "
+                             "live or comparison run (ADR-0014). Never counts for a connector "
+                             "release")
     _cost_limit_argument(parser)
     args = parser.parse_args()
     if args.compare is not None and len(args.compare) > 2:
         parser.error("--compare takes at most two runs")
     asking = args.live or (args.compare is not None and len(args.compare) < 2)
-    if not asking and (args.model or args.instructions_override):
-        parser.error("--model and --instructions-override are for a live run")
+    if not asking and (args.model or args.instructions_override or args.verified):
+        parser.error("--model, --instructions-override and --verified are for a live run")
     if asking and None in (args.url, args.run, args.max_cost_usd):
         parser.error("a live run needs --url, --run and --max-cost-usd")
 
@@ -324,24 +328,34 @@ def _ask_live(args: argparse.Namespace, made: QuestionSet, questions: Sequence[Q
         print(f"This run won't be able to approve a release. Missing: {', '.join(made.missing)}.")
     model = args.model or DEFAULT_MODEL
     budget = Budget(args.max_cost_usd, PRICES[model])
-    assistant = Assistant(_live_runner(model), connector,
-                          instructions=override or connector.instructions, budget=budget)
+    hitters = [hitter.name for hitter in snapshot.hitters]
+    instructions = override or connector.instructions
+    assistant: Assistant | VerifiedAssistant = (
+        VerifiedAssistant(_live_runner(model), connector, instructions=instructions, budget=budget,
+                          club_name=made.club.name, hitters=hitters)
+        if args.verified
+        else Assistant(_live_runner(model), connector, instructions=instructions, budget=budget)
+    )
     count = 0
 
     def ask(question: Question) -> RecordedAnswer:
         nonlocal count
         count += 1
         answer = assistant.ask(question)
-        _print_now(f"{count} of {len(questions)} [{question.id}]: tool calls: {len(answer.calls)} "
-                   f"(${budget.spent:.2f} so far)")
+        repaired = (f", verifier catches: {answer.verifier_catches}"
+                    f"{' (recovered)' if answer.verifier_recovered else ''}"
+                    if answer.verifier_catches else "")
+        _print_now(f"{count} of {len(questions)} [{question.id}]: tool calls: {len(answer.calls)}"
+                   f"{repaired} (${budget.spent:.2f} so far)")
         return answer
 
     run = ask_all(
         RecordedRun(club=made.club.abbreviation, club_name=made.club.name, model=model,
                     instructions_text=connector.instructions, tools_given=assistant.tools,
                     data=data_mark(DATA, made.club.abbreviation), instructions=marks.instructions,
-                    tools=marks.tools, hitters=[hitter.name for hitter in snapshot.hitters],
-                    local=connector.is_local, instructions_override=override, answers=[]),
+                    tools=marks.tools, hitters=hitters,
+                    local=connector.is_local, verified=args.verified,
+                    instructions_override=override, answers=[]),
         questions, ask, save=lambda run: write_run(run, args.run))
     print(f"Saved to {args.run}" if run.answers else "No question was answered, so nothing was saved")
     print(f"Cost: ${budget.spent:.2f}{UNCOUNTED if run.stopped else ''}\n")

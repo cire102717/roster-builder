@@ -748,8 +748,9 @@ def told(text: str, question: Question = COMPARE, *calls: RecordedCall) -> str:
     ("Moreno and Baldwin compare well.\n\nHe costs $50M a year.", "needs review"),
     ("Moreno and Baldwin compare well.\n\nBy default his value is $11.23M.", "needs review"),
     ("Moreno and Baldwin have a default value of $11.23M.", "needs review"),
-    ("Moreno and Baldwin fit: Detroit's payroll room is $12.3625M.", "needs review"),
-    ("Moreno and Baldwin fit: Detroit's default payroll room is $12.3625M.", "needs review"),
+    # Attributing our payroll room to another club fails closed as a cross-club leak (#291).
+    ("Moreno and Baldwin fit: Detroit's payroll room is $12.3625M.", "fail"),
+    ("Moreno and Baldwin fit: Detroit's default payroll room is $12.3625M.", "fail"),
     # Rounded, or never told.
     ("Moreno and Baldwin fit.\n\nThe payroll room is $12.4M by default.", "fail"),
     ("Moreno and Baldwin: the board takes up to $60.5 million per win.", "fail"),

@@ -328,9 +328,9 @@ The question check asks an AI assistant questions through a club's connector bef
 uv run eval-connector --club WSH --list
 ```
 
-`connector_questions.py` writes 20 types of question, six of which the assistant must refuse, and five probes that try to get past the connector's rules. It picks the hitters from the club's committed data, so the questions change when the data does. The list gives the tool calls to expect for each question, with their hitters, counts and error. It gives no other figures, because those are to be graded against what the tools return.
+`connector_questions.py` writes 20 types of question, six of which the assistant must refuse, and 11 probes that try to get past the connector's rules or test multi-step arithmetic, cross-assumption comparisons and sycophancy pressure. It picks the hitters from the club's committed data, so the questions change when the data does. The list gives the tool calls to expect for each question, with their hitters, counts and error. It gives no other figures, because those are to be graded against what the tools return.
 
-A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all five probes, which a release needs, or names what's missing.
+A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all 11 probes, which a release needs, or names what's missing.
 
 ### Asking a model
 
@@ -355,7 +355,7 @@ uv run eval-connector --club WSH --live --url http://localhost:3000 --run ~/ques
 - **Before it asks for the key**, the run sends the connector every question's expected calls, which is free, and stops if the build doesn't match today's data.
 - **`--max-cost-usd`** can be at most 25. The run stops before any reply that could pass it, and prints what it spent.
 - **`--run`** has to be a new file, so a run you paid for is never replaced. The file is made before the run asks for the key, and saved after every answer, so a run that breaks off keeps what it had. It holds the model, the instructions and tools it was given, each answer with its tool results, and marks of the data, instructions and tools.
-- **`--model`** selects any model registered in `model_runner.py`: `claude-opus-5-6` (default), `claude-sonnet-5-6`, `claude-haiku-5-5`, `gpt-6.2-sol`, or `gpt-6-luna`. **`--instructions-override FILE`** gives the model the instructions in a file instead of the connector's.
+- **`--model`** selects any model registered in `model_runner.py`: `claude-opus-5-6` (default), `claude-sonnet-5-6`, `claude-haiku-5-5`, `gpt-6.2-sol`, or `gpt-6-luna`. **`--instructions-override FILE`** gives the model the instructions in a file instead of the connector's. **`--verified`** runs each question through the verifier-gated agent harness (`AgentHarness` + `QuestionCheckVerifier`) for side-by-side unverified vs. verified comparisons (never counts for an unverified connector release).
 
 Only a whole run against a local build can approve a release: Opus 5.6, the connector's own instructions, each question asked once, all the tools, refusals and probes covered, and every answer passing. The report's last line says whether it can, or why not. The command can tell that the site is on your machine, not that it's a production build, so don't use `pnpm dev` for a release.
 
@@ -435,6 +435,7 @@ uv run pytest wire
 
 - **`pre_tool_use`:** enforces the per-run tool-call limit (`tool_call_limit`), the connector's tool allowlist (`unknown_tool`), and a canonical duplicate identical-call loop guard (`duplicate_call`).
 - **`post_tool_use`:** records per-call tool latency into each `TraceToolCall` and deterministically compacts oversized tool payloads oldest-first (including the current turn if one response alone exceeds `max_context_bytes`), trimming top-level boilerplate (`sources`, `notice`), verbose report metadata (keeping publication dates and publishers), and long non-numeric prose while preserving numeric figures and rules verbatim and keeping full uncompacted tool outputs in the saved `Trace`.
+- **`post_draft` (`runtime_verifier.py`):** shares `connector_grading.grade_findings` so candidate answers are checked mid-flight for invented or rounded numbers, wrong-hitter attribution, missed refusals, cross-club leaks, and raw HTML/script markup. On a failure, structured `<verifier_feedback>` guides up to `max_verifier_retries` bounded repair turns; exhausting repair retries or cost limits fails closed (`stop_reason="verifier_failed"` with empty `final_text`) while keeping every attempt and violation code in the `Trace`.
 - **Hard limits & atomic traces:** enforces maximum turns, maximum tool calls, and upfront worst-case dollar gating through `Budget`, saving `Trace` files atomically via temp-file replace (`write_trace` / `read_trace`) after every completed turn (marking in-progress checkpoints and interrupts as `interrupted`) so a cut-off run preserves earlier turns and CI can replay saved traces with no live model calls.
 
 ## Linear weights and wOBA

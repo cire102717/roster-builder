@@ -14,6 +14,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from roster_pipeline.model_runner import Provider, StopReason
 
 BlockedReason = Literal["unknown_tool", "duplicate_call", "tool_call_limit"]
+ViolationCode = Literal[
+    "invented_number",
+    "wrong_hitter_number",
+    "other_club_leak",
+    "missed_refusal",
+    "shared_name_ambiguity",
+    "partial_list_complete",
+    "tool_limit_exceeded",
+    "raw_markup",
+    "empty_or_unfinished",
+]
 TraceStopReason = Literal[
     "completed",
     "max_turns",
@@ -22,6 +33,7 @@ TraceStopReason = Literal[
     "model_error",
     "connector_error",
     "cut_short",
+    "verifier_failed",
     "interrupted",
 ]
 
@@ -37,6 +49,7 @@ class HarnessLimits(_TraceModel):
     max_tool_calls: int = Field(default=20, ge=1)
     max_output_tokens: int = Field(default=16_000, ge=1)
     max_context_bytes: int = Field(default=32_000, ge=1)
+    max_verifier_retries: int = Field(default=2, ge=0)
 
 
 class TraceToolCall(_TraceModel):
@@ -62,8 +75,24 @@ class CompactionEvent(_TraceModel):
     preserved_keys: tuple[str, ...] = ()
 
 
+class VerifierViolation(_TraceModel):
+    """One deterministic runtime verifier failure with its code, message and offending span."""
+
+    code: ViolationCode
+    message: str
+    span: str | None = None
+
+
+class VerifierEvent(_TraceModel):
+    """One `post_draft` runtime verifier check recorded on a candidate answer turn."""
+
+    attempt: int = Field(ge=1)
+    passed: bool
+    violations: list[VerifierViolation] = Field(default_factory=list)
+
+
 class TraceTurn(_TraceModel):
-    """One model turn and the tool calls / compactions executed after it."""
+    """One model turn and the tool calls / compactions / verifier check executed after it."""
 
     turn_index: int = Field(ge=1)
     text: str
@@ -76,6 +105,7 @@ class TraceTurn(_TraceModel):
     model_echo: str
     tool_calls: list[TraceToolCall] = Field(default_factory=list)
     compactions: list[CompactionEvent] = Field(default_factory=list)
+    verifier_event: VerifierEvent | None = None
 
 
 class Trace(_TraceModel):
@@ -102,6 +132,18 @@ class Trace(_TraceModel):
     @property
     def all_compactions(self) -> list[CompactionEvent]:
         return [event for turn in self.turns for event in turn.compactions]
+
+    @property
+    def all_verifier_events(self) -> list[VerifierEvent]:
+        return [turn.verifier_event for turn in self.turns if turn.verifier_event is not None]
+
+    @property
+    def verifier_catches(self) -> int:
+        return sum(not event.passed for event in self.all_verifier_events)
+
+    @property
+    def verifier_recovered(self) -> bool:
+        return self.stop_reason == "completed" and self.verifier_catches > 0
 
 
 def write_trace(trace: Trace, path: Path) -> None:
