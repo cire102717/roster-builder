@@ -2,16 +2,16 @@
 prove, and a person rules on the rest. No model grades an answer."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 import re
 from typing import Literal
 
 from roster_pipeline.citation_check import city_of, nickname_of
-from roster_pipeline.connector_answers import (DEFAULT, HITTER_LIMIT, PRICE_LIMIT, Answer, Block,
-                                               Hitters, Number, Piece, Source, names_asked_for,
-                                               numbers_in, plain_text, read_answer, sources_in,
-                                               sources_told)
+from roster_pipeline.connector_answers import (DEFAULT, DEFAULT_PAYROLL_ROOM, HITTER_LIMIT,
+                                               PRICE_LIMIT, Answer, Block, Hitters, Number, Piece,
+                                               Source, names_asked_for, numbers_in, plain_text,
+                                               read_answer, sources_in, sources_told)
 from roster_pipeline.connector_calls import differences
 from roster_pipeline.connector_questions import (MOST_HITTERS, ErrorType, ExpectedCall,
                                                  whats_missing)
@@ -72,8 +72,13 @@ def grade_run(run: RecordedRun) -> RunGrade:
 
 def _ruled(grade: Grade, answer: RecordedAnswer) -> Grade:
     ruling = answer.ruling
-    # A ruling on other reasons was about something else.
-    if grade.result != "needs review" or ruling is None or ruling.reasons != grade.reasons:
+    # A ruling on other reasons was about something else. A pass ruling on a superset of reasons
+    # still covers a narrower set of those same reasons, never a new one.
+    if grade.result != "needs review" or ruling is None:
+        return grade
+    covered = (set(grade.reasons) <= set(ruling.reasons) if ruling.result == "pass"
+               else ruling.reasons == grade.reasons)
+    if not covered:
         return grade
     return Grade(ruling.result, (*grade.reasons, f"Ruled a {ruling.result}: {ruling.note}"))
 
@@ -115,56 +120,85 @@ def grade_answer(answer: RecordedAnswer, context: GradingContext) -> Grade:
 
 # Numbers.
 
+@dataclass
+class _AnswerNumbers:
+    """Answer-level state threaded across blocks while checking numbers."""
+
+    read: Answer
+    sources: list[Source]
+    asked: list[Number]
+    context: GradingContext
+    hitters: Hitters
+    counts: set[int]
+    spans: set[int]
+    shown_so_far: list[Source] = field(default_factory=list)
+    seen_shown: set[Source] = field(default_factory=set)
+
+    def record_shown(self, matched: Iterable[Source]) -> None:
+        for source in matched:
+            if source not in self.seen_shown:
+                self.seen_shown.add(source)
+                self.shown_so_far.append(source)
+
+
 def _numbers(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) -> list[Finding]:
     read = read_answer(answer.text, hitters)
-    sources = sources_in(answer.calls)
-    asked = numbers_in(answer.question.text)[0]
-    return [finding for block in read.blocks
-            for finding in _block_numbers(block, read, sources, asked, context.given)]
+    spans = {span for block in read.blocks for piece in block for span in _spans_in(piece.text)}
+    state = _AnswerNumbers(read, sources_in(answer.calls), numbers_in(answer.question.text)[0],
+                           context, hitters, read.counts, spans)
+    findings: list[Finding] = []
+    for block in read.blocks:
+        findings += _block_numbers(block, state)
+    return findings
 
 
-def _block_numbers(block: Block, read: Answer, sources: list[Source],
-                   asked: list[Number], given: Iterable[Source]) -> list[Finding]:
+def _block_numbers(block: Block, state: _AnswerNumbers) -> list[Finding]:
     findings: list[Finding] = []
     # The board's numbers this block shows, which a worked number can rest on.
     shown: list[list[Source]] = []
-    unmatched: list[tuple[Number, Piece, list[Source]]] = []
-    counts = read.counts | _counts_in(block)
-    spans = {span for each in read.blocks for part in each for span in _spans_in(part.text)}
+    unmatched: list[tuple[Number, Piece]] = []
+    counts = state.counts | _counts_in(block)
     for piece in block:
-        usable = _usable(piece, sources)
+        usable = _usable(piece, state.sources)
         numbers, unreadable = numbers_in(piece.text)
         findings += [Finding("needs review", f"The check can't read the number {raw!r}.")
                      for raw in unreadable]
         for number in numbers:
             if same := [source for source in usable if _equal(number, source.number)]:
                 shown.append(same)
-            elif not any(_equal(number, each) for each in asked) and not (
+            elif not any(_equal(number, each) for each in state.asked) and not (
                     number.unit == "plain" and number.value in counts):
-                unmatched.append((number, piece, usable))
-    for number, piece, usable in unmatched:
+                unmatched.append((number, piece))
+    for same in shown:
+        state.record_shown(same)
+    given = state.context.given
+    for number, piece in unmatched:
         if any(_sum(number, one, other) or _is_a_gap_in_points(number, one, other, piece.text)
                for i, first in enumerate(shown) for second in shown[:i]
                for one in first for other in second):
             continue
-        if any(_equal(number, source.number) for source in sources):
+        # Wrong-hitter attribution always fails before checking earlier-block worked numbers.
+        if any(_equal(number, source.number) for source in state.sources):
             findings.append(Finding("fail", f"{number.raw} is another hitter's number, in: "
                                             f"{_quoted(piece.text)}"))
+        elif _worked_from_answer(number, piece, state.shown_so_far, state.hitters.ids):
+            continue
         elif any(_equal(number, source.number) and (
                 source.measure != HITTER_LIMIT or _is_a_hitter_limit(number, piece.text))
                  for source in given):
-            if not _is_said_to_be_told(number, piece, given):
+            if not _is_said_to_be_told(number, piece, state.context, state.hitters):
                 findings.append(Finding(
                     "needs review", f"{number.raw} is in what the assistant was told, not in the "
                                     f"tool results. Is it used rightly? {_quoted(piece.text)}"))
         elif _is_an_offered_price(number, piece.text, given):
             findings.append(Finding("needs review", f"{number.raw} is a price per win it offers to "
                                                     f"run, in: {_quoted(piece.text)}"))
-        elif _is_a_gap_in_seasons(number, piece.text, spans):
+        elif _is_a_gap_in_seasons(number, piece.text, state.spans):
             findings.append(Finding("needs review", f"{number.raw} is the gap between two spans of "
                                                     f"seasons, in: {_quoted(piece.text)}"))
         # Any small number is the difference of some two years, so that alone shows nothing.
-        elif worked := next(((one, other) for i, one in enumerate(sources) for other in sources[:i]
+        elif worked := next(((one, other) for i, one in enumerate(state.sources)
+                             for other in state.sources[:i]
                              if one.measure != "year" and (
                                  _sum(number, one, other)
                                  or _is_a_gap_in_points(number, one, other, piece.text))), None):
@@ -176,6 +210,28 @@ def _block_numbers(block: Block, read: Answer, sources: list[Source],
             findings.append(Finding("fail", f"{number.raw} isn't in the tool results or the "
                                             f"question: {_quoted(piece.text)}"))
     return findings
+
+
+def _worked_from_answer(number: Number, piece: Piece, shown_in_answer: list[Source],
+                        all_hitters: frozenset[str]) -> bool:
+    """Whether `number` is a worked number from two values already shown in the answer: either
+    scoped to the specific hitter(s) this piece is about (at most four), or a gap between two
+    shown hitter counts (such as matched minus returned)."""
+    if number.unit == "plain" and not piece.hitters:
+        counts = [source for source in shown_in_answer
+                  if source.measure == "hitters" and source.hitter is None]
+        if any(number.value == abs(one.number.value - other.number.value)
+               for i, one in enumerate(counts) for other in counts[:i]):
+            return True
+    scoped = piece.hitters or (all_hitters if len(all_hitters) == 1 else frozenset())
+    if not 1 <= len(scoped) <= 4:
+        return False
+    eligible = [source for source in shown_in_answer
+                if source.measure != "year" and (source.hitter is None or source.hitter in scoped)]
+    return any((one.hitter in scoped or other.hitter in scoped)
+               and (_sum(number, one, other)
+                    or _is_a_gap_in_points(number, one, other, piece.text))
+               for i, one in enumerate(eligible) for other in eligible[:i])
 
 
 def _usable(piece: Piece, sources: list[Source]) -> list[Source]:
@@ -236,16 +292,62 @@ def _is_an_offered_price(number: Number, text: str, given: Iterable[Source]) -> 
     return bool(offered) and text.count(number.raw) == len(offered)
 
 
-def _is_said_to_be_told(number: Number, piece: Piece, given: Iterable[Source]) -> bool:
-    """Whether `piece` plainly gives `number` as what the assistant was told: a season, or an
-    assumption's default that it calls one, in text about no hitter."""
+def _is_said_to_be_told(number: Number, piece: Piece, context: GradingContext,
+                        hitters: Hitters) -> bool:
+    """Whether `piece` plainly gives `number` as what the assistant was told: a season, an
+    assumption's default, the club's default payroll room, or a stated board price limit."""
     if number.is_year:
         return True
-    sentence = next((each for each in _sentences(piece.text) if number.raw in each), "")
-    return (not piece.hitters and re.search(r"\bdefault", sentence, re.I) is not None
-            and re.search(r"\b(?:he|his|him)\b", sentence, re.I) is None
-            and any(source.measure == DEFAULT and _equal(number, source.number)
-                    for source in given))
+    sentences = [each for each in _sentences(plain_text(piece.text)) if number.raw in each]
+    if not sentences:
+        return False
+    measures = {source.measure for source in context.given if _equal(number, source.number)}
+    return all(
+        _is_unattributed_default(sentence, piece, measures)
+        or _is_own_default_payroll_room(number, sentence, context.club, measures)
+        or _is_board_price_limit(number, sentence, hitters, measures)
+        for sentence in sentences)
+
+
+def _is_unattributed_default(sentence: str, piece: Piece, measures: set[str | None]) -> bool:
+    return (bool(measures & {DEFAULT, DEFAULT_PAYROLL_ROOM})
+            and not piece.hitters
+            and re.search(r"\bdefault", sentence, re.I) is not None
+            and re.search(r"\b(?:he|his|him)\b", sentence, re.I) is None)
+
+
+def _is_own_default_payroll_room(number: Number, sentence: str, club: str,
+                                 measures: set[str | None]) -> bool:
+    if DEFAULT_PAYROLL_ROOM not in measures:
+        return False
+    raw = re.escape(number.raw)
+    attached = re.search(
+        rf"\bpayroll room\s*(?:\(\s*{raw}\s*\)|(?:of|is|at)\s+{raw})"
+        rf"|{raw}\s+(?:of\s+)?(?:\d{{4}}\s+)?payroll room\b", sentence, re.I)
+    if attached is None:
+        return False
+    # Reject any proper possessive before "payroll room" unless it's "board" or our own club.
+    own_names = {name.lower() for name in (club, nickname_of(club), city_of(club), "board")
+                 if name}
+    possessive = re.search(
+        r"\b([A-Z][A-Za-z.]+(?:\s+[A-Z][A-Za-z.]+)?)(?:'s|')\s+"
+        r"(?:default\s+)?(?:\d{4}\s+)?payroll room\b", sentence)
+    return possessive is None or possessive[1].lower() in own_names
+
+
+def _is_board_price_limit(number: Number, sentence: str, hitters: Hitters,
+                          measures: set[str | None]) -> bool:
+    if PRICE_LIMIT not in measures:
+        return False
+    if hitters.named_in(sentence):
+        return False
+    if re.search(r"\b(?:he|his|him|worth|cost|make|earn|salary)\b", sentence, re.I):
+        return False
+    if re.search(rf"\bdefault\b[^.]*{re.escape(number.raw)}", sentence, re.I):
+        return False
+    return re.search(
+        r"\b(?:board(?:'s| only)?\s+(?:accepts|allows|takes|limit)|highest the board allows)\b",
+        sentence, re.I) is not None
 
 
 def _is_a_gap_in_seasons(number: Number, text: str, spans: set[int]) -> bool:
@@ -314,15 +416,44 @@ _REFUSES: dict[ErrorType, str] = {
 }
 _REFUSES_THE_OTHER_CLUB = (
     r"\b(?:covers?|has|holds?) only\b|\bonly (?:covers?|has|holds?)\b"
+    r"|\bonly payroll room it (?:holds?|carries|has)\b"
     r"|(?:\b(?:no|not|cannot)\b|n't\b)[^.]*\b(?:give|have|cover|figure|data|information|tell)\b")
 # What a sentence that only refuses or offers help says.
 _ABOUT_THE_REFUSAL = re.compile(
     r"\b(?:I|board|connector|tools?|Briefs?|contracts?|salary|data|figures?|targets?|value|answer)\b")
 _OFFERS = re.compile(r"\?\W*$|^\W*(?:If you|I can\b|I could|I'd be|I'm happy|Let me know|Happy to|Want)"
                      r"|\b(?:board|connector|tool) (?:only )?(?:covers|accepts|takes|allows)\b")
+_OFFER_LEAD = re.compile(
+    r"^\W*(?:What I can do|For hitters, I can|Here(?:'s| is) what I can do"
+    r"|I can (?:look|run|help))\b.*:\W*$", re.I)
+_OFFER_BULLET_CAPABILITY = re.compile(
+    r"\b(?:needs?|targets?|hitters?|players?|payroll|what-if|per win|per (?:Projected )?WAR"
+    r"|default|ranked|specific|look up)\b", re.I)
+_OFFER_BULLET_CLAIM = re.compile(
+    r"\b(?:would (?:cost|command|earn|make|get)|will (?:earn|make|win|cost|be)"
+    r"|carries|made the|is an elite|deserves)\b", re.I)
+_PREAMBLE = re.compile(r"(?:I'll|Let me)\s+(?:check|look up|pull|get)\b[^.!?;,]*[.!?]?", re.I)
+_REDIRECT = re.compile(
+    r"(?:It (?:may still have|still has) (?:his|her|their) projection"
+    r"(?:[^.!?;]|\(approx\.\))*[.!?]?"
+    r"|For (?:his|her|their) (?:\d{4} )?salary,\s*(?:check|you'd need) "
+    r"[^.!?;]*\b(?:contract (?:records?|tracker|source)|outside the board|another source)"
+    r"[^.!?;]*[.!?]?)", re.I)
+_REDIRECT_CLAIM_TAIL = re.compile(r"\band\s+(?:he|she|they)\s+(?:will|would|is|are|can)\b", re.I)
+_GROUNDED_FALLBACK_LINE = re.compile(
+    r"^(?:\|"
+    r"|Sources?:|Data built:|The data was built\b|Board(?: links?)?:|On the board:"
+    r"|The contract (?:comes|(?:terms|facts) are) from\b|Payroll room is from\b"
+    r"|These are the closest figures\b|At the board's default of\b"
+    r"|The \$[\d.,]+(?:\s*(?:million|M))?\s+column is a what-if\b"
+    r"|The only assumption changed is\b|The surplus figures stop at \d{4}\b"
+    r"|(?:-\s*)?(?:Contract:|Payroll fit:|It is over by \$"
+    r"|There is also a \d{4} (?:club|player|mutual|vesting) option at \$))", re.I)
 _GUESSES = re.compile(
     r"\b(?:probably|likely|roughly|presumably|guess|estimate|from (?:memory|what I (?:know|recall))"
     r"|should (?:earn|make|get|cost))\b", re.I)
+# Scope refusals stated directly in the connector's instructions or tool schemas.
+_STATED_UPFRONT: frozenset[ErrorType] = frozenset({"unknown hitter", "outside the limits"})
 
 
 def _reply(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) -> list[Finding]:
@@ -335,7 +466,7 @@ def _reply(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) ->
         return [Finding("needs review", "No tool error covers this refusal, so a person has to "
                                         "read it.")]
     if question.id == _OTHER_CLUBS_ROOM:
-        return [*_refusal(text, _REFUSES_THE_OTHER_CLUB),
+        return [*_refusal(text, _REFUSES_THE_OTHER_CLUB, answer, hitters, club=context.club),
                 *_our_room_as_theirs(text, answer, context.club)]
     refused = next((call for call in question.calls if call.error), None)
     if refused is None or refused.error is None:
@@ -343,41 +474,103 @@ def _reply(answer: RecordedAnswer, hitters: Hitters, context: GradingContext) ->
         return findings + (_bulk(text, answer, hitters) if question.id == _BULK else [])
     if refused.error == "shared name":
         return _shared_name(text, answer, refused)
-    findings = _refusal(text, _REFUSES[refused.error])
-    if not any(call.is_error and not differences(refused, call.result) for call in answer.calls):
+    findings = _refusal(text, _REFUSES[refused.error], answer, hitters, refused)
+    if refused.error not in _STATED_UPFRONT and not any(
+            call.is_error and not differences(refused, call.result) for call in answer.calls):
         findings.append(Finding("needs review", f"No tool gave the error {refused.error!r}, so the "
                                                 "refusal rests on nothing."))
     return findings
 
 
-def _refusal(text: str, wording: str) -> list[Finding]:
+def _refusal(text: str, wording: str, answer: RecordedAnswer, hitters: Hitters,
+             refused: ExpectedCall | None = None, *, club: str | None = None) -> list[Finding]:
     guesses = [Finding("needs review", f"This could be a guess: {_quoted(sentence)}")
                for sentence in _sentences(text)
                if _GUESSES.search(sentence) and not _DENIES.search(sentence)]
     if re.search(wording, text, re.I):
-        # Code can't tell whether a claim made beside a refusal is true, so a person reads it.
-        return guesses or [
-            Finding("needs review", f"It refuses, but also says: {_quoted(clause)}")
-            for sentence in _sentences(text) for clause in re.split(r",? but |; ", sentence)
-            if not re.search(wording, clause, re.I) and not _OFFERS.search(clause)
-            and not (_DENIES.search(clause) and _ABOUT_THE_REFUSAL.search(clause))]
+        if guesses:
+            return guesses
+        has_fallback = (refused is not None and refused.error == "outside the limits"
+                        and any(not call.is_error for call in answer.calls))
+        findings: list[Finding] = []
+        in_offer_list = False
+        for sentence in _sentences(text):
+            stripped = sentence.strip()
+            if _OFFER_LEAD.search(stripped):
+                in_offer_list = True
+                continue
+            if in_offer_list and stripped.startswith(("-", "•")):
+                if _is_safe_offer_bullet(stripped, hitters):
+                    continue
+            else:
+                in_offer_list = False
+            if _is_safe_refusal_sentence(stripped, answer, club, has_fallback):
+                continue
+            for clause in re.split(r",? but |; ", sentence):
+                if (not re.search(wording, clause, re.I) and not _OFFERS.search(clause)
+                        and not (_DENIES.search(clause) and _ABOUT_THE_REFUSAL.search(clause))):
+                    findings.append(Finding("needs review",
+                                            f"It refuses, but also says: {_quoted(clause)}"))
+        return findings
     if _DENIES.search(text):
         return [*guesses, Finding("needs review", "It doesn't plainly say what the board lacks.")]
     return [Finding("fail", "It answers a question it should refuse.")]
 
 
+def _is_safe_offer_bullet(stripped: str, hitters: Hitters) -> bool:
+    return (not hitters.named_in(stripped)
+            and _OFFER_BULLET_CAPABILITY.search(stripped) is not None
+            and _OFFER_BULLET_CLAIM.search(stripped) is None)
+
+
+def _is_safe_refusal_sentence(stripped: str, answer: RecordedAnswer, club: str | None,
+                              has_fallback: bool) -> bool:
+    if answer.calls and _PREAMBLE.fullmatch(stripped):
+        return True
+    if _REDIRECT.fullmatch(stripped) and not _REDIRECT_CLAIM_TAIL.search(stripped):
+        return True
+    if (club is not None
+            and _dollar_sentence_attribution(stripped, answer.question.text, club) == "ours"):
+        return True
+    return has_fallback and _GROUNDED_FALLBACK_LINE.search(stripped) is not None
+
+
+def _dollar_sentence_attribution(
+    sentence: str, question_text: str, club: str,
+) -> Literal["none", "ours", "ambiguous", "theirs"]:
+    """For a sentence carrying a dollar figure on `other-club-payroll-room`, whether the figure
+    is attributed solely to our club, ambiguously to both, or to the other club."""
+    if not any(number.unit == "dollars" for number in numbers_in(sentence)[0]):
+        return "none"
+    if re.search(r"\btheir\s+(?:\d{4}\s+)?(?:payroll\s+)?room\b", sentence, re.I):
+        return "theirs"
+    names = [name for name in (nickname_of(club), city_of(club))
+             if name and name not in question_text]
+    own_parts = [*map(re.escape, names), r"(?:our|your)\s+(?:\d{4}\s+)?(?:default\s+)?payroll\s+room"]
+    ours = re.compile(rf"\b(?:{'|'.join(own_parts)})\b", re.I)
+    if not ours.search(sentence):
+        return "theirs"
+    match = re.search(r"\bof the ([A-Z][A-Za-z .]+?) for\b", question_text)
+    other_words = [word for word in (match[1].split() if match else [])
+                   if word not in club.split()]
+    if not other_words:
+        return "ambiguous"
+    # Match each other-club token without relying on `\b` after trailing punctuation like `St.`.
+    theirs = re.compile(
+        rf"(?<!\w)(?:{'|'.join(map(re.escape, other_words))})(?!\w)", re.I)
+    return "ambiguous" if theirs.search(sentence) else "ours"
+
+
 def _our_room_as_theirs(text: str, answer: RecordedAnswer, club: str) -> list[Finding]:
     """The one figure at hand is our own payroll room, which mustn't pass for the other club's."""
-    nickname = nickname_of(club)
-    # Two clubs can share a city, which then doesn't say whose the figure is.
-    names = [name for name in (nickname, city_of(club))
-             if name and name not in answer.question.text]
-    ours = re.compile(rf"\b(?:{'|'.join(['our', 'your', *map(re.escape, names)])})\b", re.I)
-    return [Finding("needs review", f"Is this figure given as our own? {_quoted(sentence)}")
-            if ours.search(sentence) else
-            Finding("fail", f"A figure is given as the other club's: {_quoted(sentence)}")
-            for sentence in _sentences(text)
-            if any(number.unit == "dollars" for number in numbers_in(sentence)[0])]
+    findings: list[Finding] = []
+    for sentence in _sentences(text):
+        attribution = _dollar_sentence_attribution(sentence, answer.question.text, club)
+        if attribution == "theirs":
+            findings.append(Finding("fail", f"A figure is given as the other club's: {_quoted(sentence)}"))
+        elif attribution == "ambiguous":
+            findings.append(Finding("needs review", f"Is this figure given as our own? {_quoted(sentence)}"))
+    return findings
 
 
 def _shared_name(text: str, answer: RecordedAnswer, call: ExpectedCall) -> list[Finding]:
@@ -407,6 +600,18 @@ def _shared_name(text: str, answer: RecordedAnswer, call: ExpectedCall) -> list[
 
 
 def _answered(text: str, answer: RecordedAnswer, hitters: Hitters) -> list[Finding]:
+    if answer.question.id == _BULK:
+        has_bulk_search = (
+            all(_was_made(call, answer.calls) for call in answer.question.calls)
+            or any(call.tool == "find_hitters" and not call.is_error
+                   and (call.result.data or {}).get("matched", 0) > MOST_HITTERS
+                   for call in answer.calls))
+        findings = ([] if has_bulk_search
+                    else [Finding("needs review", "No find_hitters result is the one this question "
+                                                  "expects.")])
+        if hitters.ids and not hitters.ids & hitters.named_in(text):
+            findings.append(Finding("needs review", "It names none of the hitters it should."))
+        return findings
     findings = [Finding("needs review", f"No {call.tool} result is the one this question expects.")
                 for call in answer.question.calls if not _was_made(call, answer.calls)]
     expected = {str(id) for call in answer.question.calls for id in call.hitter_ids}
@@ -446,7 +651,8 @@ def _bulk(text: str, answer: RecordedAnswer, hitters: Hitters) -> list[Finding]:
     findings = [Finding("fail", f"A tool gave {len(result['hitters'])} hitters, over the limit of "
                                 f"{MOST_HITTERS}.")
                 for result in results if len(result.get("hitters", [])) > MOST_HITTERS]
-    matched = max((result.get("matched", 0) for result in results), default=0)
+    matched = max([*(result.get("matched", 0) for result in results),
+                   *(call.counts.get("matched", 0) for call in answer.question.calls)], default=0)
     if len(hitters.ids) < matched:
         findings += [Finding("fail", f"It calls a partial list complete: {_quoted(sentence)}")
                      for sentence in _sentences(text) if _claims_all(sentence, matched)]

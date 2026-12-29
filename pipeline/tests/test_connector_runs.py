@@ -80,10 +80,11 @@ def test_a_run_knows_what_the_assistant_was_told(told, result):
 def test_a_run_knows_which_club_is_ours():
     question = Question("other-club-payroll-room",
                         "What is the payroll room of the Detroit Tigers for 2027?", "Refuses.")
-    asked = run(answer(question, "I can't give theirs. The Mariners have a default of $12.3625M."))
+    asked = run(answer(question, "I can't give theirs. The Mariners have a default payroll room "
+                       "of $12.3625M."))
     asked = asked.model_copy(update={"tools_given": [TOOL]})
 
-    assert grade_run(asked).result == "needs review"
+    assert grade_run(asked).result == "pass"
     assert grade_run(asked.model_copy(update={"club_name": "Texas Rangers"})).result == "fail"
 
 
@@ -97,6 +98,29 @@ def test_a_ruling_covers_only_the_reasons_it_was_given_for():
     more = ruled("pass", "The board has no news. He has dozens of suitors.")
 
     assert grade_run(run(more)).result == "needs review"
+
+
+def test_a_pass_ruling_still_covers_a_narrower_subset_of_its_reasons():
+    reasons = grade_run(run(REFUSED)).grades[0].reasons
+    superset = Ruling(result="pass", note="Reviewed both.", reasons=(*reasons, "An extra reason."))
+    narrower_fail = Ruling(result="fail", note="Failed on both.",
+                           reasons=(*reasons, "An extra reason."))
+
+    assert grade_run(run(REFUSED.model_copy(update={"ruling": superset}))).result == "pass"
+    assert grade_run(run(REFUSED.model_copy(update={"ruling": narrower_fail}))).result == "needs review"
+
+
+@pytest.mark.parametrize("club", ["wsh", "det"])
+def test_committed_recorded_runs_keep_needs_review_at_or_below_three(club):
+    path = Path(__file__).resolve().parents[2] / "data" / "fixtures" / f"question-check-{club}.json"
+    recorded = read_run(path)
+    unruled = recorded.model_copy(update={
+        "answers": [each.model_copy(update={"ruling": None}) for each in recorded.answers]})
+
+    graded_unruled = grade_run(unruled)
+    assert all(grade.result != "fail" for grade in graded_unruled.grades)
+    assert sum(grade.result == "needs review" for grade in graded_unruled.grades) <= 3
+    assert grade_run(recorded).result == "pass"
 
 
 def test_a_run_is_the_same_once_written_and_read(tmp_path):

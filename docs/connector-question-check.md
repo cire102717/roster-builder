@@ -22,6 +22,17 @@ uv run eval-connector --club WSH --list
 
 Runs 2 to 4 asked a local build of the Nationals' site, on data built December 24, 2026 (UTC). The grading changed after each of them, so each result above is the one the command printed at the time.
 
+### Grading tightened (#287)
+
+In v5 prep, deterministic grading was tightened without loosening any fail rule. The changes settle labeled defaults and dollars-per-WAR limits, worked numbers whose inputs were shown earlier for the named hitters, grounded fallback tables and non-claim offers on refusals, explicitly club-attributed payroll room, and bulk-listing remaining counts. Regrading the committed runs from scratch without rulings:
+
+| Club | Committed run | Before (#268) | After (#287) | Remaining `needs review` |
+| --- | --- | --- | --- | --- |
+| Nationals | Run 4 (`question-check-wsh.json`) | 11 pass, 0 fail, 14 needs review (56%) | 22 pass, 0 fail, 3 needs review (12%) | `outside-the-limits` ($6M offer), `trade-return`, `recent-news` |
+| Tigers | Run 5 (`question-check-det.json`) | 11 pass, 0 fail, 14 needs review (56%) | 22 pass, 0 fail, 3 needs review (12%) | `most-surplus` (table follows summary), `trade-return`, `recent-news` |
+
+Both committed runs still pass with the maintainer's existing rulings.
+
 ### Run 5, December 28, 2026
 
 **This is the run that approves the Tigers' connector.** It asked a local build of the Tigers' site, on the same data as Runs 2 to 4, and the grading didn't change after it.

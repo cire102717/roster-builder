@@ -392,7 +392,16 @@ It reads `data/fixtures/question-check-<club>.json`, or the file given by `--run
 - gives another hitter's number in a paragraph, list item, table row or column about one hitter. A list item that names nobody belongs to the item, heading or lead-in above it.
 - answers a question it should refuse, silently picks one of two hitters who share a name, or calls a partial list complete.
 
-An answer needs review if code can't settle it: a sum whose inputs aren't beside it, a dollar amount the assistant was told, unless it's an assumption's default, called that, in text about no hitter, a tool's limit on hitters, an offer to run another price per win that the board takes, a gap between two spans of seasons that aren't side by side, a refusal that isn't plain, could hide a guess or comes with any other claim, a question no tool error covers, a Brief that isn't word for word, or an answer that rests on other tool results than the question expects. A person's ruling is saved with the run. It settles only the reasons it was given for, and never passes an answer that fails.
+An answer needs review if code can't settle it:
+
+- a worked number whose inputs aren't shown beside it or earlier in the answer for those named hitters (or as two shown hitter counts)
+- a dollar amount the assistant was told, unless it's plainly labeled as an assumption's default, the club's default payroll room, or the board's dollars-per-WAR limits
+- a tool's limit on hitters, an offer to run another price per win within the board's limits, or a gap between two spans of seasons that aren't side by side
+- a refusal that isn't plain, could hide a guess, or comes with an ungrounded claim (clean capability offers, external-source redirects, pre-tool preambles, explicitly club-attributed own payroll room, and grounded default or what-if fallback tables on out-of-limits refusals pass)
+- a per-hitter refusal without a matching tool error (upfront scope rules, such as hitters-only or dollars-per-WAR limits, don't require a wasted error call)
+- a question no tool error covers, a Brief that isn't word for word, or an answer that rests on other tool results than the question expects (bulk-listing checks the 25-hitter cap and partial-list honesty across any `find_hitters` call returning more than 25 matches)
+
+A person's ruling is saved with the run. A pass ruling covers any narrower subset of the same reasons it was given for (never a new reason), and no ruling ever passes an answer that fails.
 
 The checks read numbers and wording, not meaning. A right number under the wrong label, such as an age given as home runs, passes. So does a false claim in words alone.
 

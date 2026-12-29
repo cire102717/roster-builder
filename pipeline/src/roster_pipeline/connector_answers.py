@@ -169,6 +169,7 @@ def sources_in(calls: Iterable[RecordedCall]) -> list[Source]:
 
 # The measure of an assumption's default.
 DEFAULT = "default"
+DEFAULT_PAYROLL_ROOM = "default payroll room"
 # The measure of the most hitters a tool takes or gives.
 HITTER_LIMIT = "hitter limit"
 # The measure of the least and the most the board takes as dollars per Projected WAR.
@@ -188,7 +189,8 @@ def sources_told(instructions: str, tools: Iterable[Mapping[str, Any]]) -> list[
                  1 if "in dollars" in text else None)
         for number in numbers_in(text)[0]:
             is_default = re.search(rf"default is {re.escape(number.raw)}(?!,?\d|\.\d)", text)
-            measure = (DEFAULT if is_default else
+            measure = ((DEFAULT_PAYROLL_ROOM if text.startswith("Payroll room") else DEFAULT)
+                       if is_default else
                        PRICE_LIMIT if text.startswith("Dollars per Projected WAR") else None)
             if number.is_year:
                 found.append(Source(number, "year", None))
