@@ -429,6 +429,14 @@ uv run pytest wire
 
 `connector_client.py` is the client. It connects only to `localhost` or a `*.vercel.app` site, follows no redirect and uses no proxy, and stops if the connector is another club's. `connector_calls.py` makes the comparison. It recognizes each error by the connector's wording, so a change to that wording in `app/src/connector/`, or to `NO_CONTRACT` in `app/src/contract-text.ts`, needs one there too.
 
+## The agent harness
+
+`agent_harness.py` and `trace.py` implement the bounded multi-step agent harness ([ADR-0014](../docs/adr/0014-verifier-gated-agent-harness.md)). `AgentHarness` drives any `ModelRunner` ([ADR-0015](../docs/adr/0015-provider-agnostic-model-runner.md)) against a club's connector (`/mcp`) with explicit lifecycle hooks, hard execution limits, and atomic step-by-step `Trace` capture:
+
+- **`pre_tool_use`:** enforces the per-run tool-call limit (`tool_call_limit`), the connector's tool allowlist (`unknown_tool`), and a canonical duplicate identical-call loop guard (`duplicate_call`).
+- **`post_tool_use`:** records per-call tool latency into each `TraceToolCall` and deterministically compacts oversized tool payloads oldest-first (including the current turn if one response alone exceeds `max_context_bytes`), trimming top-level boilerplate (`sources`, `notice`), verbose report metadata (keeping publication dates and publishers), and long non-numeric prose while preserving numeric figures and rules verbatim and keeping full uncompacted tool outputs in the saved `Trace`.
+- **Hard limits & atomic traces:** enforces maximum turns, maximum tool calls, and upfront worst-case dollar gating through `Budget`, saving `Trace` files atomically via temp-file replace (`write_trace` / `read_trace`) after every completed turn (marking in-progress checkpoints and interrupts as `interrupted`) so a cut-off run preserves earlier turns and CI can replay saved traces with no live model calls.
+
 ## Linear weights and wOBA
 
 Each season gets its own linear weights, derived from that season's league: the same league Marcel uses, so 2022–25 from Lahman without pitchers and 2026 from Savant's batting file. The weights give every season line and every projected season a wOBA. [Projected WAR (approx.)](#projected-war-approx) uses them for batting runs (ADR-0003). No published weights are used. FanGraphs' are off-limits (ADR-0001), and deriving our own from Retrosheet play-by-play is a possible later upgrade (ADR-0003).
