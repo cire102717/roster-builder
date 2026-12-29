@@ -106,7 +106,7 @@ _Avoid_: chatbot, plugin, integration
 
 **Question check**:
 The check, before a release, of what an AI assistant writes when it answers from a club's connector. It asks a set of questions, some of which the assistant must refuse. An invented number or a made-up answer stops the release.
-_Avoid_: eval, harness, benchmark
+_Avoid_: eval, benchmark
 
 **Question**:
 One case in the question check: what the assistant is asked about one club, with the result expected of it.
@@ -269,6 +269,36 @@ _Avoid_: validation, guardrail
 
 **Blocked Brief**:
 A Brief that failed the citation check after one retry. It is recorded with no prose, never shown (replaced by a plain notice), and counted on the methodology page.
+
+### Verified analysis
+
+**Acquisition Plan**:
+A printable multi-hitter acquisition package for one club, built offline through the club's connector inside the agent harness and reviewed before it ships. It combines two to four targets across positional needs within payroll room, stress-tested across named CBA scenarios, with every number checked against tool results.
+_Avoid_: deal package, roster scenario, recommendation memo, plan report
+
+**CBA scenario**:
+One named set of assumptions (such as dollars per WAR at $8M, $10M, and $12M) used to stress-test an Acquisition Plan against how the next CBA could land.
+_Avoid_: sensitivity preset, stress-test case, simulation
+
+**Agent harness**:
+The bounded execution loop that drives a model through a club's connector on multi-step tasks, enforcing tool rules, turn and cost limits, and the runtime verifier before returning an answer.
+_Avoid_: orchestrator, chain, agent framework, wrapper
+
+**Runtime verifier**:
+The deterministic check inside the agent harness that inspects a draft answer or Acquisition Plan against the tool results collected so far, returning exact rule violations so the model can correct itself within its retry limit instead of shipping ungrounded numbers or broken constraints.
+_Avoid_: guardrail, LLM judge, critic, post-processor
+
+**Trace**:
+The saved, step-by-step record of one agent harness run: every turn, tool call, tool result, runtime verifier catch, self-correction attempt, and cost. Unlike a recorded run of the question check, a trace captures the mid-flight repair loop for a single task so it can be inspected on the site and re-verified without calling a model.
+_Avoid_: log, transcript, debug dump
+
+**Blocked Plan**:
+An Acquisition Plan whose final draft still fails the runtime verifier after the agent harness exhausts its retry limit. It is recorded with its trace and no prose, never shown as advice (replaced by a plain notice), and counted on the methodology page.
+_Avoid_: failed plan, error state
+
+**Model comparison**:
+A side-by-side run of the same questions or Acquisition Plan tasks across two or more models (such as a smaller verified model against an unverified frontier model), reporting pass rate, verifier recovery rate, refusal accuracy, latency, token usage, and cost.
+_Avoid_: benchmark, leaderboard, bake-off
 
 ### Data
 
