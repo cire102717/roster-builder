@@ -117,7 +117,7 @@ One pass through the question check for one club, saved with what the assistant 
 _Avoid_: transcript, log
 
 **Worked number**:
-A number an assistant got by adding or subtracting two of the board's numbers, both shown beside it. It counts as grounded in the board, not invented.
+A number an assistant got by adding or subtracting two of the board's numbers, either both shown beside it or both shown earlier in the answer for the specific hitters named (or as two shown hitter counts). It counts as grounded in the board, not invented.
 _Avoid_: derived number, calculated number
 
 ### Contracts and value
