@@ -25,7 +25,8 @@ from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
 from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
 from roster_pipeline.citation_check import names_of_other_clubs
-from roster_pipeline.connector_asking import PRICES, Assistant, ask_all
+from roster_pipeline.connector_asking import Assistant, ask_all
+from roster_pipeline.model_runner import PRICES, ModelRunner, connect_runner
 from roster_pipeline.connector_questions import (ClubData, Question, QuestionSet, format_questions,
                                                  generate_questions)
 from roster_pipeline.connector_calls import unexpected_results
@@ -224,7 +225,7 @@ def eval_connector() -> None:
     doing.add_argument("--list", action="store_true", dest="list_only",
                        help="list the questions and what's expected of each, without a model")
     doing.add_argument("--live", action="store_true",
-                       help="ask Claude each question once, which costs money, then grade the "
+                       help="ask the model each question once, which costs money, then grade the "
                             "answers and save the run")
     doing.add_argument("--regrade", action="store_true",
                        help="grade a recorded run from its file, without a model")
@@ -298,7 +299,7 @@ def eval_connector() -> None:
 
 def _ask_live(args: argparse.Namespace, made: QuestionSet, questions: Sequence[Question],
               snapshot: Snapshot) -> RecordedRun:
-    """Asks Claude `questions`, which are `made`'s, and saves the run. All that can be
+    """Asks the model `questions`, which are `made`'s, and saves the run. All that can be
     checked for free comes first."""
     _refuse_in_ci()
     override = None
@@ -323,7 +324,7 @@ def _ask_live(args: argparse.Namespace, made: QuestionSet, questions: Sequence[Q
         print(f"This run won't be able to approve a release. Missing: {', '.join(made.missing)}.")
     model = args.model or DEFAULT_MODEL
     budget = Budget(args.max_cost_usd, PRICES[model])
-    assistant = Assistant(_live_client(), connector, model=model,
+    assistant = Assistant(_live_runner(model), connector,
                           instructions=override or connector.instructions, budget=budget)
     count = 0
 
@@ -450,6 +451,15 @@ def _live_client() -> claude_api.ClaudeApiClient:
     _refuse_in_ci()
     try:
         return claude_api.connect()
+    except ModelUnavailable as error:
+        sys.exit(f"Couldn't sign in. {error}")
+
+
+def _live_runner(model: str) -> ModelRunner:
+    """The model runner for a run that costs money, signed in interactively for `model`."""
+    _refuse_in_ci()
+    try:
+        return connect_runner(model)
     except ModelUnavailable as error:
         sys.exit(f"Couldn't sign in. {error}")
 
