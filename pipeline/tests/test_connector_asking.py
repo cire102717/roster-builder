@@ -285,7 +285,7 @@ def test_an_answer_cant_control_the_terminal(network, tmp_path, monkeypatch, cap
     (["--live", "--max-cost-usd", "26"], "above the most"),
     (["--regrade", "--instructions-override", "x"], "--instructions-override"),
     (["--regrade", "--model", "claude-sonnet-5-6"], "--model"),
-    (["--live", "--model", "claude-haiku-5-5"], "claude-sonnet-5-6"),
+    (["--live", "--model", "not-a-model"], "claude-sonnet-5-6"),
     (["--compare", "a", "b", "c"], "two")])
 def test_the_command_refuses_settings_that_dont_fit(network, monkeypatch, capsys, args, message):
     assert command(monkeypatch, *args) == 2
@@ -486,3 +486,191 @@ def test_a_run_that_asked_once_isnt_compared(one_type, tmp_path, monkeypatch):
 
     assert "three times" in command(monkeypatch, "--compare", str(once), str(thrice))
     assert "three times" in command(monkeypatch, "--compare", str(once), str(once))
+
+
+# --- Multi-tier and cross-provider runs through ModelRunner --------------------------------------
+
+OPENAI_KEY = "sk-proj-not-a-real-key"
+
+
+def _openai_msg(text: str, *, status: str = "completed",
+                incomplete: dict[str, Any] | None = None,
+                tokens: tuple[int, int] = (1000, 100)) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "id": "resp_1",
+        "object": "response",
+        "status": status,
+        "model": None,
+        "output": [{
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "status": status,
+            "content": [{"type": "output_text", "text": text}],
+        }],
+        "usage": {"input_tokens": tokens[0], "output_tokens": tokens[1]},
+    }
+    if incomplete is not None:
+        body["incomplete_details"] = incomplete
+    return body
+
+
+def _openai_tool_call(tool: str = "look_up_hitter",
+                      tokens: tuple[int, int] = (1000, 100)) -> dict[str, Any]:
+    return {
+        "id": "resp_1",
+        "object": "response",
+        "status": "completed",
+        "model": None,
+        "output": [
+            {
+                "id": "rs_1",
+                "type": "reasoning",
+                "summary": [],
+                "encrypted_content": "enc_1",
+            },
+            {
+                "id": "fc_1",
+                "type": "function_call",
+                "call_id": "call_1",
+                "name": tool,
+                "arguments": json.dumps({"hitter": "Gabriel Moreno"}),
+            },
+        ],
+        "usage": {"input_tokens": tokens[0], "output_tokens": tokens[1]},
+    }
+
+
+@pytest.fixture
+def openai_network(monkeypatch: pytest.MonkeyPatch) -> Network:
+    """Fake network routing `api.openai.com` to OpenAI Responses replies and localhost to MCP."""
+    for name in ("CI", *(n for n in os.environ if n.startswith(("ANTHROPIC_", "OPENAI_")))):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("getpass.getpass", lambda prompt: OPENAI_KEY)
+    monkeypatch.setattr(cli, "generate_questions", lambda snapshot, data, others: QuestionSet(
+        data.club, (LOOKUP, NEWS), (Skipped("brief", "no target has a Brief"),)))
+    net = Network()
+    real = anthropic.DefaultHttpxClient
+
+    def dispatch(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host != "api.openai.com":
+            return net.connector(request)
+        net.asked.append(json.loads(request.content))
+        answer = net.replies.pop(0)
+        if isinstance(answer, int):
+            return httpx2.Response(answer, json={"error": {"message": f"no {OPENAI_KEY}"}})
+        return httpx2.Response(200, json=answer | {
+            "model": answer["model"] or net.asked[-1]["model"]})
+
+    monkeypatch.setattr(anthropic, "DefaultHttpxClient", lambda **options: real(
+        transport=httpx2.MockTransport(dispatch), **options))
+    return net
+
+
+def test_haiku_can_be_asked_but_cant_approve_a_release(one_type, tmp_path, monkeypatch, capsys):
+    live(monkeypatch, tmp_path / "run.json", "--model", "claude-haiku-5-5")
+
+    assert one_type.asked[0]["model"] == "claude-haiku-5-5"
+    printed = capsys.readouterr().out
+    assert "Can't approve a release: the model was claude-haiku-5-5" in printed
+    assert "Cost: $0.00" in printed
+
+
+def test_eval_connector_runs_end_to_end_against_openai(openai_network, tmp_path, monkeypatch, capsys):
+    openai_network.replies = [_openai_tool_call(), _openai_msg(RIGHT), _openai_msg(NO_NEWS)]
+    path = tmp_path / "openai-run.json"
+
+    # Recent news always needs a person's ruling.
+    assert live(monkeypatch, path, "--model", "gpt-6.2-sol") == 1
+
+    first, second, third = openai_network.asked
+    assert first["model"] == "gpt-6.2-sol" and first["instructions"] == INSTRUCTIONS
+    assert first["store"] is False
+    assert first["include"] == ["reasoning.encrypted_content"]
+    assert first["service_tier"] == "default"
+    assert first["tools"] == [{
+        "type": "function",
+        "name": "look_up_hitter",
+        "description": "One hitter.",
+        "parameters": SCHEMA,
+        "strict": False,
+    }]
+    assert [item.get("type") for item in second["input"][1:]] == [
+        "reasoning", "function_call", "function_call_output",
+    ]
+    assert all("id" not in item for item in second["input"][1:])
+    assert second["input"][-1]["call_id"] == "call_1"
+    assert json.loads(second["input"][-1]["output"]) == MORENO
+    assert third["input"] == [{"role": "user", "content": NEWS.text}]
+
+    run = read_run(path)
+    assert run.model == "gpt-6.2-sol"
+    assert [(a.question, a.text, len(a.calls)) for a in run.answers] == [
+        (LOOKUP, RIGHT, 1), (NEWS, NO_NEWS, 0)]
+    assert OPENAI_KEY not in path.read_text()
+    printed = capsys.readouterr().out
+    assert "1. [projection] pass" in printed and "2. [recent-news] needs review" in printed
+    assert "Can't approve a release: the model was gpt-6.2-sol" in printed
+    # 3,000 in @ $2/M ($0.006) + 300 out @ $10/M ($0.003) = $0.009 -> $0.01.
+    assert "Cost: $0.01" in printed
+
+
+def test_openai_unknown_tool_and_truncated_reply_fail_cleanly(
+        openai_network, tmp_path, monkeypatch, capsys):
+    openai_network.replies = [
+        _openai_tool_call("search_news"),
+        _openai_msg(RIGHT, status="incomplete", incomplete={"reason": "max_output_tokens"}),
+        _openai_msg(NO_NEWS),
+    ]
+    path = tmp_path / "openai-cut.json"
+
+    assert live(monkeypatch, path, "--model", "gpt-6-luna") == 1
+
+    assert openai_network.asked[1]["input"][-1]["output"].startswith("Error: ")
+    assert read_run(path).answers[0].calls[0].is_error is True
+    printed = capsys.readouterr().out
+    assert "1. [projection] fail" in printed and "max_tokens" in printed
+
+
+def test_assistant_depends_only_on_model_runner_protocol(monkeypatch):
+    from roster_pipeline.brief_cost import Budget, Prices
+    from roster_pipeline.connector_asking import Assistant
+    from roster_pipeline.connector_client import ConnectorClient
+    from roster_pipeline.model_runner import AssistantMessage, ModelTurn, TurnRequest, Usage
+
+    class FakeRunner:
+        model = "fake-model"
+        provider = "openai"
+
+        def __init__(self) -> None:
+            self.requests: list[TurnRequest] = []
+
+        def run(self, request: TurnRequest, *, budget: Budget) -> ModelTurn:
+            self.requests.append(request)
+            budget.record(100, 50)
+            return ModelTurn(
+                text=NO_NEWS,
+                tool_calls=(),
+                stop_reason="end_turn",
+                raw_stop_reason="completed",
+                usage=Usage(100, 50),
+                latency_ms=12,
+                model_echo="fake-model",
+                assistant_message=AssistantMessage(text=NO_NEWS),
+            )
+
+    connector = ConnectorClient(
+        "http://localhost:3000",
+        cli._club_inputs("WSH")[0],
+        transport=httpx2.MockTransport(Network().connector),
+    )
+    runner = FakeRunner()
+    budget = Budget(1.0, Prices(1.0, 2.0))
+    assistant = Assistant(runner, connector, instructions=INSTRUCTIONS, budget=budget)
+
+    answer = assistant.ask(NEWS)
+    assert answer.text == NO_NEWS
+    assert answer.unfinished is None
+    assert len(runner.requests) == 1
+    assert runner.requests[0].instructions == INSTRUCTIONS

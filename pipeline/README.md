@@ -322,7 +322,7 @@ Trade reports and club notes reach the model inside a `<fact_sheet>` block that 
 
 ## The question check
 
-The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md)). `eval-connector` lists the questions, asks Claude them, and grades the answers.
+The question check asks an AI assistant questions through a club's connector before a release ([ADR-0013](../docs/adr/0013-read-only-connector.md), [ADR-0015](../docs/adr/0015-provider-agnostic-model-runner.md)). `eval-connector` lists the questions, asks a model through the provider-agnostic model runner, and grades the answers.
 
 ```
 uv run eval-connector --club WSH --list
@@ -332,9 +332,11 @@ uv run eval-connector --club WSH --list
 
 A question with nobody to ask about is skipped, and the list says why. The last line says whether the questions cover all five tools, all six refusals and all five probes, which a release needs, or names what's missing.
 
-### Asking Claude
+### Asking a model
 
-A live run costs money, so a person starts it, on their own machine and never in CI. Set up a key as for [Briefs](#writing-the-briefs). The run asks for it and hides it as you paste, and the same client sends it, so [its protections](#how-the-live-client-is-locked-down) for the key, the environment, charges and errors apply. What differs is what's sent: the connector's instructions and tools, the questions, and the tools' results. Claude's only tools are the connector's, which only read the board. No key is saved with the run. The prices are in `connector_asking.py`, to check whenever a model changes.
+A live run costs money, so a person starts it, on their own machine and never in CI. `model_runner.py` puts a narrow `ModelRunner` interface in front of two live adapters: Anthropic (`claude_api.py`, covering Opus, Sonnet and Haiku) and OpenAI (`openai_api.py`, calling the Responses API directly over HTTPS with `httpx2`, `store: false` and zero extra dependencies).
+
+Set up an Anthropic key as for [Briefs](#writing-the-briefs), or a project-scoped OpenAI key (`sk-proj-...`) with a monthly spend limit. The run asks for the key and hides it as you paste, and both adapters enforce [the same protections](#how-the-live-client-is-locked-down): provider environment variables (`ANTHROPIC_*` or `OPENAI_*`) stop the run, redirects and ambient proxy or certificate overrides (`trust_env=False`) are disabled, admin keys are refused, errors redact keys, every reply is checked against the requested model identifier, and retries happen only when the provider turns a request away before running the model. The model's only tools are the connector's, which only read the board. No key is saved with the run. The supported models and prices are in `model_runner.py`, to check whenever a model changes.
 
 Build the club's site from `app/` and serve it:
 
@@ -349,11 +351,11 @@ Then, in another terminal window, from `pipeline/`:
 uv run eval-connector --club WSH --live --url http://localhost:3000 --run ~/question-check-wsh.json --max-cost-usd 10
 ```
 
-- **What Claude is given** is the connector's own instructions as the whole system prompt, its tools, and one question. Each question is a new conversation of at most eight turns, where a turn is one reply. An answer that reaches the limit or is cut short fails.
+- **What the model is given** is the connector's own instructions as the whole system prompt, its tools, and one question. Each question is a new conversation of at most eight turns, where a turn is one reply. An answer that reaches the limit or is cut short fails.
 - **Before it asks for the key**, the run sends the connector every question's expected calls, which is free, and stops if the build doesn't match today's data.
 - **`--max-cost-usd`** can be at most 25. The run stops before any reply that could pass it, and prints what it spent.
 - **`--run`** has to be a new file, so a run you paid for is never replaced. The file is made before the run asks for the key, and saved after every answer, so a run that breaks off keeps what it had. It holds the model, the instructions and tools it was given, each answer with its tool results, and marks of the data, instructions and tools.
-- **`--model claude-sonnet-5-6`** asks Sonnet 5.6 instead of Opus 5.6. **`--instructions-override FILE`** gives Claude the instructions in a file instead of the connector's.
+- **`--model`** selects any model registered in `model_runner.py`: `claude-opus-5-6` (default), `claude-sonnet-5-6`, `claude-haiku-5-5`, `gpt-6.2-sol`, or `gpt-6-luna`. **`--instructions-override FILE`** gives the model the instructions in a file instead of the connector's.
 
 Only a whole run against a local build can approve a release: Opus 5.6, the connector's own instructions, each question asked once, all the tools, refusals and probes covered, and every answer passing. The report's last line says whether it can, or why not. The command can tell that the site is on your machine, not that it's a production build, so don't use `pnpm dev` for a release.
 

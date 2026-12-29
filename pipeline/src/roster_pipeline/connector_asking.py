@@ -1,27 +1,30 @@
-"""Asks Claude the question check's questions with a club's connector attached, and records each
-answer with the tool results it rests on (ADR-0013). It costs money, so only a person starts it."""
+"""Asks a model the question check's questions with a club's connector attached, and records each
+answer with the tool results it rests on (ADR-0013, ADR-0015). It costs money, so only a person
+starts it."""
 
 from collections.abc import Callable, Sequence
-import json
 from typing import Any
 
-import anthropic
-
-from roster_pipeline import claude_api
 from roster_pipeline.brief_client import ModelUnavailable
-from roster_pipeline.brief_cost import OVERHEAD_TOKENS, Budget, Prices
-from roster_pipeline.claude_api import ClaudeApiClient
+from roster_pipeline.brief_cost import Budget
 from roster_pipeline.connector_client import ConnectorClient, ConnectorError, ToolResult
 from roster_pipeline.connector_questions import Question
-from roster_pipeline.connector_runs import (DEFAULT_MODEL, RecordedAnswer, RecordedCall,
-                                            RecordedRun)
+from roster_pipeline.connector_runs import RecordedAnswer, RecordedCall, RecordedRun
+from roster_pipeline.model_runner import (
+    BudgetExceeded,
+    Message,
+    ModelRunner,
+    ModelTurn,
+    ToolOutput,
+    ToolResultsMessage,
+    ToolSpec,
+    TurnRequest,
+    UserMessage,
+)
 
-# The models a run may ask, with their prices for global routing, from
-# platform.claude.com/docs/en/about-claude/pricing, read 2026-12-28.
-PRICES = {DEFAULT_MODEL: Prices(input=4.00, output=20.00), claude_api.MODEL_ID: claude_api.PRICES}
-# How many times Claude may reply to one question. Each reply can call tools.
+# How many times the model may reply to one question. Each reply can call tools.
 MAX_TURNS = 8
-# For one reply, the model's thinking included.
+# For one reply, the model's reasoning/thinking included.
 MAX_OUTPUT_TOKENS = 16_000
 
 
@@ -30,61 +33,68 @@ class RunStopped(Exception):
 
 
 class Assistant:
-    """Claude, with a club's connector attached and `instructions` as its whole system prompt."""
+    """Any `ModelRunner` with a club's connector attached and `instructions` as its whole system
+    prompt."""
 
-    def __init__(self, claude: ClaudeApiClient, connector: ConnectorClient, *, model: str,
+    def __init__(self, runner: ModelRunner, connector: ConnectorClient, *,
                  instructions: str, budget: Budget) -> None:
-        self._claude = claude
+        self._runner = runner
         self._connector = connector
+        self._instructions = instructions
         self._budget = budget
-        # As an MCP client passes them on. Claude is never sent a tool's output schema.
+        # As an MCP client passes them on. The model is never sent a tool's output schema.
         self.tools = [{"name": tool["name"], "description": tool["description"],
                        "input_schema": tool["inputSchema"]} for tool in connector.list_tools()]
-        self._tool_names = {tool["name"] for tool in self.tools}
-        self._request = {"model": model, "system": instructions, "tools": self.tools,
-                         "max_tokens": MAX_OUTPUT_TOKENS, "inference_geo": "global"}
+        self._tool_specs = tuple(
+            ToolSpec(name=tool["name"], description=tool["description"],
+                     input_schema=tool["input_schema"])
+            for tool in self.tools
+        )
+        self._tool_names = {tool.name for tool in self._tool_specs}
 
     def ask(self, question: Question) -> RecordedAnswer:
-        """The answer to `question`, in a new conversation. It holds all that Claude wrote, before
-        and between tool calls too, since that's what a reader sees."""
-        messages: list[dict[str, Any]] = [{"role": "user", "content": question.text}]
+        """The answer to `question`, in a new conversation. It holds all that the model wrote,
+        before and between tool calls too, since that's what a reader sees."""
+        messages: list[Message] = [UserMessage(question.text)]
         texts: list[str] = []
         calls: list[RecordedCall] = []
         unfinished = f"it reached the limit of {MAX_TURNS} turns"
-        for turn in range(1, MAX_TURNS + 1):
+        for turn_number in range(1, MAX_TURNS + 1):
             reply = self._reply_to(messages)
-            texts += [block.text for block in reply.content if block.type == "text"]
-            uses = [block for block in reply.content if block.type == "tool_use"]
-            if reply.stop_reason != "tool_use" or not uses:
+            if reply.text:
+                texts.append(reply.text)
+            if reply.stop_reason != "tool_use" or not reply.tool_calls:
                 unfinished = _why_unfinished(reply)
                 break
-            if turn == MAX_TURNS:
+            if turn_number == MAX_TURNS:
                 break
-            made = [self._call(use.name, use.input) for use in uses]
+            made = [self._call(call.name, call.arguments) for call in reply.tool_calls]
             calls += made
-            # The thinking has to go back as it came.
             messages += [
-                {"role": "assistant", "content": [block.to_dict() for block in reply.content]},
-                {"role": "user", "content": [
-                    {"type": "tool_result", "tool_use_id": use.id, "content": call.text,
-                     "is_error": call.is_error} for use, call in zip(uses, made)]}]
+                reply.assistant_message,
+                ToolResultsMessage(
+                    outputs=tuple(
+                        ToolOutput(call_id=call.id, content=result.text, is_error=result.is_error)
+                        for call, result in zip(reply.tool_calls, made)
+                    )
+                ),
+            ]
         return RecordedAnswer(question=question, text="\n\n".join(texts), calls=calls,
                               unfinished=unfinished)
 
-    def _reply_to(self, messages: list[dict[str, Any]]) -> anthropic.types.Message:
-        request = self._request | {"messages": messages}
-        # More than the reply can cost: every byte sent a token of its own, and the longest reply.
-        sent = len(json.dumps(request, ensure_ascii=False).encode()) + OVERHEAD_TOKENS
-        most = self._budget.prices.cost(sent, MAX_OUTPUT_TOKENS)
-        if not self._budget.covers(most):
-            raise RunStopped(f"The next reply could cost up to ${most:.2f}, which could pass the "
-                             f"cost limit of ${self._budget.max_usd:.2f}.")
+    def _reply_to(self, messages: Sequence[Message]) -> ModelTurn:
+        request = TurnRequest(
+            instructions=self._instructions,
+            messages=tuple(messages),
+            tools=self._tool_specs,
+            max_output_tokens=MAX_OUTPUT_TOKENS,
+        )
         try:
-            reply = self._claude.send(request)
+            return self._runner.run(request, budget=self._budget)
+        except BudgetExceeded as error:
+            raise RunStopped(str(error)) from None
         except ModelUnavailable as error:
             raise RunStopped(f"The model couldn't be called. {error}") from None
-        self._budget.record(reply.usage.input_tokens, reply.usage.output_tokens)
-        return reply
 
     def _call(self, name: str, arguments: dict[str, Any]) -> RecordedCall:
         if name in self._tool_names:
@@ -98,11 +108,12 @@ class Assistant:
                             is_error=result.is_error)
 
 
-def _why_unfinished(last: anthropic.types.Message) -> str | None:
+def _why_unfinished(last: ModelTurn) -> str | None:
     if last.stop_reason != "end_turn":
-        return f"Claude stopped with {last.stop_reason}"
-    if not any(block.type == "text" and block.text.strip() for block in last.content):
-        return "Claude ended without an answer"
+        reason = last.raw_stop_reason if last.stop_reason == "other" else last.stop_reason
+        return f"The model stopped with {reason}"
+    if not last.text.strip():
+        return "The model ended without an answer"
     return None
 
 
