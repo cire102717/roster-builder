@@ -1,6 +1,6 @@
 import { createRootRouteWithContext, HeadContent, Link, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import type { Briefs, ClubProfile, Pool } from '../club.ts'
+import type { Briefs, ClubPlans, ClubProfile, Pool } from '../club.ts'
 import { CHADWICK, LAHMAN, notAffiliated, SAVANT } from '../credits.ts'
 import { tokenStylesheet } from '../design/tokens.ts'
 import { day } from '../format.ts'
@@ -15,6 +15,8 @@ interface RouterContext {
   briefs: Briefs | null
   /** Whether the site serves the connector. */
   connector: boolean
+  /** The club's Acquisition Plans, or null when the site shows none. */
+  plans: ClubPlans | null
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({

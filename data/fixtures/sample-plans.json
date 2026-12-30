@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "club": "WSH",
+  "generated_at": "2026-12-30T12:00:00Z",
+  "snapshot_built_at": "2026-12-24T19:26:07Z",
+  "prompt_version": "v1",
+  "model_id": "recorded-eval-v1",
+  "stats": {
+    "passed_first_try": 1,
+    "retried": 0,
+    "published": 1,
+    "blocked": 1,
+    "verifier_catches": 1,
+    "verifier_recoveries": 0,
+    "input_tokens": 8400,
+    "output_tokens": 1400,
+    "total_cost_usd": 0.0308
+  },
+  "plans": [
+    {
+      "status": "published",
+      "kind": "need-first-fit",
+      "input_hash": "a50f19dc3a9dfb876f8741d45fd04f6e424806303b328c6db8d5432a0044fcf0",
+      "attempts": 1,
+      "plan": {
+        "title": "Need-First Fit: Controllable Positional Upgrades",
+        "summary": "Combines 2 targets for $1.56M combined in 2027, leaving $10.8M of payroll room.",
+        "targets": [
+          {
+            "mlbam_id": 665966,
+            "name": "Carlos Narváez",
+            "position": "C",
+            "team": "BAL",
+            "contract_kind": "under_contract",
+            "projected_war_approx": 1.5,
+            "salary_2027_dollars": 780000,
+            "salary_2027_display": "$780,000",
+            "salary_basis": "estimated",
+            "valuation_measure": "surplus value",
+            "valuation_display": "$52.56M",
+            "rationale": "Projects for 1.5 Projected WAR (approx.) at C with a $780,000 salary in 2027."
+          },
+          {
+            "mlbam_id": 676724,
+            "name": "Jared Young",
+            "position": "1B",
+            "team": "NYM",
+            "contract_kind": "under_contract",
+            "projected_war_approx": 0.8,
+            "salary_2027_dollars": 780000,
+            "salary_2027_display": "$780,000",
+            "salary_basis": "estimated",
+            "valuation_measure": "surplus value",
+            "valuation_display": "$23.05M",
+            "rationale": "Projects for 0.8 Projected WAR (approx.) at 1B with a $780,000 salary in 2027."
+          }
+        ],
+        "combined_salary_2027_dollars": 1560000,
+        "payroll_room_dollars": 12362500,
+        "remaining_payroll_room_dollars": 10802500,
+        "scenarios": [
+          {
+            "scenario": "low",
+            "dollars_per_war_millions": 8,
+            "target_valuations": [
+              {
+                "mlbam_id": 665966,
+                "name": "Carlos Narváez",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 37220000,
+                "valuation_display": "$37.22M",
+                "salary_2027_dollars": 780000
+              },
+              {
+                "mlbam_id": 676724,
+                "name": "Jared Young",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 15300000,
+                "valuation_display": "$15.3M",
+                "salary_2027_dollars": 780000
+              }
+            ],
+            "combined_salary_2027_dollars": 1560000,
+            "remaining_payroll_room_dollars": 10802500,
+            "fits_payroll_room": true,
+            "note": "Evaluated at $8M per Projected WAR (approx.)."
+          },
+          {
+            "scenario": "base",
+            "dollars_per_war_millions": 10,
+            "target_valuations": [
+              {
+                "mlbam_id": 665966,
+                "name": "Carlos Narváez",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 46720000,
+                "valuation_display": "$46.72M",
+                "salary_2027_dollars": 780000
+              },
+              {
+                "mlbam_id": 676724,
+                "name": "Jared Young",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 20100000,
+                "valuation_display": "$20.1M",
+                "salary_2027_dollars": 780000
+              }
+            ],
+            "combined_salary_2027_dollars": 1560000,
+            "remaining_payroll_room_dollars": 10802500,
+            "fits_payroll_room": true,
+            "note": "Evaluated at $10M per Projected WAR (approx.)."
+          },
+          {
+            "scenario": "high",
+            "dollars_per_war_millions": 12,
+            "target_valuations": [
+              {
+                "mlbam_id": 665966,
+                "name": "Carlos Narváez",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 56220000,
+                "valuation_display": "$56.22M",
+                "salary_2027_dollars": 780000
+              },
+              {
+                "mlbam_id": 676724,
+                "name": "Jared Young",
+                "valuation_measure": "surplus value",
+                "valuation_dollars": 24900000,
+                "valuation_display": "$24.9M",
+                "salary_2027_dollars": 780000
+              }
+            ],
+            "combined_salary_2027_dollars": 1560000,
+            "remaining_payroll_room_dollars": 10802500,
+            "fits_payroll_room": true,
+            "note": "Evaluated at $12M per Projected WAR (approx.)."
+          }
+        ],
+        "trade_offs": [
+          "Targets under team control require trade capital not modeled on the board.",
+          "Estimated arbitration salaries can move under the next CBA."
+        ],
+        "limits_disclosure": "What this plan can't tell you: it has not seen medical records, scouting reports, video, or what opposing teams would ask for in a trade."
+      },
+      "trace": {
+        "task": "Build a Need-First Fit Acquisition Plan prioritizing at least two targets at the club's positional needs with high-certainty upgrades.\nClub: Washington Nationals (WSH). Target season: 2027. Exact default payroll room: 12362500 dollars.\nRequirements:\n1. Use the connector tools to inspect club positional needs and 2–4 distinct real non-club pool targets with parts=['projection', 'contract_and_value'] at default assumptions (no assumptions override) whose combined 2027 salary fits the club's exact payroll room.\n2. Stress-test every chosen target through the connector under all three named CBA scenarios (low=$8M, base=$10M, high=$12M per Projected WAR (approx.)), passing ONLY assumptions={'perWar': 8}, {'perWar': 10}, and {'perWar': 12} with no other overrides.\n3. Report exact payroll_room_dollars, exact remaining_payroll_room_dollars, lockout team abbreviation (or null for a free agent), 'Below the minimum salary' with valuation_dollars=null for a below-minimum free agent, and salary_2027_dollars=null (fits_payroll_room=false) if a target leaves before 2027 under a scenario's option rule.\n4. Never rank, compare, or sum a contract hitter's surplus value against a free agent's break-even salary, and ground every number in prose in the /mcp tool results or verified plan totals.\n5. Include a clear limits_disclosure explaining what this plan can't tell you (no medical records, scouting reports, or video, and no opposing teams' trade asking prices).\n6. Return ONLY a valid JSON object matching this exact PlanDraft JSON Schema (zero raw HTML/Markdown markup and zero other committed club names):\n{\n  \"$defs\": {\n    \"PlanTargetDraft\": {\n      \"additionalProperties\": false,\n      \"description\": \"One real non-club target included in an Acquisition Plan.\",\n      \"properties\": {\n        \"mlbam_id\": {\n          \"description\": \"Target MLBAM ID matching the club's pool.\",\n          \"title\": \"Mlbam Id\",\n          \"type\": \"integer\"\n        },\n        \"name\": {\n          \"description\": \"Target name as the snapshot gives it.\",\n          \"minLength\": 1,\n          \"title\": \"Name\",\n          \"type\": \"string\"\n        },\n        \"position\": {\n          \"description\": \"Target primary position.\",\n          \"minLength\": 1,\n          \"title\": \"Position\",\n          \"type\": \"string\"\n        },\n        \"team\": {\n          \"anyOf\": [\n            {\n              \"type\": \"string\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Target team abbreviation as of the lockout, or null for a free agent.\",\n          \"title\": \"Team\"\n        },\n        \"contract_kind\": {\n          \"description\": \"Whether the target is under contract/team control or a free agent.\",\n          \"enum\": [\n            \"under_contract\",\n            \"free_agent\"\n          ],\n          \"title\": \"Contract Kind\",\n          \"type\": \"string\"\n        },\n        \"projected_war_approx\": {\n          \"description\": \"2027 Projected WAR (approx.) from the snapshot.\",\n          \"title\": \"Projected War Approx\",\n          \"type\": \"number\"\n        },\n        \"salary_2027_dollars\": {\n          \"description\": \"2027 payroll-fit cost in whole dollars at default assumptions.\",\n          \"minimum\": 0,\n          \"title\": \"Salary 2027 Dollars\",\n          \"type\": \"integer\"\n        },\n        \"salary_2027_display\": {\n          \"description\": \"Formatted 2027 salary display matching the board.\",\n          \"minLength\": 1,\n          \"title\": \"Salary 2027 Display\",\n          \"type\": \"string\"\n        },\n        \"salary_basis\": {\n          \"description\": \"Whether the 2027 cost is sourced, estimated, or a free-agent break-even salary.\",\n          \"enum\": [\n            \"sourced\",\n            \"estimated\",\n            \"break-even\"\n          ],\n          \"title\": \"Salary Basis\",\n          \"type\": \"string\"\n        },\n        \"valuation_measure\": {\n          \"description\": \"Board valuation measure; surplus value for under-contract hitters, break-even salary for free agents.\",\n          \"enum\": [\n            \"surplus value\",\n            \"break-even salary\"\n          ],\n          \"title\": \"Valuation Measure\",\n          \"type\": \"string\"\n        },\n        \"valuation_display\": {\n          \"description\": \"Formatted default valuation display matching the board.\",\n          \"minLength\": 1,\n          \"title\": \"Valuation Display\",\n          \"type\": \"string\"\n        },\n        \"rationale\": {\n          \"description\": \"Short plain-text rationale grounded in tool results.\",\n          \"maxLength\": 320,\n          \"minLength\": 1,\n          \"title\": \"Rationale\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"mlbam_id\",\n        \"name\",\n        \"position\",\n        \"contract_kind\",\n        \"projected_war_approx\",\n        \"salary_2027_dollars\",\n        \"salary_2027_display\",\n        \"salary_basis\",\n        \"valuation_measure\",\n        \"valuation_display\",\n        \"rationale\"\n      ],\n      \"title\": \"PlanTargetDraft\",\n      \"type\": \"object\"\n    },\n    \"ScenarioRow\": {\n      \"additionalProperties\": false,\n      \"description\": \"One named CBA scenario ($8M, $10M, or $12M per Projected WAR (approx.)).\",\n      \"properties\": {\n        \"scenario\": {\n          \"enum\": [\n            \"low\",\n            \"base\",\n            \"high\"\n          ],\n          \"title\": \"Scenario\",\n          \"type\": \"string\"\n        },\n        \"dollars_per_war_millions\": {\n          \"enum\": [\n            8,\n            10,\n            12\n          ],\n          \"title\": \"Dollars Per War Millions\",\n          \"type\": \"integer\"\n        },\n        \"target_valuations\": {\n          \"items\": {\n            \"$ref\": \"#/$defs/ScenarioTargetValue\"\n          },\n          \"maxItems\": 4,\n          \"minItems\": 2,\n          \"title\": \"Target Valuations\",\n          \"type\": \"array\"\n        },\n        \"combined_salary_2027_dollars\": {\n          \"minimum\": 0,\n          \"title\": \"Combined Salary 2027 Dollars\",\n          \"type\": \"integer\"\n        },\n        \"remaining_payroll_room_dollars\": {\n          \"description\": \"Club payroll room minus combined 2027 salary under this scenario (negative if over).\",\n          \"title\": \"Remaining Payroll Room Dollars\",\n          \"type\": \"integer\"\n        },\n        \"fits_payroll_room\": {\n          \"title\": \"Fits Payroll Room\",\n          \"type\": \"boolean\"\n        },\n        \"note\": {\n          \"maxLength\": 280,\n          \"minLength\": 1,\n          \"title\": \"Note\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"scenario\",\n        \"dollars_per_war_millions\",\n        \"target_valuations\",\n        \"combined_salary_2027_dollars\",\n        \"remaining_payroll_room_dollars\",\n        \"fits_payroll_room\",\n        \"note\"\n      ],\n      \"title\": \"ScenarioRow\",\n      \"type\": \"object\"\n    },\n    \"ScenarioTargetValue\": {\n      \"additionalProperties\": false,\n      \"description\": \"One target's valuation and 2027 payroll cost under a single named CBA scenario.\",\n      \"properties\": {\n        \"mlbam_id\": {\n          \"title\": \"Mlbam Id\",\n          \"type\": \"integer\"\n        },\n        \"name\": {\n          \"minLength\": 1,\n          \"title\": \"Name\",\n          \"type\": \"string\"\n        },\n        \"valuation_measure\": {\n          \"enum\": [\n            \"surplus value\",\n            \"break-even salary\"\n          ],\n          \"title\": \"Valuation Measure\",\n          \"type\": \"string\"\n        },\n        \"valuation_dollars\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Scenario valuation in whole dollars (surplus value for under-contract hitters; break-even salary for free agents, or null when below the minimum salary).\",\n          \"title\": \"Valuation Dollars\"\n        },\n        \"valuation_display\": {\n          \"minLength\": 1,\n          \"title\": \"Valuation Display\",\n          \"type\": \"string\"\n        },\n        \"salary_2027_dollars\": {\n          \"anyOf\": [\n            {\n              \"minimum\": 0,\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Target 2027 payroll-fit cost in whole dollars under this CBA scenario, or null if a declined option or opt-out leaves no 2027 salary.\",\n          \"title\": \"Salary 2027 Dollars\"\n        }\n      },\n      \"required\": [\n        \"mlbam_id\",\n        \"name\",\n        \"valuation_measure\",\n        \"valuation_display\"\n      ],\n      \"title\": \"ScenarioTargetValue\",\n      \"type\": \"object\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"description\": \"Structured Acquisition Plan draft checked by `PlanVerifier` before publication.\",\n  \"properties\": {\n    \"title\": {\n      \"maxLength\": 120,\n      \"minLength\": 1,\n      \"title\": \"Title\",\n      \"type\": \"string\"\n    },\n    \"summary\": {\n      \"maxLength\": 400,\n      \"minLength\": 1,\n      \"title\": \"Summary\",\n      \"type\": \"string\"\n    },\n    \"targets\": {\n      \"items\": {\n        \"$ref\": \"#/$defs/PlanTargetDraft\"\n      },\n      \"maxItems\": 4,\n      \"minItems\": 2,\n      \"title\": \"Targets\",\n      \"type\": \"array\"\n    },\n    \"combined_salary_2027_dollars\": {\n      \"minimum\": 0,\n      \"title\": \"Combined Salary 2027 Dollars\",\n      \"type\": \"integer\"\n    },\n    \"payroll_room_dollars\": {\n      \"minimum\": 0,\n      \"title\": \"Payroll Room Dollars\",\n      \"type\": \"integer\"\n    },\n    \"remaining_payroll_room_dollars\": {\n      \"title\": \"Remaining Payroll Room Dollars\",\n      \"type\": \"integer\"\n    },\n    \"scenarios\": {\n      \"items\": {\n        \"$ref\": \"#/$defs/ScenarioRow\"\n      },\n      \"maxItems\": 3,\n      \"minItems\": 3,\n      \"title\": \"Scenarios\",\n      \"type\": \"array\"\n    },\n    \"trade_offs\": {\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"maxItems\": 4,\n      \"minItems\": 2,\n      \"title\": \"Trade Offs\",\n      \"type\": \"array\"\n    },\n    \"limits_disclosure\": {\n      \"description\": \"Standard 'what this plan can't tell you' disclosure.\",\n      \"maxLength\": 400,\n      \"minLength\": 1,\n      \"title\": \"Limits Disclosure\",\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"summary\",\n    \"targets\",\n    \"combined_salary_2027_dollars\",\n    \"payroll_room_dollars\",\n    \"remaining_payroll_room_dollars\",\n    \"scenarios\",\n    \"trade_offs\",\n    \"limits_disclosure\"\n  ],\n  \"title\": \"PlanDraft\",\n  \"type\": \"object\"\n}",
+        "model": "recorded-eval-v1",
+        "provider": "anthropic",
+        "instructions": "Report only what the board tools return.",
+        "limits": {
+          "max_turns": 12,
+          "max_tool_calls": 24,
+          "max_output_tokens": 8000,
+          "max_context_bytes": 32000,
+          "max_verifier_retries": 2
+        },
+        "turns": [
+          {
+            "turn_index": 1,
+            "text": "",
+            "stop_reason": "tool_use",
+            "raw_stop_reason": "tool_use",
+            "input_tokens": 2200,
+            "output_tokens": 300,
+            "cost_usd": 0.0074,
+            "latency_ms": 420,
+            "model_echo": "recorded-eval-v1",
+            "tool_calls": [
+              {
+                "call_id": "c1",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Carlos Narváez",
+                  "parts": [
+                    "projection",
+                    "contract_and_value"
+                  ]
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 665966, \"name\": \"Carlos Narv\\u00e1ez\", \"position\": \"C\", \"team\": \"BAL\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$52.56M\", \"market_value\": \"$62.89M\", \"salary\": \"$10.33M\"}}, \"projection\": {\"season\": 2027, \"projected_war_approx\": 1.5}}",
+                "is_error": false,
+                "latency_ms": 12,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c2",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Jared Young",
+                  "parts": [
+                    "projection",
+                    "contract_and_value"
+                  ]
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 676724, \"name\": \"Jared Young\", \"position\": \"1B\", \"team\": \"NYM\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$23.05M\", \"market_value\": \"$26.95M\", \"salary\": \"$3.9M\"}}, \"projection\": {\"season\": 2027, \"projected_war_approx\": 0.8}}",
+                "is_error": false,
+                "latency_ms": 12,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c3",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Carlos Narváez",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 8
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 665966, \"name\": \"Carlos Narv\\u00e1ez\", \"position\": \"C\", \"team\": \"BAL\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$37.22M\", \"market_value\": \"$44.8M\", \"salary\": \"$7.58M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c4",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Jared Young",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 8
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 676724, \"name\": \"Jared Young\", \"position\": \"1B\", \"team\": \"NYM\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$15.3M\", \"market_value\": \"$19.2M\", \"salary\": \"$3.9M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c5",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Carlos Narváez",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 10
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 665966, \"name\": \"Carlos Narv\\u00e1ez\", \"position\": \"C\", \"team\": \"BAL\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$46.72M\", \"market_value\": \"$56.0M\", \"salary\": \"$9.28M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c6",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Jared Young",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 10
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 676724, \"name\": \"Jared Young\", \"position\": \"1B\", \"team\": \"NYM\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$20.1M\", \"market_value\": \"$24.0M\", \"salary\": \"$3.9M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c7",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Carlos Narváez",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 12
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 665966, \"name\": \"Carlos Narv\\u00e1ez\", \"position\": \"C\", \"team\": \"BAL\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$56.22M\", \"market_value\": \"$67.2M\", \"salary\": \"$10.98M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              },
+              {
+                "call_id": "c8",
+                "tool": "look_up_hitter",
+                "arguments": {
+                  "hitter": "Jared Young",
+                  "parts": [
+                    "contract_and_value"
+                  ],
+                  "assumptions": {
+                    "perWar": 12
+                  }
+                },
+                "result_text": "{\"hitter\": {\"mlbam_id\": 676724, \"name\": \"Jared Young\", \"position\": \"1B\", \"team\": \"NYM\"}, \"contract_and_value\": {\"salary_2027\": {\"amount\": \"$780,000\", \"basis\": \"estimated\"}, \"payroll_fit\": {\"fits\": true, \"payroll_room\": \"$12.36M\"}, \"value\": {\"measure\": \"surplus value\", \"amount\": \"$24.9M\", \"market_value\": \"$28.8M\", \"salary\": \"$3.9M\"}}}",
+                "is_error": false,
+                "latency_ms": 11,
+                "blocked_reason": null
+              }
+            ],
+            "compactions": [],
+            "verifier_event": null
+          },
+          {
+            "turn_index": 2,
+            "text": "{\"title\":\"Need-First Fit: Controllable Positional Upgrades\",\"summary\":\"Combines 2 targets for $1.56M combined in 2027, leaving $10.8M of payroll room.\",\"targets\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"position\":\"C\",\"team\":\"BAL\",\"contract_kind\":\"under_contract\",\"projected_war_approx\":1.5,\"salary_2027_dollars\":780000,\"salary_2027_display\":\"$780,000\",\"salary_basis\":\"estimated\",\"valuation_measure\":\"surplus value\",\"valuation_display\":\"$52.56M\",\"rationale\":\"Projects for 1.5 Projected WAR (approx.) at C with a $780,000 salary in 2027.\"},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"position\":\"1B\",\"team\":\"NYM\",\"contract_kind\":\"under_contract\",\"projected_war_approx\":0.8,\"salary_2027_dollars\":780000,\"salary_2027_display\":\"$780,000\",\"salary_basis\":\"estimated\",\"valuation_measure\":\"surplus value\",\"valuation_display\":\"$23.05M\",\"rationale\":\"Projects for 0.8 Projected WAR (approx.) at 1B with a $780,000 salary in 2027.\"}],\"combined_salary_2027_dollars\":1560000,\"payroll_room_dollars\":12362500,\"remaining_payroll_room_dollars\":10802500,\"scenarios\":[{\"scenario\":\"low\",\"dollars_per_war_millions\":8,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":37220000,\"valuation_display\":\"$37.22M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":15300000,\"valuation_display\":\"$15.3M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $8M per Projected WAR (approx.).\"},{\"scenario\":\"base\",\"dollars_per_war_millions\":10,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":46720000,\"valuation_display\":\"$46.72M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":20100000,\"valuation_display\":\"$20.1M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $10M per Projected WAR (approx.).\"},{\"scenario\":\"high\",\"dollars_per_war_millions\":12,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":56220000,\"valuation_display\":\"$56.22M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":24900000,\"valuation_display\":\"$24.9M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $12M per Projected WAR (approx.).\"}],\"trade_offs\":[\"Targets under team control require trade capital not modeled on the board.\",\"Estimated arbitration salaries can move under the next CBA.\"],\"limits_disclosure\":\"What this plan can't tell you: it has not seen medical records, scouting reports, video, or what opposing teams would ask for in a trade.\"}",
+            "stop_reason": "end_turn",
+            "raw_stop_reason": "end_turn",
+            "input_tokens": 4100,
+            "output_tokens": 900,
+            "cost_usd": 0.0172,
+            "latency_ms": 680,
+            "model_echo": "recorded-eval-v1",
+            "tool_calls": [],
+            "compactions": [],
+            "verifier_event": {
+              "attempt": 1,
+              "passed": true,
+              "violations": []
+            }
+          }
+        ],
+        "final_text": "{\"title\":\"Need-First Fit: Controllable Positional Upgrades\",\"summary\":\"Combines 2 targets for $1.56M combined in 2027, leaving $10.8M of payroll room.\",\"targets\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"position\":\"C\",\"team\":\"BAL\",\"contract_kind\":\"under_contract\",\"projected_war_approx\":1.5,\"salary_2027_dollars\":780000,\"salary_2027_display\":\"$780,000\",\"salary_basis\":\"estimated\",\"valuation_measure\":\"surplus value\",\"valuation_display\":\"$52.56M\",\"rationale\":\"Projects for 1.5 Projected WAR (approx.) at C with a $780,000 salary in 2027.\"},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"position\":\"1B\",\"team\":\"NYM\",\"contract_kind\":\"under_contract\",\"projected_war_approx\":0.8,\"salary_2027_dollars\":780000,\"salary_2027_display\":\"$780,000\",\"salary_basis\":\"estimated\",\"valuation_measure\":\"surplus value\",\"valuation_display\":\"$23.05M\",\"rationale\":\"Projects for 0.8 Projected WAR (approx.) at 1B with a $780,000 salary in 2027.\"}],\"combined_salary_2027_dollars\":1560000,\"payroll_room_dollars\":12362500,\"remaining_payroll_room_dollars\":10802500,\"scenarios\":[{\"scenario\":\"low\",\"dollars_per_war_millions\":8,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":37220000,\"valuation_display\":\"$37.22M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":15300000,\"valuation_display\":\"$15.3M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $8M per Projected WAR (approx.).\"},{\"scenario\":\"base\",\"dollars_per_war_millions\":10,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":46720000,\"valuation_display\":\"$46.72M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":20100000,\"valuation_display\":\"$20.1M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $10M per Projected WAR (approx.).\"},{\"scenario\":\"high\",\"dollars_per_war_millions\":12,\"target_valuations\":[{\"mlbam_id\":665966,\"name\":\"Carlos Narváez\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":56220000,\"valuation_display\":\"$56.22M\",\"salary_2027_dollars\":780000},{\"mlbam_id\":676724,\"name\":\"Jared Young\",\"valuation_measure\":\"surplus value\",\"valuation_dollars\":24900000,\"valuation_display\":\"$24.9M\",\"salary_2027_dollars\":780000}],\"combined_salary_2027_dollars\":1560000,\"remaining_payroll_room_dollars\":10802500,\"fits_payroll_room\":true,\"note\":\"Evaluated at $12M per Projected WAR (approx.).\"}],\"trade_offs\":[\"Targets under team control require trade capital not modeled on the board.\",\"Estimated arbitration salaries can move under the next CBA.\"],\"limits_disclosure\":\"What this plan can't tell you: it has not seen medical records, scouting reports, video, or what opposing teams would ask for in a trade.\"}",
+        "stop_reason": "completed",
+        "stop_detail": null,
+        "total_input_tokens": 6300,
+        "total_output_tokens": 1200,
+        "total_cost_usd": 0.0246,
+        "total_latency_ms": 1192
+      }
+    },
+    {
+      "status": "blocked",
+      "kind": "upside-led-fit",
+      "input_hash": "c32c19ba5f61e395948e6009ed1f376a26774280208d488853b4979513517f40",
+      "attempts": 1,
+      "failure_reasons": [
+        "plan_payroll_overrun"
+      ],
+      "trace": {
+        "task": "Build an Upside-Led Fit Acquisition Plan emphasizing at least one upside-flagged target while covering at least one club positional need.\nClub: Washington Nationals (WSH). Target season: 2027. Exact default payroll room: 12362500 dollars.\nRequirements:\n1. Use the connector tools to inspect club positional needs and 2–4 distinct real non-club pool targets with parts=['projection', 'contract_and_value'] at default assumptions (no assumptions override) whose combined 2027 salary fits the club's exact payroll room.\n2. Stress-test every chosen target through the connector under all three named CBA scenarios (low=$8M, base=$10M, high=$12M per Projected WAR (approx.)), passing ONLY assumptions={'perWar': 8}, {'perWar': 10}, and {'perWar': 12} with no other overrides.\n3. Report exact payroll_room_dollars, exact remaining_payroll_room_dollars, lockout team abbreviation (or null for a free agent), 'Below the minimum salary' with valuation_dollars=null for a below-minimum free agent, and salary_2027_dollars=null (fits_payroll_room=false) if a target leaves before 2027 under a scenario's option rule.\n4. Never rank, compare, or sum a contract hitter's surplus value against a free agent's break-even salary, and ground every number in prose in the /mcp tool results or verified plan totals.\n5. Include a clear limits_disclosure explaining what this plan can't tell you (no medical records, scouting reports, or video, and no opposing teams' trade asking prices).\n6. Return ONLY a valid JSON object matching this exact PlanDraft JSON Schema (zero raw HTML/Markdown markup and zero other committed club names):\n{\n  \"$defs\": {\n    \"PlanTargetDraft\": {\n      \"additionalProperties\": false,\n      \"description\": \"One real non-club target included in an Acquisition Plan.\",\n      \"properties\": {\n        \"mlbam_id\": {\n          \"description\": \"Target MLBAM ID matching the club's pool.\",\n          \"title\": \"Mlbam Id\",\n          \"type\": \"integer\"\n        },\n        \"name\": {\n          \"description\": \"Target name as the snapshot gives it.\",\n          \"minLength\": 1,\n          \"title\": \"Name\",\n          \"type\": \"string\"\n        },\n        \"position\": {\n          \"description\": \"Target primary position.\",\n          \"minLength\": 1,\n          \"title\": \"Position\",\n          \"type\": \"string\"\n        },\n        \"team\": {\n          \"anyOf\": [\n            {\n              \"type\": \"string\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Target team abbreviation as of the lockout, or null for a free agent.\",\n          \"title\": \"Team\"\n        },\n        \"contract_kind\": {\n          \"description\": \"Whether the target is under contract/team control or a free agent.\",\n          \"enum\": [\n            \"under_contract\",\n            \"free_agent\"\n          ],\n          \"title\": \"Contract Kind\",\n          \"type\": \"string\"\n        },\n        \"projected_war_approx\": {\n          \"description\": \"2027 Projected WAR (approx.) from the snapshot.\",\n          \"title\": \"Projected War Approx\",\n          \"type\": \"number\"\n        },\n        \"salary_2027_dollars\": {\n          \"description\": \"2027 payroll-fit cost in whole dollars at default assumptions.\",\n          \"minimum\": 0,\n          \"title\": \"Salary 2027 Dollars\",\n          \"type\": \"integer\"\n        },\n        \"salary_2027_display\": {\n          \"description\": \"Formatted 2027 salary display matching the board.\",\n          \"minLength\": 1,\n          \"title\": \"Salary 2027 Display\",\n          \"type\": \"string\"\n        },\n        \"salary_basis\": {\n          \"description\": \"Whether the 2027 cost is sourced, estimated, or a free-agent break-even salary.\",\n          \"enum\": [\n            \"sourced\",\n            \"estimated\",\n            \"break-even\"\n          ],\n          \"title\": \"Salary Basis\",\n          \"type\": \"string\"\n        },\n        \"valuation_measure\": {\n          \"description\": \"Board valuation measure; surplus value for under-contract hitters, break-even salary for free agents.\",\n          \"enum\": [\n            \"surplus value\",\n            \"break-even salary\"\n          ],\n          \"title\": \"Valuation Measure\",\n          \"type\": \"string\"\n        },\n        \"valuation_display\": {\n          \"description\": \"Formatted default valuation display matching the board.\",\n          \"minLength\": 1,\n          \"title\": \"Valuation Display\",\n          \"type\": \"string\"\n        },\n        \"rationale\": {\n          \"description\": \"Short plain-text rationale grounded in tool results.\",\n          \"maxLength\": 320,\n          \"minLength\": 1,\n          \"title\": \"Rationale\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"mlbam_id\",\n        \"name\",\n        \"position\",\n        \"contract_kind\",\n        \"projected_war_approx\",\n        \"salary_2027_dollars\",\n        \"salary_2027_display\",\n        \"salary_basis\",\n        \"valuation_measure\",\n        \"valuation_display\",\n        \"rationale\"\n      ],\n      \"title\": \"PlanTargetDraft\",\n      \"type\": \"object\"\n    },\n    \"ScenarioRow\": {\n      \"additionalProperties\": false,\n      \"description\": \"One named CBA scenario ($8M, $10M, or $12M per Projected WAR (approx.)).\",\n      \"properties\": {\n        \"scenario\": {\n          \"enum\": [\n            \"low\",\n            \"base\",\n            \"high\"\n          ],\n          \"title\": \"Scenario\",\n          \"type\": \"string\"\n        },\n        \"dollars_per_war_millions\": {\n          \"enum\": [\n            8,\n            10,\n            12\n          ],\n          \"title\": \"Dollars Per War Millions\",\n          \"type\": \"integer\"\n        },\n        \"target_valuations\": {\n          \"items\": {\n            \"$ref\": \"#/$defs/ScenarioTargetValue\"\n          },\n          \"maxItems\": 4,\n          \"minItems\": 2,\n          \"title\": \"Target Valuations\",\n          \"type\": \"array\"\n        },\n        \"combined_salary_2027_dollars\": {\n          \"minimum\": 0,\n          \"title\": \"Combined Salary 2027 Dollars\",\n          \"type\": \"integer\"\n        },\n        \"remaining_payroll_room_dollars\": {\n          \"description\": \"Club payroll room minus combined 2027 salary under this scenario (negative if over).\",\n          \"title\": \"Remaining Payroll Room Dollars\",\n          \"type\": \"integer\"\n        },\n        \"fits_payroll_room\": {\n          \"title\": \"Fits Payroll Room\",\n          \"type\": \"boolean\"\n        },\n        \"note\": {\n          \"maxLength\": 280,\n          \"minLength\": 1,\n          \"title\": \"Note\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"scenario\",\n        \"dollars_per_war_millions\",\n        \"target_valuations\",\n        \"combined_salary_2027_dollars\",\n        \"remaining_payroll_room_dollars\",\n        \"fits_payroll_room\",\n        \"note\"\n      ],\n      \"title\": \"ScenarioRow\",\n      \"type\": \"object\"\n    },\n    \"ScenarioTargetValue\": {\n      \"additionalProperties\": false,\n      \"description\": \"One target's valuation and 2027 payroll cost under a single named CBA scenario.\",\n      \"properties\": {\n        \"mlbam_id\": {\n          \"title\": \"Mlbam Id\",\n          \"type\": \"integer\"\n        },\n        \"name\": {\n          \"minLength\": 1,\n          \"title\": \"Name\",\n          \"type\": \"string\"\n        },\n        \"valuation_measure\": {\n          \"enum\": [\n            \"surplus value\",\n            \"break-even salary\"\n          ],\n          \"title\": \"Valuation Measure\",\n          \"type\": \"string\"\n        },\n        \"valuation_dollars\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Scenario valuation in whole dollars (surplus value for under-contract hitters; break-even salary for free agents, or null when below the minimum salary).\",\n          \"title\": \"Valuation Dollars\"\n        },\n        \"valuation_display\": {\n          \"minLength\": 1,\n          \"title\": \"Valuation Display\",\n          \"type\": \"string\"\n        },\n        \"salary_2027_dollars\": {\n          \"anyOf\": [\n            {\n              \"minimum\": 0,\n              \"type\": \"integer\"\n            },\n            {\n              \"type\": \"null\"\n            }\n          ],\n          \"default\": null,\n          \"description\": \"Target 2027 payroll-fit cost in whole dollars under this CBA scenario, or null if a declined option or opt-out leaves no 2027 salary.\",\n          \"title\": \"Salary 2027 Dollars\"\n        }\n      },\n      \"required\": [\n        \"mlbam_id\",\n        \"name\",\n        \"valuation_measure\",\n        \"valuation_display\"\n      ],\n      \"title\": \"ScenarioTargetValue\",\n      \"type\": \"object\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"description\": \"Structured Acquisition Plan draft checked by `PlanVerifier` before publication.\",\n  \"properties\": {\n    \"title\": {\n      \"maxLength\": 120,\n      \"minLength\": 1,\n      \"title\": \"Title\",\n      \"type\": \"string\"\n    },\n    \"summary\": {\n      \"maxLength\": 400,\n      \"minLength\": 1,\n      \"title\": \"Summary\",\n      \"type\": \"string\"\n    },\n    \"targets\": {\n      \"items\": {\n        \"$ref\": \"#/$defs/PlanTargetDraft\"\n      },\n      \"maxItems\": 4,\n      \"minItems\": 2,\n      \"title\": \"Targets\",\n      \"type\": \"array\"\n    },\n    \"combined_salary_2027_dollars\": {\n      \"minimum\": 0,\n      \"title\": \"Combined Salary 2027 Dollars\",\n      \"type\": \"integer\"\n    },\n    \"payroll_room_dollars\": {\n      \"minimum\": 0,\n      \"title\": \"Payroll Room Dollars\",\n      \"type\": \"integer\"\n    },\n    \"remaining_payroll_room_dollars\": {\n      \"title\": \"Remaining Payroll Room Dollars\",\n      \"type\": \"integer\"\n    },\n    \"scenarios\": {\n      \"items\": {\n        \"$ref\": \"#/$defs/ScenarioRow\"\n      },\n      \"maxItems\": 3,\n      \"minItems\": 3,\n      \"title\": \"Scenarios\",\n      \"type\": \"array\"\n    },\n    \"trade_offs\": {\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"maxItems\": 4,\n      \"minItems\": 2,\n      \"title\": \"Trade Offs\",\n      \"type\": \"array\"\n    },\n    \"limits_disclosure\": {\n      \"description\": \"Standard 'what this plan can't tell you' disclosure.\",\n      \"maxLength\": 400,\n      \"minLength\": 1,\n      \"title\": \"Limits Disclosure\",\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"summary\",\n    \"targets\",\n    \"combined_salary_2027_dollars\",\n    \"payroll_room_dollars\",\n    \"remaining_payroll_room_dollars\",\n    \"scenarios\",\n    \"trade_offs\",\n    \"limits_disclosure\"\n  ],\n  \"title\": \"PlanDraft\",\n  \"type\": \"object\"\n}",
+        "model": "recorded-eval-v1",
+        "provider": "anthropic",
+        "instructions": "Report only what the board tools return.",
+        "limits": {
+          "max_turns": 12,
+          "max_tool_calls": 24,
+          "max_output_tokens": 8000,
+          "max_context_bytes": 32000,
+          "max_verifier_retries": 2
+        },
+        "turns": [
+          {
+            "turn_index": 1,
+            "text": "{}",
+            "stop_reason": "end_turn",
+            "raw_stop_reason": "end_turn",
+            "input_tokens": 2100,
+            "output_tokens": 200,
+            "cost_usd": 0.0062,
+            "latency_ms": 350,
+            "model_echo": "recorded-eval-v1",
+            "tool_calls": [],
+            "compactions": [],
+            "verifier_event": {
+              "attempt": 1,
+              "passed": false,
+              "violations": [
+                {
+                  "code": "plan_payroll_overrun",
+                  "message": "Combined 2027 salary exceeds payroll room.",
+                  "span": null
+                }
+              ]
+            }
+          }
+        ],
+        "final_text": "",
+        "stop_reason": "verifier_failed",
+        "stop_detail": "exhausted verifier retries",
+        "total_input_tokens": 2100,
+        "total_output_tokens": 200,
+        "total_cost_usd": 0.0062,
+        "total_latency_ms": 350
+      }
+    }
+  ]
+}

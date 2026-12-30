@@ -22,7 +22,7 @@ Dependencies are pinned to exact versions, and `pnpm add` pins new ones the same
 
 ## Generated types
 
-`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types, `src/club.gen.ts` the club profile's, `src/pool.gen.ts` the pool's, and `src/briefs.gen.ts` the Briefs'. They're generated from `data/snapshot.schema.json`, `data/club.schema.json`, `data/pool.schema.json` and `data/briefs.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes a schema, regenerate them:
+`src/snapshot/snapshot.gen.ts` holds the snapshot's TypeScript types, `src/club.gen.ts` the club profile's, `src/pool.gen.ts` the pool's, `src/briefs.gen.ts` the Briefs', and `src/plans.gen.ts` the Acquisition Plans'. They're generated from `data/snapshot.schema.json`, `data/club.schema.json`, `data/pool.schema.json`, `data/briefs.schema.json` and `data/plans.schema.json`, which the pipeline generates from its Pydantic models, so the two halves can't drift. Don't edit the types by hand. When the pipeline changes a schema, regenerate them:
 
 ```
 pnpm gen:types
@@ -37,6 +37,8 @@ One deployment serves one club (ADR-0010). Each club has a folder in `data/clubs
 `SHOW_BRIEFS=1` builds the site with the club's Briefs, `briefs.json` in its folder (ADR-0007). It's off by default: `virtual:club` then gives `briefs` as null, so the build holds none, no link to one appears, and `/brief/$playerId` says Briefs are unavailable. With it on, the build stops if the club has no `briefs.json`, or has another club's, and any value but `1`, `0` or nothing stops it too. Switch it on for a club's Vercel project, for Production and Preview, once the club's first reviewed Briefs are merged: from then on the smoke tests fail without it. To see the page before then, copy `data/fixtures/sample-briefs.json` to `data/clubs/WSH/briefs.json`, run `SHOW_BRIEFS=1 CLUB=WSH pnpm dev`, open `/brief/606466`, and delete the copy afterwards.
 
 `SHOW_CONNECTOR=1` builds the site with [the connector](#the-connector). It's off by default, and any value but `1`, `0` or nothing stops the build.
+
+`SHOW_PLANS=1` builds the site with the club's Acquisition Plans, `plans.json` in its folder (ADR-0014). It's off by default: `virtual:club` then gives `plans` as null (`deploymentPlans`), so the build holds none. With it on, the build stops if the club has no `plans.json`, or has another club's, and any value but `1`, `0` or nothing stops it too.
 
 - `abbreviation`: the club's abbreviation as Baseball Savant writes it, such as `LAD`. A hitter whose team on the board is the club's is marked "(ours)": a target's team as of the lockout, from their contract row, or anyone else's 2026 team. The pipeline reads it too, to tell the club's own hitters when it works out the club's positional needs and the pool.
 
@@ -234,7 +236,7 @@ bash scripts/guard-raw-data.sh .output/public
 
 A deployment serves one club (ADR-0010), so `scripts/guard-club.sh` fails if another club's profile is in a club's build: the other club's name, or any URL its profile cites, wherever in the profile it cites it. It checks the whole build, not only the client bundle, because the server's code renders every page. The build's folder is named by its club's abbreviation, which is how the guard knows whose build it is. The other clubs are the other folders in `data/clubs/`. A report the build's own club cites too is its own as well, so its URL may appear. So may a name or URL the snapshot holds, since every club's build has it: a report a contract row cites can name another club, as an AP game recap Travis Bazzana's row cites names the Detroit Tigers, or be one another club's profile cites. The guard lists what it skips. A copy of a profile still gives itself away by the reports it cites, and if the snapshot holds every name and URL of the other clubs' profiles, leaving nothing to look for, the guard fails. It reads the snapshot beside the clubs, `data/snapshot.json`. With only one club, there's nothing to look for, and the build passes. The guard looks for each name and URL exactly as the profile writes it, anywhere in a file, so a copy that's reworded, split up or escaped would pass it. It reads the profiles with jq, which GitHub's runners have.
 
-It also fails if another club's Brief is in the build, or, unless `SHOW_BRIEFS` is `1`, one of the club's own. It knows a Brief by its `input_hash`, which no two share, and plants those too. Run it with the `SHOW_BRIEFS` the build was made with.
+It also fails if another club's Brief or Acquisition Plan is in the build, or, unless `SHOW_BRIEFS` is `1` (for Briefs) or `SHOW_PLANS` is `1` (for Acquisition Plans), one of the club's own. It knows each by its `input_hash`, which no two share, and plants those too. Run it with the `SHOW_BRIEFS` and `SHOW_PLANS` the build was made with.
 
 Like the other two checks, the guard proves itself before it trusts a clean result. It plants every other club's name and URLs in a copy of the build, and fails unless it finds each one. `scripts/guard-club.test.sh` tests it against copies of a club's build, with a test club standing in for the other clubs, so the tests don't depend on which clubs are committed. It covers a clean build; a missing build, a build with no scripts and one not named for a club; another club with no profile; the test club's name, a URL from each part of its profile, or its whole profile in a client script; its name in the server's code; its profile copied into the site; a URL both clubs cite; clubs with no snapshot beside them; the test club's name or a URL it cites that the snapshot holds too, its whole profile when the snapshot holds its name, and a snapshot that holds all of its profile; another club's Brief, and the club's own, with Briefs on and off; a Brief with no hash; and a guard whose search finds nothing. CI runs it before the guard. To run both yourself, from this directory:
 
@@ -276,11 +278,11 @@ The app is deployed on Vercel's Hobby plan, with `app` as the project's root dir
 
 Nitro (the `nitro()` plugin in `vite.config.ts`) builds the server. On Vercel it writes Vercel's build output, and elsewhere it builds a Node server in `.output/`. `vercel.json` sets the security headers, and Vercel adds HSTS itself. `public/robots.txt` disallows all crawlers (`Disallow: /`).
 
-### Builds with Briefs
+### Builds with Briefs and Acquisition Plans
 
-CI builds each club twice, with `SHOW_BRIEFS` and `SHOW_CONNECTOR` off and with both on, so a change that breaks the site with either fails its PR. A club with no `briefs.json` yet gets a sample first, from `scripts/sample-briefs.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. The question check's expected calls are sent to the connector of each build that has it on ([pipeline README](../pipeline/README.md#the-expected-calls-sent-to-the-real-connector)). `scripts/has-briefs.sh` checks that the build with Briefs on holds every one of its club's. No browser opens these builds: the smoke tests do that once a deployment has Briefs on.
+CI builds each club twice, with `SHOW_BRIEFS`, `SHOW_CONNECTOR` and `SHOW_PLANS` off and with all three on, so a change that breaks the site with any of them fails its PR. A club with no `briefs.json` or `plans.json` yet gets a sample first, from `scripts/sample-briefs.sh` and `scripts/sample-plans.sh`. The bundle scan, the raw-data guard and the club guard run on both builds. The question check's expected calls are sent to the connector of each build that has it on ([pipeline README](../pipeline/README.md#the-expected-calls-sent-to-the-real-connector)). `scripts/has-briefs.sh` and `scripts/has-plans.sh` check that the build with features on holds every one of its club's Briefs and Acquisition Plans. No browser opens these builds: the smoke tests do that once a deployment has them on.
 
-`sample-briefs.sh` writes into `data/clubs/`. If you run it yourself, delete the sample `briefs.json` files afterwards.
+`sample-briefs.sh` and `sample-plans.sh` write into `data/clubs/`. If you run either yourself, delete the sample `briefs.json` and `plans.json` files afterwards.
 
 ### Access gate
 

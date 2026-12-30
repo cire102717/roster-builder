@@ -4,7 +4,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
-import type { Briefs } from '../src/briefs.gen.ts'
 import type { ClubProfile } from '../src/club.gen.ts'
 import type { Pool } from '../src/pool.gen.ts'
 
@@ -16,6 +15,9 @@ const POOL_FILE = 'pool.json'
 
 /** The club's Briefs, in its folder once they're generated. */
 export const BRIEFS_FILE = 'briefs.json'
+
+/** The club's Acquisition Plans, in its folder once they're generated. */
+export const PLANS_FILE = 'plans.json'
 
 /** The abbreviations of the clubs in `clubsDir`, in order. Each club has a folder there, named
  * by its abbreviation, holding its club profile. Anything else there isn't a club. */
@@ -90,6 +92,11 @@ export function showConnector(flag: string | undefined): boolean {
   return isOn('SHOW_CONNECTOR', 'the connector', flag)
 }
 
+/** Whether the build shows Acquisition Plans, from SHOW_PLANS. */
+export function showPlans(flag: string | undefined): boolean {
+  return isOn('SHOW_PLANS', 'Acquisition Plans', flag)
+}
+
 /** Whether the switch `name`, which shows `what`, is on: only when it's 1. A value that looks like an attempt to
  * switch it on fails, rather than leaving it off without a word. */
 function isOn(name: string, what: string, flag: string | undefined): boolean {
@@ -98,26 +105,30 @@ function isOn(name: string, what: string, flag: string | undefined): boolean {
   throw new Error(`${name} is "${flag}". Set it to 1 to show ${what}, or leave it unset.`)
 }
 
-/** The club's Briefs in `folder`, as its file writes them. A site that shows Briefs needs its own club's. */
-function readClubBriefs(folder: string): string {
+/** A club-scoped JSON artifact (`briefs.json` or `plans.json`) in `folder`, verified to belong to that club. */
+function readClubJson(folder: string, filename: string, flagName: string): string {
   const club = basename(folder)
-  const file = join(folder, BRIEFS_FILE)
-  if (!existsSync(file)) throw new Error(`SHOW_BRIEFS is 1, but ${club} has no ${BRIEFS_FILE}.`)
+  const file = join(folder, filename)
+  if (!existsSync(file)) throw new Error(`${flagName} is 1, but ${club} has no ${filename}.`)
   const text = readFileSync(file, 'utf8')
-  const written = JSON.parse(text) as Briefs
-  if (written.club !== club) throw new Error(`${club}'s ${BRIEFS_FILE} is for ${written.club}.`)
+  const written = JSON.parse(text) as { club: string }
+  if (written.club !== club) throw new Error(`${club}'s ${filename} is for ${written.club}.`)
   return text
 }
 
 const CLUB_MODULE = 'virtual:club'
 
 /** A Vite plugin serving `virtual:club`, the one module the app reads its club from: the club
- * profile, the pool and, if `withBriefs`, the Briefs in `folder`, and no other club's. Without
- * them, `briefs` is null, so the build holds none. `connector` is `withConnector`. The dev server
- * reloads it when a file changes. */
+ * profile, the pool and, if `withBriefs` / `withPlans`, the Briefs and Acquisition Plans in
+ * `folder`, and no other club's. Without them, `briefs` and `plans` are null, so the build holds
+ * none. `connector` is `withConnector`. The dev server reloads it when a file changes. */
 export function clubModule(
   folder: string,
-  { withBriefs, withConnector }: { withBriefs: boolean; withConnector: boolean },
+  {
+    withBriefs,
+    withConnector,
+    withPlans,
+  }: { withBriefs: boolean; withConnector: boolean; withPlans: boolean },
 ): Plugin {
   const profile = join(folder, PROFILE_FILE)
   const pool = join(folder, POOL_FILE)
@@ -131,11 +142,13 @@ export function clubModule(
       this.addWatchFile(profile)
       this.addWatchFile(pool)
       if (withBriefs) this.addWatchFile(join(folder, BRIEFS_FILE))
+      if (withPlans) this.addWatchFile(join(folder, PLANS_FILE))
       return [
         `export const profile = ${readFileSync(profile, 'utf8')}`,
         `export const pool = ${readFileSync(pool, 'utf8')}`,
-        `export const briefs = ${withBriefs ? readClubBriefs(folder) : 'null'}`,
+        `export const briefs = ${withBriefs ? readClubJson(folder, BRIEFS_FILE, 'SHOW_BRIEFS') : 'null'}`,
         `export const connector = ${withConnector}`,
+        `export const plans = ${withPlans ? readClubJson(folder, PLANS_FILE, 'SHOW_PLANS') : 'null'}`,
       ].join('\n')
     },
   }

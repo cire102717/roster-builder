@@ -10,9 +10,10 @@ from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
 from roster_pipeline.brief_models import BlockedBrief, Briefs, PublishedBrief, briefs_schema
-from roster_pipeline.plan_models import plans_schema
+from roster_pipeline.plan_models import BlockedPlan, ClubPlans, PublishedPlan, plans_schema
+from roster_pipeline.plan_workflow import eval_plans
 from roster_pipeline.citation_check import BriefDraft, DraftClaim, DraftFocusArea, check_citations
-from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
+from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, plans_file, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems, snapshot_contract
 from roster_pipeline.facts import build_fact_sheet
 from roster_pipeline.models import (Backtest, BacktestLeftOut, ContractRow, ContractRows, Pool,
@@ -216,6 +217,65 @@ def test_the_committed_plans_schema_matches_what_the_models_generate():
     committed = json.loads((DATA / "plans.schema.json").read_text())
 
     assert committed == plans_schema()
+
+
+def test_the_sample_plans_fixture_validates_and_passes_offline_eval_plans():
+    raw = (DATA / "fixtures" / "sample-plans.json").read_text()
+    parsed = json.loads(raw)
+    schema = json.loads((DATA / "plans.schema.json").read_text())
+
+    errors = [e.message for e in Draft202012Validator(schema).iter_errors(parsed)]
+    assert errors == []
+
+    plans = ClubPlans.model_validate_json(raw)
+    published = [p for p in plans.plans if isinstance(p, PublishedPlan)]
+    blocked = [p for p in plans.plans if isinstance(p, BlockedPlan)]
+    assert len(published) == 1
+    assert len(blocked) == 1
+    assert blocked[0].trace.final_text == ""
+
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    clubs = read_clubs(CLUBS)
+    club = next(c for c in clubs if c.abbreviation == plans.club)
+    other_clubs = [c for c in clubs if c.abbreviation != plans.club]
+    pool = read_pool(DATA, club.abbreviation)
+
+    assert eval_plans(plans, snapshot=snapshot, club=club, pool=pool, other_clubs=other_clubs) == []
+
+    # Canary: tampering with the published plan's remaining payroll room fails offline eval_plans.
+    tampered_pub = published[0].model_copy(
+        update={
+            "plan": published[0].plan.model_copy(
+                update={
+                    "remaining_payroll_room_dollars": (
+                        published[0].plan.remaining_payroll_room_dollars + 50_000
+                    )
+                }
+            )
+        }
+    )
+    tampered = plans.model_copy(update={"plans": [tampered_pub, blocked[0]]})
+    problems = eval_plans(tampered, snapshot=snapshot, club=club, pool=pool, other_clubs=other_clubs)
+    assert any("plan_payroll_math" in problem for problem in problems)
+
+
+def test_any_committed_club_plans_validate_and_pass_offline_eval_plans():
+    snapshot = Snapshot.model_validate_json((DATA / "snapshot.json").read_text())
+    schema = json.loads((DATA / "plans.schema.json").read_text())
+    clubs = read_clubs(CLUBS)
+    for club in clubs:
+        path = plans_file(DATA, club.abbreviation)
+        if not path.exists():
+            continue
+        raw = path.read_text()
+        errors = [e.message for e in Draft202012Validator(schema).iter_errors(json.loads(raw))]
+        assert errors == [], f"{club.abbreviation}: {errors}"
+        plans = ClubPlans.model_validate_json(raw)
+        other_clubs = [other for other in clubs if other.abbreviation != club.abbreviation]
+        pool = read_pool(DATA, club.abbreviation)
+        assert eval_plans(
+            plans, snapshot=snapshot, club=club, pool=pool, other_clubs=other_clubs
+        ) == []
 
 
 def test_the_sample_briefs_fixture_validates_and_includes_published_and_blocked_briefs():

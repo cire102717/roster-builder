@@ -36,6 +36,12 @@ export const GENERATED_TYPES = [
     typesFile: 'src/briefs.gen.ts',
     shapeOf: 'a club Briefs file',
   }),
+  schemaTypes({
+    schema: 'plans.schema.json',
+    rootType: 'ClubPlans',
+    typesFile: 'src/plans.gen.ts',
+    shapeOf: 'a club Acquisition Plans file',
+  }),
 ]
 
 /** The types file `typesFile`, under the app, and how to generate it from `schema` in data/,
