@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.10.4"
+          version: "0.14.0"
       - name: Install from the lockfile
         run: uv sync --locked
       # Includes the backtest gate: the committed backtest must show Marcel beating
@@ -154,7 +154,7 @@ jobs:
       # pipeline/README.md#the-question-check explains it.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.10.4"
+          version: "0.14.0"
       - name: Send the question check's expected calls to each club's connector, and regrade its run
         working-directory: pipeline
         run: |
