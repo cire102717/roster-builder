@@ -10,6 +10,7 @@ CLUBS_FOLDER = "clubs"
 PROFILE_FILE = "club.json"
 POOL_FILE = "pool.json"
 BRIEFS_FILE = "briefs.json"
+PLANS_FILE = "plans.json"
 
 
 def pool_file(data_dir: Path, abbreviation: str) -> Path:
@@ -22,6 +23,12 @@ def briefs_file(data_dir: Path, abbreviation: str) -> Path:
     """Where the Briefs of the club with this abbreviation are, under the data directory
     `data_dir`: in the club's folder."""
     return data_dir / CLUBS_FOLDER / abbreviation / BRIEFS_FILE
+
+
+def plans_file(data_dir: Path, abbreviation: str) -> Path:
+    """Where the Acquisition Plans of the club with this abbreviation are, under the data directory
+    `data_dir`: in the club's folder."""
+    return data_dir / CLUBS_FOLDER / abbreviation / PLANS_FILE
 
 
 def read_pool(data_dir: Path, abbreviation: str) -> Pool:

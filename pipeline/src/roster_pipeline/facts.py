@@ -541,12 +541,20 @@ def _round_half_up(value: float) -> int:
     return int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
+def rounded_dollars(value: float) -> int:
+    """Rounds dollars as the front-office board writes them (`app/src/format.ts` `roundedAsWritten`):
+    nearest $10,000 from $1M up, nearest dollar below $1M, half away from zero."""
+    if value < 0:
+        return -rounded_dollars(-value)
+    return _round_half_up(value / 10_000) * 10_000 if value >= 1_000_000 else _round_half_up(value)
+
+
 def format_dollars(value: float) -> str:
     """Formats dollars as the front-office board writes them (`app/src/format.ts`):
     $12.36M, $42.5M, $780,000, −$30.67M."""
     if value < 0:
         return f"−{format_dollars(-value)}"
-    rounded = _round_half_up(value / 10_000) * 10_000 if value >= 1_000_000 else _round_half_up(value)
+    rounded = rounded_dollars(value)
     if rounded >= 1_000_000:
         millions = rounded / 1_000_000
         two = f"{millions:,.2f}"

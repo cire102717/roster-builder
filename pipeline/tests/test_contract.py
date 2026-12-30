@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from roster_pipeline import Manifest, Snapshot, build, snapshot_schema
 from roster_pipeline.backtest import gate
 from roster_pipeline.brief_models import BlockedBrief, Briefs, PublishedBrief, briefs_schema
+from roster_pipeline.plan_models import plans_schema
 from roster_pipeline.citation_check import BriefDraft, DraftClaim, DraftFocusArea, check_citations
 from roster_pipeline.clubs import POOL_FILE, PROFILE_FILE, read_clubs, read_pool
 from roster_pipeline.contracts import contract_row_problems, snapshot_contract
@@ -209,6 +210,12 @@ def test_the_committed_briefs_schema_matches_what_the_models_generate():
     committed = json.loads((DATA / "briefs.schema.json").read_text())
 
     assert committed == briefs_schema()
+
+
+def test_the_committed_plans_schema_matches_what_the_models_generate():
+    committed = json.loads((DATA / "plans.schema.json").read_text())
+
+    assert committed == plans_schema()
 
 
 def test_the_sample_briefs_fixture_validates_and_includes_published_and_blocked_briefs():

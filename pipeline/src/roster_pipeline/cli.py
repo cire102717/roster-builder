@@ -5,7 +5,9 @@ has passed on it.
 `eval-briefs` runs the Brief evaluation set, against recorded responses or the live model.
 `generate-briefs` writes a club's Briefs with the live model.
 `eval-connector` lists the question check's questions for a club's connector, or asks a live model
-them and grades its answers."""
+them and grades its answers.
+`generate-plans` writes a club's Acquisition Plans through the verifier-gated agent harness.
+`eval-plans` re-verifies a club's Acquisition Plans and saved traces offline with no model."""
 
 import argparse
 from collections.abc import Callable, Iterator, Sequence
@@ -16,6 +18,8 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from roster_pipeline.backtest import baselines, format_error, gate
 from roster_pipeline import claude_api
 from roster_pipeline.brief_client import ModelUnavailable, RecordedModelClient
@@ -23,7 +27,8 @@ from roster_pipeline.brief_cost import MAX_RUN_USD, Budget
 from roster_pipeline.brief_eval import format_eval_report, run_eval, select_eval_targets
 from roster_pipeline.brief_models import Briefs
 from roster_pipeline.build import SNAPSHOT_FILE, WRITTEN_FILES, build, build_pools
-from roster_pipeline.clubs import CLUBS_FOLDER, briefs_file, pool_file, read_clubs, read_pool
+from roster_pipeline.clubs import (CLUBS_FOLDER, briefs_file, plans_file, pool_file, read_clubs,
+                                   read_pool)
 from roster_pipeline.citation_check import names_of_other_clubs
 from roster_pipeline.connector_asking import Assistant, VerifiedAssistant, ask_all
 from roster_pipeline.model_runner import PRICES, ModelRunner, connect_runner
@@ -42,6 +47,9 @@ from roster_pipeline.trade_reports import TRADE_REPORTS_FILE
 from roster_pipeline.generate import generate_briefs, plan_briefs, read_briefs
 from roster_pipeline.git_repo import GitRepo
 from roster_pipeline.models import ClubProfile, Pool, Snapshot
+from roster_pipeline.plan_models import ClubPlans
+from roster_pipeline.plan_workflow import (build_plan_worklist, eval_plans, generate_plans,
+                                           read_plans, sync_cached_plans, worst_case_plan_cost)
 from roster_pipeline.refresh import RefreshStopped, refresh
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -211,6 +219,112 @@ def generate_briefs_command() -> None:
     if run.stopped:
         sys.exit(f"The run stopped early. {run.stopped} The finished Briefs are saved, and running "
                  f"this again carries on.{UNCOUNTED}")
+
+
+def generate_plans_command() -> None:
+    parser = argparse.ArgumentParser(
+        prog="generate-plans",
+        description="Write data/clubs/<club>/plans.json through the verifier-gated agent harness. "
+                    "This costs money. An Acquisition Plan whose inputs haven't changed keeps the "
+                    "plan on file.",
+    )
+    parser.add_argument("--club", required=True,
+                        help="club abbreviation whose Acquisition Plans to write")
+    parser.add_argument("--url",
+                        help="the site whose connector (/mcp) the agent harness queries. "
+                             "Required except with --dry-run")
+    parser.add_argument("--model", choices=list(PRICES), default=claude_api.MODEL_ID,
+                        help=f"the model the agent harness calls (default: {claude_api.MODEL_ID})")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="where to write the club's plans JSON (default: "
+                             "data/clubs/<club>/plans.json)")
+    _cost_limit_argument(parser)
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print which Acquisition Plans are needed and what they could cost "
+                             "at most, and stop")
+    args = parser.parse_args()
+    if not args.dry_run and (args.url is None or args.max_cost_usd is None):
+        parser.error("--url and --max-cost-usd are required, except with --dry-run")
+
+    club, clubs, snapshot, pool = _club_inputs(args.club)
+    path = args.out or plans_file(DATA, club.abbreviation)
+    worklist = build_plan_worklist(snapshot, club, pool, model_id=args.model, previous=read_plans(path))
+    pending_detail = f" ({', '.join(kind for kind, _ in worklist.pending)})" if worklist.pending else ""
+    print(f"{club.abbreviation}: {len(worklist.pending)} Acquisition Plans to write{pending_detail}, "
+          f"{len(worklist.current)} already current")
+    if args.dry_run:
+        ceiling = len(worklist.pending) * worst_case_plan_cost(PRICES[args.model])
+        print(f"Model: {args.model}. Worst-case cost ceiling: at most ${ceiling:.2f}. "
+              "No model was called.")
+        return
+
+    _refuse_in_ci()
+    other_clubs = [other for other in clubs if other.abbreviation != club.abbreviation]
+    if not worklist.pending:
+        sync_cached_plans(worklist, path)
+        print(f"All Acquisition Plans in {path} are already current. No model was called.")
+        return
+
+    try:
+        connector = ConnectorClient(args.url, club)
+        connector.list_tools()
+    except ConnectorError as error:
+        sys.exit(str(error))
+
+    budget = Budget(args.max_cost_usd, PRICES[args.model])
+    run = generate_plans(
+        worklist,
+        runner=_live_runner(args.model),
+        connector=connector,
+        snapshot=snapshot,
+        club=club,
+        pool=pool,
+        other_clubs=other_clubs,
+        budget=budget,
+        path=path,
+        progress=_print_now,
+    )
+    print(f"Wrote {run.generated} Acquisition Plans for ${budget.spent:.2f}. {path} now has "
+          f"{run.stats.published} published ({run.stats.retried} after repair) and "
+          f"{run.stats.blocked} blocked (verifier catches: {run.stats.verifier_catches}, "
+          f"recoveries: {run.stats.verifier_recoveries})")
+    if run.stopped:
+        sys.exit(f"The run stopped early. {run.stopped} Finished Acquisition Plans are saved, and "
+                 f"running this again carries on.{UNCOUNTED}")
+
+
+def eval_plans_command() -> None:
+    parser = argparse.ArgumentParser(
+        prog="eval-plans",
+        description="Re-verify a club's Acquisition Plans and saved traces offline, with zero "
+                    "live model calls.",
+    )
+    parser.add_argument("--club", required=True,
+                        help="club abbreviation whose Acquisition Plans to verify")
+    parser.add_argument("--plans", type=Path, default=None,
+                        help="path to a plans JSON file (default: data/clubs/<club>/plans.json)")
+    args = parser.parse_args()
+
+    club, clubs, snapshot, pool = _club_inputs(args.club)
+    path = args.plans or plans_file(DATA, club.abbreviation)
+    if not path.exists():
+        sys.exit(f"No plans file at {path}")
+    try:
+        plans = ClubPlans.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValidationError, ValueError) as error:
+        sys.exit(f"Couldn't read {path}: {error}")
+
+    other_clubs = [other for other in clubs if other.abbreviation != club.abbreviation]
+    problems = eval_plans(plans, snapshot=snapshot, club=club, pool=pool, other_clubs=other_clubs)
+    status = "PASS" if not problems else "FAIL"
+    print(f"{club.abbreviation}: {status} ({plans.model_id}, prompt {plans.prompt_version}) — "
+          f"{plans.stats.published} published ({plans.stats.retried} after repair), "
+          f"{plans.stats.blocked} blocked, {plans.stats.verifier_catches} verifier catches, "
+          f"{plans.stats.verifier_recoveries} recoveries")
+    for problem in problems:
+        print(f"  - {problem}")
+    if problems:
+        sys.exit(1)
 
 
 def eval_connector() -> None:
