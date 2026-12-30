@@ -3,7 +3,7 @@ with explicit `pre_tool_use` / `post_tool_use` hooks, bounded limits, determinis
 compaction, and atomic step-by-step `Trace` capture (ADR-0014)."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import time
@@ -373,6 +373,7 @@ class AgentHarness:
             return recorded, []
 
         events: list[CompactionEvent] = []
+        earliest_compacted: int | None = None
         for idx, message in enumerate(messages):
             if total_bytes <= self._limits.max_context_bytes:
                 break
@@ -412,6 +413,17 @@ class AgentHarness:
                     updated_outputs.append(out)
             if changed:
                 messages[idx] = ToolResultsMessage(outputs=tuple(updated_outputs))
+                if earliest_compacted is None:
+                    earliest_compacted = idx
+        # Mutating an earlier tool result invalidates prefix-bound provider payloads (such as
+        # Anthropic thinking block signatures or OpenAI encrypted reasoning) on any assistant
+        # turn that followed it. Clearing `provider_payload` lets adapters synthesize clean wire
+        # items from `text` and `tool_calls`.
+        if earliest_compacted is not None:
+            for later_idx in range(earliest_compacted + 1, len(messages)):
+                later = messages[later_idx]
+                if isinstance(later, AssistantMessage) and later.provider_payload is not None:
+                    messages[later_idx] = replace(later, provider_payload=None)
         return recorded, events
 
     def post_draft(

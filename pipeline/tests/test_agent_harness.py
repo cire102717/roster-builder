@@ -24,6 +24,8 @@ from roster_pipeline.model_runner import (
     TurnRequest,
     Usage,
     UserMessage,
+    _anthropic_messages,
+    _openai_input,
 )
 from roster_pipeline.trace import (
     CompactionEvent,
@@ -205,6 +207,7 @@ def _turn(
     tokens: tuple[int, int] = (1_000, 200),
     latency_ms: int = 120,
     model_echo: str = "gpt-6-luna",
+    provider_payload: tuple[dict[str, Any], ...] | None = None,
 ) -> ModelTurn:
     resolved_stop: StopReason = stop_reason or ("tool_use" if tool_calls else "end_turn")
     return ModelTurn(
@@ -215,7 +218,9 @@ def _turn(
         usage=Usage(input_tokens=tokens[0], output_tokens=tokens[1]),
         latency_ms=latency_ms,
         model_echo=model_echo,
-        assistant_message=AssistantMessage(text=text, tool_calls=tool_calls),
+        assistant_message=AssistantMessage(
+            text=text, tool_calls=tool_calls, provider_payload=provider_payload
+        ),
     )
 
 
@@ -851,3 +856,128 @@ def test_compact_tool_payload_handles_combining_unicode_and_list_payloads():
     list_compacted, list_keys = compact_tool_payload(json.dumps([{"name": "A", "war": 3.5}]))
     assert list_keys == ("name", "war")
     assert "3.5" in list_compacted
+
+
+def test_post_tool_use_drops_provider_payload_on_assistant_turns_after_compacted_history():
+    """Compacting an older tool result mutates the conversation prefix, which invalidates
+    prefix-bound provider thinking/reasoning signatures on any subsequent assistant turn.
+    Turns before the compacted result keep their provider payload intact."""
+    bulky = _bulky_needs_payload()
+    bulky_json = json.dumps(bulky)
+    small_json = json.dumps(MORENO)
+    tool_results = iter(
+        [
+            {"content": [{"type": "text", "text": bulky_json}], "structuredContent": bulky},
+            {"content": [{"type": "text", "text": small_json}], "structuredContent": MORENO},
+        ]
+    )
+    fake = FakeConnector(
+        FAKE_CLUB.abbreviation,
+        **{
+            "tools/list": {
+                "tools": [
+                    {"name": "show_club_needs", "description": "Needs.", "inputSchema": SCHEMA},
+                    {"name": "look_up_hitter", "description": "One hitter.", "inputSchema": SCHEMA},
+                ]
+            }
+        },
+    )
+
+    def dispatch(request: httpx2.Request) -> httpx2.Response:
+        body = json.loads(request.content)
+        if body["method"] == "tools/call":
+            return httpx2.Response(
+                200,
+                text="event: message\ndata: "
+                + json.dumps({"jsonrpc": "2.0", "id": body["id"], "result": next(tool_results)})
+                + "\n\n",
+            )
+        return fake(request)
+
+    connector = ConnectorClient(
+        "http://localhost:3000", FAKE_CLUB, transport=httpx2.MockTransport(dispatch)
+    )
+    c1 = ToolCall(id="c1", name="show_club_needs", arguments={})
+    c2 = ToolCall(id="c2", name="look_up_hitter", arguments={"hitter": "Gabriel Moreno"})
+    sig1_payload = (
+        {"type": "thinking", "thinking": "turn 1 thought", "signature": "sig-turn-1"},
+        {"type": "tool_use", "id": "c1", "name": "show_club_needs", "input": {}},
+    )
+    sig2_payload = (
+        {"type": "thinking", "thinking": "turn 2 thought", "signature": "sig-turn-2"},
+        {"type": "tool_use", "id": "c2", "name": "look_up_hitter", "input": {"hitter": "Gabriel Moreno"}},
+    )
+    t1 = _turn(
+        tool_calls=(c1,),
+        model_echo="claude-sonnet-5-6",
+        provider_payload=sig1_payload,
+    )
+    # Include whitespace-only text before tool_use to verify wire synthesis omits empty text blocks.
+    t2 = _turn(
+        "\n\n",
+        tool_calls=(c2,),
+        tokens=(2_000, 100),
+        model_echo="claude-sonnet-5-6",
+        provider_payload=sig2_payload,
+    )
+    t3 = _turn("Done.")
+
+    runner = FakeRunner([t1, t2, t3], model="claude-sonnet-5-6", provider="anthropic")
+    threshold = len(bulky_json.encode()) + 10
+    trace = AgentHarness(
+        runner,
+        connector,
+        instructions="Rules.",
+        limits=HarnessLimits(max_turns=6, max_context_bytes=threshold),
+    ).run("Evaluate.", budget=Budget(5.0, Prices(2.0, 10.0)))
+
+    assert trace.stop_reason == "completed"
+    assert len(trace.turns[1].compactions) == 1
+
+    # Turn 3 messages: [0]=user, [1]=assistant(t1), [2]=compacted tool_results(c1),
+    #                  [3]=assistant(t2), [4]=fresh tool_results(c2)
+    turn3_messages = runner.requests[2].messages
+    asst1 = turn3_messages[1]
+    asst2 = turn3_messages[3]
+    assert isinstance(asst1, AssistantMessage)
+    assert isinstance(asst2, AssistantMessage)
+    # Turn 1 came before compacted messages[2], so its thinking signature prefix is unchanged.
+    assert asst1.provider_payload == sig1_payload
+    # Turn 2 came after compacted messages[2], so its prefix-bound provider_payload must be cleared
+    # while preserving its tool_calls for clean adapter wire synthesis.
+    assert asst2.provider_payload is None
+    assert asst2.tool_calls == (c2,)
+
+    # Verify both Anthropic and OpenAI wire serializers emit clean payloads without stale thinking
+    # blocks or whitespace-only text blocks.
+    anth_wire = _anthropic_messages(turn3_messages)
+    assert [b["type"] for b in anth_wire[1]["content"]] == ["thinking", "tool_use"]
+    assert [b["type"] for b in anth_wire[3]["content"]] == ["tool_use"]
+
+    openai_wire = _openai_input(turn3_messages[3:])
+    assert [item["type"] for item in openai_wire] == ["function_call", "function_call_output"]
+    assert openai_wire[0]["call_id"] == "c2"
+
+    # Single-turn compaction (messages[-1] only) leaves messages[1]'s provider_payload intact.
+    single_connector, _ = _connector(
+        tools=[{"name": "show_club_needs", "description": "Needs.", "inputSchema": SCHEMA}],
+        call_result={"content": [{"type": "text", "text": bulky_json}], "structuredContent": bulky},
+    )
+    single_runner = FakeRunner(
+        [
+            _turn(tool_calls=(c1,), model_echo="claude-sonnet-5-6", provider_payload=sig1_payload),
+            _turn("Done."),
+        ],
+        model="claude-sonnet-5-6",
+        provider="anthropic",
+    )
+    single_trace = AgentHarness(
+        single_runner,
+        single_connector,
+        instructions="Rules.",
+        limits=HarnessLimits(max_turns=4, max_context_bytes=1_000),
+    ).run("Needs.", budget=Budget(5.0, Prices(2.0, 10.0)))
+    assert single_trace.stop_reason == "completed"
+    assert len(single_trace.all_compactions) == 1
+    assert isinstance(single_runner.requests[1].messages[1], AssistantMessage)
+    assert single_runner.requests[1].messages[1].provider_payload == sig1_payload
