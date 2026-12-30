@@ -199,6 +199,34 @@ echo '{"briefs":[{"status":"published"}]}' > "$briefed/clubs/TEST/briefs.json"
 expect fail "a Brief with no input hash to look for fails" \
   env SHOW_BRIEFS= bash "$guard" "$build" "$briefed/clubs"
 
+# Acquisition Plans: another club's never belong in a build, and its own only when SHOW_PLANS is 1.
+planned="$fixtures/planned"
+mkdir "$planned"
+cp -R "$clubs" "$planned/clubs"
+cp "$fixtures/snapshot.json" "$planned/snapshot.json"
+own_plan_hash=1c7e2a03d8f95b46c2a1e7f30b8d6495f2a3b0c9d8e7165423fedcba98765402
+other_plan_hash=8e4d6f82b3c59a17d2f8e0b4c6a9135778d1f2e3a4b5c60798897a6b5c4d3e2f
+echo "{\"plans\":[{\"status\":\"published\",\"input_hash\":\"$own_plan_hash\"}]}" > "$planned/clubs/$club/plans.json"
+echo "{\"plans\":[{\"status\":\"blocked\",\"input_hash\":\"$other_plan_hash\"}]}" > "$planned/clubs/TEST/plans.json"
+own_plan=$(with_script own-plan ";const plans=[{input_hash:\`$own_plan_hash\`}];")
+other_plan=$(with_script other-plan ";const plans=[{input_hash:\"$other_plan_hash\"}];")
+expect pass "a build with no Acquisition Plans passes, though both clubs have some" \
+  env SHOW_PLANS= bash "$guard" "$build" "$planned/clubs"
+expect fail "another club's Acquisition Plan fails" env SHOW_PLANS= bash "$guard" "$other_plan" "$planned/clubs"
+expect fail "another club's Acquisition Plan fails with Acquisition Plans on" env SHOW_PLANS=1 bash "$guard" "$other_plan" "$planned/clubs"
+expect fail "the club's own Acquisition Plan fails with Acquisition Plans off" env SHOW_PLANS= bash "$guard" "$own_plan" "$planned/clubs"
+expect fail "the club's own Acquisition Plan fails with SHOW_PLANS=0" env SHOW_PLANS=0 bash "$guard" "$own_plan" "$planned/clubs"
+expect pass "the club's own Acquisition Plan passes with Acquisition Plans on" env SHOW_PLANS=1 bash "$guard" "$own_plan" "$planned/clubs"
+only_club_plans="$fixtures/only-club-plans"
+mkdir -p "$only_club_plans/clubs"
+cp "$fixtures/snapshot.json" "$only_club_plans/snapshot.json"
+cp -R "$planned/clubs/$club" "$only_club_plans/clubs/$club"
+expect fail "the only club's own Acquisition Plan fails with Acquisition Plans off" \
+  env SHOW_PLANS= bash "$guard" "$own_plan" "$only_club_plans/clubs"
+echo '{"plans":[{"status":"published"}]}' > "$planned/clubs/TEST/plans.json"
+expect fail "an Acquisition Plan with no input hash to look for fails" \
+  env SHOW_PLANS= bash "$guard" "$build" "$planned/clubs"
+
 # A broken guard: a grep that never finds anything.
 mkdir "$fixtures/bin"
 printf '#!/bin/sh\nexit 1\n' > "$fixtures/bin/grep"

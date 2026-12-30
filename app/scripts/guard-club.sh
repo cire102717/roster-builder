@@ -8,18 +8,21 @@
 # name another club, or be one its profile cites. A profile cites reports of its own, so a
 # copy of it still gives itself away by them.
 #
-# It also fails if another club's Brief is in the build, or, unless SHOW_BRIEFS is 1, any Brief
-# of the build's own club (ADR-0007). It knows a Brief by its input hash, which no two share.
+# It also fails if another club's Brief or Acquisition Plan is in the build, or, unless
+# SHOW_BRIEFS is 1 (for Briefs) or SHOW_PLANS is 1 (for Acquisition Plans), any of the build's
+# own club's (ADR-0007, ADR-0014). It knows each by its input hash, which no two share.
 #
 # Before it trusts a clean result, it proves the check works. It plants every other club's
-# name and URLs, and each Brief's hash, in a copy of the build, in a script, and must find each
-# one. A check that misses one is broken, so the script fails instead of passing. With no other
-# club and no Brief to keep out, there's nothing to look for, and the build passes.
+# name and URLs, and each forbidden Brief and Acquisition Plan hash, in a copy of the build,
+# in a script, and must find each one. A check that misses one is broken, so the script fails
+# instead of passing. With no other club and no Brief or Acquisition Plan to keep out, there's
+# nothing to look for, and the build passes.
 #
 # usage: guard-club.sh <build-dir> [clubs-dir]
 #   The build's folder is named by its club's abbreviation, as CI names each club's build.
 #   The clubs are the folders in clubs-dir, the repo's data/clubs unless it's given. The
-#   snapshot is snapshot.json beside it. SHOW_BRIEFS is what the build was made with.
+#   snapshot is snapshot.json beside it. SHOW_BRIEFS and SHOW_PLANS are what the build was
+#   made with.
 
 set -euo pipefail
 # The same byte order for sort and comm, whatever the runner's locale.
@@ -57,26 +60,32 @@ names_and_urls() {
   jq -r '.name, (.. | strings | select(test("^https?://")))' "$1"
 }
 
-# brief_hashes <folder> prints the input hash of each of the club's Briefs, if it has any.
-brief_hashes() {
-  if [[ -f "$1/briefs.json" ]]; then
-    jq -r '.briefs[].input_hash // error("a Brief has no input hash")' "$1/briefs.json"
+# artifact_hashes <folder> <file> <array-field> <label> prints each item's input_hash if the file exists.
+artifact_hashes() {
+  local file="$1/$2"
+  if [[ -f "$file" ]]; then
+    jq -r --arg field "$3" --arg label "$4" '.[$field][].input_hash // error("\($label) has no input hash")' "$file"
   fi
 }
 
 names_and_urls "$clubs/$club/club.json" | sort -u > "$work/own"
 : > "$work/others"
 : > "$work/briefs"
+: > "$work/plans"
 if [[ "${SHOW_BRIEFS:-}" != 1 ]]; then
-  brief_hashes "$clubs/$club" >> "$work/briefs"
+  artifact_hashes "$clubs/$club" briefs.json briefs "a Brief" >> "$work/briefs"
+fi
+if [[ "${SHOW_PLANS:-}" != 1 ]]; then
+  artifact_hashes "$clubs/$club" plans.json plans "an Acquisition Plan" >> "$work/plans"
 fi
 for folder in "$clubs"/*/; do
   [[ "$(basename "$folder")" == "$club" ]] && continue
   names_and_urls "$folder/club.json" >> "$work/others"
-  brief_hashes "$folder" >> "$work/briefs"
+  artifact_hashes "$folder" briefs.json briefs "a Brief" >> "$work/briefs"
+  artifact_hashes "$folder" plans.json plans "an Acquisition Plan" >> "$work/plans"
 done
-if [[ ! -s "$work/others" && ! -s "$work/briefs" ]]; then
-  echo "There's no other club, and no Brief to keep out, so there's nothing to look for in $club's build."
+if [[ ! -s "$work/others" && ! -s "$work/briefs" && ! -s "$work/plans" ]]; then
+  echo "There's no other club, and no Brief or Acquisition Plan to keep out, so there's nothing to look for in $club's build."
   exit 0
 fi
 # The names and URLs to look for. A report the build's own club cites too is its own as well,
@@ -95,7 +104,7 @@ if [[ -s "$work/others" && ! -s "$work/terms" ]]; then
   exit 1
 fi
 
-sort -u "$work/terms" "$work/briefs" -o "$work/terms"
+sort -u "$work/terms" "$work/briefs" "$work/plans" -o "$work/terms"
 
 # found <dir> [grep options] prints each name, URL or hash found in the directory, with the file
 # it's in, as file:name. grep exits 1 when it finds nothing, which isn't an error.
@@ -112,15 +121,15 @@ planted_file="$work/build/${first_script#"$build"/}"
 sed 's/.*/"&"/' "$work/terms" >> "$planted_file"
 missed=$(found "$work/build" -h | sort -u | comm -23 "$work/terms" -)
 if [[ -n "$missed" ]]; then
-  echo "::error::The guard missed a planted name, URL or Brief, so a clean result can't be trusted: $(paste -sd , <<<"$missed")"
+  echo "::error::The guard missed a planted name, URL, Brief or Acquisition Plan, so a clean result can't be trusted: $(paste -sd , <<<"$missed")"
   exit 1
 fi
-echo "The guard found every planted name, URL and Brief. Checking the build itself."
+echo "The guard found every planted name, URL, Brief and Acquisition Plan. Checking the build itself."
 
 leaks=$(found "$build" | sort -u)
 if [[ -n "$leaks" ]]; then
-  echo "::error::$club's build has another club's profile or Brief, or a Brief of its own without SHOW_BRIEFS=1. A deployment serves one club (ADR-0010), and shows Briefs only when it's switched on (ADR-0007)."
+  echo "::error::$club's build has another club's profile, Brief or Acquisition Plan, or its own Brief or Acquisition Plan without SHOW_BRIEFS=1 or SHOW_PLANS=1 (ADR-0007, ADR-0010, ADR-0014)."
   printf '%s\n' "$leaks" | sed "s|^$build/||; s|:| has |"
   exit 1
 fi
-echo "No other club's profile, and no Brief that shouldn't be there, in $club's build."
+echo "No other club's profile, and no Brief or Acquisition Plan that shouldn't be there, in $club's build."

@@ -10,4 +10,6 @@ declare module 'virtual:club' {
   export const briefs: import('./briefs.gen.ts').Briefs | null
   /** Whether the site serves the connector: only when the build set SHOW_CONNECTOR=1. */
   export const connector: boolean
+  /** The club's Acquisition Plans, or null unless the build set SHOW_PLANS=1. */
+  export const plans: import('./plans.gen.ts').ClubPlans | null
 }

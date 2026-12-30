@@ -4,7 +4,7 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import { chooseClub, clubModule, showBriefs, showConnector, writeClubFrame } from './scripts/club-choice.ts'
+import { chooseClub, clubModule, showBriefs, showConnector, showPlans, writeClubFrame } from './scripts/club-choice.ts'
 
 // The club the site is built for, by its abbreviation. There's no default: without CLUB, or
 // with a club that has no folder in data/clubs, the build and the dev server stop here.
@@ -19,6 +19,7 @@ export default defineConfig({
     clubModule(club, {
       withBriefs: showBriefs(process.env.SHOW_BRIEFS),
       withConnector: showConnector(process.env.SHOW_CONNECTOR),
+      withPlans: showPlans(process.env.SHOW_PLANS),
     }),
     tailwindcss(),
     tanstackStart(),

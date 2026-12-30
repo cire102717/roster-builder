@@ -7,12 +7,13 @@ import { relative } from 'node:path'
 import { expect, test } from 'vitest'
 import { GENERATED_TYPES } from '../scripts/schema-types.ts'
 
-test('the snapshot, the club profile, the pool and the Briefs each have types generated from their schema', () => {
+test('the snapshot, the club profile, the pool, the Briefs and the Acquisition Plans each have types generated from their schema', () => {
   expect(GENERATED_TYPES.map(({ path }) => relative('.', path))).toEqual([
     'src/snapshot/snapshot.gen.ts',
     'src/club.gen.ts',
     'src/pool.gen.ts',
     'src/briefs.gen.ts',
+    'src/plans.gen.ts',
   ])
 })
 
