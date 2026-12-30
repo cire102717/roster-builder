@@ -1,0 +1,990 @@
+{
+  "$defs": {
+    "BlockedPlan": {
+      "additionalProperties": false,
+      "description": "An Acquisition Plan whose final draft still failed the runtime verifier after exhausting\nits repair or cost limit (ADR-0014). Carries its trace and failure codes with no plan prose.",
+      "properties": {
+        "status": {
+          "const": "blocked",
+          "default": "blocked",
+          "title": "Status",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "need-first-fit",
+            "upside-led-fit"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "input_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "attempts": {
+          "minimum": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "failure_reasons": {
+          "items": {
+            "enum": [
+              "plan_malformed",
+              "plan_target_count",
+              "plan_invalid_target",
+              "plan_uninspected_target",
+              "plan_payroll_overrun",
+              "plan_payroll_math",
+              "plan_mixed_valuation",
+              "plan_missing_scenario",
+              "plan_scenario_bleed",
+              "plan_missing_disclosure",
+              "invented_number",
+              "wrong_hitter_number",
+              "raw_markup",
+              "other_club_leak",
+              "empty_or_unfinished"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Failure Reasons",
+          "type": "array"
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace"
+        }
+      },
+      "required": [
+        "status",
+        "kind",
+        "input_hash",
+        "attempts",
+        "failure_reasons",
+        "trace"
+      ],
+      "title": "BlockedPlan",
+      "type": "object"
+    },
+    "CompactionEvent": {
+      "additionalProperties": false,
+      "description": "One deterministic context compaction applied to an older tool result in conversation memory.",
+      "properties": {
+        "turn_index": {
+          "minimum": 1,
+          "title": "Turn Index",
+          "type": "integer"
+        },
+        "call_id": {
+          "title": "Call Id",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "bytes_before": {
+          "minimum": 0,
+          "title": "Bytes Before",
+          "type": "integer"
+        },
+        "bytes_after": {
+          "minimum": 0,
+          "title": "Bytes After",
+          "type": "integer"
+        },
+        "preserved_keys": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Preserved Keys",
+          "type": "array"
+        }
+      },
+      "required": [
+        "turn_index",
+        "call_id",
+        "tool",
+        "bytes_before",
+        "bytes_after"
+      ],
+      "title": "CompactionEvent",
+      "type": "object"
+    },
+    "HarnessLimits": {
+      "additionalProperties": false,
+      "description": "Hard execution limits enforced by `AgentHarness`.",
+      "properties": {
+        "max_turns": {
+          "default": 8,
+          "minimum": 1,
+          "title": "Max Turns",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 20,
+          "minimum": 1,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "max_output_tokens": {
+          "default": 16000,
+          "minimum": 1,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_context_bytes": {
+          "default": 32000,
+          "minimum": 1,
+          "title": "Max Context Bytes",
+          "type": "integer"
+        },
+        "max_verifier_retries": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Max Verifier Retries",
+          "type": "integer"
+        }
+      },
+      "title": "HarnessLimits",
+      "type": "object"
+    },
+    "PlanDraft": {
+      "additionalProperties": false,
+      "description": "Structured Acquisition Plan draft checked by `PlanVerifier` before publication.",
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/PlanTargetDraft"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Targets",
+          "type": "array"
+        },
+        "combined_salary_2027_dollars": {
+          "minimum": 0,
+          "title": "Combined Salary 2027 Dollars",
+          "type": "integer"
+        },
+        "payroll_room_dollars": {
+          "minimum": 0,
+          "title": "Payroll Room Dollars",
+          "type": "integer"
+        },
+        "remaining_payroll_room_dollars": {
+          "title": "Remaining Payroll Room Dollars",
+          "type": "integer"
+        },
+        "scenarios": {
+          "items": {
+            "$ref": "#/$defs/ScenarioRow"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "title": "Scenarios",
+          "type": "array"
+        },
+        "trade_offs": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Trade Offs",
+          "type": "array"
+        },
+        "limits_disclosure": {
+          "description": "Standard 'what this plan can't tell you' disclosure.",
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Limits Disclosure",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "targets",
+        "combined_salary_2027_dollars",
+        "payroll_room_dollars",
+        "remaining_payroll_room_dollars",
+        "scenarios",
+        "trade_offs",
+        "limits_disclosure"
+      ],
+      "title": "PlanDraft",
+      "type": "object"
+    },
+    "PlanRunStats": {
+      "additionalProperties": false,
+      "description": "Published, blocked, repair, token and cost totals for a club's `plans.json` file.",
+      "properties": {
+        "passed_first_try": {
+          "minimum": 0,
+          "title": "Passed First Try",
+          "type": "integer"
+        },
+        "retried": {
+          "minimum": 0,
+          "title": "Retried",
+          "type": "integer"
+        },
+        "published": {
+          "minimum": 0,
+          "title": "Published",
+          "type": "integer"
+        },
+        "blocked": {
+          "minimum": 0,
+          "title": "Blocked",
+          "type": "integer"
+        },
+        "verifier_catches": {
+          "minimum": 0,
+          "title": "Verifier Catches",
+          "type": "integer"
+        },
+        "verifier_recoveries": {
+          "minimum": 0,
+          "title": "Verifier Recoveries",
+          "type": "integer"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "total_cost_usd": {
+          "minimum": 0.0,
+          "title": "Total Cost Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "passed_first_try",
+        "retried",
+        "published",
+        "blocked",
+        "verifier_catches",
+        "verifier_recoveries",
+        "input_tokens",
+        "output_tokens",
+        "total_cost_usd"
+      ],
+      "title": "PlanRunStats",
+      "type": "object"
+    },
+    "PlanTargetDraft": {
+      "additionalProperties": false,
+      "description": "One real non-club target included in an Acquisition Plan.",
+      "properties": {
+        "mlbam_id": {
+          "description": "Target MLBAM ID matching the club's pool.",
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Target name as the snapshot gives it.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "position": {
+          "description": "Target primary position.",
+          "minLength": 1,
+          "title": "Position",
+          "type": "string"
+        },
+        "team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target team abbreviation as of the lockout, or null for a free agent.",
+          "title": "Team"
+        },
+        "contract_kind": {
+          "description": "Whether the target is under contract/team control or a free agent.",
+          "enum": [
+            "under_contract",
+            "free_agent"
+          ],
+          "title": "Contract Kind",
+          "type": "string"
+        },
+        "projected_war_approx": {
+          "description": "2027 Projected WAR (approx.) from the snapshot.",
+          "title": "Projected War Approx",
+          "type": "number"
+        },
+        "salary_2027_dollars": {
+          "description": "2027 payroll-fit cost in whole dollars at default assumptions.",
+          "minimum": 0,
+          "title": "Salary 2027 Dollars",
+          "type": "integer"
+        },
+        "salary_2027_display": {
+          "description": "Formatted 2027 salary display matching the board.",
+          "minLength": 1,
+          "title": "Salary 2027 Display",
+          "type": "string"
+        },
+        "salary_basis": {
+          "description": "Whether the 2027 cost is sourced, estimated, or a free-agent break-even salary.",
+          "enum": [
+            "sourced",
+            "estimated",
+            "break-even"
+          ],
+          "title": "Salary Basis",
+          "type": "string"
+        },
+        "valuation_measure": {
+          "description": "Board valuation measure; surplus value for under-contract hitters, break-even salary for free agents.",
+          "enum": [
+            "surplus value",
+            "break-even salary"
+          ],
+          "title": "Valuation Measure",
+          "type": "string"
+        },
+        "valuation_display": {
+          "description": "Formatted default valuation display matching the board.",
+          "minLength": 1,
+          "title": "Valuation Display",
+          "type": "string"
+        },
+        "rationale": {
+          "description": "Short plain-text rationale grounded in tool results.",
+          "maxLength": 320,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mlbam_id",
+        "name",
+        "position",
+        "team",
+        "contract_kind",
+        "projected_war_approx",
+        "salary_2027_dollars",
+        "salary_2027_display",
+        "salary_basis",
+        "valuation_measure",
+        "valuation_display",
+        "rationale"
+      ],
+      "title": "PlanTargetDraft",
+      "type": "object"
+    },
+    "PublishedPlan": {
+      "additionalProperties": false,
+      "description": "An Acquisition Plan that passed the plan-level runtime verifier.",
+      "properties": {
+        "status": {
+          "const": "published",
+          "default": "published",
+          "title": "Status",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "need-first-fit",
+            "upside-led-fit"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "input_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "attempts": {
+          "minimum": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "plan": {
+          "$ref": "#/$defs/PlanDraft"
+        },
+        "trace": {
+          "$ref": "#/$defs/Trace"
+        }
+      },
+      "required": [
+        "status",
+        "kind",
+        "input_hash",
+        "attempts",
+        "plan",
+        "trace"
+      ],
+      "title": "PublishedPlan",
+      "type": "object"
+    },
+    "ScenarioRow": {
+      "additionalProperties": false,
+      "description": "One named CBA scenario ($8M, $10M, or $12M per Projected WAR (approx.)).",
+      "properties": {
+        "scenario": {
+          "enum": [
+            "low",
+            "base",
+            "high"
+          ],
+          "title": "Scenario",
+          "type": "string"
+        },
+        "dollars_per_war_millions": {
+          "enum": [
+            8,
+            10,
+            12
+          ],
+          "title": "Dollars Per War Millions",
+          "type": "integer"
+        },
+        "target_valuations": {
+          "items": {
+            "$ref": "#/$defs/ScenarioTargetValue"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Target Valuations",
+          "type": "array"
+        },
+        "combined_salary_2027_dollars": {
+          "minimum": 0,
+          "title": "Combined Salary 2027 Dollars",
+          "type": "integer"
+        },
+        "remaining_payroll_room_dollars": {
+          "description": "Club payroll room minus combined 2027 salary under this scenario (negative if over).",
+          "title": "Remaining Payroll Room Dollars",
+          "type": "integer"
+        },
+        "fits_payroll_room": {
+          "title": "Fits Payroll Room",
+          "type": "boolean"
+        },
+        "note": {
+          "maxLength": 280,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "dollars_per_war_millions",
+        "target_valuations",
+        "combined_salary_2027_dollars",
+        "remaining_payroll_room_dollars",
+        "fits_payroll_room",
+        "note"
+      ],
+      "title": "ScenarioRow",
+      "type": "object"
+    },
+    "ScenarioTargetValue": {
+      "additionalProperties": false,
+      "description": "One target's valuation and 2027 payroll cost under a single named CBA scenario.",
+      "properties": {
+        "mlbam_id": {
+          "title": "Mlbam Id",
+          "type": "integer"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "valuation_measure": {
+          "enum": [
+            "surplus value",
+            "break-even salary"
+          ],
+          "title": "Valuation Measure",
+          "type": "string"
+        },
+        "valuation_dollars": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scenario valuation in whole dollars (surplus value for under-contract hitters; break-even salary for free agents, or null when below the minimum salary).",
+          "title": "Valuation Dollars"
+        },
+        "valuation_display": {
+          "minLength": 1,
+          "title": "Valuation Display",
+          "type": "string"
+        },
+        "salary_2027_dollars": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target 2027 payroll-fit cost in whole dollars under this CBA scenario, or null if a declined option or opt-out leaves no 2027 salary.",
+          "title": "Salary 2027 Dollars"
+        }
+      },
+      "required": [
+        "mlbam_id",
+        "name",
+        "valuation_measure",
+        "valuation_dollars",
+        "valuation_display",
+        "salary_2027_dollars"
+      ],
+      "title": "ScenarioTargetValue",
+      "type": "object"
+    },
+    "Trace": {
+      "additionalProperties": false,
+      "description": "Complete, lossless record of one `AgentHarness` run.",
+      "properties": {
+        "task": {
+          "title": "Task",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "anthropic",
+            "openai"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "instructions": {
+          "title": "Instructions",
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "#/$defs/HarnessLimits"
+        },
+        "turns": {
+          "items": {
+            "$ref": "#/$defs/TraceTurn"
+          },
+          "title": "Turns",
+          "type": "array"
+        },
+        "final_text": {
+          "default": "",
+          "title": "Final Text",
+          "type": "string"
+        },
+        "stop_reason": {
+          "enum": [
+            "completed",
+            "max_turns",
+            "max_tool_calls",
+            "cost_limit",
+            "model_error",
+            "connector_error",
+            "cut_short",
+            "verifier_failed",
+            "interrupted"
+          ],
+          "title": "Stop Reason",
+          "type": "string"
+        },
+        "stop_detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Detail"
+        },
+        "total_input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Input Tokens",
+          "type": "integer"
+        },
+        "total_output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Output Tokens",
+          "type": "integer"
+        },
+        "total_cost_usd": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Total Cost Usd",
+          "type": "number"
+        },
+        "total_latency_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Latency Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task",
+        "model",
+        "provider",
+        "instructions",
+        "limits",
+        "stop_reason"
+      ],
+      "title": "Trace",
+      "type": "object"
+    },
+    "TraceToolCall": {
+      "additionalProperties": false,
+      "description": "One tool invocation attempted during a turn, with its full uncompacted result.",
+      "properties": {
+        "call_id": {
+          "title": "Call Id",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "result_text": {
+          "title": "Result Text",
+          "type": "string"
+        },
+        "is_error": {
+          "title": "Is Error",
+          "type": "boolean"
+        },
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "blocked_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "unknown_tool",
+                "duplicate_call",
+                "tool_call_limit"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blocked Reason"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool",
+        "arguments",
+        "result_text",
+        "is_error",
+        "latency_ms"
+      ],
+      "title": "TraceToolCall",
+      "type": "object"
+    },
+    "TraceTurn": {
+      "additionalProperties": false,
+      "description": "One model turn and the tool calls / compactions / verifier check executed after it.",
+      "properties": {
+        "turn_index": {
+          "minimum": 1,
+          "title": "Turn Index",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "stop_reason": {
+          "enum": [
+            "end_turn",
+            "tool_use",
+            "max_tokens",
+            "refusal",
+            "other"
+          ],
+          "title": "Stop Reason",
+          "type": "string"
+        },
+        "raw_stop_reason": {
+          "title": "Raw Stop Reason",
+          "type": "string"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "cost_usd": {
+          "minimum": 0.0,
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model_echo": {
+          "title": "Model Echo",
+          "type": "string"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/TraceToolCall"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        },
+        "compactions": {
+          "items": {
+            "$ref": "#/$defs/CompactionEvent"
+          },
+          "title": "Compactions",
+          "type": "array"
+        },
+        "verifier_event": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerifierEvent"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "turn_index",
+        "text",
+        "stop_reason",
+        "raw_stop_reason",
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "latency_ms",
+        "model_echo"
+      ],
+      "title": "TraceTurn",
+      "type": "object"
+    },
+    "VerifierEvent": {
+      "additionalProperties": false,
+      "description": "One `post_draft` runtime verifier check recorded on a candidate answer turn.",
+      "properties": {
+        "attempt": {
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "violations": {
+          "items": {
+            "$ref": "#/$defs/VerifierViolation"
+          },
+          "title": "Violations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempt",
+        "passed"
+      ],
+      "title": "VerifierEvent",
+      "type": "object"
+    },
+    "VerifierViolation": {
+      "additionalProperties": false,
+      "description": "One deterministic runtime verifier failure with its code, message and offending span.",
+      "properties": {
+        "code": {
+          "enum": [
+            "invented_number",
+            "wrong_hitter_number",
+            "other_club_leak",
+            "missed_refusal",
+            "shared_name_ambiguity",
+            "partial_list_complete",
+            "tool_limit_exceeded",
+            "raw_markup",
+            "empty_or_unfinished",
+            "plan_malformed",
+            "plan_target_count",
+            "plan_invalid_target",
+            "plan_uninspected_target",
+            "plan_payroll_overrun",
+            "plan_payroll_math",
+            "plan_mixed_valuation",
+            "plan_missing_scenario",
+            "plan_scenario_bleed",
+            "plan_missing_disclosure"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Span"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "VerifierViolation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A club's committed offline Acquisition Plans (`data/clubs/<ABBR>/plans.json`, ADR-0010,\nADR-0014). Derived from snapshot facts that include MLB Advanced Media's data, so marked\n\u00a9 MLBAM.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "club": {
+      "minLength": 1,
+      "title": "Club",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "snapshot_built_at": {
+      "format": "date-time",
+      "title": "Snapshot Built At",
+      "type": "string"
+    },
+    "prompt_version": {
+      "minLength": 1,
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "stats": {
+      "$ref": "#/$defs/PlanRunStats"
+    },
+    "plans": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "blocked": "#/$defs/BlockedPlan",
+            "published": "#/$defs/PublishedPlan"
+          },
+          "propertyName": "status"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/PublishedPlan"
+          },
+          {
+            "$ref": "#/$defs/BlockedPlan"
+          }
+        ]
+      },
+      "title": "Plans",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "club",
+    "generated_at",
+    "snapshot_built_at",
+    "prompt_version",
+    "model_id",
+    "stats",
+    "plans"
+  ],
+  "title": "ClubPlans",
+  "type": "object",
+  "x-copyright": "\u00a9 MLBAM"
+}

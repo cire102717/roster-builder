@@ -11,9 +11,27 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from roster_pipeline.model_runner import Provider, StopReason
+Provider = Literal["anthropic", "openai"]
+StopReason = Literal["end_turn", "tool_use", "max_tokens", "refusal", "other"]
 
 BlockedReason = Literal["unknown_tool", "duplicate_call", "tool_call_limit"]
+PlanFailureCode = Literal[
+    "plan_malformed",
+    "plan_target_count",
+    "plan_invalid_target",
+    "plan_uninspected_target",
+    "plan_payroll_overrun",
+    "plan_payroll_math",
+    "plan_mixed_valuation",
+    "plan_missing_scenario",
+    "plan_scenario_bleed",
+    "plan_missing_disclosure",
+    "invented_number",
+    "wrong_hitter_number",
+    "raw_markup",
+    "other_club_leak",
+    "empty_or_unfinished",
+]
 ViolationCode = Literal[
     "invented_number",
     "wrong_hitter_number",
@@ -24,6 +42,16 @@ ViolationCode = Literal[
     "tool_limit_exceeded",
     "raw_markup",
     "empty_or_unfinished",
+    "plan_malformed",
+    "plan_target_count",
+    "plan_invalid_target",
+    "plan_uninspected_target",
+    "plan_payroll_overrun",
+    "plan_payroll_math",
+    "plan_mixed_valuation",
+    "plan_missing_scenario",
+    "plan_scenario_bleed",
+    "plan_missing_disclosure",
 ]
 TraceStopReason = Literal[
     "completed",
@@ -146,16 +174,16 @@ class Trace(_TraceModel):
         return self.stop_reason == "completed" and self.verifier_catches > 0
 
 
-def write_trace(trace: Trace, path: Path) -> None:
-    """Writes `trace` atomically via a temp file + `os.replace`, cleaning up on error."""
-    payload = trace.model_dump_json(indent=2) + "\n"
+def write_text_atomic(path: Path, text: str) -> None:
+    """Writes UTF-8 `text` to `path` atomically via temp file + `fsync` + `0o644` + `os.replace`."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     tmp_path = Path(tmp_name)
     opened = False
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             opened = True
-            handle.write(payload)
+            handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         os.chmod(tmp_path, 0o644)
@@ -166,6 +194,11 @@ def write_trace(trace: Trace, path: Path) -> None:
         if tmp_path.exists():
             tmp_path.unlink()
         raise
+
+
+def write_trace(trace: Trace, path: Path) -> None:
+    """Writes `trace` atomically via a temp file + `os.replace`, cleaning up on error."""
+    write_text_atomic(path, trace.model_dump_json(indent=2) + "\n")
 
 
 def read_trace(path: Path) -> Trace:

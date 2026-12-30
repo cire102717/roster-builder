@@ -18,6 +18,7 @@ from roster_pipeline.contracts import (ROWS_FILE, contract_row_problems, snapsho
 from roster_pipeline.trade_reports import (TRADE_REPORTS_FILE, snapshot_trade_report,
                                            trade_report_problems, well_formed_trade_reports)
 from roster_pipeline.brief_models import briefs_schema
+from roster_pipeline.plan_models import plans_schema
 from roster_pipeline.models import (
     ClubProfile,
     Contract,
@@ -83,8 +84,10 @@ POOL_SCHEMA_FILE = "pool.schema.json"
 CONTRACTS_SCHEMA_FILE = "contracts.schema.json"
 TRADE_REPORTS_SCHEMA_FILE = "trade-reports.schema.json"
 BRIEFS_SCHEMA_FILE = "briefs.schema.json"
+PLANS_SCHEMA_FILE = "plans.schema.json"
 WRITTEN_FILES = (SNAPSHOT_FILE, SCHEMA_FILE, MANIFEST_FILE, CLUB_SCHEMA_FILE, POOL_SCHEMA_FILE,
-                 CONTRACTS_SCHEMA_FILE, TRADE_REPORTS_SCHEMA_FILE, BRIEFS_SCHEMA_FILE)
+                 CONTRACTS_SCHEMA_FILE, TRADE_REPORTS_SCHEMA_FILE, BRIEFS_SCHEMA_FILE,
+                 PLANS_SCHEMA_FILE)
 
 Rows = list[dict[str, str]]
 # Each season's Lahman lines, by Lahman ID.
@@ -191,6 +194,8 @@ def build(sources_dir: Path, out_dir: Path, *, clubs: Sequence[ClubProfile], row
         json.dumps(trade_report_rows_schema(), indent=2) + "\n")
     (out_dir / BRIEFS_SCHEMA_FILE).write_text(
         json.dumps(briefs_schema(), indent=2) + "\n")
+    (out_dir / PLANS_SCHEMA_FILE).write_text(
+        json.dumps(plans_schema(), indent=2) + "\n")
     _write_pools(out_dir, pools)
     return snapshot, manifest
 

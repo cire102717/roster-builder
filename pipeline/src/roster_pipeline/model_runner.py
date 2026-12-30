@@ -15,9 +15,7 @@ from roster_pipeline.brief_cost import OVERHEAD_TOKENS, Budget, Prices
 from roster_pipeline.claude_api import ClaudeApiClient
 from roster_pipeline.connector_runs import DEFAULT_MODEL
 from roster_pipeline.openai_api import OpenAiApiClient
-
-Provider = Literal["anthropic", "openai"]
-StopReason = Literal["end_turn", "tool_use", "max_tokens", "refusal", "other"]
+from roster_pipeline.trace import Provider, StopReason
 
 
 @dataclass(frozen=True)

@@ -15,6 +15,8 @@ refresh-snapshot = "roster_pipeline.cli:refresh_snapshot"
 eval-briefs = "roster_pipeline.cli:eval_briefs"
 generate-briefs = "roster_pipeline.cli:generate_briefs_command"
 eval-connector = "roster_pipeline.cli:eval_connector"
+generate-plans = "roster_pipeline.cli:generate_plans_command"
+eval-plans = "roster_pipeline.cli:eval_plans_command"
 
 [build-system]
 requires = ["uv_build>=0.10.4,<0.11.0"]

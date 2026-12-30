@@ -198,6 +198,16 @@ _NEGATIVE_AFTER_RE = re.compile(
 _TWO_WORD_NICKNAMES = ("Blue Jays", "Red Sox", "White Sox")
 
 
+def find_markup(text: str) -> list[str]:
+    """Returns labels of disallowed HTML/XML, Markdown, URL, or unsafe URI markup found in `text`."""
+    return [label for label, pattern in _MARKUP_PATTERNS if pattern.search(text)]
+
+
+def match_other_club_names(text: str, other_club_names: Sequence[str]) -> list[str]:
+    """Returns any name from `other_club_names` that appears in `text`."""
+    return [name for name in other_club_names if name.strip() and _club_name_pattern(name).search(text)]
+
+
 def names_of_other_clubs(club: ClubProfile, clubs: Sequence[ClubProfile]) -> list[str]:
     """Every name a Brief for `club` can't use: each other club's full name, nickname, city and
     abbreviation, leaving out any `club` shares, such as New York."""
@@ -543,25 +553,17 @@ def check_citations(
         ))
 
     # 3. Markup check and other-club-name check across every string in the Brief.
-    other_club_patterns = [
-        (name, _club_name_pattern(name))
-        for name in other_club_names
-        if name.strip()
-    ]
     for location, text in prose_segments:
-        for label, pattern in _MARKUP_PATTERNS:
-            if pattern.search(text):
-                failures.append(CitationFailure(
-                    "markup_detected",
-                    f"{location} contains disallowed markup ({label}).",
-                ))
-                break
-        for club_name, pattern in other_club_patterns:
-            if pattern.search(text):
-                failures.append(CitationFailure(
-                    "other_club_name",
-                    f"{location} names another club ({club_name}).",
-                ))
+        if markup := find_markup(text):
+            failures.append(CitationFailure(
+                "markup_detected",
+                f"{location} contains disallowed markup ({markup[0]}).",
+            ))
+        for club_name in match_other_club_names(text, other_club_names):
+            failures.append(CitationFailure(
+                "other_club_name",
+                f"{location} names another club ({club_name}).",
+            ))
 
     # 4. Citation ID and numeric grounding check per claim / development focus area.
     claim_entries: list[tuple[str, str, list[str]]] = []
