@@ -176,7 +176,7 @@ def _anthropic_messages(messages: Sequence[Message]) -> list[dict[str, Any]]:
                 content = [dict(block) for block in message.provider_payload]
             else:
                 content = []
-                if message.text:
+                if message.text.strip():
                     content.append({"type": "text", "text": message.text})
                 for call in message.tool_calls:
                     content.append(
@@ -279,7 +279,7 @@ def _openai_input(messages: Sequence[Message]) -> list[dict[str, Any]]:
             if message.provider_payload is not None:
                 items.extend(dict(item) for item in message.provider_payload)
             else:
-                if message.text:
+                if message.text.strip():
                     items.append({"role": "assistant", "content": message.text})
                 for call in message.tool_calls:
                     items.append(
